@@ -15,7 +15,7 @@ use eframe::egui::{self, Align, Align2, Color32, Layout, Rect, RichText, Sense, 
 use crate::look::{
     BLUE, CLOTH, EDGE, GOLD, INK, QUIET, bold, card, dress, hoop, link, main_button, picture, plain_button, quiet, spool, stitched, weave, words,
 };
-use crate::stitch::{self, Machine, Programs, Sewn, Trouble};
+use crate::stitch::{Machine, Programs, Sewn, Trouble};
 
 /// The designs to start from, by name.
 const OURS: [(&str, &[u8]); 4] = [
@@ -72,10 +72,10 @@ pub struct App {
     /// The machine chosen another day, by its profile's id.
     remembered: Option<String>,
     design: Option<PathBuf>,
-    /// The longer side asked for, of the whole picture with its empty border, in millimetres, or as large as the hoop holds.
+    /// The longer side asked for, of the whole design with a border that isn't sewn, in millimetres. Nothing for the size it opens at.
     size: Option<f32>,
-    /// The longer side of the design at its largest, and of the whole picture then.
-    largest: [f32; 2],
+    /// How far it is turned to the right, in degrees.
+    turn: u16,
     sewn: Option<Sewn>,
     drawn: Option<egui::TextureHandle>,
     trouble: Option<Trouble>,
@@ -105,7 +105,7 @@ impl App {
             remembered,
             design: None,
             size: None,
-            largest: [0.0; 2],
+            turn: 0,
             sewn: None,
             drawn: None,
             trouble: None,
@@ -159,7 +159,7 @@ impl App {
         let (send, receive) = channel();
         std::thread::spawn(move || {
             for (place, file) in files.iter().enumerate() {
-                if let Ok(sewn) = programs.sew(file, &machine, None)
+                if let Ok(sewn) = programs.sew(file, &machine, 0, None)
                     && send.send((place, sewn)).is_err()
                 {
                     return;
@@ -210,9 +210,6 @@ impl App {
             }
             Answer::Sewn(Ok(sewn)) => {
                 self.drawn = Some(texture(ctx, &sewn));
-                if let (None, Some(machine)) = (self.size, &self.machine) {
-                    self.largest = [longer(sewn.size), filling(sewn.size, machine.hoop)];
-                }
                 self.sewn = Some(*sewn);
             }
             Answer::Machines(Err(trouble)) | Answer::Sewn(Err(trouble)) => self.trouble = Some(trouble),
@@ -228,10 +225,10 @@ impl App {
         }
     }
 
-    /// Opens `design`, and shows it at the size that fills the hoop.
+    /// Opens `design`: a picture at the size that fills the hoop, and a drawing as large as it is drawn if it fits.
     fn open(&mut self, ctx: &egui::Context, design: PathBuf) {
         self.design = Some(design);
-        (self.size, self.largest) = (None, [0.0; 2]);
+        (self.size, self.turn) = (None, 0);
         self.sew(ctx);
     }
 
@@ -239,8 +236,8 @@ impl App {
     fn sew(&mut self, ctx: &egui::Context) {
         let (Some(design), Some(machine)) = (self.design.clone(), self.machine.clone()) else { return };
         (self.sewn, self.saved, self.view) = (None, None, View::Look);
-        let (programs, size) = (self.programs.clone(), self.size);
-        self.start(ctx, move || Answer::Sewn(programs.sew(&design, &machine, size).map(Box::new)));
+        let (programs, size, turn) = (self.programs.clone(), self.size, self.turn);
+        self.start(ctx, move || Answer::Sewn(programs.sew(&design, &machine, turn, size).map(Box::new)));
     }
 
     /// Chooses the first machine.
@@ -547,17 +544,13 @@ impl App {
         });
     }
 
-    /// The design's size, and − and + for a picture.
+    /// The design's size with − and +, and Turn.
     fn size_line(&mut self, ui: &mut Ui, sewn: &Sewn) {
         let [width, height] = sewn.size;
         let inches = format!("{:.1} × {:.1} in", width / 25.4, height / 25.4);
         let facts = format!("{width:.0} × {height:.0} mm, {} stitches", with_commas(sewn.stitches));
-        if !self.design.as_deref().is_some_and(stitch::is_picture) {
-            ui.label(bold(inches, 21.0));
-            ui.label(quiet(facts));
-            return;
-        }
-        let now = longer(sewn.size);
+        let Some(hoop) = self.machine.as_ref().map(|machine| machine.hoop) else { return };
+        let (now, largest) = (longer(sewn.size), filling(sewn.size, hoop));
         ui.add_space(6.0);
         ui.horizontal(|ui| {
             let sign = |text: &str| {
@@ -567,23 +560,30 @@ impl App {
             let smaller = ui.add_enabled(now - STEP >= SMALLEST, sign("−"));
             smaller.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, "Smaller"));
             ui.add_sized(vec2(ui.available_width() - 80.0, 52.0), egui::Label::new(bold(inches, 21.0)));
-            let bigger = ui.add_enabled(now + 1.0 < self.largest[0], sign("+"));
+            let bigger = ui.add_enabled(now + 1.0 < largest, sign("+"));
             bigger.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, "Bigger"));
             if smaller.clicked() {
-                self.resize(ui.ctx(), now, now - STEP);
+                self.resize(ui.ctx(), sewn, now - STEP);
             }
             if bigger.clicked() {
-                self.resize(ui.ctx(), now, now + STEP);
+                self.resize(ui.ctx(), sewn, (now + STEP).min(largest));
             }
         });
         ui.vertical_centered(|ui| ui.label(quiet(facts)));
+        ui.add_space(6.0);
+        if wide(ui, plain_button("Turn"), 48.0).clicked() {
+            self.turn = (self.turn + 90) % 360;
+            self.sew(ui.ctx());
+        }
     }
 
-    /// Sews the design `wanted` millimetres on its longer side where it is `now`.
-    fn resize(&mut self, ctx: &egui::Context, now: f32, wanted: f32) {
-        // `stitch` is told the size of the whole picture, whose empty border grows and shrinks with the design.
-        let [largest, whole] = self.largest;
-        self.size = (wanted < largest).then(|| self.size.unwrap_or(whole) * wanted / now);
+    /// Sews the design, now `sewn`, `wanted` millimetres on its longer side.
+    fn resize(&mut self, ctx: &egui::Context, sewn: &Sewn, wanted: f32) {
+        // `stitch` is told the size of all of it, whose border grows and shrinks with what is sewn. A picture given no size
+        // fills the hoop, border and all.
+        let hoop = self.machine.as_ref().map_or(sewn.size, |machine| machine.hoop);
+        let whole = sewn.whole.unwrap_or_else(|| filling(sewn.size, hoop));
+        self.size = Some(whole * wanted / longer(sewn.size));
         self.sew(ctx);
     }
 
@@ -798,7 +798,15 @@ mod tests {
 
     fn sewn() -> Sewn {
         let threads = vec![Thread { rgb: [1, 2, 3], words: "dark blue".into() }];
-        Sewn { file: vec![7, 8], picture: Picture { size: [1, 1], rgba: vec![0; 4] }, size: [100.0, 50.0], stitches: 12_345, trims: 2, threads }
+        Sewn {
+            file: vec![7, 8],
+            picture: Picture { size: [1, 1], rgba: vec![0; 4] },
+            size: [100.0, 50.0],
+            whole: None,
+            stitches: 12_345,
+            trims: 2,
+            threads,
+        }
     }
 
     /// The app with a machine to choose, whose programs aren't there and whose files go to `folder`.
@@ -854,14 +862,18 @@ mod tests {
         press(&mut harness, "A machine with its 5 × 7 in hoop");
         press(&mut harness, "Open a picture");
         answer(&mut harness, sewn());
-        // The design is 100 mm wide in a picture that fills the hoop's 129 mm.
-        assert_eq!(harness.state().largest, [100.0, 129.0]);
-        assert!(harness.get_by_label("Bigger").accesskit_node().is_disabled());
+        // The design is 100 mm wide in a picture that fills the hoop's 129 mm, whose border isn't sewn.
         press(&mut harness, "Smaller");
         assert!((harness.state().size.unwrap() - 116.1).abs() < 0.01);
-        answer(&mut harness, Sewn { size: [90.0, 45.0], ..sewn() });
+        answer(&mut harness, Sewn { size: [90.0, 45.0], whole: Some(116.1), ..sewn() });
         press(&mut harness, "Bigger");
-        assert_eq!(harness.state().size, None, "as large as it goes again");
+        assert!((harness.state().size.unwrap() - 129.0).abs() < 0.01);
+        // It grows no further than the hoop holds.
+        answer(&mut harness, Sewn { size: [125.0, 62.5], whole: Some(161.25), ..sewn() });
+        press(&mut harness, "Bigger");
+        assert!((harness.state().size.unwrap() - 166.41).abs() < 0.01, "129 mm of it sewn");
+        answer(&mut harness, Sewn { size: [129.0, 64.5], whole: Some(166.41), ..sewn() });
+        assert!(harness.get_by_label("Bigger").accesskit_node().is_disabled());
     }
 
     #[test]
@@ -911,7 +923,15 @@ mod tests {
         assert!(design.ends_with("Daisy.svg") && std::fs::read_to_string(design).unwrap().contains("<svg"));
         answer(&mut harness, sewn());
         harness.get_by_label("Daisy, sewn");
-        assert!(harness.query_by_label("Smaller").is_none(), "a drawing has its own size");
+        answer(&mut harness, Sewn { size: [50.0, 50.0], whole: Some(50.0), ..sewn() });
+        press(&mut harness, "Smaller");
+        assert_eq!(harness.state().size, Some(40.0), "a drawing changes its size as a picture does");
+        answer(&mut harness, Sewn { size: [40.0, 40.0], whole: Some(40.0), ..sewn() });
+        for turn in [90, 180, 270, 0] {
+            press(&mut harness, "Turn");
+            assert_eq!((harness.state().turn, harness.state().size), (turn, Some(40.0)));
+            answer(&mut harness, sewn());
+        }
         press(&mut harness, "In the hoop");
         assert!(harness.state().in_hoop);
     }

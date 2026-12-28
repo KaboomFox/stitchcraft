@@ -74,7 +74,7 @@ pub fn run_with(args: &ExpandArgs, models: &Provider) -> Outcome {
         return Outcome::usage("--no-auto isn't for stitch expand, which expands what automatic digitizing makes of a design");
     }
     let picture = trace::is_picture(&args.design);
-    if !picture && args.tracing.given() {
+    if !picture && (args.tracing.given() || args.tracing.size.is_some()) {
         return Outcome::usage(
             "--vectorcraft-cli, --size, --colours, --keep-colour, --drop-colour and --traced are for a picture, a PNG or JPEG file",
         );

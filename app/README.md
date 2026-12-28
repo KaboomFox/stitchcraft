@@ -8,7 +8,8 @@ an account or a network ([ADR-0022](../docs/src/design/adr/0022-a-simple-app-aro
 
 The app is a window and nothing more. It runs `stitch`, packed beside it, reads the JSON report and shows the picture
 that `stitch plan` writes. The file it saves is the one `stitch` makes. A picture is traced by VectorCraft's
-`vectorcraft-cli`, packed beside it too.
+`vectorcraft-cli`, packed beside it too. A picture opens as large as the hoop holds, and a drawing as large as it is drawn. One that is too
+large is made to fit.
 
 | File | What is in it |
 |---|---|
@@ -17,6 +18,8 @@ that `stitch plan` writes. The file it saves is the one `stitch` makes. A pictur
 | `src/look.rs` | the colours and letters, and what the app draws itself, such as hoops, spools and cloth |
 | `designs/` | our own designs to start from, with 2 from elsewhere in the repository |
 | `src/stitch.rs` | running `stitch` and reading its report |
+| `icon.png` | the window's icon, a smaller copy of the one `cargo xtask extension` sews |
+| `packaging/windows.iss` | how the installer for Windows asks, and what it installs |
 | `src/screens.rs` | pictures of every view, taken by the app itself |
 
 ## Rules
@@ -24,7 +27,7 @@ that `stitch plan` writes. The file it saves is the one `stitch` makes. A pictur
 - The sewn design is the largest thing in the window. The words round it are few and plain.
 - A view has one filled button, the next thing to do. Back always works.
 - It never changes a file of the person's, and says what went wrong in words that say what to do.
-- The words `stitch` said are kept under "Show this to someone who helps you".
+- The words `stitch` said are kept under "For someone who helps you".
 - It is a workspace of its own. That keeps a window's many dependencies out of the engine's.
 
 ## Working on it
@@ -37,3 +40,16 @@ export STITCHCRAFT_VECTORCRAFT=/path/to/vectorcraft-cli
 cargo run
 STITCHCRAFT_SCREENS=/tmp/screens cargo run           # a picture of each view, then it closes
 ```
+
+## The installers
+
+`cargo xtask installer macos|windows` puts the app, `stitch`, VectorCraft's command line and every licence into one folder.
+The [`installer` workflow](../.github/workflows/installer.yml) makes `StitchCraft.dmg` and `StitchCraft-setup.exe` of it, each on its own
+system. Then it installs the file, and the installed app sews a picture. The setup on Windows has one page with an Install button. It runs
+without an administrator and puts an icon on the desktop.
+
+The files aren't signed with a certificate yet, so macOS and Windows warn whoever downloads one. On a Mac the way past the
+warning leads through the system's settings, which is too much to ask of the people the app is for. M16.2 is done once they
+are signed.
+
+On Windows the window is drawn through Direct3D, which works without a graphics card's own driver. On macOS and Linux it is OpenGL.

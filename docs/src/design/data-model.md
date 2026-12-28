@@ -1,6 +1,6 @@
 # Data model
 
-<!-- implements: crates/stitchcraft-core/src/lib.rs, crates/stitchcraft-core/src/units.rs, crates/stitchcraft-core/src/element.rs, crates/stitchcraft-core/src/rect.rs, crates/stitchcraft-core/src/budget.rs, crates/stitchcraft-plan/src/*.rs, crates/stitchcraft-plan/src/palette/**, crates/stitchcraft-plan/src/profiles/**, crates/stitchcraft-engine/src/design.rs, crates/stitchcraft-engine/src/design/turn.rs -->
+<!-- implements: crates/stitchcraft-core/src/lib.rs, crates/stitchcraft-core/src/units.rs, crates/stitchcraft-core/src/element.rs, crates/stitchcraft-core/src/rect.rs, crates/stitchcraft-core/src/budget.rs, crates/stitchcraft-plan/src/*.rs, crates/stitchcraft-plan/src/palette/**, crates/stitchcraft-plan/src/profiles/**, crates/stitchcraft-engine/src/design.rs, crates/stitchcraft-engine/src/design/scaled.rs, crates/stitchcraft-engine/src/design/turn.rs -->
 
 The types every crate shares. Code sketches are illustrative (`ignore`); the crates' rustdoc is the
 API reference once the types exist. Invariants listed here are checked in code (constructors return
@@ -168,6 +168,9 @@ represent with a diagnostic of their own, so a failed check is a bug in the adap
 `Design::moved` gives the design moved by an offset, every point of its elements, their gradients' among
 them, and its origin and stop position, checked the same way. VectorCraft's Test Sheet filter draws a test sheet in the middle of the
 artboard with it (`REQ-VC-015`).
+`Design::scaled` gives the design as if it had been drawn larger or smaller: its points, its strokes' widths and its glyphs. An element's
+parameters are lengths on cloth and stay. `stitch plan --size` sews a drawing at another size with it (`REQ-CLI-056`), because a plan
+stretched afterwards would sew too open or too dense.
 
 **Gradients.** A fill painted with a linear gradient keeps it in its shape (M10.12), as the gradient's
 start and end with its stops, each an offset, a colour and an opacity. A linear gradient fill sews its colours

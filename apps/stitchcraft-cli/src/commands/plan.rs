@@ -42,7 +42,7 @@ use std::path::Path;
 use serde_json::{Value, json};
 use stitchcraft_core::{Budget, Code, Diagnostic, Severity};
 use stitchcraft_engine::auto::DETAILS_FIRST;
-use stitchcraft_engine::design::{Design, Reading};
+use stitchcraft_engine::design::{Design, Reading, Turn};
 use stitchcraft_engine::names::Names;
 use stitchcraft_engine::{PlanOutcome, Stopped as Ordered};
 use stitchcraft_formats::{Encoded, read_back};
@@ -61,6 +61,7 @@ use crate::files::{self, Scratch, Unwritten};
 use crate::fonts::FolderFonts;
 use crate::photo::turns::{self, Taken};
 use crate::photo::{Before, Laying, MOST_CHANGES};
+use crate::resize;
 use crate::subject::{self, Provider, Stopped, Subject};
 use crate::trace;
 
@@ -182,6 +183,8 @@ pub struct Sewn {
     pub names: Names,
     /// How many shapes the reading's `auto` alone digitized, and how many sew as their settings say.
     pub counted: Counted,
+    /// The box round the shapes of the design file as they are drawn, across and down, which `--size` scales.
+    pub drawn: Option<[f64; 2]>,
 }
 
 impl Sewn {
@@ -219,10 +222,11 @@ fn sew_by<E>(
         Ok(read) => read,
         Err(unreadable) => {
             let names = Names::default();
-            return Ok(Sewn { diagnostics: vec![unreadable], plan: None, file: None, back: None, names, counted: Counted::default() });
+            return Ok(Sewn { diagnostics: vec![unreadable], plan: None, file: None, back: None, names, counted: Counted::default(), drawn: None });
         }
     };
-    Ok(Sewn { counted, ..written_as(planned(&design)?, warnings, format, name) })
+    let drawn = design.drawn().map(|drawn| [drawn.width(), drawn.height()]);
+    Ok(Sewn { counted, drawn, ..written_as(planned(&design)?, warnings, format, name) })
 }
 
 /// The design file `design`, of the kind `source`, read as `reading` asks, with the marks, guides and texts
@@ -245,15 +249,20 @@ fn read_counted(
     let (keeps, rules): (Vec<_>, Vec<_>) = rules.into_iter().partition(|(key, _)| key == crate::keep::KEY);
     // And the guides of `--guide` (`REQ-CLI-022`), after the design's own.
     let (guides, rules): (Vec<_>, Vec<_>) = rules.into_iter().partition(|(key, _)| key == crate::guide::KEY);
+    // And how large and which way round the design sews (`REQ-CLI-056`, `REQ-CLI-057`), last, when all of it is there.
+    let (sizes, rules): (Vec<_>, Vec<_>) = rules.into_iter().partition(|(key, _)| key == resize::SIZE);
+    let (turns, rules): (Vec<_>, Vec<_>) = rules.into_iter().partition(|(key, _)| key == resize::TURN);
     let marks: Vec<&str> = marks.iter().map(|(_, mark)| mark.as_str()).collect();
     let keeps: Vec<&str> = keeps.iter().map(|(_, mark)| mark.as_str()).collect();
     let guides: Vec<&str> = guides.iter().map(|(_, guide)| guide.as_str()).collect();
+    let sizes: Vec<&str> = sizes.iter().map(|(_, size)| size.as_str()).collect();
+    let turns: Vec<&str> = turns.iter().map(|(_, turn)| turn.as_str()).collect();
     source.read_counted(design, reading).and_then(|(design, mut warnings, counted)| {
         let design = crate::guide::guided(crate::keep::kept(design, &keeps), &guides);
         let (design, said) =
             if marks.is_empty() { (design, Vec::new()) } else { crate::text::replaced(design, &marks, &mut FolderFonts::from_env())? };
         warnings.extend(said);
-        Ok((design.automatic_with(&rules), warnings, counted))
+        Ok((resize::resized(design.automatic_with(&rules), &sizes, &turns)?, warnings, counted))
     })
 }
 
@@ -273,16 +282,16 @@ fn written_as(outcome: PlanOutcome, warnings: Vec<Diagnostic>, format: FormatId,
     names.tell(&mut diagnostics);
     diagnostics.extend(outcome.diagnostics);
     let counted = Counted::default();
-    let Some(plan) = outcome.plan else { return Sewn { diagnostics, plan: None, file: None, back: None, names, counted } };
+    let Some(plan) = outcome.plan else { return Sewn { diagnostics, plan: None, file: None, back: None, names, counted, drawn: None } };
     match stitchcraft_formats::encode(&plan, format, name) {
         Ok(Encoded { bytes, notes }) => {
             diagnostics.extend(notes);
             let back = read_back(&bytes, &plan).map_err(|bug| diagnostics.push(bug)).ok();
-            Sewn { diagnostics, plan: Some(plan), file: Some(bytes), back, names, counted }
+            Sewn { diagnostics, plan: Some(plan), file: Some(bytes), back, names, counted, drawn: None }
         }
         Err(e) => {
             diagnostics.push(e.diagnostic());
-            Sewn { diagnostics, plan: Some(plan), file: None, back: None, names, counted }
+            Sewn { diagnostics, plan: Some(plan), file: None, back: None, names, counted, drawn: None }
         }
     }
 }
@@ -338,9 +347,7 @@ pub fn run_with(args: &PlanArgs, models: &Provider) -> Outcome {
         return Outcome::usage("--no-auto is for a VectorCraft document: a picture is traced to be digitized automatically");
     }
     if !picture && args.tracing.given() {
-        return Outcome::usage(
-            "--vectorcraft-cli, --size, --colours, --keep-colour, --drop-colour and --traced are for a picture, a PNG or JPEG file",
-        );
+        return Outcome::usage("--vectorcraft-cli, --colours, --keep-colour, --drop-colour and --traced are for a picture, a PNG or JPEG file");
     }
     if let Err(why) = subject_options(picture, &args.subject) {
         return Outcome::usage(why);
@@ -361,7 +368,8 @@ pub fn run_with(args: &PlanArgs, models: &Provider) -> Outcome {
     };
     let reading = args.reading.reading(Source::of(&args.design));
     // With `--subject`, the picture's subject is cut out, and VectorCraft traces the cut-out.
-    let tracing_for = asked.unwrap_or(profiles::REFERENCE);
+    // Turned, the picture lies in the hoop turned back.
+    let tracing_for = &resize::turned_back(asked.unwrap_or(profiles::REFERENCE), args.turn.unwrap_or(Turn::NONE));
     // The colours a person keeps are read before anything runs: a mistake costs no cut-out and no trace.
     let tracing = match picture.then(|| trace::Tracing::asked(&args.tracing, &bytes, tracing_for, args.reading.told())).transpose() {
         Ok(tracing) => tracing,
@@ -393,7 +401,10 @@ pub fn run_with(args: &PlanArgs, models: &Provider) -> Outcome {
     let profile = machine_for(asked, source, &design);
     // The picture traced: the subject cut out of it, or itself.
     let placed = cut.as_ref().map_or(bytes.as_slice(), |cut| cut.png.as_slice());
-    let rules = args.reading.rules_of(&traced_said, tracing.is_some() && trace::is_cut_out(placed));
+    let mut rules = args.reading.rules_of(&traced_said, tracing.is_some() && trace::is_cut_out(placed));
+    // A picture is traced at its size, a drawing scaled to it.
+    rules.extend(args.tracing.size.filter(|_| !picture).map(|size| size.rule(profile)));
+    rules.extend(args.turn.map(resize::turn_rule));
     let subject = cut.as_ref().map(|cut| &cut.record);
     let run = Run {
         design_path: &args.design,
@@ -589,7 +600,7 @@ fn nodes(names: &Names) -> BTreeMap<u64, String> {
 /// printed, before any is written. When anything said is an error, only the report (`REQ-CLI-003`).
 fn written(args: &PlanArgs, run: &Run, sewn: Sewn, phase: &Cell<Phase>, cut: Option<&Subject>) -> Outcome {
     let (profile, format) = (run.profile, run.format);
-    let Sewn { mut diagnostics, plan: Some(plan), file: Some(machine_file), back: Some(back), names, .. } = sewn else {
+    let Sewn { mut diagnostics, plan: Some(plan), file: Some(machine_file), back: Some(back), names, drawn, .. } = sewn else {
         return refuse(args, profile, cut, (&sewn.diagnostics, Some(&sewn.names)));
     };
     // The picture is drawn before anything is written, so that one that cannot be drawn stops the rest too.
@@ -611,7 +622,7 @@ fn written(args: &PlanArgs, run: &Run, sewn: Sewn, phase: &Cell<Phase>, cut: Opt
     }
     // What the cut-out kept is said first, as it came first.
     let diagnostics: Vec<Diagnostic> = cut.iter().map(|cut| cut.said.clone()).chain(diagnostics).collect();
-    let made = Made { file: Some((format, &machine_file)), planned: Some((&plan, &back)), subject: run.subject, names: Some(&names) };
+    let made = Made { file: Some((format, &machine_file)), planned: Some((&plan, &back)), subject: run.subject, names: Some(&names), drawn };
     let report = args.report.as_ref().map(|path| (path, report(args, profile, &made, &diagnostics)));
     let mut stdout = summary(args, profile, format, (&plan, &back), &machine_file);
     if let Some((path, image)) = &image {
@@ -646,7 +657,7 @@ fn written(args: &PlanArgs, run: &Run, sewn: Sewn, phase: &Cell<Phase>, cut: Opt
 /// and `diagnostics`, with the design's shapes, `names`, when it was planned.
 fn refuse(args: &PlanArgs, profile: &MachineProfile, cut: Option<&Subject>, (diagnostics, names): (&[Diagnostic], Option<&Names>)) -> Outcome {
     let diagnostics: Vec<Diagnostic> = cut.iter().map(|cut| cut.said.clone()).chain(diagnostics.iter().cloned()).collect();
-    let made = Made { file: None, planned: None, subject: cut.map(|cut| &cut.record), names };
+    let made = Made { file: None, planned: None, subject: cut.map(|cut| &cut.record), names, drawn: None };
     if let Some(path) = &args.report
         && let Err(unwritten) = write_files(&[(path, report(args, profile, &made, &diagnostics).as_bytes())], &render_diagnostics(&diagnostics))
     {
@@ -663,6 +674,7 @@ struct Made<'a> {
     planned: Option<(&'a StitchPlan, &'a StitchPlan)>,
     subject: Option<&'a subject::Record>,
     names: Option<&'a Names>,
+    drawn: Option<[f64; 2]>,
 }
 
 /// What is written and what the machine will ask for: the file's size and counts, read `back`, and the
@@ -682,7 +694,7 @@ fn summary(args: &PlanArgs, profile: &MachineProfile, format: FormatId, (plan, b
 /// threads, the record of a picture's cut-out, every diagnostic with its element and its shape's name, and
 /// the shapes in their sewing order (`REQ-CLI-023`).
 fn report(args: &PlanArgs, profile: &MachineProfile, made: &Made, diagnostics: &[Diagnostic]) -> String {
-    let Made { file, planned, subject, names } = *made;
+    let Made { file, planned, subject, names, drawn } = *made;
     let mut report = json!({
         "design": report::text(&args.design),
         "profile": profile.id,
@@ -702,6 +714,9 @@ fn report(args: &PlanArgs, profile: &MachineProfile, made: &Made, diagnostics: &
         report["threads"] = report::threads(plan);
         let share = |share: &shares::Share<'_>| json!({ "color": share.thread.color.to_string(), "name": share.thread.name, "stitches": share.stitches, "percent": share.percent(), "threaded": share.threaded });
         report["shares"] = shares::shares(plan).iter().map(share).collect();
+    }
+    if let Some(drawn) = drawn {
+        report["drawn_mm"] = json!(drawn.map(report::tenth));
     }
     if let Some(subject) = subject {
         report["subject"] = serde_json::to_value(subject).unwrap_or_default();

@@ -3,12 +3,15 @@
 
 use serde_json::Value;
 
+use stitchcraft_engine::design::Turn;
 use stitchcraft_engine::names::Names;
+use stitchcraft_plan::profiles::REFERENCE;
 use stitchcraft_testkit::temp::TempDir;
 
 use super::*;
 use crate::cli::{Format, PlanArgs, ReadingArgs, TracingArgs};
 use crate::commands::plan::Counted;
+use crate::resize::{self, Size};
 
 fn conformance(name: &str) -> PathBuf {
     PathBuf::from(format!("{}/../../conformance/{name}", env!("CARGO_MANIFEST_DIR")))
@@ -209,7 +212,15 @@ fn req_cli_002_a_bug_found_while_planning_writes_a_bundle() {
     let design = strokes();
     let run = pes(Path::new("strokes.svg"), "strokes", &design);
     let check = Diagnostic::new(Code::InternalCheckFailed, "A stitch of 0.1 mm.");
-    let sewn = Sewn { diagnostics: vec![check.clone()], plan: None, file: None, back: None, names: Names::default(), counted: Counted::default() };
+    let sewn = Sewn {
+        diagnostics: vec![check.clone()],
+        plan: None,
+        file: None,
+        back: None,
+        names: Names::default(),
+        counted: Counted::default(),
+        drawn: None,
+    };
     assert!(sewn.found_a_bug());
     assert!(
         !Sewn {
@@ -218,7 +229,8 @@ fn req_cli_002_a_bug_found_while_planning_writes_a_bundle() {
             file: None,
             back: None,
             names: Names::default(),
-            counted: Counted::default()
+            counted: Counted::default(),
+            drawn: None
         }
         .found_a_bug()
     );
@@ -236,6 +248,7 @@ fn req_cli_002_a_bug_found_while_planning_writes_a_bundle() {
         preview: None,
         report: None,
         reading: ReadingArgs::default(),
+        turn: None,
         tracing: TracingArgs::default(),
         subject: crate::cli::SubjectArgs::default(),
     };
@@ -538,6 +551,7 @@ fn req_cli_013_a_picture_is_bundled_as_the_document_vectorcraft_traces() {
         preview: None,
         report: None,
         reading: ReadingArgs::default(),
+        turn: None,
         tracing: TracingArgs::default(),
         subject: crate::cli::SubjectArgs::default(),
     };
@@ -545,6 +559,23 @@ fn req_cli_013_a_picture_is_bundled_as_the_document_vectorcraft_traces() {
     assert_eq!(out.status, Status::Bug);
     assert!(out.stderr.ends_with(&format!("Please report it at {ISSUES}, with the command you ran and the files it read.\n")), "{}", out.stderr);
     assert!(!dir.join("badge.bug-report.json").exists());
+}
+
+#[test]
+fn req_cli_056_a_bundle_records_a_drawing_s_size_and_its_turn_and_replays_them() {
+    let dir = TempDir::new("bug-report-size");
+    let design = strokes();
+    let rules = [Size::read("60").unwrap().rule(REFERENCE), resize::turn_rule(Turn::RIGHT)];
+    let run = Run { rules: &rules, ..pes(Path::new("strokes.svg"), "strokes", &design) };
+    let bundle = dir.join("strokes.bug-report.json");
+    write(&bundle, &super::bundle(&run, borrowed(&guarded_sew(&run, Phase::Plan)))).unwrap();
+    assert_eq!(json(&bundle)["rules"], serde_json::json!([["--size", "60x60"], ["--turn", "90"]]));
+    assert!(replayed(&bundle).stdout.ends_with("\nreproduced\n"), "{}", replayed(&bundle).stdout);
+    // The replay sews them: without the size or without the turn it comes out otherwise.
+    let without: [Change; 2] = [|v| drop(v["rules"].as_array_mut().unwrap().remove(0)), |v| drop(v["rules"].as_array_mut().unwrap().remove(1))];
+    for (at, without) in without.into_iter().enumerate() {
+        assert!(!replayed(&changed(&bundle, "other.json", without)).stdout.ends_with("\nreproduced\n"), "{at}");
+    }
 }
 
 #[test]

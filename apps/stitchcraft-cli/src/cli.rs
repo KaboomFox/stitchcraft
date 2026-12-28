@@ -3,16 +3,17 @@
 use std::path::PathBuf;
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
-use stitchcraft_core::{Code, Diagnostic, Mm};
+use stitchcraft_core::{Code, Diagnostic};
 use stitchcraft_engine::auto::rules::{PRESETS, Preset};
 use stitchcraft_engine::auto::{AutoParams, FILL_UNEVEN, PAPER, PAPER_LOWEST};
-use stitchcraft_engine::design::Reading;
+use stitchcraft_engine::design::{Reading, Turn};
 use stitchcraft_plan::FormatId;
 use stitchcraft_render::{Settings, Style};
 use stitchcraft_svg::lettering::{self, Align, ColourSort, TextPosition, Trim, VerticalPosition, glyphs, sample};
 
 use crate::commands::Status;
 use crate::commands::plan::Source;
+use crate::resize::Size;
 use crate::trace::Told;
 
 /// stitch — StitchCraft machine embroidery.
@@ -208,6 +209,10 @@ pub struct PlanArgs {
     /// How the design is read.
     #[command(flatten)]
     pub reading: ReadingArgs,
+    /// Turn the whole design in the hoop, for a machine that doesn't: 90 to the right, -90 to the left, 180, or 0
+    /// for none. By default as the design's own setting says. A turned picture is fitted into the hoop as it lies turned.
+    #[arg(long, value_name = "DEGREES", value_parser = crate::resize::turn, allow_hyphen_values = true)]
+    pub turn: Option<Turn>,
     /// How a picture is traced.
     #[command(flatten)]
     pub tracing: TracingArgs,
@@ -477,10 +482,11 @@ pub struct TracingArgs {
     /// VectorCraft's command line, which traces a picture; by default `vectorcraft-cli` on the PATH.
     #[arg(long, value_name = "PROGRAM")]
     pub vectorcraft_cli: Option<PathBuf>,
-    /// How large a picture is sewn: its longer side, in millimetres, its background included; by default
-    /// as large as the machine's hoop holds.
-    #[arg(long, value_name = "MM", value_parser = positive_mm)]
-    pub size: Option<Mm>,
+    /// How large the design is sewn: its longer side in millimetres, its background included, or `hoop` for as
+    /// large as the machine's hoop holds. By default a picture sews as large as the hoop holds, and a drawing
+    /// as large as it is drawn. `stitch expand` takes it for a picture only.
+    #[arg(long, value_name = "MM", value_parser = Size::read)]
+    pub size: Option<Size>,
     /// How many colours a picture sews in at the most, its background included, 2 to 256: a flat drawing in the
     /// colours it is drawn in, by default all of them up to 10, and a photo in colours picked from it, by default 8.
     #[arg(long, value_name = "N", value_parser = clap::value_parser!(u32).range(2..=256))]
@@ -509,18 +515,12 @@ pub struct TracingArgs {
 }
 
 impl TracingArgs {
-    /// Whether any option is given, which only a picture takes.
+    /// Whether any option is given that only a picture takes: all but the size.
     pub fn given(&self) -> bool {
-        let TracingArgs { vectorcraft_cli, size, colours, fewer_points, keep_colour, drop_colour, traced } = self;
+        let TracingArgs { vectorcraft_cli, size: _, colours, fewer_points, keep_colour, drop_colour, traced } = self;
         let colours_named = !keep_colour.is_empty() || !drop_colour.is_empty();
-        vectorcraft_cli.is_some() || size.is_some() || colours.is_some() || *fewer_points || colours_named || traced.is_some()
+        vectorcraft_cli.is_some() || colours.is_some() || *fewer_points || colours_named || traced.is_some()
     }
-}
-
-/// A length of more than 0 millimetres, as `--size` takes it.
-fn positive_mm(text: &str) -> Result<Mm, String> {
-    let mm = text.trim().parse::<f64>().ok().and_then(|value| Mm::new(value).ok()).filter(|mm| mm.get() > 0.0);
-    mm.ok_or_else(|| format!("`{text}` isn't a positive number of millimetres"))
 }
 
 /// How `stitch plan` and `stitch bug-report` read a design: the switches both take, which make its

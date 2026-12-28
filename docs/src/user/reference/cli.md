@@ -103,11 +103,14 @@ Options:
       --guide <POINTS>
           Draw a guide over the design: each filled part of a shape digitized automatically that it crosses sews as a guided fill whose rows follow it. The guide is 2 points or more, X,Y,X,Y… in percent of the box round the design's shapes, joined by straight lines, such as 20,80,45,50,60,20 along a leaf (docs/src/user/how-to/guide-the-rows.md). May be given several times
 
+      --turn <DEGREES>
+          Turn the whole design in the hoop, for a machine that doesn't: 90 to the right, -90 to the left, 180, or 0 for none. By default as the design's own setting says. A turned picture is fitted into the hoop as it lies turned
+
       --vectorcraft-cli <PROGRAM>
           VectorCraft's command line, which traces a picture; by default `vectorcraft-cli` on the PATH
 
       --size <MM>
-          How large a picture is sewn: its longer side, in millimetres, its background included; by default as large as the machine's hoop holds
+          How large the design is sewn: its longer side in millimetres, its background included, or `hoop` for as large as the machine's hoop holds. By default a picture sews as large as the hoop holds, and a drawing as large as it is drawn. `stitch expand` takes it for a picture only
 
       --colours <N>
           How many colours a picture sews in at the most, its background included, 2 to 256: a flat drawing in the colours it is drawn in, by default all of them up to 10, and a photo in colours picked from it, by default 8
@@ -189,7 +192,7 @@ Options:
           VectorCraft's command line, which traces a picture; by default `vectorcraft-cli` on the PATH
 
       --size <MM>
-          How large a picture is sewn: its longer side, in millimetres, its background included; by default as large as the machine's hoop holds
+          How large the design is sewn: its longer side in millimetres, its background included, or `hoop` for as large as the machine's hoop holds. By default a picture sews as large as the hoop holds, and a drawing as large as it is drawn. `stitch expand` takes it for a picture only
 
       --colours <N>
           How many colours a picture sews in at the most, its background included, 2 to 256: a flat drawing in the colours it is drawn in, by default all of them up to 10, and a photo in colours picked from it, by default 8

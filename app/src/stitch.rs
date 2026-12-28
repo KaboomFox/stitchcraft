@@ -56,18 +56,34 @@ impl Programs {
         Ok(items(&report, "profiles").iter().filter_map(Machine::read).collect())
     }
 
-    /// `design` planned for `machine`, a picture `size` millimetres on its longer side, or as large as the hoop holds.
-    pub fn sew(&self, design: &Path, machine: &Machine, size: Option<f32>) -> Result<Sewn, Trouble> {
+    /// `design` planned for `machine` and turned `turn` degrees, `size` millimetres on its longer side. Without a size a picture is as
+    /// large as the hoop holds, and a drawing as large as it is drawn. A design that doesn't fit is made as large as the hoop holds.
+    pub fn sew(&self, design: &Path, machine: &Machine, turn: u16, size: Option<f32>) -> Result<Sewn, Trouble> {
+        let asked = size.map(|size| format!("{size:.1}"));
+        let sewn = match self.plan(design, machine, turn, asked.as_deref()) {
+            Err(trouble) if trouble.is_too_large() => self.plan(design, machine, turn, Some("hoop")).map(|sewn| (sewn, None)),
+            sewn => sewn.map(|sewn| (sewn, size)),
+        };
+        // A picture's border isn't drawn, so what it was given counts.
+        sewn.map(|(sewn, size)| if is_picture(design) { Sewn { whole: size, ..sewn } } else { sewn })
+    }
+
+    /// `design` planned once, with `size` as `--size` takes it.
+    fn plan(&self, design: &Path, machine: &Machine, turn: u16, size: Option<&str>) -> Result<Sewn, Trouble> {
         let folder = folder()?;
         let (file, picture) = (folder.path().join(format!("design.{}", machine.extension)), folder.path().join("design.png"));
-        let (tracer, size) = (self.vectorcraft.as_os_str(), size.map(|size| format!("{size:.0}")));
+        let turn = turn.to_string();
         let mut words = [OsStr::new("plan"), design.as_os_str(), OsStr::new("--profile"), OsStr::new(&machine.id), OsStr::new("--auto")].to_vec();
         words.extend([OsStr::new("--output"), file.as_os_str(), OsStr::new("--preview"), picture.as_os_str()]);
         if is_picture(design) {
-            words.extend([OsStr::new("--vectorcraft-cli"), tracer]);
-            if let Some(size) = &size {
-                words.extend([OsStr::new("--size"), OsStr::new(size)]);
-            }
+            words.extend([OsStr::new("--vectorcraft-cli"), self.vectorcraft.as_os_str()]);
+        }
+        if let Some(size) = size {
+            words.extend([OsStr::new("--size"), OsStr::new(size)]);
+        }
+        // A design that isn't turned here keeps the turn it asks for itself.
+        if turn != "0" {
+            words.extend([OsStr::new("--turn"), OsStr::new(&turn)]);
         }
         let report = self.run(&words, &folder.path().join("report.json"))?;
         let read = |path: &Path| std::fs::read(path).map_err(|error| Trouble::of("", &error.to_string()));
@@ -132,6 +148,8 @@ pub struct Sewn {
     pub picture: Picture,
     /// How large it sews, in millimetres.
     pub size: [f32; 2],
+    /// The longer side of all of it, with a border that isn't sewn: what `--size` is given. Not known of a picture that fills the hoop.
+    pub whole: Option<f32>,
     /// How many stitches it has.
     pub stitches: u64,
     /// How many threads are left to cut by hand on a machine that cuts none.
@@ -153,6 +171,7 @@ impl Sewn {
             file,
             picture: Picture::read(picture)?,
             size: pair(report.get("size_mm")?)?,
+            whole: report.get("drawn_mm").and_then(pair).map(|[across, down]| across.max(down)),
             stitches: number("stitches")?,
             trims: number("trims")?,
             threads: threads.collect::<Option<_>>()?,
@@ -185,6 +204,9 @@ impl Picture {
     }
 }
 
+/// `stitch`'s code for a design that doesn't fit the hoop.
+const TOO_LARGE: &str = "SC-E0701";
+
 /// Why something didn't work.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Trouble {
@@ -195,10 +217,15 @@ pub struct Trouble {
 }
 
 impl Trouble {
+    /// Whether the design doesn't fit the hoop.
+    fn is_too_large(&self) -> bool {
+        self.details.starts_with(TOO_LARGE)
+    }
+
     /// The trouble with the diagnostic `code`, or none, of which `stitch` said `details`.
     pub fn of(code: &str, details: &str) -> Trouble {
         let plain = match code {
-            "SC-E0701" => "This design is too big for your hoop. Choose a bigger hoop, or make the design smaller in the program it comes from.",
+            TOO_LARGE => "This design is too big for your hoop. Choose a bigger hoop.",
             "SC-E0815" => "A part of StitchCraft is missing, so pictures can't be opened. Please install StitchCraft again.",
             "SC-E0816" => "StitchCraft couldn't turn this picture into shapes. Try another picture: large, clear shapes work best.",
             _ => "StitchCraft couldn't open this one. Try another picture, or save this one again as a PNG or JPEG file.",

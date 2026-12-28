@@ -90,6 +90,7 @@ use crate::files::{self, Scratch};
 use crate::photo::own::{self, Found};
 use crate::photo::turns::Taken;
 use crate::photo::{Before, FULL_PER_MM, Laying, MOST_CHANGES, Named, apart, colour};
+use crate::resize::Size;
 use crate::subject::Provider;
 
 /// Image Trace's Paths for a picture traced with the fewest points ([`Fitting::Fewest`]): its curves follow
@@ -266,7 +267,7 @@ impl<'a> Tracing<'a> {
         let fitting = if args.fewer_points { Fitting::Fewest } else { Fitting::Defaults };
         Ok(Tracing {
             program: args.vectorcraft_cli.as_deref(),
-            size: args.size,
+            size: args.size.and_then(Size::of_a_picture),
             colours: args.colours,
             fitting,
             kept,

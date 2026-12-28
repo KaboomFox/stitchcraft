@@ -20,6 +20,7 @@ use stitchcraft_plan::{Rgb, Thread};
 use crate::auto::Held;
 
 pub mod mark;
+mod scaled;
 mod turn;
 
 use mark::Mark;

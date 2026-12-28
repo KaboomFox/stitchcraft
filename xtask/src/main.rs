@@ -31,6 +31,7 @@ mod examples;
 mod extension;
 mod figures;
 mod filesize;
+mod installer;
 mod join;
 mod layers;
 mod likeness;
@@ -180,6 +181,19 @@ enum Command {
         /// `stitch`, built for that system
         #[arg(long)]
         stitch: PathBuf,
+        /// The folder to write, which must not exist
+        out: PathBuf,
+    },
+    /// Write the folder that is packed into the simple app's installer
+    Installer {
+        /// The system it is for
+        platform: extension::Platform,
+        /// `stitch`, built for that system
+        #[arg(long)]
+        stitch: PathBuf,
+        /// `stitchcraft-app`, built for that system
+        #[arg(long)]
+        app: PathBuf,
         /// The folder to write, which must not exist
         out: PathBuf,
     },
@@ -357,6 +371,7 @@ fn run(command: Command) -> Result<(), String> {
         Command::Api { check } => api::run(check),
         Command::Coverage { record } => coverage::run(record),
         Command::Extension { platform, stitch, out } => extension::run(platform, &stitch, &out),
+        Command::Installer { platform, stitch, app, out } => installer::run(platform, &stitch, &app, &out),
         Command::Mutants { record, changed, dirs } => mutants::run(record, changed, &dirs),
         Command::Perf { record, pictures } => perf::run(record, pictures),
         Command::Likeness { record, pictures } => likeness::run(record, pictures),

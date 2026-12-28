@@ -13,8 +13,30 @@ Here a border is 210 mm long, and `stitch plan` ends with an error instead of wr
 {{#include ../reference/generated/plan-too-wide.txt}}
 ```
 
-The exit status is 1. Scale the design down, or split it into parts that are sewn in separate
+The exit status is 1. Make the design smaller, as below, or split it into parts that are sewn in separate
 hoopings. When turning the design by 90° makes it fit, the error offers that instead.
+
+## Another size
+
+`--size` draws the design larger or smaller before its stitches are planned, so they stay as long and as close as they should be:
+
+```sh
+stitch plan border.svg --size hoop -o border.pes    # as large as the hoop holds
+stitch plan border.svg --size 90 -o border.pes      # 90 mm on its longer side
+```
+
+The size is that of everything drawn, a white page behind the design included, though it isn't sewn. The report of `--report`
+gives it as `drawn_mm`, beside `size_mm`, which is what sews. Columns get wider and narrower with the drawing. Look at
+the preview after a large change.
+
+## Another way round
+
+`--turn 90` turns the design to the right, `--turn -90` to the left and `--turn 180` upside down. Some machines, such as the PE800,
+don't turn a design themselves. With `--size hoop` a long design then fills the hoop's longer side:
+
+```sh
+stitch plan border.svg --turn 90 --size hoop -o border.pes
+```
 
 ## A smaller hoop
 

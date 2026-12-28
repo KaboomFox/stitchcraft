@@ -3584,7 +3584,7 @@ status = "active"
 id = "REQ-CLI-013"
 area = "cli"
 level = "L1"
-statement = "VectorCraft's command line is the program `--vectorcraft-cli` names, or else `vectorcraft-cli` on the PATH. When it can't be started, SC-E0815 names it and says why. When it fails, SC-E0816 ends with what it said on standard error, its control characters escaped, and when it saves no document, SC-E0816 says so. Then nothing is written but the report, and `stitch` ends with exit status 1. `--vectorcraft-cli`, `--size`, `--colours` and `--traced` with a design that isn't a picture are a usage error, and so are a `--size` that isn't a positive number of millimetres and a `--colours` outside 2 to 256. `stitch bug-report` refuses a picture with a usage error that says to bundle the document `--traced` writes."
+statement = "VectorCraft's command line is the program `--vectorcraft-cli` names, or else `vectorcraft-cli` on the PATH. When it can't be started, SC-E0815 names it and says why. When it fails, SC-E0816 ends with what it said on standard error, its control characters escaped, and when it saves no document, SC-E0816 says so. Then nothing is written but the report, and `stitch` ends with exit status 1. `--vectorcraft-cli`, `--colours` and `--traced` with a design that isn't a picture are a usage error, and so are a `--size` that is neither a positive number of millimetres nor `hoop` and a `--colours` outside 2 to 256. `stitch bug-report` refuses a picture with a usage error that says to bundle the document `--traced` writes."
 rationale = "Without VectorCraft nothing can be traced, and the user needs to know which program was looked for and what to do instead. An option that changes nothing would be a silent fallback, and a colour count VectorCraft would clamp is one too."
 milestone = "M13"
 status = "active"
@@ -3953,6 +3953,24 @@ level = "L1"
 statement = "The tool `folders` of `stitch mcp` gives the folders an agent may read and those it may write in, and the drawings, pictures, machine files and font files in the ones it may read and the folders inside them, by path. Hidden files and links are left out. It lists 500 files at most, and says when it left some out."
 rationale = "A person names a design by what it shows and not by its path, and an agent may have no other way to list a folder."
 milestone = "M2"
+status = "active"
+
+[[req]]
+id = "REQ-CLI-056"
+area = "cli"
+level = "L1"
+statement = "`stitch plan` and `stitch export` take `--size` for a drawing too: its longer side in millimetres, or `hoop` for as large as the machine's hoop holds, 0.5 mm in from each side, as the design lies in it turned. The drawing sews as if it had been drawn so: its points, its strokes' widths and its glyphs are scaled, from the box round its shapes with their strokes, a background that isn't sewn among them, and the settings of its shapes stay. For a picture `hoop` is what it sews at without a size. The report's `drawn_mm` is the box as scaled, across and down, to a tenth of a millimetre. `stitch expand` takes `--size` for a picture only. A bug-report bundle records the size with the settings of automatic digitizing's rules, and its replay uses it."
+rationale = "A drawing has the size its program gave it, which is rarely that of a hoop, and a plan stretched afterwards would sew too open or too dense."
+milestone = "M16"
+status = "active"
+
+[[req]]
+id = "REQ-CLI-057"
+area = "cli"
+level = "L1"
+statement = "`--turn` of `stitch plan` and `stitch export` turns the whole design in the hoop: 90 to the right, -90 or 270 to the left, 180, or 0 for none. It is the design setting `rotate_on_export` for this run, in the place of the design's own. A picture without a size is fitted into the hoop as it lies turned. Any other number is a usage error. A bug-report bundle records the turn as it does the size (REQ-CLI-056)."
+rationale = "Some machines, the PE800 among them, don't turn a design to fit their hoop, and an SVG file or a picture has no setting that asks for it."
+milestone = "M16"
 status = "active"
 
 [[req]]
