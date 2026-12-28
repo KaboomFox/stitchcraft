@@ -42,11 +42,8 @@ pub(super) fn tidier(first: PlanOutcome, design: &Design, profile: &MachineProfi
     let mut second = plan(&design.clone().automatic_with(&[(DETAILS_FIRST.to_string(), "true".to_string())]), profile, budget);
     let changes = |outcome: &PlanOutcome| outcome.plan.as_ref().map_or(0, |plan| plan.stats().color_changes);
     let Some(after) = shown(&second) else { return first };
-    if !better((before, after), (changes(&first), changes(&second))) {
-        return first;
-    }
     let alike = |first: &PlanOutcome| loose::kept(first.plan.as_ref()?, second.plan.as_ref()?, &mut budget.meter()).ok();
-    if !alike(&first).is_some_and(stay) {
+    if !better((before, after), (changes(&first), changes(&second))) || !alike(&first).is_some_and(stay) {
         return first;
     }
     let message = format!(

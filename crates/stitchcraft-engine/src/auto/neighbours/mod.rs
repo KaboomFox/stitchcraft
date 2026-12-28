@@ -254,7 +254,7 @@ pub(super) fn beside(
     if details_first && under.zip(ordered.under).is_some_and(|(was, is)| shows_through(is, was)) {
         laid.pieces.clear();
         for element in &mut shapes.elements {
-            if let Some((_, params)) = kept.iter().find(|(id, _)| *id == element.id) {
+            for (_, params) in kept.iter().filter(|(id, _)| *id == element.id) {
                 element.params = params.clone();
             }
         }

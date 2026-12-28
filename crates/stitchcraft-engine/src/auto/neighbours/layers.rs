@@ -392,10 +392,8 @@ fn boxes(layers: &[Option<Layer>]) -> Vec<Vec<Envelope>> {
 fn opened(elements: &[Element], layers: &mut [Option<Layer>], budget: &Budget) {
     let thread = |index: usize| elements.get(index).and_then(|element| colours(element).first().copied());
     let mut parts: BTreeMap<Rgb, usize> = BTreeMap::new();
-    for (index, layer) in layers.iter().enumerate() {
-        if let Some((thread, layer)) = thread(index).zip(layer.as_ref()) {
-            *parts.entry(thread).or_default() += layer.shown.len();
-        }
+    for (thread, layer) in layers.iter().enumerate().filter_map(|(index, layer)| thread(index).zip(layer.as_ref())) {
+        *parts.entry(thread).or_default() += layer.shown.len();
     }
     let details: BTreeSet<usize> = layers.iter().flatten().flat_map(|layer| &layer.closed).flat_map(|hole| hole.details.iter().copied()).collect();
     let mut letters = Vec::new();
@@ -414,11 +412,9 @@ fn opened(elements: &[Element], layers: &mut [Option<Layer>], budget: &Budget) {
         area: (*area).clone(),
     };
     let letters: Vec<Part> = letters.iter().enumerate().map(letter).collect();
-    match words(&letters.iter().collect::<Vec<_>>(), &mut budget.meter()) {
-        Ok(words) => words.iter().filter(|word| word.len() >= WORD).flatten().for_each(|letter| {
-            parts.remove(&letter.colour);
-        }),
-        Err(_) => return,
+    let Ok(words) = words(&letters.iter().collect::<Vec<_>>(), &mut budget.meter()) else { return };
+    for letter in words.iter().filter(|word| word.len() >= WORD).flatten() {
+        parts.remove(&letter.colour);
     }
     let several = |index: &usize| thread(*index).is_some_and(|thread| parts.get(&thread).is_some_and(|&parts| parts > 1));
     for layer in layers.iter_mut().flatten() {

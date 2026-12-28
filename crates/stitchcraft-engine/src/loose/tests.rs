@@ -17,6 +17,8 @@ enum Do {
     Rows([f64; 4]),
     /// Jumps to a place and sews on there.
     Jump(f64, f64),
+    /// Asks for a trim, which the machine leaves out.
+    Trim,
 }
 
 /// A plan of `turns`, each a thread and what it does.
@@ -41,6 +43,7 @@ fn plan(turns: &[(Rgb, &[Do])]) -> StitchPlan {
                         ends.iter().for_each(|&x| builder.stitch(p(x, y), origin));
                     }
                 }
+                Do::Trim => builder.trim(None),
                 Do::Jump(x, y) => {
                     builder.jump(p(x, y), origin);
                     builder.stitch(p(x, y), origin);
@@ -125,4 +128,16 @@ fn req_auto_274_a_jump_s_thread_is_looked_at_all_along_it() {
     // 1 mm in 5 steps, the first of which lies on the red it leaves.
     let short = loose(&[(RED, &[Do::Rows([0.0, 0.0, 5.0, 3.0]), Do::Jump(6.0, 3.0)])]);
     assert!((short - 0.8).abs() < 1e-9, "{short}");
+}
+
+#[test]
+fn req_auto_274_a_trim_that_the_machine_leaves_out_cuts_no_thread() {
+    let way = |trims: usize| {
+        let mut does = vec![Do::Rows([0.0, 0.0, 5.0, 3.0])];
+        does.extend((0..trims).map(|_| Do::Trim));
+        does.extend([Do::Jump(25.0, 3.0), Do::Rows([25.0, 3.0, 30.0, 6.0])]);
+        loose(&[(RED, &does)])
+    };
+    assert!(way(0) > 19.0);
+    assert_eq!(way(1), way(0));
 }

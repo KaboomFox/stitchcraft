@@ -34,6 +34,7 @@ pub(crate) fn shown(plan: &StitchPlan, meter: &mut Meter) -> Result<f64, Exhaust
                     }
                 }
                 Entered::Jumped => left = left.or(needle),
+                // The machine that this is asked for cuts at none.
                 Entered::Trimmed { .. } => {}
                 Entered::Stopped => (needle, left) = (None, None),
             }

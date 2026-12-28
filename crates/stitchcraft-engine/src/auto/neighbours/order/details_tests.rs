@@ -49,6 +49,15 @@ fn req_auto_274_a_detail_in_a_hole_of_a_larger_area_sews_first() {
 }
 
 #[test]
+fn req_auto_274_a_detail_drawn_under_the_area_sews_first_too_and_a_thin_one_stays_on_top() {
+    let mut under = holed((20.0, 20.0), ((8.0, 8.0), (12.0, 12.0)));
+    under.reverse();
+    assert!(first(under, true));
+    let wide = |wide: f64| first(holed((20.0, 20.0), ((8.0, 5.0), (8.0 + wide, 15.0))), true);
+    assert!(!wide(0.875) && wide(1.125));
+}
+
+#[test]
 fn req_auto_274_a_detail_at_a_side_of_the_area_is_not_in_it() {
     // A ground with a notch at one side, which the detail fills flush, in a green frame that closes the notch.
     let turned = |points: &[Corner], turns: u32| -> Vec<Corner> {

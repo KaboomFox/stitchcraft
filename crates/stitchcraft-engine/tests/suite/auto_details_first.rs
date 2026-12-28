@@ -188,3 +188,11 @@ fn req_auto_274_the_second_plan_isnt_made_where_the_order_is_told_or_the_machine
     // The one thread between 2 eyes is cut at a stop, so none is loose.
     once(eyes(), &[], profiles::REFERENCE);
 }
+
+#[test]
+fn req_auto_274_a_second_plan_that_saves_no_thread_isnt_kept() {
+    // 3 letters in a row are a word, which stays on top, and the thread lies loose between the 2 rows of them.
+    let letters: Vec<Spot> = (0..8).map(|k| ((4.0 + 7.0 * f64::from(k % 4), 5.0 + 45.0 * f64::from(k / 4)), (2.0, 6.0))).collect();
+    let tidy = planned(ground(&letters), &[]);
+    assert_eq!((said(&tidy), tidy), (None, plan(&design(ground(&letters), &[]), profiles::REFERENCE, &Budget::DEFAULT)));
+}
