@@ -91,6 +91,28 @@ fn req_auto_276_a_stroke_sews_there_and_back_along_its_middle() {
 }
 
 #[test]
+fn req_auto_276_an_o_sews_all_the_way_round_and_back() {
+    // An O of 24 sides, 2.4 mm wide and 3 high, in a stroke 0.4 mm wide.
+    let ring = |out: f64| -> Vec<Point> {
+        let at = |k: usize| std::f64::consts::TAU * (k % 24) as f64 / 24.0;
+        (0..=24).map(|k| p(2.0 + (1.2 - out) * at(k).cos(), 2.0 + (1.5 - out) * at(k).sin())).collect()
+    };
+    let area = Polygon { outline: ring(0.0), holes: vec![ring(0.4).into_iter().rev().collect()] };
+    // Its middle is one closed line, with no end.
+    let middles = centre_lines(&area, mean_width(&area), &mut meter()).unwrap().unwrap();
+    assert!(middles.len() == 1 && middles[0].closed, "{middles:?}");
+    let o = Part { at: 0, colour: Rgb::new(0, 0, 200), bounds: Envelope::of(&area.outline), area };
+    let line = sewn(&o, Ends::default()).unwrap();
+    // The thread lies on the whole ring, also between the last point of its middle and the first.
+    for middle in ring(0.2) {
+        assert!(near(&line, middle) < 0.06, "{middle:?}: {line:?}");
+    }
+    let length: f64 = line.windows(2).map(|pair| pair[0].distance(pair[1])).sum();
+    let round: f64 = ring(0.2).windows(2).map(|pair| pair[0].distance(pair[1])).sum();
+    assert!(length > 1.95 * round, "{length} of {round}");
+}
+
+#[test]
 fn req_auto_276_an_arm_that_the_middles_leave_out_gets_a_line() {
     for out in [0.2, 0.3, 0.4] {
         let line = sewn(&t(out), Ends::default()).unwrap();
