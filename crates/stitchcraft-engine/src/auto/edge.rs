@@ -291,7 +291,7 @@ mod tests {
 
     use stitchcraft_core::{Budget, Point};
 
-    use super::{Piece, moved, pieces, widths};
+    use super::{HAIR, Piece, joined, moved, pieces, widths};
     use crate::normalize::region::geom::Envelope;
     use crate::normalize::region::{Polygon, area};
 
@@ -383,6 +383,45 @@ mod tests {
         // A cell of 1.2 mm holds 3 pieces of each of the 2 sides, and each piece looks at the 18 of 3 cells: 108 units for each
         // cell, and a few for the ends.
         assert_eq!([work(12.0), work(24.0)], [1112, 2192]);
+        // As much for a line that runs down.
+        let down = part(&[&[(0.0, 0.0), (0.6, 0.0), (0.6, 24.0), (0.0, 24.0)]]);
+        let mut meter = Budget::default().meter();
+        widths(&down[0].rings().map(pieces).collect::<Vec<_>>(), &mut meter).unwrap();
+        assert_eq!(Budget::default().max_work - meter.work_left(), 2192);
+    }
+
+    /// `REQ-AUTO-270`: the edge across is found in each of the 4 cells that touch a piece's own at a corner alone.
+    #[test]
+    fn req_auto_270_the_edge_across_is_found_over_a_cell_s_corner() {
+        let slant = 0.5_f64.sqrt();
+        for (right, down) in [(1.0, 1.0), (1.0, -1.0), (-1.0, 1.0), (-1.0, -1.0)] {
+            // The cells are 1.2 mm wide: the middles lie 0.1 mm to either side of the corner at (1.2, 1.2), both ways.
+            let piece = |way: f64| {
+                let at = Point::new(1.2 - 0.1 * way * right, 1.2 - 0.1 * way * down).unwrap();
+                Piece { ends: [at, at], inward: (way * right * slant, way * down * slant), by: 0.0 }
+            };
+            let found = widths(&[vec![piece(1.0), piece(-1.0)]], &mut Budget::default().meter()).unwrap();
+            assert!(found.iter().all(|width| width.is_some_and(|(deep, along)| along && (deep - 0.08_f64.sqrt()).abs() < 1e-9)), "{found:?}");
+        }
+    }
+
+    /// `REQ-AUTO-270`: where an edge turns back on itself, a slit cut into the area, its point stays between its 2 sides.
+    #[test]
+    fn req_auto_270_the_point_of_a_slit_moves_half_as_far_as_its_sides_differ() {
+        let at = |x: f64| Point::new(x, 0.0).unwrap();
+        let ring =
+            [Piece { ends: [at(0.0), at(4.0)], inward: (0.0, 1.0), by: 0.1 }, Piece { ends: [at(4.0), at(0.0)], inward: (0.0, -1.0), by: 0.0 }];
+        assert_eq!(joined(&ring).iter().map(|p| (p.x(), p.y())).collect::<Vec<_>>(), [(0.0, 0.05), (4.0, 0.05), (0.0, 0.05)]);
+    }
+
+    /// `REQ-AUTO-270`: a hair that is the whole area is kept, and one beside a wider part is left out.
+    #[test]
+    fn req_auto_270_a_hair_is_left_out_only_beside_a_wider_part() {
+        let hair: &[(f64, f64)] = &[(0.0, 0.0), (HAIR / 2.0, 0.0), (HAIR / 2.0, 12.0), (0.0, 12.0)];
+        let wide: &[(f64, f64)] = &[(5.0, 0.0), (9.0, 0.0), (9.0, 12.0), (5.0, 12.0)];
+        let kept =
+            |rings: &[&[(f64, f64)]]| moved(&part(rings), (0.1, false), |_, _| Ok(true), &mut Budget::default().meter()).unwrap().unwrap().len();
+        assert_eq!([kept(&[hair]), kept(&[wide]), kept(&[hair, wide])], [1, 1, 1]);
     }
 
     /// `REQ-AUTO-270`: a dot, smaller than a millimetre both ways, keeps its drawn edge wherever it lies.
@@ -394,5 +433,7 @@ mod tests {
             assert!((dot.0 - 0.9).abs() < 1e-6 && (dot.1 - 0.9).abs() < 1e-6, "({x}, {y}): {dot:?}");
             assert!((more.0 - 0.9).abs() < 1e-6 && (more.1 - 0.9).abs() < 1e-6, "({x}, {y}): {more:?}");
         }
+        // One of a millimetre is no dot.
+        assert!((size(&inside(&square(1.0, 0.0, 0.0), 0.1)).0 - 0.8).abs() < 1e-6);
     }
 }

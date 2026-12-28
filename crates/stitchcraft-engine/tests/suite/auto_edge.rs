@@ -138,6 +138,14 @@ fn req_auto_271_the_letters_of_a_word_up_to_4_2_mm_tall_keep_their_edge() {
     let tall: Vec<Pt> = letter('H', 5.0, 0.8).into_iter().map(|(a, b)| (a + 11.0, b - 1.0)).collect();
     mixed.push(outlined(fill("tall", &[&tall], &RED, &[])));
     assert_eq!(area(&made(mixed).0, "H0")[2], 0.1);
+    // A level bar up to 1.5 times as wide as a small letter is tall is one of the word's letters, and a wider one makes the word a
+    // large one.
+    let beside = |wide: f64| {
+        let mut word = word(4.0, 3);
+        word.push(outlined(fill("bar", &[&rect((11.0, 2.0), (11.0 + wide, 2.7))], &RED, &[])));
+        area(&made(word).0, "H0")[2]
+    };
+    assert_eq!([beside(5.5), beside(7.0)], [0.0, 0.1]);
     // An extra width of one's own counts from there.
     let set = |mut element: Element| {
         element.params.set(EXTRA_WIDTH, "0");

@@ -353,6 +353,9 @@ fn req_font_061_a_filled_part_near_a_column_is_told() {
     assert_eq!(near(&parts(vec![filled(5.0, 6.0), filled(6.25, 7.0)]), 0.8), []);
     assert_eq!(near(&parts(vec![filled(-0.5, 0.5)]), 0.8), [(0.5, p(1.0, 0.5))]);
     assert_eq!(near(&parts(vec![filled(-0.5, 0.5)]), 0.5), []);
+    // Nor where its foot reaches past the column far below, so that their boxes lie over each other.
+    let foot = Polygon { outline: vec![p(0.5, 0.5), p(-0.5, 0.5), p(-0.5, 20.0), p(3.0, 20.0), p(3.0, 19.0), p(0.5, 19.0)], holes: Vec::new() };
+    assert_eq!([near(&parts(vec![foot.clone()]), 0.5).len(), near(&parts(vec![foot]), 0.8).len()], [0, 1]);
 }
 
 #[test]

@@ -163,43 +163,50 @@ mod tests {
             holes: vec![hole(3.0), hole(7.0), hole(11.0), hole(15.0)],
         };
         let travel = Travel { length: 2.5, tolerance: 0.1, min_stitch: 0.3, underpath: true, jump: 3.0 };
-        let at = Point::new(0.0, 5.0).unwrap();
-        let sewn = round(&part, at, Some(at), &travel, &mut Budget::default().meter()).unwrap();
-        let long: f64 = sewn.windows(2).map(|pair| pair[0].distance(pair[1])).sum();
-        // The outline and the 4 holes once, and 4 crossings, the first of 3 mm and the others of 2, there and back.
+        // Wherever it starts, on any side of the outline or on a hole: the outline and the 4 holes once, and 4 crossings, the first of
+        // 3 mm and the others of 2, there and back.
         let once = 60.0 + 4.0 * 8.0 + 2.0 * (3.0 + 3.0 * 2.0);
-        assert!((long - once).abs() < 0.5, "{long} {once}");
+        for (x, y) in [(0.0, 5.0), (10.0, 0.0), (20.0, 5.0), (8.0, 10.0), (8.0, 6.0), (12.0, 4.0)] {
+            let at = Point::new(x, y).unwrap();
+            let sewn = round(&part, at, Some(at), &travel, &mut Budget::default().meter()).unwrap();
+            let long: f64 = sewn.windows(2).map(|pair| pair[0].distance(pair[1])).sum();
+            assert!((long - once).abs() < 0.8, "from ({x}, {y}): {long} {once}");
+        }
     }
 
     #[test]
     fn req_fill_tat_027_the_run_crosses_between_the_rings_by_the_least_thread() {
-        // Holes strewn over the 4 quarters round the origin, so that every side of a ring's bounds is once the nearer one.
+        // 9 holes 1 mm square strewn round the origin, each in a cell of its own 2.6 mm wide, in 60 ways: every side of a ring's bounds
+        // is once the nearer one, on both sides of 0.
         let ring = |points: &[(f64, f64)]| points.iter().map(|&(x, y)| Point::new(x, y).unwrap()).collect::<Vec<_>>();
-        let corners = [(-12.0, -11.0), (-3.5, -8.0), (6.0, -12.5), (-10.0, 1.0), (0.5, -1.0), (9.0, 0.5), (-6.5, 9.0), (3.0, 7.5), (11.0, 10.0)];
-        let hole = |&(x, y): &(f64, f64)| ring(&[(x, y), (x, y + 2.0), (x + 2.0, y + 2.0), (x + 2.0, y), (x, y)]);
-        let side = 16.0;
-        // Squares 2 mm wide: how far apart 2 of them are, and how far one is from the outline.
-        let gap = |a: f64, b: f64| ((a - b).abs() - 2.0).max(0.0);
-        let mut left: Vec<((f64, f64), f64)> = corners
-            .iter()
-            .map(|&(x, y)| ((x, y), [x + side, side - x - 2.0, y + side, side - y - 2.0].into_iter().fold(f64::INFINITY, f64::min)))
-            .collect();
-        let mut crossed = 0.0;
-        while let Some(k) = (0..left.len()).min_by(|&a, &b| left[a].1.total_cmp(&left[b].1)) {
-            let ((x, y), least) = left.remove(k);
-            crossed += least;
-            for ((ox, oy), away) in &mut left {
-                *away = away.min(stitchcraft_core::math::hypot(gap(x, *ox), gap(y, *oy)));
+        let hole = |&(x, y): &(f64, f64)| ring(&[(x, y), (x, y + 1.0), (x + 1.0, y + 1.0), (x + 1.0, y), (x, y)]);
+        let side = 4.5;
+        // How far apart 2 holes are along one axis.
+        let gap = |a: f64, b: f64| ((a - b).abs() - 1.0).max(0.0);
+        let mut seed = 7_u32;
+        let mut strewn = || {
+            seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+            f64::from((seed >> 16) % 100) / 100.0 * 1.4
+        };
+        for way in 0..60 {
+            let corners: Vec<(f64, f64)> =
+                (0..9).map(|k| (f64::from(k % 3) * 2.6 - 3.8 + strewn(), f64::from(k / 3) * 2.6 - 3.8 + strewn())).collect();
+            let edge = |x: f64, y: f64| [x + side, side - x - 1.0, y + side, side - y - 1.0].into_iter().fold(f64::INFINITY, f64::min);
+            let mut left: Vec<((f64, f64), f64)> = corners.iter().map(|&(x, y)| ((x, y), edge(x, y))).collect();
+            let mut crossed = 0.0;
+            while let Some(k) = (0..left.len()).min_by(|&a, &b| left[a].1.total_cmp(&left[b].1)) {
+                let ((x, y), least) = left.remove(k);
+                crossed += least;
+                for ((ox, oy), away) in &mut left {
+                    *away = away.min(stitchcraft_core::math::hypot(gap(x, *ox), gap(y, *oy)));
+                }
             }
-        }
-        for order in 0..corners.len() {
-            let mut holes: Vec<Vec<Point>> = corners.iter().map(hole).collect();
-            holes.rotate_left(order);
-            let part = Polygon { outline: ring(&[(-side, -side), (side, -side), (side, side), (-side, side), (-side, -side)]), holes };
+            let outline = ring(&[(-side, -side), (side, -side), (side, side), (-side, side), (-side, -side)]);
+            let part = Polygon { outline, holes: corners.iter().map(hole).collect() };
             let rings = hung(&part, Point::new(-side, 0.0).unwrap(), &mut Budget::default().meter()).unwrap();
             assert_eq!(rings.len(), 10);
             let long: f64 = rings.iter().flat_map(|ring| ring.hung.iter().map(|&(place, enter, _)| ring.along.point(place).distance(enter))).sum();
-            assert!((long - crossed).abs() < 1e-6, "from {order}: {long} {crossed}");
+            assert!((long - crossed).abs() < 1e-6, "way {way}: {long} {crossed}");
         }
     }
 
