@@ -71,15 +71,10 @@ pub fn run(args: &TestsheetArgs) -> Outcome {
             return report.refuse(String::new(), &[bug]);
         }
     };
-    let fit = plan.bounds().and_then(|bounds| profile.check_fit(bounds));
-    if let Some(larger) = fit.as_ref().filter(|d| d.severity() == Severity::Error) {
-        return report.refuse(String::new(), std::slice::from_ref(larger));
-    }
-    let mut diagnostics: Vec<Diagnostic> = invariants::check(&plan, profile).iter().map(invariants::Violation::diagnostic).collect();
-    diagnostics.extend(fit);
-    if diagnostics.iter().any(|d| d.severity() == Severity::Error) {
-        return report.refuse(String::new(), &diagnostics);
-    }
+    let mut diagnostics = match checked(&plan, profile) {
+        Ok(diagnostics) => diagnostics,
+        Err(errors) => return report.refuse(String::new(), &errors),
+    };
     let Encoded { bytes, notes } = match stitchcraft_formats::encode(&plan, format, sheet.id) {
         Ok(encoded) => encoded,
         Err(e) => {
@@ -99,6 +94,19 @@ pub fn run(args: &TestsheetArgs) -> Outcome {
         return unwritten;
     }
     Outcome { stdout, stderr: said, status: Status::Done }
+}
+
+/// What there is to say of the `plan` on the machine of `profile`: its warnings, or the errors that stop it.
+/// A sheet larger than the hoop is refused for that alone.
+fn checked(plan: &StitchPlan, profile: &MachineProfile) -> Result<Vec<Diagnostic>, Vec<Diagnostic>> {
+    let error = |d: &Diagnostic| d.severity() == Severity::Error;
+    let fit = plan.bounds().and_then(|bounds| profile.check_fit(bounds));
+    if let Some(larger) = fit.clone().filter(error) {
+        return Err(vec![larger]);
+    }
+    let mut diagnostics: Vec<Diagnostic> = invariants::check(plan, profile).iter().map(invariants::Violation::diagnostic).collect();
+    diagnostics.extend(fit);
+    if diagnostics.iter().any(error) { Err(diagnostics) } else { Ok(diagnostics) }
 }
 
 /// What is written, read `back`, what the machine will ask for of the `plan`, and what to check.
@@ -129,6 +137,7 @@ mod tests {
 
     use sha2::{Digest, Sha256};
 
+    use stitchcraft_core::{Code, Mm, Size};
     use stitchcraft_testkit::temp::TempDir;
 
     use super::*;
@@ -176,6 +185,21 @@ mod tests {
             out.stderr
         );
         assert!(!dir.join("TS-10B-small.pes").exists());
+    }
+
+    #[test]
+    fn a_warning_lets_a_sheet_be_written_and_an_error_does_not() {
+        let sheet = testsheets::find("TS-01").unwrap();
+        let plan = sheet.plan().unwrap();
+        let codes = |found: Vec<Diagnostic>| found.iter().map(|d| d.code).collect::<Vec<_>>();
+        assert_eq!(checked(&plan, sheet.profile).map(codes).unwrap(), []);
+        // 120 mm across, past a comfort zone of 100 mm.
+        let zoned = MachineProfile { comfort: Some(Size::new(Mm::from_tenths(1000), Mm::from_tenths(1000))), ..sheet.profile.clone() };
+        assert_eq!(checked(&plan, &zoned).map(codes).unwrap(), [Code::OutsideComfortZone]);
+        // A machine that sews no stitch of the sheet's: every one breaks the plan's rules.
+        let short = MachineProfile { max_stitch: Mm::from_tenths(4), ..sheet.profile.clone() };
+        let broken = codes(checked(&plan, &short).unwrap_err());
+        assert!(!broken.is_empty() && broken.iter().all(|code| *code == Code::InternalCheckFailed), "{broken:?}");
     }
 
     #[test]

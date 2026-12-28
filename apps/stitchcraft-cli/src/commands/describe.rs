@@ -140,4 +140,10 @@ mod tests {
             assert!(help.contains(&format!("  {}  {}\n", *status as u8, status.meaning())), "{status:?}\n{help}");
         }
     }
+
+    #[test]
+    fn req_cli_050_each_exit_status_has_a_meaning_of_its_own() {
+        let meanings: BTreeSet<&str> = Status::ALL.iter().map(|status| status.meaning()).collect();
+        assert_eq!(meanings.len(), Status::ALL.len(), "{meanings:?}");
+    }
 }
