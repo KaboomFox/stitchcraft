@@ -648,7 +648,8 @@ sides of a slanted stroke, which came out as stairs. The code is `stitchcraft_en
 The angle of a letter's strokes is the one that most of the length of its edges runs at, between 50 and 130 degrees. A letter has none
 when that is less than a quarter of its edges, as in an O. It has none either when nearly as much leans the other way, as in an A. Each letter
 takes the median of the 5 angles nearest it. So a 7 among upright letters gets upright rows, and along a curve the rows turn from letter to
-letter. A lean under 4 degrees is left out. Measured on 10 slanted faces at capitals of 4 to 8 mm, the words are read about as often as before, in 9 %
+letter. A lean under 4 degrees is left out. Where rows along the strokes would keep too few openings and upright ones would keep enough, as with the
+scraps of a photo, the rows stand upright. Measured on 10 slanted faces at capitals of 4 to 8 mm, the words are read about as often as before, in 9 %
 fewer stitches. The sides of the letters are smoother.
 
 One word in italics, with level rows and with the default:

@@ -384,3 +384,38 @@ fn req_auto_275_an_opening_is_as_narrow_as_it_is_along_the_rows() {
     assert!(ends(0.6) > 0.0);
     assert_eq!(ends(0.8), 0.0);
 }
+
+#[test]
+fn req_auto_275_a_word_turns_upright_where_rows_along_its_strokes_keep_too_little() {
+    // 3 bars that lean over by 0.6 of their height, each lower than the one before, and a block. Of 42 ends of level rows 8 lie on
+    // a narrow opening, of the rows along the bars 6, and of upright ones none.
+    let bar = |k: usize| {
+        let (x, y) = (1.6 * k as f64, 0.7 * k as f64);
+        part(k, BLUE, &[(x, y), (x + 1.3, y), (x + 1.3 - 0.72, y + 1.2), (x - 0.72, y + 1.2)])
+    };
+    let parts: Vec<Part> = (0..3).map(bar).chain([rect(3, BLUE, (4.3, -0.5), (1.7, 1.5))]).collect();
+    let word: Vec<&Part> = parts.iter().collect();
+    let lean = leans::median(leans::leans(&word, &mut meter()).unwrap());
+    assert!((55.0..65.0).contains(&lean), "{lean}");
+    let ends = |angle: f64| narrow_ends(&word, angle, &mut meter()).unwrap()[0];
+    assert_eq!((ends(0.0), ends(lean), ends(90.0)), (8.0, 6.0, 0.0));
+    assert_eq!(turning(&word, &mut meter()).unwrap(), Some(vec![90.0; 4]));
+    // The bars alone keep their openings along themselves, and lean.
+    let turned = turning(&word[..3], &mut meter()).unwrap();
+    assert!(turned.is_none_or(|leans| leans.iter().all(|lean| *lean != 90.0)));
+}
+
+#[test]
+fn req_auto_275_a_word_that_neither_rows_along_its_strokes_nor_upright_ones_open_keeps_its_rows() {
+    // 3 bars 0.3 mm over each other that lean, and one 0.4 mm beside the middle one: level rows end on the gap beside it, and
+    // the others on the 2 gaps between the bars.
+    let bar = |k: usize, x: f64, y: f64| part(k, BLUE, &[(x, y), (x + 1.5, y), (x + 1.2, y + 0.9), (x - 0.3, y + 0.9)]);
+    let parts = [bar(0, 0.8, 0.0), bar(1, 0.4, 1.2), bar(2, 0.0, 2.4), bar(3, 2.3, 1.2)];
+    let word: Vec<&Part> = parts.iter().collect();
+    let lean = leans::median(leans::leans(&word, &mut meter()).unwrap());
+    let ends = |angle: f64| narrow_ends(&word, angle, &mut meter()).unwrap();
+    let [level, all] = ends(0.0);
+    assert!((65.0..80.0).contains(&lean) && level > MORE * all, "{lean} {level} {all}");
+    assert!(ends(lean)[0] >= level && ends(90.0)[0] >= level);
+    assert_eq!(turning(&word, &mut meter()).unwrap(), None);
+}

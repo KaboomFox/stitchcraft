@@ -270,7 +270,7 @@ pub(super) fn together(a: &Envelope, b: &Envelope) -> bool {
 }
 
 /// The angle of the rows of each part of `word`, of [`LETTERS`] or more, where level rows close more of its openings than rows
-/// along its strokes: they end on narrow openings more often, by [`MORE`]. Such a word turns where it is [`alone`].
+/// along its strokes, or else upright ones: they end on narrow openings more often, by [`MORE`]. Such a word turns where it is [`alone`].
 fn turning(word: &[&Part], meter: &mut Meter) -> Result<Option<Vec<f64>>, Exhausted> {
     if word.len() < LETTERS {
         return Ok(None);
@@ -281,8 +281,13 @@ fn turning(word: &[&Part], meter: &mut Meter) -> Result<Option<Vec<f64>>, Exhaus
         return Ok(None);
     }
     let leans = leans::leans(word, meter)?;
-    let [turned, _] = narrow_ends(word, leans::median(leans.clone()), meter)?;
-    Ok(fewer(level, turned, all).then_some(leans))
+    let lean = leans::median(leans.clone());
+    if fewer(level, narrow_ends(word, lean, meter)?[0], all) {
+        return Ok(Some(leans));
+    }
+    // The strokes of scraps lean any way, and rows along them may keep less than upright ones do.
+    let upright = lean != leans::UPRIGHT && fewer(level, narrow_ends(word, leans::UPRIGHT, meter)?[0], all);
+    Ok(upright.then(|| vec![leans::UPRIGHT; word.len()]))
 }
 
 /// Whether `turned` ends on narrow openings are fewer than `level` ones by more than [`MORE`] of `all` the level rows' ends.
