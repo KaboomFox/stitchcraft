@@ -5416,7 +5416,7 @@ moves are jumps ([runs in place of jumps](#runs-in-place-of-jumps)). The pear le
 jump threads, where it left 4: the narrow ends of its olive and dark olive bands are uneven, and sew as
 fills with their bands (M13.21). `tests/auto_fabric.rs` keeps the moves and the jump threads as measured.
 The traced dogs don't leave a bare patch. They showed 3, 5, 3 and 9 moves and left 60, 62, 49 and 64 jump threads with
-M13.48. Since M13.137 they show 1, 1, 0 and 0 and leave 43, 51, 33 and 47, as `tests/auto_photos.rs` records them.
+M13.48. Since M13.132 they show none and leave 43, 51, 33 and 46, as `tests/auto_photos.rs` records them.
 
 The owner's dog, traced from her 2 photos in 6 and in 9 threads (M13.15, `docs/fixtures/README.md` › The
 traced dogs), lays no stitch astray since M13.137, and the case in `tests/auto_photos.rs` fails on any. With
@@ -6348,6 +6348,14 @@ machine. A run goes round what would show it, up to twice the move and 10 mm in 
 keeps to those cells, and each straight piece is sewn in equal stitches, with a needle point at every
 corner, so that no stitch leaves the way.
 
+**A way on its own colour** (M13.132). Often nothing sewn later covers a way, and the jump thread would lie
+across another colour or bare fabric. Where 1 mm or more of the straight thread would show so, the search
+runs once more. This time it may cross every cell where the run's own colour shows. The run is then a row of
+stitches on a fill of its colour, which is hard to see. A thread across another colour is easy to see and has
+to be cut. Any hidden way comes before such a run. Where the jump thread would lie on its own colour the jump
+stays. The strokes of a font file's glyph are left as they are: their route inside the glyph is found before
+(`REQ-FONT-050`).
+
 **A move sewn on only where its thread is hidden** (M13.98). Within the collapse length, 3 mm, plan
 assembly would sew the move as one stitch (`REQ-ASM-002`), over bare fabric and over other threads too.
 Between groups that automatic digitizing made, a move is sewn on only when it is 1 mm long at most, or
@@ -6412,8 +6420,12 @@ The dogs sew 18 to 52 stitches fewer than before, because the needle sews on int
 without a lock. Their thread changes, their slivers and their stitches astray are as they were. TS-13A,
 TS-13C and TS-13D sew as they did: their shapes of one thread lie apart on bare fabric.
 
-**Alternatives measured.** A run on top of stitches of its own colour would replace 14 to 23 more jumps on each dog.
-It would show as a line across the fill, and a travel stitch that shows is astray (`REQ-AUTO-026`). With
+**Measured with ways on its own colour** (2026-12-27, 70 logos, patches, words, photos and pets). The loose thread that
+shows falls from 17,758 to 17,267 mm, by more than 10 mm on 11 pictures, and grows by as much on none. Jumps fall
+from 2,906 to 2,835, and the thread changes stay. TS-13B's digitized half leaves 35 jump threads for 44. A search
+up to 3 times the move and 30 mm showed 0.7 % less thread and changed letters that sewed well. The limit stays.
+
+**Alternatives measured.** With
 0.2 mm to spare in place of 0.4 mm the dogs left 0 to 5 jump threads fewer, with runs under the very ends
 of a fill's rows. With a limit of 4 times the move and 20 mm, one dog of the 4 lost 2 more jumps, for
 90 mm more thread. An order that sews next the shape with a hidden way to it could come nearer the 43 to

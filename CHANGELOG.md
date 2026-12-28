@@ -38,6 +38,12 @@ What a user can do with this version, before its first release. The entries belo
   profiles, each from the registry the program goes by. `stitch --help` lists the exit statuses one to a line.
   Every other command takes `--report OUT.json` (`REQ-CLI-051`), which `stitch plan`, `stitch inspect` and `stitch font sample`
   had. When a design or a file has errors, the report says why, also for a file `stitch inspect` can't read.
+- M13.132: fewer jump threads show ([design](docs/src/design/image-to-embroidery.md#runs-in-place-of-jumps), `REQ-AUTO-053`). Where
+  nothing sewn later hides a way from one shape to the next, and the jump thread would lie on another colour or on bare fabric, the
+  needle now goes round on stitches of its own colour. On 70 pictures 17,267 mm of loose thread shows for 17,758, and none is worse.
+  Golden files: `TS-13B.pes` changes, as 9 of its jump threads become such runs. It sews 14,342 stitches for 14,353.
+  `conformance/golden/pictures/dog-running-9.pes` changes too: a white thread that crossed the dog's dark nose goes round it on the
+  white fur. The search takes up to 3.3 % more work on the pictures of the performance budget, and TS-13D's record goes up 2.3 %.
 - M13.137: a shape sews as wide as it is drawn ([design](docs/src/design/image-to-embroidery.md#the-sewn-edge), `REQ-AUTO-270` to
   `REQ-AUTO-273`, `REQ-FILL-TAT-027`). Rows, satin columns and lines each had a margin of their own, and with half a thread more
   everything sewed 0.4 to 1.2 mm wider than drawn. The thread of every shape now ends 0.1 mm past its edge. Of 330 logos and

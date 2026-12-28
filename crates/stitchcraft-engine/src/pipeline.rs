@@ -388,7 +388,10 @@ pub(crate) fn from_sewing(design: &Design, sewn: Sewing<'_>, profile: &MachinePr
     let mut meter = budget.meter();
     // Where shapes sewn later cover the way between 2 elements that digitizing made, the needle runs under
     // them and leaves no jump thread (`REQ-AUTO-053`).
-    let mut routing = Routing::of(&generated, &made, budget).map(|routing| routing.joining(&feet));
+    // A glyph's elements: those placed by its frame, and all of a glyph planned alone.
+    let alone = design.elements().iter().all(|element| matches!(element.lettered, Some(Lettered::Glyph(_))));
+    let glyphs = || if alone { made.clone() } else { framed.placings.keys().cloned().collect() };
+    let mut routing = Routing::of(&generated, &made, budget).map(|routing| routing.joining(&feet).beside(glyphs()));
     let mut pen = None;
     let finished = assemble_routed(&generated, &design.settings, routing.as_mut(), &mut meter).and_then(|assembled| match assembled {
         Some(Assembled { plan, warnings, shortest }) => {
