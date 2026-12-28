@@ -276,7 +276,7 @@ fn vectorcraft_cli(reference: Option<&str>, cli: Option<&Path>) -> Result<(PathB
     match (cli, reference) {
         (Some(cli), _) => Ok((cli.to_path_buf(), None)),
         (None, Some(tag)) if Version::parse(tag).is_some() => {
-            let fetched = release::fetch(tag)?;
+            let fetched = release::fetch(tag, release::Kind::Linux)?;
             Ok((fetched.root.join("bin/vectorcraft-cli"), Some(fetched.sha256)))
         }
         (None, Some(other)) => Err(format!("VectorCraft {other} is no release: build its vectorcraft-cli and name it with --cli")),

@@ -20,6 +20,17 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M2.18: an extension that adds `stitch mcp` to Claude's desktop app, one file for macOS and one for Windows, built by
+  `cargo xtask extension` and the `extension` workflow. It asks for 2 folders and has VectorCraft's command line inside,
+  which traces pictures. The server's new tool `folders` lists the designs an agent may read (`REQ-CLI-055`).
+- M2.13: `stitch mcp` serves an AI agent over the Model Context Protocol (`REQ-CLI-052` to `REQ-CLI-054`). Its tools are
+  `stitch`'s commands, and an answer has the command's report and a picture of the stitches. The agent reads and
+  writes only in the folders named when it is started, and can't choose a program to run.
+- M2.10: `stitch describe` says what `stitch` can do, as JSON, for a program or an agent that drives it (`REQ-CLI-050`):
+  its commands with their arguments, its exit statuses, the embroidery parameters, the diagnostics and the machine
+  profiles, each from the registry the program goes by. `stitch --help` lists the exit statuses one to a line.
+  Every other command takes `--report OUT.json` (`REQ-CLI-051`), which `stitch plan`, `stitch inspect` and `stitch font sample`
+  had. When a design or a file has errors, the report says why, also for a file `stitch inspect` can't read.
 - M13.139: eyes, noses and marks of a picture sew before the area round them where that hides loose thread
   ([design](docs/src/design/image-to-embroidery.md#details-sewn-first), `REQ-AUTO-274`). `stitch plan` plans a picture both ways and
   keeps the plan that shows less, when each thread still shows where it did, and `SC-I0934` says so. Of 108 pictures 17 change.
@@ -39,14 +50,6 @@ What a user can do with this version, before its first release. The entries belo
   Golden files: `TS-13A.pes` to `TS-13E.pes` change, as the shapes of these sheets sew as wide as drawn. The sheets are up to 0.8 mm
   smaller and sew 23,634, 14,353, 9,633, 19,518 and 5,886 stitches. The 5 files of `conformance/golden/pictures/` change too, the pear and
   the 4 traced dogs: their shapes sew as wide as drawn.
-- M2.13: `stitch mcp` serves an AI agent over the Model Context Protocol (`REQ-CLI-052` to `REQ-CLI-054`). Its tools are
-  `stitch`'s commands, and an answer has the command's report and a picture of the stitches. The agent reads and
-  writes only in the folders named when it is started, and can't choose a program to run.
-- M2.10: `stitch describe` says what `stitch` can do, as JSON, for a program or an agent that drives it (`REQ-CLI-050`):
-  its commands with their arguments, its exit statuses, the embroidery parameters, the diagnostics and the machine
-  profiles, each from the registry the program goes by. `stitch --help` lists the exit statuses one to a line.
-  Every other command takes `--report OUT.json` (`REQ-CLI-051`), which `stitch plan`, `stitch inspect` and `stitch font sample`
-  had. When a design or a file has errors, the report says why, also for a file `stitch inspect` can't read.
 - M13.138: a coloured ground sews ([design](docs/src/design/image-to-embroidery.md#a-coloured-ground), `REQ-AUTO-009`,
   `REQ-AUTO-264`, `REQ-AUTO-269`). A logo on a blue square lost the square, and its letters lay on bare cloth. Now only
   white, cream and light grey grounds are left out as paper. Creams from eggshell to champagne count as paper, which they didn't

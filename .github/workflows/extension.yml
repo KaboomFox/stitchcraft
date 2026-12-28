@@ -1,0 +1,137 @@
+# The extension for Claude's desktop app: one file for macOS and one for Windows, which a person opens to give
+# Claude StitchCraft's tools (docs/src/user/how-to/use-stitch-from-a-program.md). xtask/src/extension.rs says what is
+# in it. `stitch` is built on each system, both are packed on Linux, and each packed file is then unpacked and
+# started on its own system (.github/scripts/try-extension.py).
+#
+# Nothing is published: a run keeps its 2 files as artifacts for 2 weeks. The programs aren't signed.
+name: extension
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/extension.yml
+      - .github/scripts/try-extension.py
+      - apps/stitchcraft-cli/extension/**
+      - apps/stitchcraft-cli/src/commands/mcp.rs
+      - apps/stitchcraft-cli/src/commands/mcp/**
+      - compat/vectorcraft.toml
+      - xtask/src/extension.rs
+      - xtask/src/compat/release.rs
+
+permissions:
+  contents: read
+
+concurrency:
+  group: extension-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: "0"
+  # The version the manifest's format is from (xtask/src/extension.rs, FORMAT).
+  MCPB: "@anthropic-ai/mcpb@2.1.2"
+
+jobs:
+  build:
+    name: stitch for ${{ matrix.platform }}
+    strategy:
+      matrix:
+        include:
+          - { platform: macos, os: macos-latest, targets: aarch64-apple-darwin x86_64-apple-darwin }
+          - { platform: windows, os: windows-latest, targets: x86_64-pc-windows-msvc }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGETS: ${{ matrix.targets }}
+      # As old as VectorCraft's own command line runs on.
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install --profile minimal
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Build
+        run: |
+          for target in $TARGETS; do
+            rustup target add "$target"
+            cargo build --release --locked -p stitchcraft-cli --target "$target"
+          done
+          mkdir built
+          if [ "$RUNNER_OS" = macOS ]; then
+            # One program for Apple's processors and Intel's. Each keeps the signature the linker gave it.
+            lipo -create -output built/stitch target/*-apple-darwin/release/stitch
+            lipo -info built/stitch
+          else
+            cp target/x86_64-pc-windows-msvc/release/stitch.exe built/
+          fi
+          ls -l built
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: stitch-${{ matrix.platform }}
+          path: built/
+          retention-days: 1
+
+  pack:
+    name: pack
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install --profile minimal
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: stitch-*
+          path: built
+      - name: Pack
+        run: |
+          # An artifact doesn't keep the permission to run, which the extension has to.
+          chmod +x built/stitch-macos/stitch
+          for platform in macos windows; do
+            cargo xtask extension "$platform" --stitch built/stitch-"$platform"/stitch* "packed/$platform"
+            npx --yes "$MCPB" pack "packed/$platform" "StitchCraft-$platform.mcpb"
+          done
+          ls -l ./*.mcpb | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: StitchCraft-macos
+          path: StitchCraft-macos.mcpb
+          compression-level: 0
+          retention-days: 14
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: StitchCraft-windows
+          path: StitchCraft-windows.mcpb
+          compression-level: 0
+          retention-days: 14
+
+  try:
+    name: start it on ${{ matrix.platform }}
+    needs: pack
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: macos, os: macos-latest }
+          - { platform: windows, os: windows-latest }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      PLATFORM: ${{ matrix.platform }}
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: StitchCraft-${{ matrix.platform }}
+      - name: Unpack it and sew a drawing and a picture
+        run: |
+          npx --yes "$MCPB" unpack "StitchCraft-$PLATFORM.mcpb" unpacked
+          python3 .github/scripts/try-extension.py unpacked apps/stitchcraft-cli/extension/icon.svg
