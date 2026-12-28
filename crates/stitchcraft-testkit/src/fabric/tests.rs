@@ -250,6 +250,21 @@ fn an_underlay_stitch_is_astray_wherever_it_shows() {
 }
 
 #[test]
+fn a_travel_stitch_is_astray_on_another_colour_and_not_on_its_own() {
+    // A red square and a blue one beside it, and a red travel stitch over each after their rows.
+    let squares = design(vec![square("red", (0.0, 0.0), 10.0, &RED), square("blue", (10.0, 0.0), 10.0, &BLUE)]);
+    let blue = sewn(&across(10.0, 10.0), 1, Role::Top);
+    let travelled = |to: &[(f64, f64)]| {
+        let red = [sewn(&across(0.0, 10.0), 0, Role::Top), sewn(to, 0, Role::Travel)].concat();
+        astray(&squares, &blocks(vec![(&BLUE, blue.clone()), (&RED, red)], &["red", "blue"]))
+    };
+    let own = travelled(&[(1.0, 5.0), (9.0, 5.0)]);
+    assert!(own.stitches.is_empty() && own.longest <= 0.3, "{own:?}");
+    let other = travelled(&[(9.0, 5.0), (15.0, 5.0)]);
+    assert_eq!(other.stitches, [[p(9.0, 5.0), p(15.0, 5.0)]]);
+}
+
+#[test]
 fn a_strip_of_bare_fabric_a_thread_wide_is_a_gap_and_no_patch() {
     let square = design(vec![square("square", (0.0, 0.0), 10.0, &RED)]);
     let whole = cover(&square, &plan(&[(&RED, rows(0.0, 10.0, 0.0, 10.0))]), GAP);

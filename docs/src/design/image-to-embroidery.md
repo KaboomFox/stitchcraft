@@ -5415,7 +5415,7 @@ moves are jumps ([runs in place of jumps](#runs-in-place-of-jumps)). The pear le
 jump threads, where it left 4: the narrow ends of its olive and dark olive bands are uneven, and sew as
 fills with their bands (M13.21). `tests/auto_fabric.rs` keeps the moves and the jump threads as measured.
 The traced dogs don't leave a bare patch. They showed 3, 5, 3 and 9 moves and left 60, 62, 49 and 64 jump threads with
-M13.48. Since M13.137 they show 1, 1, 0 and 0 and leave 43, 51, 33 and 47, as `tests/auto_photos.rs` records them.
+M13.48. Since M13.132 they show none and leave 43, 51, 33 and 46, as `tests/auto_photos.rs` records them.
 
 The owner's dog, traced from her 2 photos in 6 and in 9 threads (M13.15, `docs/fixtures/README.md` › The
 traced dogs), lays no stitch astray since M13.137, and the case in `tests/auto_photos.rs` fails on any. With
