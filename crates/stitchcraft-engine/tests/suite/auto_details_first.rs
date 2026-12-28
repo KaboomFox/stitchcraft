@@ -108,6 +108,25 @@ fn req_auto_274_no_dark_base_layer_shows_through_a_light_ground() {
 }
 
 #[test]
+fn req_auto_274_without_the_base_layer_each_shape_keeps_its_own_settings() {
+    // One spot has a length of its own, and every shape sews as it would with no base layer asked for.
+    let sewn = |base: &str| {
+        let mut elements = spots();
+        elements[0] = bar("ground", (0.0, 0.0), (60.0, 60.0), &Thread::new(Rgb::new(240, 235, 200)));
+        elements[3].params.set("max_stitch_length_mm", "2.5");
+        digitized(&design(elements, &[ON, ("auto_base_layer", base)]), &Budget::DEFAULT).0.into_owned()
+    };
+    let told = |base: &str| {
+        let own = |mut element: Element| {
+            element.params.set("auto_base_layer", "");
+            (element.id, element.params)
+        };
+        sewn(base).into_iter().map(own).collect::<Vec<_>>()
+    };
+    assert_eq!(told("true"), told("false"));
+}
+
+#[test]
 fn req_auto_274_a_detail_sewn_first_shows_as_wide_as_one_sewn_last() {
     let shows = |set: &[(&str, &str)]| {
         let plan = plan(&design(spots(), set), profiles::REFERENCE, &Budget::DEFAULT).plan.unwrap();

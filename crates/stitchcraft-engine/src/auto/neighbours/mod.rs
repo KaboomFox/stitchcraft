@@ -195,6 +195,11 @@ pub(super) struct Sewn {
 /// the way from black to white is 1,275.
 const DARKER: u32 = 500;
 
+/// Whether a base layer in the thread `base` would show through an area sewn in `area`.
+fn shows_through(base: Rgb, area: Rgb) -> bool {
+    light(base) + DARKER < light(area)
+}
+
 /// How light a thread of `colour` looks, from 0 for black to 2,550 for white.
 fn light(colour: Rgb) -> u32 {
     3 * u32::from(colour.r) + 6 * u32::from(colour.g) + u32::from(colour.b)
@@ -246,7 +251,7 @@ pub(super) fn beside(
     }
     // The details sew first in a thread that may be much darker than the largest area's: a base layer in it would show through
     // that area, so none is laid (`REQ-AUTO-274`).
-    if details_first && under.zip(ordered.under).is_some_and(|(was, is)| light(is) + DARKER < light(was)) {
+    if details_first && under.zip(ordered.under).is_some_and(|(was, is)| shows_through(is, was)) {
         laid.pieces.clear();
         for element in &mut shapes.elements {
             if let Some((_, params)) = kept.iter().find(|(id, _)| *id == element.id) {
@@ -868,7 +873,7 @@ fn envelope(parts: &[Polygon]) -> Option<Envelope> {
 }
 
 /// Whether bounds `a`, grown by `by` on every side, and bounds `b` overlap, edges included.
-pub(super) fn near(a: &Envelope, by: f64, b: &Envelope) -> bool {
+pub(crate) fn near(a: &Envelope, by: f64, b: &Envelope) -> bool {
     a.min_x - by <= b.max_x && b.min_x <= a.max_x + by && a.min_y - by <= b.max_y && b.min_y <= a.max_y + by
 }
 

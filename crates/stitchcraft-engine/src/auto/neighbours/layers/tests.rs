@@ -281,3 +281,11 @@ fn req_auto_247_the_areas_of_a_design_together_have_the_work_of_a_few_budgets() 
     let of_design = |said: &&Diagnostic| said.element.is_none() && said.message.contains("steps of it were left out");
     assert_eq!((tenth.said.iter().filter(of_design).count(), tenth.elements.len()), (1, 24), "{:?}", tenth.said);
 }
+
+#[test]
+fn req_auto_274_a_part_is_slim_where_all_its_strokes_are_under_1_mm() {
+    let slim = |(wide, high): (f64, f64)| slim(&square((5.0, 5.0), (5.0 + wide, 5.0 + high)), &mut Budget::DEFAULT.meter()).is_ok_and(|slim| slim);
+    assert!(slim((0.9, 6.0)) && slim((6.0, 0.9)) && !slim((1.1, 6.0)));
+    // A speck is none.
+    assert!(!slim((0.5, 0.5)) && slim((0.6, 0.6)));
+}

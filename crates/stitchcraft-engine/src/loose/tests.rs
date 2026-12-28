@@ -100,3 +100,29 @@ fn req_auto_274_what_needs_more_work_than_there_is_measures_nothing() {
     let little = || Budget { max_work: 10, ..Budget::DEFAULT };
     assert!(shown(&plan, &mut little().meter()).is_err() && kept(&plan, &plan, &mut little().meter()).is_err());
 }
+
+#[test]
+fn req_auto_274_the_first_stitch_after_a_jump_covers_its_thread() {
+    let patch = [Do::Rows([0.0, 0.0, 5.0, 3.0]), Do::Jump(25.0, 3.0)];
+    // One blue row, just along the way.
+    let covered = loose(&[(RED, &patch), (BLUE, &[Do::Rows([4.0, 3.0, 26.0, 3.0])])]);
+    assert!(covered < 0.7, "{covered}");
+}
+
+#[test]
+fn req_auto_274_a_thread_s_place_is_told_to_the_thread_s_width() {
+    let meter = || Budget::DEFAULT.meter();
+    let red = [Do::Rows([0.0, 0.0, 20.0, 10.0])];
+    let covered = |over: [f64; 4]| kept(&plan(&[(RED, &red)]), &plan(&[(RED, &red), (BLUE, &[Do::Rows(over)])]), &mut meter()).unwrap();
+    // A tenth is covered, at one side and at the other.
+    for over in [[0.0, 0.0, 20.0, 0.9], [0.0, 0.0, 1.9, 10.0]] {
+        assert!((covered(over) - 0.9).abs() < 0.03, "{}", covered(over));
+    }
+}
+
+#[test]
+fn req_auto_274_a_jump_s_thread_is_looked_at_all_along_it() {
+    // 1 mm in 5 steps, the first of which lies on the red it leaves.
+    let short = loose(&[(RED, &[Do::Rows([0.0, 0.0, 5.0, 3.0]), Do::Jump(6.0, 3.0)])]);
+    assert!((short - 0.8).abs() < 1e-9, "{short}");
+}

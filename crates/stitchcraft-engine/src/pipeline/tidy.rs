@@ -42,11 +42,11 @@ pub(super) fn tidier(first: PlanOutcome, design: &Design, profile: &MachineProfi
     let mut second = plan(&design.clone().automatic_with(&[(DETAILS_FIRST.to_string(), "true".to_string())]), profile, budget);
     let changes = |outcome: &PlanOutcome| outcome.plan.as_ref().map_or(0, |plan| plan.stats().color_changes);
     let Some(after) = shown(&second) else { return first };
-    if !saves(before, after) || changes(&second) > changes(&first).max(MOST_CHANGES) {
+    if !better((before, after), (changes(&first), changes(&second))) {
         return first;
     }
     let alike = |first: &PlanOutcome| loose::kept(first.plan.as_ref()?, second.plan.as_ref()?, &mut budget.meter()).ok();
-    if alike(&first).is_none_or(|kept| kept < KEPT) {
+    if !alike(&first).is_some_and(stay) {
         return first;
     }
     let message = format!(
@@ -59,6 +59,21 @@ pub(super) fn tidier(first: PlanOutcome, design: &Design, profile: &MachineProfi
 /// Whether `after` millimetres of loose thread are enough less than `before`.
 fn saves(before: f64, after: f64) -> bool {
     before - after >= LEAST.max(GAIN * before)
+}
+
+/// Whether a plan is worth another order, by the loose thread and the thread changes before and after.
+fn better((loose, less): (f64, f64), (changes, then): (usize, usize)) -> bool {
+    saves(loose, less) && calm(changes, then)
+}
+
+/// Whether `after` thread changes are no more than `before`, or than [`MOST_CHANGES`].
+fn calm(before: usize, after: usize) -> bool {
+    after <= before.max(MOST_CHANGES)
+}
+
+/// Whether the colours stay, the one that loses most keeping the share `kept` of its place.
+fn stay(kept: f64) -> bool {
+    kept >= KEPT
 }
 
 #[cfg(test)]

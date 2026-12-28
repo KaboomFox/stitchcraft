@@ -33,7 +33,7 @@ pub(super) fn moved(shapes: &mut Shapes, early: Option<&[Option<Vec<Polygon>>]>,
         let meter = &mut budget.meter();
         // At an edge with a smaller shape sewn before it the area keeps back, to where that shape's thread would end on top. That
         // shape reaches under it.
-        let before = early.map(|early| before(shapes, early, index, &small, meter));
+        let before = early.map(|early| before(shapes, early, index, meter));
         let before = before.transpose().unwrap_or_default().unwrap_or_default();
         if by == 0.0 && before.is_empty() {
             continue;
@@ -51,12 +51,8 @@ pub(super) fn moved(shapes: &mut Shapes, early: Option<&[Option<Vec<Polygon>>]>,
                         continue;
                     }
                     meter.charge(laid.len() as u64)?;
-                    for &(at, theirs) in laid {
-                        let away = place.distance(at);
-                        if away <= BESIDE && nearest.is_none_or(|(least, _)| away < least) {
-                            nearest = Some((away, theirs));
-                        }
-                    }
+                    let beside = laid.iter().map(|&(at, theirs)| (place.distance(at), theirs)).filter(|(away, _)| *away <= BESIDE);
+                    nearest = nearest.into_iter().chain(beside).min_by(|(a, _), (b, _)| a.total_cmp(b));
                 }
                 Ok(nearest.map_or(by, |(_, theirs)| 2.0 * edge::HALF_THREAD - theirs))
             };
@@ -83,21 +79,19 @@ const BESIDE: f64 = 0.35;
 type Laid = (Envelope, Vec<(Point, f64)>);
 
 /// The smaller shapes sewn before the area `index`, near it, as `drawn` before any reached under another.
-fn before(shapes: &mut Shapes, drawn: &[Option<Vec<Polygon>>], index: usize, small: &[bool], meter: &mut Meter) -> Result<Vec<Laid>, Failed> {
+fn before(shapes: &mut Shapes, drawn: &[Option<Vec<Polygon>>], index: usize, meter: &mut Meter) -> Result<Vec<Laid>, Failed> {
     let (Some(Some(own)), Some(bounds)) = (drawn.get(index), shapes.bounds(index)) else { return Ok(Vec::new()) };
     let own = area_of(own);
     let mut found = Vec::new();
     for other in 0..index {
         let Some(Some(parts)) = drawn.get(other) else { continue };
         let Some(theirs) = envelope(parts).filter(|theirs| near(&bounds, TOUCHING, theirs)) else { continue };
-        if area_of(parts) >= own || (shapes.kind(other) == Some(Kind::Part) && !shapes.satin(other)) {
+        if area_of(parts) >= own {
             continue;
         }
         // A column's rails lie inside its edge as an area's edges do.
         let Some(inset) = shapes.rules(other).map(edge::inset).or(shapes.column(other).map(|past| past.inset)) else { continue };
-        let by = inset - if small.get(other).copied().unwrap_or(false) { edge::SMALLER } else { 0.0 };
-        let outlined = shapes.rules(other).is_some_and(|rules| rules.auto_fill_outline) && (!shapes.rows(other) || edge::bold(parts));
-        found.push((theirs, edge::laid(parts, by, outlined, meter)?));
+        found.push((theirs, edge::laid(parts, inset, meter)?));
     }
     Ok(found)
 }

@@ -152,8 +152,7 @@ pub(super) fn moved(
 ) -> Result<Parts, Exhausted> {
     let mut rings: Vec<Vec<Point>> = Vec::new();
     for part in parts {
-        let bounds = Envelope::of(&part.outline);
-        if (bounds.max_x - bounds.min_x).max(bounds.max_y - bounds.min_y) < DOT {
+        if is_dot(part) {
             rings.extend(part.rings().map(<[Point]>::to_vec));
             continue;
         }
@@ -177,16 +176,21 @@ pub(super) fn moved(
     Ok(made)
 }
 
+/// Whether `part` is no wider and no taller than a dot ([`DOT`]).
+fn is_dot(part: &Polygon) -> bool {
+    let bounds = Envelope::of(&part.outline);
+    (bounds.max_x - bounds.min_x).max(bounds.max_y - bounds.min_y) < DOT
+}
+
 /// The middle of each piece of the edges of `parts`, with how far inside the drawn edge its needle would lie on top, for
-/// all to lie `by` inside; `outlined` as in [`moved`].
-pub(super) fn laid(parts: &[Polygon], by: f64, outlined: bool, meter: &mut Meter) -> Result<Vec<(Point, f64)>, Exhausted> {
+/// all to lie `by` inside, where no run is sewn along the edge.
+pub(super) fn laid(parts: &[Polygon], by: f64, meter: &mut Meter) -> Result<Vec<(Point, f64)>, Exhausted> {
     let mut found = Vec::new();
     for part in parts {
         let pieces: Vec<Vec<Piece>> = part.rings().map(pieces).collect();
-        let bounds = Envelope::of(&part.outline);
-        let dot = (bounds.max_x - bounds.min_x).max(bounds.max_y - bounds.min_y) < DOT;
+        let dot = is_dot(part);
         let widths = widths(&pieces, meter)?;
-        found.extend(pieces.iter().flatten().zip(widths).map(|(piece, width)| (piece.middle(), if dot { 0.0 } else { share(by, width, outlined) })));
+        found.extend(pieces.iter().flatten().zip(widths).map(|(piece, width)| (piece.middle(), if dot { 0.0 } else { share(by, width, false) })));
     }
     Ok(found)
 }
@@ -313,7 +317,7 @@ mod tests {
 
     use stitchcraft_core::{Budget, Point};
 
-    use super::{HAIR, Piece, joined, moved, pieces, widths};
+    use super::{HAIR, Piece, joined, laid, moved, pieces, widths};
     use crate::normalize::region::geom::Envelope;
     use crate::normalize::region::{Polygon, area};
 
@@ -472,5 +476,31 @@ mod tests {
         }
         // One of a millimetre is no dot.
         assert!((size(&inside(&square(1.0, 0.0, 0.0), 0.1)).0 - 0.8).abs() < 1e-6);
+    }
+
+    /// `REQ-AUTO-274`: beside a shape sewn before, the corner between 2 sides that move by different ways moves hardly farther
+    /// than if both moved by the farther way.
+    #[test]
+    fn req_auto_274_a_slight_corner_beside_a_shape_sewn_first_stays_near() {
+        let (sin, cos) = stitchcraft_core::math::sin_cos(20.0_f64.to_radians());
+        let at = Point::new(3.0, 4.0).unwrap();
+        let sides = [Piece { ends: [at, at], inward: (0.0, 1.0), by: 0.1 }, Piece { ends: [at, at], inward: (sin, cos), by: 0.3 }];
+        let far = |beside: bool| joined(&sides, beside).iter().map(|corner| corner.distance(at)).fold(0.0, f64::max);
+        let half = stitchcraft_core::math::sin_cos(10.0_f64.to_radians()).1;
+        assert!((far(true) - 1.05 * 0.3 / half).abs() < 1e-9, "{}", far(true));
+        assert!(far(false) > 0.4, "{}", far(false));
+    }
+
+    /// `REQ-AUTO-274`: the edge of a shape sewn first lies as it would on top, a dot's where it is drawn.
+    #[test]
+    fn req_auto_274_a_dot_sewn_first_lies_where_it_is_drawn() {
+        let lies = |wide: f64, high: f64| {
+            let (x, y) = (64.0, 32.0);
+            let shape = part(&[&[(x, y), (x + wide, y), (x + wide, y + high), (x, y + high)]]);
+            let laid = laid(&shape, 0.1, &mut Budget::default().meter()).unwrap();
+            laid.iter().map(|(_, by)| *by).fold(0.0, f64::max)
+        };
+        assert_eq!([lies(0.75, 0.75), lies(1.0, 0.75), lies(0.75, 3.0), lies(3.0, 3.0)].map(|by| by > 0.0), [false, true, true, true]);
+        assert!((lies(3.0, 3.0) - 0.1).abs() < 1e-9);
     }
 }

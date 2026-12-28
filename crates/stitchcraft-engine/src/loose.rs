@@ -7,7 +7,9 @@ use stitchcraft_core::{Exhausted, Meter, Point};
 use stitchcraft_plan::thickness::THREAD;
 use stitchcraft_plan::{Entered, Rgb, StitchKind, StitchPlan, ThreadState};
 
+use crate::auto::near;
 use crate::moves::apart;
+use crate::normalize::region::geom::Envelope;
 
 /// How far apart the points of a jump are at which its thread is looked at, in millimetres.
 const STEP: f64 = 0.2;
@@ -48,11 +50,10 @@ pub(crate) fn shown(plan: &StitchPlan, meter: &mut Meter) -> Result<f64, Exhaust
         let steps = (length / STEP).ceil().max(1.0) as u32;
         // Each point still open, and whether it lies on its own colour.
         let mut open: Vec<(Point, bool)> = (0..steps).map(|k| (from.lerp(to, (f64::from(k) + 0.5) / f64::from(steps)), false)).collect();
-        let (left, right) = (from.x().min(to.x()) - half, from.x().max(to.x()) + half);
-        let (top, foot) = (from.y().min(to.y()) - half, from.y().max(to.y()) + half);
+        let bounds = Envelope::of(&[from, to]);
         meter.charge(sewn.len() as u64)?;
         for (at, &([a, b], colour)) in sewn.iter().enumerate() {
-            if a.x().max(b.x()) < left || a.x().min(b.x()) > right || a.y().max(b.y()) < top || a.y().min(b.y()) > foot {
+            if !near(&bounds, half, &Envelope::of(&[a, b])) {
                 continue;
             }
             meter.charge(open.len() as u64)?;
