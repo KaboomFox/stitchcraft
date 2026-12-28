@@ -706,6 +706,18 @@ keeps its rows, and so do the letters of a font file. Off, every word sews level
 - **Ink/Stitch:** none; this is StitchCraft's own
 - **Experimental:** designs that use it may stitch differently in a later version
 
+### `auto_line_letters_mm`
+
+**Letters as lines up to.** The height of the tallest letters of a word that sew as lines, in millimetres. The strokes of letters so small are about as
+wide as a thread, and rows would close their openings. Each letter sews as one line along the middle of its strokes,
+there and back, with the arms of a `t` and the serifs. A letter with strokes that a thread doesn't cover, a dot and a
+word that lies on several colours keep their rows, as do the letters of a font file. At 0 no letter sews as a line.
+
+- **Accepts:** a length from 0 to 10 mm
+- **Default:** `3.4`
+- **Ink/Stitch:** none; this is StitchCraft's own
+- **Experimental:** designs that use it may stitch differently in a later version
+
 ### `auto_satin_frames`
 
 **Satin frames.** Whether a frame, the border round a patch or a badge, sews as a satin column along its middle, its corners mitred.

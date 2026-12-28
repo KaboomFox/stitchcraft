@@ -60,6 +60,7 @@ mod auto_rules;
 mod auto_runs;
 mod auto_settings;
 mod auto_small_details;
+mod auto_small_lines;
 mod auto_smooth;
 mod auto_smooth_edges;
 mod auto_stops;

@@ -623,7 +623,7 @@ recognizes text. Every move under 3 mm is drawn as the thread it leaves on the c
 Judged blind, on 28 of the words the rows before the rule were the worst 21 times and never the best. On 39 logos the
 rule was better 31 times and worse on none.
 
-What gets worse: a turned letter's sides are stepped where they lean, as its feet and its head were before. Where
+What gets worse: a turned letter's sides were stepped where they lean, until [M13.142](#rows-that-lean-with-the-letters). Where
 letters stand 0.6 to 1.5 mm apart a thread shows at their foot. Over all the pages 63 % more thread lies on the cloth
 between letters, and 37 % less of it at half their height. 2 of the 85 pages sew more than 0.1 fills thicker, to 3.7 at
 the most, and 59 thinner. Heavy narrow faces at 3 mm stay hard to read either way.
@@ -638,6 +638,71 @@ the most, and 59 thinner. Heavy narrow faces at 3 mm stay hard to read either wa
 **small letters open, the default**
 
 ![The words HOT OATH in dark blue letters 4 mm high, sewn twice. Above, with level rows as before M13.117, the letters run into each other and the holes of the O and the A are half closed. Below, the default: the rows stand upright. Cloth shows between the letters and in the holes. The thread goes on from letter to letter at their foot or their head., small letters open, the default](../images/generated/auto-open-letters-2.png)
+<!-- /shot -->
+
+### Rows that lean with the letters
+
+Since M13.142 a turned letter's rows run along its strokes and not always upright (`REQ-AUTO-275`). Upright rows end on the
+sides of a slanted stroke, which came out as stairs. The code is `stitchcraft_engine::auto::openings::leans`.
+
+The angle of a letter's strokes is the one that most of the length of its edges runs at, between 50 and 130 degrees. A letter has none
+when that is less than a quarter of its edges, as in an O. It has none either when nearly as much leans the other way, as in an A. Each letter
+takes the median of the 5 angles nearest it. So a 7 among upright letters gets upright rows, and along a curve the rows turn from letter to
+letter. A lean under 4 degrees is left out. The scraps of a photo lean any way. When rows along
+them keep too few openings, upright ones are tried. Measured on 10 slanted faces at capitals of 4 to 8 mm, the words are read about as often as before, in 9 %
+fewer stitches. The sides of the letters are smoother.
+
+One word in italics, with level rows and with the default:
+
+<!-- shot: auto-leaning-letters -->
+**level rows**
+
+![The words HOT OATH in dark blue slanted letters 4.3 mm high, sewn twice. Above, with level rows, the sides of the slanted strokes are stepped. Below, the default: the rows lean with the strokes, and their sides are smooth., level rows](../images/generated/auto-leaning-letters-1.png)
+
+**rows that lean with the letters, the default**
+
+![The words HOT OATH in dark blue slanted letters 4.3 mm high, sewn twice. Above, with level rows, the sides of the slanted strokes are stepped. Below, the default: the rows lean with the strokes, and their sides are smooth., rows that lean with the letters, the default](../images/generated/auto-leaning-letters-2.png)
+<!-- /shot -->
+
+### The smallest letters sew as lines
+
+Since M13.142 the letters of a word up to 3.4 mm high sew as lines of thread (`REQ-AUTO-276`, `auto_line_letters_mm`). Their strokes are about
+as wide as a thread. Filled with rows they come out twice as wide, and the letters run into each other. The code is
+`stitchcraft_engine::auto::openings::lines`.
+
+**The line.** It runs along the middle of a letter's strokes, there and back, and on to where the thread leaves for the next
+letter. The middles leave out arms as short as a stroke is wide, so a `t` lost its bar and read as an `l`. Now each part of the letter that
+sticks out from the lines gets a line of its own.
+
+**What keeps its rows.** A dot, a diamond or a bold letter that a thread doesn't cover does. When more than a quarter of a word's
+pieces do, all of it does. It is then no word but the scraps of a small figure, and lines would leave them bare. A word that lies on
+several colours keeps its rows as well, and so do the letters of a font file.
+
+Measured on 2026-12-28 on words in 18 faces, half of them slanted, read by a program that recognizes text. The table gives the words read:
+
+| Capitals | before | since M13.142 |
+|---|---:|---:|
+| 2.5 mm | 25 % | 66 % |
+| 3 mm | 51 % | 70 % |
+| 3.5 mm | 69 % | 74 % |
+| 4 to 8 mm, slanted | 91.7 % | 92.5 % |
+
+Upright words of 4 mm and more sew as they did. On 108 logos, patches, texts, photos and pets the threads change as often as before, and
+none has more than 10 mm more loose thread.
+
+**What it doesn't do.** The thread between 2 letters still shows at their foot. A letter of 2.5 mm stays hard to read in 1 word of 3, and in
+a heavy narrow face more often. Nothing of this has been sewn on cloth yet.
+
+2 words of letters 2.8 mm high, in strokes 0.5 mm wide, as rows and as lines:
+
+<!-- shot: auto-line-letters -->
+**rows, as before**
+
+![The words HOT OATH in dark blue letters 2.8 mm high, sewn twice. Above, as rows, the strokes are thick, the hole of the A is closed and those of the Os are small. Below, the default: each letter is a line of thread along the middle of its strokes, and its openings show cloth., rows, as before](../images/generated/auto-line-letters-1.png)
+
+**lines of thread, the default**
+
+![The words HOT OATH in dark blue letters 2.8 mm high, sewn twice. Above, as rows, the strokes are thick, the hole of the A is closed and those of the Os are small. Below, the default: each letter is a line of thread along the middle of its strokes, and its openings show cloth., lines of thread, the default](../images/generated/auto-line-letters-2.png)
 <!-- /shot -->
 
 ### Frames sew as satin
@@ -917,11 +982,11 @@ stitches for 430, and 5 jumps both ways:
 <!-- shot: auto-keep-letters -->
 **the small pieces left out, as before**
 
-![2 words, LIFT in light navy letters on bare cloth and chili in cream on a red ground, sewn twice. Above, the small pieces are left out. LIFT reads LFT, with a slanted thread where its I was, and neither i of chili has its dot. Below, the I is there, joined to the L at its foot, and each i has its dot, reached up its stem., the small pieces left out, as before](../images/generated/auto-keep-letters-1.png)
+![2 words, LIFT in light navy letters on bare cloth and chili in cream on a red ground, sewn twice. Above, the small pieces are left out. LIFT, sewn as lines of thread, reads LFT, with a thread along the foot where its I was, and neither i of chili has its dot. Below, the I is there, joined to the L at its foot, and each i has its dot, reached up its stem., the small pieces left out, as before](../images/generated/auto-keep-letters-1.png)
 
 **kept, the default**
 
-![2 words, LIFT in light navy letters on bare cloth and chili in cream on a red ground, sewn twice. Above, the small pieces are left out. LIFT reads LFT, with a slanted thread where its I was, and neither i of chili has its dot. Below, the I is there, joined to the L at its foot, and each i has its dot, reached up its stem., kept, the default](../images/generated/auto-keep-letters-2.png)
+![2 words, LIFT in light navy letters on bare cloth and chili in cream on a red ground, sewn twice. Above, the small pieces are left out. LIFT, sewn as lines of thread, reads LFT, with a thread along the foot where its I was, and neither i of chili has its dot. Below, the I is there, joined to the L at its foot, and each i has its dot, reached up its stem., kept, the default](../images/generated/auto-keep-letters-2.png)
 <!-- /shot -->
 
 **The colour distance.** The experiment had 10, from one gap in one picture. 180 more pictures were made to settle it: 60

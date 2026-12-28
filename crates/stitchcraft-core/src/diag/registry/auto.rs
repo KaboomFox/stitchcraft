@@ -446,6 +446,14 @@ macro_rules! auto_codes {
         /// Nothing needs doing. To have the details sew after the area, run `stitch plan --set auto_details_first=false`. To
         /// sew the document that `--traced` wrote in the same order, set `auto_details_first` to `true`.
         AutoDetailsFirst = "SC-I0934", Info, "Details sewn first";
+
+        /// The letters of a small word, up to 3.4 mm high, sew as lines of thread along the middle of their strokes, there and
+        /// back. Their strokes are about as wide as a thread, and filled with rows they would run into each other. `SC-I0901`
+        /// counts these letters by the stitches they were given before.
+        ///
+        /// Nothing needs doing. Letters from 4 mm on read better still, so make the design larger where you can. To have every
+        /// letter filled, set `auto_line_letters_mm` to 0, and to have taller ones sew as lines, set it higher.
+        AutoLetterLines = "SC-I0935", Info, "Small letters sewn as lines";
         } }
     };
 }

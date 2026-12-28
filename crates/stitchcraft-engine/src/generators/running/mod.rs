@@ -59,6 +59,9 @@ use crate::normalize::stroke::{self, Piece, distance_to_segment};
 /// The key of a running stitch's tolerance.
 pub(crate) const TOLERANCE: &str = "running_stitch_tolerance_mm";
 
+/// The length of a running stitch, a parameter's key.
+pub(crate) const LENGTH: &str = "running_stitch_length_mm";
+
 /// The share of the curve tolerance that flattening may use; the stitches have the rest.
 const FLATTEN_SHARE: f64 = 0.1;
 
@@ -89,7 +92,7 @@ fn sewn(
 ) -> Result<Stitched, Exhausted> {
     let min = min_stitch.get();
     let mut warnings = Vec::new();
-    let pattern = pattern("running_stitch_length_mm", &params.running_stitch_length_mm, min, &mut warnings);
+    let pattern = pattern(LENGTH, &params.running_stitch_length_mm, min, &mut warnings);
     let jitter = params.random_stitch_length_jitter_percent / 100.0;
     let random = params.enable_random_stitch_length.then(|| Random::new(jitter, rng));
     let mut lengths = Lengths { pattern, next: 0, random };
