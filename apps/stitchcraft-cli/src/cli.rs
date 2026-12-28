@@ -72,6 +72,9 @@ pub enum Command {
     /// Describe what `stitch` can do, as JSON on standard output, for a program or an agent that drives it: its
     /// commands, exit statuses, embroidery parameters, diagnostics and machine profiles.
     Describe(DescribeArgs),
+    /// Serve these commands to an AI agent as tools, over MCP (the Model Context Protocol) on standard input and
+    /// output. The agent reads and writes files only in the folders you name.
+    Mcp(McpArgs),
     /// Explain a diagnostic code, such as SC-W0702.
     Explain {
         /// The code.
@@ -94,6 +97,22 @@ pub struct ReportArgs {
     /// errors, the report says why, and nothing else is written.
     #[arg(long, value_name = "OUT.json")]
     pub report: Option<PathBuf>,
+}
+
+/// `stitch mcp`.
+#[derive(Debug, Args)]
+pub struct McpArgs {
+    /// A folder the agent may read designs, pictures and fonts in, with the folders inside it. May be given
+    /// several times.
+    #[arg(long, value_name = "FOLDER", required = true)]
+    pub read_root: Vec<PathBuf>,
+    /// A folder the agent may write in, with the folders inside it. A file there of the name the agent gives
+    /// is replaced. May be given several times.
+    #[arg(long, value_name = "FOLDER", required = true)]
+    pub write_root: Vec<PathBuf>,
+    /// VectorCraft's command line, which traces a picture; by default `vectorcraft-cli` on the PATH.
+    #[arg(long, value_name = "PROGRAM")]
+    pub vectorcraft_cli: Option<PathBuf>,
 }
 
 /// `stitch describe`.

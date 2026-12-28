@@ -3914,8 +3914,35 @@ status = "active"
 id = "REQ-CLI-051"
 area = "cli"
 level = "L1"
-statement = "Every command but `stitch describe`, whose answer is JSON, takes `--report OUT.json` and writes there as JSON what it found and, under `diagnostics`, everything said about the design or file. What 2 commands say is named alike in their reports: a machine file by its path, format, size and SHA-256, a plan's counts and size, its threads, and a diagnostic by its code, severity, element and message. The report is written all or none with the command's other files (REQ-CLI-006), and none of them may be the same file (REQ-CLI-007). When the design or file has errors, the report is the one file written, and its diagnostics say why. A wrong command line, or a file that can't be read or written, gives no report."
+statement = "Every command but `stitch describe`, whose answer is JSON, and `stitch mcp`, which serves the others, takes `--report OUT.json` and writes there as JSON what it found and, under `diagnostics`, everything said about the design or file. What 2 commands say is named alike in their reports: a machine file by its path, format, size and SHA-256, a plan's counts and size, its threads, and a diagnostic by its code, severity, element and message. The report is written all or none with the command's other files (REQ-CLI-006), and none of them may be the same file (REQ-CLI-007). When the design or file has errors, the report is the one file written, and its diagnostics say why. A wrong command line, or a file that can't be read or written, gives no report."
 rationale = "An agent that runs a command needs what it found without taking sentences apart, and most of all when it failed."
+milestone = "M2"
+status = "active"
+
+[[req]]
+id = "REQ-CLI-052"
+area = "cli"
+level = "L1"
+statement = "`stitch mcp` serves an AI agent over MCP on standard input and output, one JSON-RPC message a line, until its input ends. It speaks the protocol's revisions from 2024-11-05 to 2025-11-25, the one the client asks for or else the newest. The result of a tool's call has what the command prints, its JSON report (REQ-CLI-051) and, for a command that reads or writes a machine file or draws a picture, that picture as a PNG, its longer side 1,000 pixels at most without margins. The design sews as the same command sews it from a terminal. A design with errors, or a wrong argument, gives a result that says so, and the server goes on. A message longer than 4 MiB ends it."
+rationale = "An agent that sees what it made can judge it, and show it to the person it works for. The owner asked for it on 2026-12-06."
+milestone = "M2"
+status = "active"
+
+[[req]]
+id = "REQ-CLI-053"
+area = "cli"
+level = "L1"
+statement = "The tools of `stitch mcp` are the commands of `stitch`, but for `mcp` itself and `bug-report`, made from the grammar that parses them: each has its command's description and arguments, by name, with the values they take and which are required. The arguments of a call are parsed as the command line's are, and one the tool doesn't have is refused. `--report` and `--vectorcraft-cli` are no arguments of a tool."
+rationale = "A list written by hand falls behind the commands."
+milestone = "M2"
+status = "active"
+
+[[req]]
+id = "REQ-CLI-054"
+area = "cli"
+level = "L1"
+statement = "A tool reads files only in the folders `--read-root` names and writes only in those `--write-root` names, with the folders inside them, a path taken where it leads, through links and `..`. The server doesn't start without at least one of each. No tool takes a program to run: a picture is traced with the program the server's own `--vectorcraft-cli` names. The server opens no network connection."
+rationale = "An agent may act on what a stranger wrote in a page or a file, so what it can reach is the person's choice."
 milestone = "M2"
 status = "active"
 
