@@ -40,7 +40,20 @@ and standard error says what happened.
 plans, the agent gets the facts back with a picture of the stitches, so it can see a fault and plan again with
 another setting.
 
-Tell your agent's program to start it with the folders it may use. Most take a JSON entry like this one:
+### Claude's desktop app
+
+An extension adds the tools to Claude on macOS and Windows, with VectorCraft's command line inside for tracing pictures.
+There is no release to download yet. Each run of the `extension` workflow keeps one file for each system for 2 weeks.
+
+1. Open the `.mcpb` file for your system. Claude shows what it adds.
+2. Choose the folder with your designs, and an empty one for the finished files.
+3. Ask for what you want: "Make my logo into a patch 80 mm wide for a Brother PE800."
+
+The programs in it aren't signed yet, so your system may ask before it lets them run.
+
+### Any other program
+
+Tell your agent's program to start the server with the folders it may use. Most take a JSON entry like this one:
 
 ```json
 {

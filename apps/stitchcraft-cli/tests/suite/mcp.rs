@@ -125,6 +125,7 @@ fn req_cli_053_each_command_is_a_tool_with_its_own_arguments() {
     assert_eq!(
         names,
         [
+            "folders",
             "plan",
             "expand",
             "lettering",
@@ -145,17 +146,17 @@ fn req_cli_053_each_command_is_a_tool_with_its_own_arguments() {
         assert!(!properties.contains_key("report") && !properties.contains_key("vectorcraft_cli"), "{}", tool["name"]);
         assert!(!tool["description"].as_str().unwrap().is_empty());
     }
-    let plan = &listed[0];
+    let plan = &listed[1];
     assert_eq!(plan["inputSchema"]["required"], json!(["design", "output"]));
     let of = |name: &str| &plan["inputSchema"]["properties"][name];
     assert_eq!((&of("auto")["type"], &of("format")["enum"]), (&json!("boolean"), &json!(["pes", "dst"])));
     assert_eq!((&of("set")["type"], &of("design")["type"], &of("size")["type"]), (&json!("array"), &json!("string"), &json!(["string", "number"])));
-    assert!(of("design")["description"].is_string() && listed[6]["inputSchema"]["properties"]["scale"]["default"].is_string());
+    assert!(of("design")["description"].is_string() && listed[7]["inputSchema"]["properties"]["scale"]["default"].is_string());
     let read_only: Vec<&str> = (listed.as_array().unwrap().iter())
         .filter(|tool| tool["annotations"]["readOnlyHint"] == true)
         .map(|tool| tool["name"].as_str().unwrap())
         .collect();
-    assert_eq!(read_only, ["inspect", "profiles", "describe", "explain"]);
+    assert_eq!(read_only, ["folders", "inspect", "profiles", "describe", "explain"]);
 }
 
 #[test]
@@ -214,6 +215,21 @@ fn req_cli_054_an_agent_reads_and_writes_only_in_the_folders_named() {
     assert!(program["isError"] == true && said(&program).contains("no argument `vectorcraft_cli`"));
     assert_eq!(std::fs::read(dir.join("private.pes")).unwrap(), private);
     assert_eq!((std::fs::read_dir(dir.join("in")).unwrap().count(), std::fs::read_dir(dir.join("out")).unwrap().count()), (2, 1));
+}
+
+#[test]
+fn req_cli_055_an_agent_learns_which_files_there_are() {
+    let dir = folders("list");
+    let listed = call(&dir, "folders", &json!({}));
+    let folder = |name: &str| std::fs::canonicalize(dir.join(name)).unwrap();
+    let expected = json!({
+        "read": [folder("in")],
+        "write": [folder("out")],
+        "files": [folder("in").join("sheet.pes"), folder("in").join("strokes.svg")],
+        "every_file_listed": true,
+    });
+    assert_eq!((&listed["structuredContent"], &listed["isError"]), (&expected, &json!(false)));
+    assert_eq!(serde_json::from_str::<Value>(said(&listed)).unwrap(), expected);
 }
 
 #[cfg(unix)]
