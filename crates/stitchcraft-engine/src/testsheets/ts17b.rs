@@ -364,7 +364,7 @@ mod tests {
         // One colour is one thread, so the PES file writes each block as the Brother entry of its colour: a
         // tartan's own thread named, beside its stripes' unnamed threads, wrote a second Prussian Blue as
         // Purple and a second Black as Dark Gray.
-        let entries = BROTHER_PEC.assign(plan.color_entries().iter().map(|entry| entry.thread)).unwrap().entries;
+        let entries = BROTHER_PEC.assign_plan(&plan).unwrap().entries;
         let written: Vec<String> = entries.iter().map(|entry| entry.color.to_string()).collect();
         assert_eq!(written, expected.map(|(_, colour)| colour.to_string()));
         let top = |block: usize| -> Vec<Point> {

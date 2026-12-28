@@ -167,7 +167,7 @@ fn req_fill_grd_006_a_colour_of_the_element_s_own_sews_in_the_element_s_own_thre
     let plan = planned(vec![graded(&[&SQUARE], &navy, Some(red_blue()), &[])]).plan.unwrap();
     let threads: Vec<&Thread> = plan.blocks.iter().map(|block| &block.thread).collect();
     assert_eq!(threads, [&Thread::new(RED), &navy]);
-    let entries = BROTHER_PEC.assign(plan.color_entries().iter().map(|entry| entry.thread)).unwrap().entries;
+    let entries = BROTHER_PEC.assign_plan(&plan).unwrap().entries;
     assert_eq!(entries.len(), 2);
 }
 

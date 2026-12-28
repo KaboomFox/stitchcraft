@@ -90,7 +90,7 @@ threads only by them. Threads written as one entry are one thread to it, shown i
 between them reads as a stop. So the threads of a design get their entries together. A thread read from a
 PES file is an entry, by its colour and name, and is written back as it, Brother's applique steps 62 to 64
 included. The other threads are given the 61 thread colours, one each while they last, those of least
-total difference ([data model](data-model.md#threads-and-palettes)). Equal threads share one. With more
+total difference, each counted by how much of the design the thread sews ([data model](data-model.md#threads-and-palettes)). Equal threads share one. With more
 different threads than that, the rest share their nearest entries, and `SC-W0606` says how many. `stitch plan`, `convert` and `inspect` name each thread by the entry the file has. A PES
 file's index that is none of Brother's entries is read as a grey thread named after it, with a warning, and
 `inspect` says it is not one of the palette's colours rather than naming the entry nearest that grey.

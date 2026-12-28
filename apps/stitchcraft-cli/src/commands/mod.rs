@@ -316,7 +316,7 @@ pub fn thread_name(thread: &Thread) -> String {
 pub fn describe_threads(out: &mut String, plan: &StitchPlan, entries: Option<Entries<'_>>) {
     let colors = plan.color_entries();
     let assigned = match entries {
-        Some(Entries::Written(palette)) => palette.assign(colors.iter().map(|entry| entry.thread)),
+        Some(Entries::Written(palette)) => palette.assign_plan(plan),
         Some(Entries::Held(_)) | None => None,
     };
     for (i, entry) in colors.iter().enumerate() {

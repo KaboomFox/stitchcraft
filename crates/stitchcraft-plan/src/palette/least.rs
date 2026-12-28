@@ -100,14 +100,15 @@ pub(super) fn least_total(costs: &[Vec<i64>], columns: usize, meter: &mut Meter)
     Ok(Some(taken))
 }
 
-/// Gives threads of one colour, rows with equal costs, the columns they took in their order, the cheapest
-/// first, then the lower column. `colors` has each row's colour.
-pub(super) fn in_order(taken: &mut [usize], costs: &[Vec<i64>], colors: &[Rgb]) {
+/// Gives threads of one colour, rows whose costs differ only by the share they sew, the columns they took: the cheapest, then
+/// the lower, to the one that sews most, then to the first. `colors` has each row's colour and `shares` its share.
+pub(super) fn in_order(taken: &mut [usize], costs: &[Vec<i64>], colors: &[Rgb], shares: &[f64]) {
     let mut alike: BTreeMap<Rgb, Vec<usize>> = BTreeMap::new();
     for (row, &color) in colors.iter().enumerate() {
         alike.entry(color).or_default().push(row);
     }
-    for rows in alike.values() {
+    for rows in alike.values_mut() {
+        rows.sort_by(|&a, &b| get(shares, b).total_cmp(&get(shares, a)));
         let cost_of = |row: usize, column: usize| costs.get(row).and_then(|r| r.get(column)).copied().unwrap_or(NONE);
         let mut columns: Vec<usize> = rows.iter().map(|&row| get(taken, row)).collect();
         columns.sort_by_key(|&column| (rows.first().map_or(NONE, |&row| cost_of(row, column)), column));
@@ -215,12 +216,15 @@ mod tests {
         let blue = Rgb::new(0, 0, 200);
         let costs = [vec![5, 1, 3], vec![5, 1, 3], vec![0, 9, 9]];
         let mut taken = vec![2, 1, 0];
-        in_order(&mut taken, &costs, &[red, red, blue]);
+        in_order(&mut taken, &costs, &[red, red, blue], &[0.0; 3]);
         assert_eq!(taken, [1, 2, 0]);
+        // The one that sews more comes first.
+        in_order(&mut taken, &costs, &[red, red, blue], &[0.1, 0.2, 0.7]);
+        assert_eq!(taken, [2, 1, 0]);
         // Equal costs: the lower column first.
         let costs = [vec![2, 2], vec![2, 2]];
         let mut taken = vec![1, 0];
-        in_order(&mut taken, &costs, &[red, red]);
+        in_order(&mut taken, &costs, &[red, red], &[0.0; 2]);
         assert_eq!(taken, [0, 1]);
     }
 
