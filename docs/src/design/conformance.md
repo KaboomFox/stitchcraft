@@ -691,6 +691,15 @@ The mutants of the changed lines are counted first (`cargo mutants --list`) and 
 large one end sooner. When a part misses a mutant, it judges its own list as it ends, and fails. The last
 job adds up every part.
 
+A pull request's next round leaves out the mutants its tests have noticed already (M0.19). The last job
+keeps their names in a cache that only this pull request reads, each with a hash of its
+file without the unit tests (`.github/scripts/noticed.py`). When that part of a file changes, every one of
+its mutants in the changed lines is tried again. So a round that adds tests tries the mutants that were missed,
+and those of the code it changes. Before, every push ran them all: the line width step's changed lines
+hold about 590, and one round of them took 1 hour 53 minutes on 32 runners. A later push of
+the same pull request can take away or weaken a test, and this gate then doesn't see it. The weekly run
+still tries every mutant in its turn.
+
 GitHub keeps 10 annotations of a kind for each step of a job. The last job gives an error for each missed
 mutant, and the checks API showed 10 of them, however many there were. M15.8's changed lines held 688
 mutants, and no test noticed 205 of them. A session that reads the checks without the logs saw 10 in
