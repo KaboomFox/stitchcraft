@@ -34,7 +34,7 @@ const FORMAT: &str = "0.3";
 /// How far the icon's round patch reaches from its middle, as a part of the picture's width: past it, the cloth is left out.
 const PATCH: f32 = 0.475;
 
-/// The systems Claude's desktop app runs on.
+/// The systems the extension and the simple app (`installer.rs`) are packed for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
 pub enum Platform {
     /// Apple's processors and Intel's.
@@ -53,7 +53,7 @@ impl Platform {
     }
 
     /// What a program's file name ends with.
-    const fn suffix(self) -> &'static str {
+    pub const fn suffix(self) -> &'static str {
         match self {
             Platform::Macos => "",
             Platform::Windows => ".exe",
@@ -73,26 +73,28 @@ pub fn run(platform: Platform, stitch: &Path, out: &Path) -> Result<(), String> 
     if out.exists() {
         return Err(format!("{} is there already", util::rel(out)));
     }
-    let pins = compat::load_pins()?;
-    let vectorcraft = release::fetch(compat::pinned_tag(&pins, "stable"), platform.archive())?;
-    let suffix = platform.suffix();
-    copy(stitch, &out.join("server").join(format!("stitch{suffix}")))?;
-    for file in util::every_file(&vectorcraft.root) {
-        let inside = file.strip_prefix(&vectorcraft.root).map_err(|e| format!("{}: {e}", util::rel(&file)))?;
-        if is_wanted(inside) {
-            copy(&file, &out.join("vectorcraft").join(inside))?;
-        }
-    }
-    let program = out.join("vectorcraft").join(format!("vectorcraft-cli{suffix}"));
-    if !program.is_file() {
-        return Err(format!("{} holds no vectorcraft-cli{suffix}", util::rel(&vectorcraft.root)));
-    }
-    licences(&out.join("licences"))?;
+    copy(stitch, &out.join("server").join(format!("stitch{}", platform.suffix())))?;
+    vectorcraft(platform, &out.join("vectorcraft"))?;
+    licences(&out.join("licences"), &[CLI])?;
     write(&out.join("icon.png"), &icon()?)?;
     let manifest = serde_json::to_string_pretty(&manifest(platform)).map_err(|e| format!("the manifest: {e}"))?;
     write(&out.join("manifest.json"), format!("{manifest}\n").as_bytes())?;
     println!("extension: {} is ready to pack", util::rel(out));
     Ok(())
+}
+
+/// Writes to `out` VectorCraft's command line for `platform`, with its licences, and gives the program's path there.
+pub fn vectorcraft(platform: Platform, out: &Path) -> Result<PathBuf, String> {
+    let pins = compat::load_pins()?;
+    let release = release::fetch(compat::pinned_tag(&pins, "stable"), platform.archive())?;
+    for file in util::every_file(&release.root) {
+        let inside = file.strip_prefix(&release.root).map_err(|e| format!("{}: {e}", util::rel(&file)))?;
+        if is_wanted(inside) {
+            copy(&file, &out.join(inside))?;
+        }
+    }
+    let program = out.join(format!("vectorcraft-cli{}", platform.suffix()));
+    if program.is_file() { Ok(program) } else { Err(format!("{} holds no {}", util::rel(&release.root), util::rel(&program))) }
 }
 
 /// Whether a file of VectorCraft's archive goes into the extension: the command line and every licence and notice, and neither the app,
@@ -150,7 +152,7 @@ fn manifest(platform: Platform) -> Value {
 }
 
 /// The icon: the drawing [`ICON`] digitized and drawn by `stitch`, without the cloth round it.
-fn icon() -> Result<Vec<u8>, String> {
+pub fn icon() -> Result<Vec<u8>, String> {
     let dir = util::root().join("target/extension-icon");
     std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", util::rel(&dir)))?;
     let (drawing, sewn, picture) = (util::root().join(ICON), dir.join("icon.pes"), dir.join("icon.png"));
@@ -174,9 +176,14 @@ fn stitch(words: &[&OsStr]) -> Result<(), String> {
     if outcome.status == stitchcraft_cli::commands::Status::Done { Ok(()) } else { Err(outcome.stderr) }
 }
 
-/// Writes to `out` StitchCraft's licences, those of the cut-out's models, and those of each crate `stitch` is built from. A crate
+/// A program's folder with its `Cargo.lock`, from the repository's root, and its package.
+pub type Program = (&'static str, &'static str);
+/// `stitch`.
+pub const CLI: Program = ("", "stitchcraft-cli");
+
+/// Writes to `out` StitchCraft's licences, those of the cut-out's models, and those of each crate `programs` are built from. A crate
 /// that packs no licence text is listed with the licence it names.
-fn licences(out: &Path) -> Result<(), String> {
+pub fn licences(out: &Path, programs: &[Program]) -> Result<(), String> {
     let root = util::root();
     let mut own: Vec<PathBuf> = ["LICENSE-APACHE", "LICENSE-MIT", "NOTICE"].iter().map(|name| root.join(name)).collect();
     own.retain(|file| file.is_file());
@@ -187,7 +194,11 @@ fn licences(out: &Path) -> Result<(), String> {
         copy_into(file, &out.join("models"))?;
     }
     let mut unwritten = String::new();
-    for crate_ in crates()? {
+    let mut all = BTreeSet::new();
+    for program in programs {
+        all.extend(crates(*program)?);
+    }
+    for crate_ in all {
         let folder = crate_.manifest.parent().ok_or(format!("{}: no folder", crate_.name))?;
         let texts: Vec<PathBuf> = util::every_file(folder).into_iter().filter(|file| is_licence(file)).collect();
         if texts.is_empty() {
@@ -208,7 +219,7 @@ fn is_licence(file: &Path) -> bool {
     !source && ["LICENSE", "LICENCE", "COPYING", "NOTICE", "COPYRIGHT", "UNLICENSE"].iter().any(|word| name.starts_with(word))
 }
 
-/// A crate from a registry that `stitch` is built from.
+/// A crate from a registry that a program is built from.
 #[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
 struct Crate {
     /// Its name and version.
@@ -217,14 +228,14 @@ struct Crate {
     manifest: PathBuf,
 }
 
-/// The crates from a registry that `stitch` is built from, on any platform, by name.
-fn crates() -> Result<BTreeSet<Crate>, String> {
+/// The crates from a registry that a program is built from, on any platform, by name.
+fn crates((folder, package): Program) -> Result<BTreeSet<Crate>, String> {
     let output = |args: &[&str]| -> Result<Vec<u8>, String> {
-        let output = util::cargo().args(args).current_dir(util::root()).output().map_err(|e| format!("cargo: {e}"))?;
+        let output = util::cargo().args(args).current_dir(util::root().join(folder)).output().map_err(|e| format!("cargo: {e}"))?;
         let said = || format!("cargo {}: {}", args.join(" "), String::from_utf8_lossy(&output.stderr).trim());
         output.status.success().then(|| output.stdout.clone()).ok_or_else(said)
     };
-    let tree = output(&["tree", "--locked", "-p", "stitchcraft-cli", "--edges", "normal", "--target", "all", "--prefix", "none", "--format", "{p}"])?;
+    let tree = output(&["tree", "--locked", "-p", package, "--edges", "normal", "--target", "all", "--prefix", "none", "--format", "{p}"])?;
     let used: BTreeSet<String> =
         String::from_utf8_lossy(&tree).lines().map(|line| line.split(' ').take(2).collect::<Vec<_>>().join(" ").replace(" v", "-")).collect();
     let metadata: Value =
@@ -244,7 +255,7 @@ fn crates() -> Result<BTreeSet<Crate>, String> {
 }
 
 /// Copies `from` to `to`, with its permission to run, and makes the folder around it.
-fn copy(from: &Path, to: &Path) -> Result<(), String> {
+pub fn copy(from: &Path, to: &Path) -> Result<(), String> {
     make_folder(to)?;
     std::fs::copy(from, to).map(|_| ()).map_err(|e| format!("{} to {}: {e}", util::rel(from), util::rel(to)))
 }
@@ -253,7 +264,7 @@ fn copy_into(file: &Path, folder: &Path) -> Result<(), String> {
     copy(file, &folder.join(file.file_name().unwrap_or_default()))
 }
 
-fn write(to: &Path, bytes: &[u8]) -> Result<(), String> {
+pub fn write(to: &Path, bytes: &[u8]) -> Result<(), String> {
     make_folder(to)?;
     std::fs::write(to, bytes).map_err(|e| format!("{}: {e}", util::rel(to)))
 }
@@ -303,7 +314,7 @@ mod tests {
 
     #[test]
     fn the_crates_of_stitch_are_found_with_their_licences() {
-        let crates = crates().unwrap();
+        let crates = crates(CLI).unwrap();
         let clap = crates.iter().find(|found| found.name.starts_with("clap-")).unwrap();
         assert!(clap.licence.contains("MIT") && clap.manifest.is_file());
         assert!(!crates.iter().any(|found| found.name.starts_with("stitchcraft-") || found.name.starts_with("proptest-")));

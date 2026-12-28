@@ -22,6 +22,8 @@ What a user can do with this version, before its first release. The entries belo
 ### Added
 - M16.4: `stitch plan --size` sews a drawing at another size too, `--size hoop` as large as the hoop holds, and `--turn` turns the
   design in the hoop (`REQ-CLI-056`, `REQ-CLI-057`). The simple app offers both for every design.
+- M16.2: the simple app has a disk to install from on macOS and a setup program on Windows. The `installer` workflow makes both.
+  They hold `stitch` and VectorCraft's command line, and aren't signed yet.
 - M16.1: a simple app, `app/`, for people who don't get on well with computers. It opens a picture or one
   of our designs, shows it sewn as large as the window, and saves it to a USB stick ([ADR-0022](docs/src/design/adr/0022-a-simple-app-around-the-command-line.md)). It runs
   `stitch`, whose reports now give each thread's colour in words too.

@@ -18,6 +18,8 @@ large is made to fit.
 | `src/look.rs` | the colours and letters, and what the app draws itself, such as hoops, spools and cloth |
 | `designs/` | our own designs to start from, with 2 from elsewhere in the repository |
 | `src/stitch.rs` | running `stitch` and reading its report |
+| `icon.png` | the window's icon, a smaller copy of the one `cargo xtask extension` sews |
+| `packaging/windows.iss` | how the installer for Windows asks, and what it installs |
 | `src/screens.rs` | pictures of every view, taken by the app itself |
 
 ## Rules
@@ -25,7 +27,7 @@ large is made to fit.
 - The sewn design is the largest thing in the window. The words round it are few and plain.
 - A view has one filled button, the next thing to do. Back always works.
 - It never changes a file of the person's, and says what went wrong in words that say what to do.
-- The words `stitch` said are kept under "Show this to someone who helps you".
+- The words `stitch` said are kept under "For someone who helps you".
 - It is a workspace of its own. That keeps a window's many dependencies out of the engine's.
 
 ## Working on it
@@ -38,3 +40,16 @@ export STITCHCRAFT_VECTORCRAFT=/path/to/vectorcraft-cli
 cargo run
 STITCHCRAFT_SCREENS=/tmp/screens cargo run           # a picture of each view, then it closes
 ```
+
+## The installers
+
+`cargo xtask installer macos|windows` puts the app, `stitch`, VectorCraft's command line and every licence into one folder.
+The [`installer` workflow](../.github/workflows/installer.yml) makes `StitchCraft.dmg` and `StitchCraft-setup.exe` of it, each on its own
+system. Then it installs the file, and the installed app sews a picture. The setup on Windows has one page with an Install button. It runs
+without an administrator and puts an icon on the desktop.
+
+The files aren't signed with a certificate yet, so macOS and Windows warn whoever downloads one. On a Mac the way past the
+warning leads through the system's settings, which is too much to ask of the people the app is for. M16.2 is done once they
+are signed.
+
+On Windows the window is drawn through Direct3D, which works without a graphics card's own driver. On macOS and Linux it is OpenGL.

@@ -540,7 +540,7 @@ The owner asked for it on 2026-12-27.
 | Step | Deliverable | Done when |
 |---|---|---|
 | M16.1 ✅ | A person picks the hoop once and opens a picture or one of our designs. The app shows it sewn, close up or in the hoop to scale, with one button to save it. The first version was a form in 4 steps, and the owner found it ugly. The second puts the sewn design on cloth, as large as the window, with a slim panel beside it | its tests walk through every view, and it takes its own picture of each with the real `stitch` |
-| M16.2 | One file to install on macOS and one for Windows, with `stitch` and VectorCraft's command line inside, tried on both in CI | a person installs it and saves a file without help |
+| M16.2 | One file to install on macOS and one for Windows, with `stitch` and VectorCraft's command line inside, tried on both in CI. Built: `cargo xtask installer` and the `installer` workflow, which installs each file and sews a picture with the installed app. Left: certificates to sign both files, without which each system warns the person | a person installs it and saves a file without help |
 | M16.3 | 👤 3 people it is meant for try it, and what stopped them is changed | each of them saves a picture to a USB stick alone |
 | M16.4 ✅ | A drawing's size, and a design turned to fit the hoop, as options of `stitch plan` that the app offers. Built: `--size` for a drawing, `--size hoop` and `--turn` (`REQ-CLI-056`, `REQ-CLI-057`). The app has −, + and Turn for every design, and makes one that is too large fit | the buttons work for every kind of design |
 

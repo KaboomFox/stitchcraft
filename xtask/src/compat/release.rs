@@ -97,13 +97,23 @@ pub fn fetch(tag: &str, kind: Kind) -> Result<Fetched, String> {
     let Some(dir) = file.parent() else { return Err(format!("{}: no folder", util::rel(&file))) };
     std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", util::rel(dir)))?;
     fetch_archive(&archive.url, &expected, &file)?;
-    let mut unpack = Command::new(if kind == Kind::Linux { "tar" } else { "unzip" });
+    let mut unpack = Command::new(if kind == Kind::Linux { "tar".into() } else { unzip() });
     match kind {
         Kind::Linux => unpack.arg("-xzf").arg(&file).arg("-C").arg(dir),
+        Kind::MacCli | Kind::Windows if cfg!(windows) => unpack.arg("-xf").arg(&file).arg("-C").arg(dir),
         Kind::MacCli | Kind::Windows => unpack.arg("-qo").arg(&file).arg("-d").arg(dir),
     };
     util::run(unpack, &format!("unpacking {}", util::rel(&file)))?;
     Ok(Fetched { root: dir.join(&archive.name), sha256: expected })
+}
+
+/// The program that unpacks a zip. Windows has no `unzip`, but its own `tar` reads a zip. It is named by its folder, because the
+/// `tar` that comes with Git, which may be found first, doesn't.
+fn unzip() -> PathBuf {
+    match std::env::var_os("SystemRoot").filter(|_| cfg!(windows)) {
+        Some(windows) => Path::new(&windows).join("System32").join("tar.exe"),
+        None => "unzip".into(),
+    }
 }
 
 /// Where `archive` is kept, from the repository's root: beside the folder it unpacks into. CI's
@@ -184,7 +194,9 @@ fn download(url: &str) -> Result<String, String> {
 
 /// The SHA-256 of `file`, in hexadecimal, by `sha256sum`.
 pub fn sha256(file: &Path) -> Result<String, String> {
-    let output = Command::new("sha256sum").arg(file).output().map_err(|e| format!("sha256sum: {e}"))?;
+    // Through its input, because it writes a backslash before the sum of a file whose name has one.
+    let bytes = std::fs::File::open(file).map_err(|e| format!("{}: {e}", util::rel(file)))?;
+    let output = Command::new("sha256sum").stdin(bytes).output().map_err(|e| format!("sha256sum: {e}"))?;
     let text = String::from_utf8_lossy(&output.stdout);
     let sum = text.split_whitespace().next().filter(|_| output.status.success());
     sum.map(str::to_string).ok_or(format!("sha256sum {}: {}", util::rel(file), String::from_utf8_lossy(&output.stderr).trim()))
@@ -193,6 +205,21 @@ pub fn sha256(file: &Path) -> Result<String, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Windows writes every path with backslashes, and `sha256sum` puts one before the sum of a file whose name has one.
+    #[test]
+    fn a_backslash_in_a_file_s_path_stays_out_of_its_sum() {
+        let folder = util::root().join("target/sha256-of-a-backslash");
+        std::fs::create_dir_all(&folder).unwrap();
+        let sums = ["plain", "with\\backslash"].map(|name| {
+            let file = folder.join(name);
+            // On Windows the backslash names a folder.
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(&file, "the same").unwrap();
+            sha256(&file).unwrap()
+        });
+        assert_eq!((sums[0].len(), &sums[0]), (64, &sums[1]));
+    }
 
     #[test]
     fn a_release_is_fetched_from_its_archive_and_checked_by_its_sum() {
