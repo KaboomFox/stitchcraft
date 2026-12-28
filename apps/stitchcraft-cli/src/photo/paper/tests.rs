@@ -55,6 +55,26 @@ fn req_cli_047_paper_is_light_and_nearly_grey_and_goes_round_most_of_the_edge() 
 }
 
 #[test]
+fn req_cli_047_round_a_thing_that_fills_the_picture_the_paper_lies_in_all_4_corners() {
+    // A dark cross whose 4 arms end at the middle of the sides, each `wide` of the 156 pixels of the edge, and a dark spot.
+    let cross = |wide: usize, spot: Option<(usize, usize)>| {
+        let arm = 12..12 + wide;
+        sheet((40, 40), move |x, y| if arm.contains(&x) || arm.contains(&y) || spot == Some((x, y)) { DARK } else { WHITE })
+    };
+    // 96 of 156 are enough, and 92 aren't.
+    assert_eq!([left(cut(&cross(15, None), None)).is_some(), left(cut(&cross(16, None), None)).is_some()], [true, false]);
+    // The paper reaches 8 pixels along both sides of every corner.
+    for (near, far) in [((7, 0), (8, 0)), ((32, 0), (31, 0)), ((7, 39), (8, 39)), ((32, 39), (31, 39))] {
+        for [near, far] in [[near, far], [(near.1, near.0), (far.1, far.0)]] {
+            assert!(cut(&cross(15, Some(near)), None).is_none(), "{near:?}");
+            assert!(cut(&cross(15, Some(far)), None).is_some(), "{far:?}");
+        }
+    }
+    // A white sky over dark land has 2 corners, however much of the edge it takes.
+    assert!(cut(&sheet((40, 40), |_, y| if y < 28 { WHITE } else { DARK }), None).is_none());
+}
+
+#[test]
 fn req_cli_047_a_pixel_has_4_beside_it_and_fewer_at_a_side() {
     let beside = |at: usize| Grid { width: 3, height: 3 }.beside(at).collect::<Vec<usize>>();
     assert_eq!([0, 2, 4, 6, 8].map(beside), [vec![1, 3], vec![1, 5], vec![3, 5, 1, 7], vec![7, 3], vec![7, 5]]);
