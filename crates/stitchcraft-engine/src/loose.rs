@@ -33,9 +33,8 @@ pub(crate) fn shown(plan: &StitchPlan, meter: &mut Meter) -> Result<f64, Exhaust
                         jumps.push(([from, stitch.at], colour, sewn.len()));
                     }
                 }
-                Entered::Jumped => left = left.or(needle),
-                // The machine that this is asked for cuts at none.
-                Entered::Trimmed { .. } => {}
+                // The machine that this is asked for cuts at no trim: the thread goes on from where the needle was.
+                Entered::Jumped | Entered::Trimmed { .. } => left = left.or(needle),
                 Entered::Stopped => (needle, left) = (None, None),
             }
             if stitch.kind == StitchKind::Normal {
