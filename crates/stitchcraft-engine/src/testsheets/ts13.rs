@@ -219,9 +219,10 @@ mod tests {
         // line's column closed outside (M13.90, `REQ-AUTO-233`, `REQ-AUTO-235`) TS-13C sews 10,052.
         // With its lines sewn clean and widened less (M13.127) it sews 9,796. As wide as drawn (M13.137, `REQ-AUTO-270`) each sheet is
         // up to 0.8 mm smaller and sews a little less: TS-13A 23,634, TS-13B 14,353, TS-13C 9,633, TS-13D 19,518 and TS-13E 5,886.
+        // With runs on their own colour (M13.132, `REQ-AUTO-053`) TS-13B sews 14,342.
         let recorded = [
             ("TS-13A", [125.992, 167.88], 23_634),
-            ("TS-13B", [110.058, 148.053], 14_353),
+            ("TS-13B", [110.058, 148.053], 14_342),
             ("TS-13C", [110.896, 107.648], 9_633),
             ("TS-13D", [89.0, 100.0], 19_518),
             ("TS-13E", [23.195, 107.895], 5_886),

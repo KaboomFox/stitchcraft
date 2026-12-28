@@ -185,7 +185,9 @@ fn req_auto_026_digitized_dogs_lay_no_thread_that_shows_where_it_should_not() {
     // With a stop before the 3 longest jump threads (M13.105, `REQ-AUTO-231`), each dog leaves 3 fewer.
     // With shapes sewn as wide as drawn (M13.137, `REQ-AUTO-270`), 43, 51, 33 and 47: a narrower shape hides fewer ways. A move
     // of 1.34 mm at one corner of the dogs on turf has no hidden way and stays a stitch.
-    let recorded = [("dog-on-turf-6", 1, 43), ("dog-on-turf-9", 1, 51), ("dog-running-6", 0, 33), ("dog-running-9", 0, 47)];
+    // With a run on its own colour (M13.132, `REQ-AUTO-053`) that move lies on its own colour, and the running dog in 9 threads leaves
+    // one jump thread fewer.
+    let recorded = [("dog-on-turf-6", 0, 43), ("dog-on-turf-9", 0, 51), ("dog-running-6", 0, 33), ("dog-running-9", 0, 46)];
     let recorded = recorded.map(|(name, moves, jumps)| (name.to_string(), moves, jumps));
     // No stitch is astray since M13.137. The 9 that the case listed before were rows and stitches of outlines that reached past
     // their shape's edge, over a neighbour.
@@ -355,8 +357,9 @@ fn req_auto_073_digitized_dogs_sew_their_thickest_spot_as_recorded() {
 /// its columns' spot under its spot of fills alone, which it can't lower.
 /// With each automatic column's ends chosen (M13.83, `REQ-AUTO-223`), the dog on turf in 6 threads and the running dog in 6 leave it, where main listed them at 3.99 and
 /// 3.91.
-/// With shapes sewn as wide as drawn (M13.137), none is left.
-const FILLS_ALONE: [(&str, f64); 0] = [];
+/// With shapes sewn as wide as drawn (M13.137), none is left. With a run on its own colour (M13.132) the running dog in 9 threads joins
+/// it: that run is one more thread over 4 fills, in place of a jump thread that showed ([`NOISE`]).
+const FILLS_ALONE: [(&str, f64); 1] = [("dog-running-9", 412.0)];
 
 /// How far above the warning's limit a dog's spot of fills alone may read, in fills (`REQ-AUTO-102`). A spot's reading moves by
 /// 0.71 fills in the median design with where the measure's grid falls (`REQ-AUTO-215`), and this is half of it. Since M13.137 the

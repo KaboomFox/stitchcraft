@@ -97,6 +97,66 @@ fn req_auto_053_a_jump_runs_straight_under_a_shape_sewn_later_in_stitches_of_2_5
     assert_eq!(run(&squares_and_bar(3.0, StitchType::SatinColumn), 1, false), Some(straight()));
 }
 
+/// The 2 halves of a red U, the right one first, and a red square that starts at (20, 2), on the U's right arm. The left half
+/// ends at (4, 2), at the inside of its arm: 16 mm of bare fabric lie between, and the U's foot, 8 mm down, joins the arms, but
+/// for `gap` mm in its middle.
+fn u_and_square(gap: f64) -> Vec<(Element, Generated)> {
+    let mut right = block(12.0 + gap / 2.0, 8.0, 24.0, 12.0);
+    right.push(p(22.0, 10.0));
+    right.extend(block(20.0, 0.0, 24.0, 12.0));
+    let mut left = block(0.0, 8.0, 12.0 - gap / 2.0, 12.0);
+    left.push(p(2.0, 10.0));
+    left.extend(block(0.0, 0.0, 4.0, 12.0));
+    left.extend([p(2.0, 10.0), p(4.0, 2.0)]);
+    let mut square = vec![p(20.0, 2.0)];
+    square.extend(block(20.0, 0.0, 24.0, 4.0));
+    vec![fill("right", RED, vec![right]), fill("left", RED, vec![left]), fill("b", RED, vec![square])]
+}
+
+#[test]
+fn req_auto_053_a_run_lies_on_its_own_colour_where_the_jump_would_show() {
+    // The jump thread would lie on 16 mm of bare fabric. The run goes round by the U's foot, on red all the way.
+    let sewn = u_and_square(0.0);
+    let way = run(&sewn, 2, false).unwrap();
+    let on = |at: &Point| at.y() >= 7.8 || at.x() <= 4.2 || at.x() >= 19.8;
+    assert!(way.iter().all(on), "{way:?}");
+    assert!(way.iter().any(|at| at.y() >= 7.8), "{way:?}");
+    // Where the foot is cut no way is left, and the jump stays.
+    assert_eq!(run(&u_and_square(2.0), 2, false), None);
+    // A blue U is another colour's: a red run on it would show.
+    let mut blue = u_and_square(0.0);
+    blue[0].0.thread = Thread::new(BLUE);
+    blue[1].0.thread = Thread::new(BLUE);
+    assert_eq!(run(&blue, 2, false), None);
+}
+
+#[test]
+fn req_auto_053_a_hidden_way_is_taken_before_one_on_its_own_colour() {
+    let mut sewn = u_and_square(0.0);
+    sewn.push(fill("c", BLUE, vec![block(3.0, 0.0, 21.0, 4.0)]));
+    assert_eq!(run(&sewn, 2, false), Some(straight()));
+}
+
+#[test]
+fn req_auto_053_a_jump_whose_thread_lies_on_its_own_colour_stays() {
+    // On one red block from end to end the jump thread can't be told from what it lies on: no stitches are added.
+    let mut under = block(0.0, 0.0, 24.0, 4.0);
+    under.push(p(4.0, 2.0));
+    let sewn = vec![fill("a", RED, vec![under]), u_and_square(0.0).remove(2)];
+    assert_eq!(run(&sewn, 1, false), None);
+}
+
+#[test]
+fn req_auto_053_no_run_lies_on_the_strokes_of_a_glyph() {
+    let sewn = u_and_square(0.0);
+    let made = all(&sewn);
+    for glyph in ["left", "b"] {
+        let glyphs = BTreeSet::from([ElementId::new(glyph).unwrap()]);
+        let mut routing = Routing::of(&borrowed(&sewn), &made, &Budget::DEFAULT).unwrap().beside(glyphs);
+        assert_eq!(run_to(&mut routing, &sewn, 2, false), None, "{glyph}");
+    }
+}
+
 #[test]
 fn req_auto_053_only_a_fill_or_satin_column_sewn_later_covers_a_run_of_another_colour() {
     // A running stitch is a thread wide and covers nothing.

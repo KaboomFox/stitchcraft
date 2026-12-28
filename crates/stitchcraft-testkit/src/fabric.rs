@@ -23,9 +23,10 @@
 //!
 //! **Thread astray** ([`astray`]) is thread that shows where it should not: where the picture has another
 //! colour or none, as a running stitch does that travels on top of a fill of another colour sewn before it,
-//! and anywhere for an underlay or a travel stitch, which is meant to lie under the top stitches. Each
+//! and anywhere for an underlay stitch, which is meant to lie under the top stitches. A travel stitch may run on
+//! its own colour (`REQ-AUTO-053`), where it is as hard to see as a row. Each
 //! stitch's centre line is followed in steps of about a [`PIXEL`]. A step shows where no later stitch's
-//! thread covers the pixel under it. A step of a top stitch is astray where it shows and neither that pixel
+//! thread covers the pixel under it. A step of a top or travel stitch is astray where it shows and neither that pixel
 //! nor a pixel beside it has the colour of the stitch's thread: a row may run along its shape's edge. A
 //! satin column reaches past its rails by its pull compensation, 0.4 mm, so a stitch is astray when a
 //! stretch of it [`ASTRAY`] long or longer is. The picture is the design as digitizing sews its colours
@@ -183,8 +184,9 @@ pub fn astray(design: &Design, plan: &StitchPlan) -> Astray {
     let (mut stitches, mut moves, mut longest, mut worst) = (Vec::new(), Vec::new(), 0.0_f64, None);
     for (k, stitch) in sewn.iter().enumerate() {
         let colour = plan.blocks.get(stitch.block).map(|block| block.thread.color);
-        // An underlay or travel stitch is meant to lie under the top stitches: it is astray wherever it shows.
-        let under = matches!(stitch.role, Role::Underlay | Role::Travel);
+        // An underlay stitch is meant to lie under the top stitches: it is astray wherever it shows. A travel stitch may run on its
+        // own colour (REQ-AUTO-053), where it is as hard to see as a row.
+        let under = stitch.role == Role::Underlay;
         let length = stitch.from.distance(stitch.to);
         let steps = (length / PIXEL).ceil().max(1.0);
         let (mut run, mut most) = (0.0_f64, 0.0_f64);

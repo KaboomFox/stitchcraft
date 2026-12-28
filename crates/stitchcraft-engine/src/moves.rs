@@ -17,6 +17,10 @@
 //! a second pass does. Within [`STUB`] of its 2 ends it may also cross cells of its own colour sewn before,
 //! or covered later without that room: an element ends on its own stitches, and starts on its edge.
 //!
+//! **A way on its own colour** (M13.132). Where no hidden way is found, and the straight thread would show on another
+//! colour or on bare fabric for [`SHOWS`] or more, a run may cross every cell that shows its colour ([`Move::found`]):
+//! stitches on a fill of their colour are hard to see, and a jump thread across another is not.
+//!
 //! **The way** is the shortest over the cells, found from the cheapest row first (A*), no longer than
 //! [`longest`] allows, then pulled straight wherever the straight line keeps to the cells, and sewn with
 //! stitches of [`STITCH`] at most, a needle point at each corner left. Everything is whole-number arithmetic
@@ -215,13 +219,15 @@ struct Move<'c> {
     /// A cell is covered later when its `later` is above this: the place of the group the move leads to.
     after: u32,
     colour: Rgb,
+    /// Whether a run may lie on stitches of its own colour sewn before, all the way.
+    over: bool,
 }
 
 impl<'c> Move<'c> {
     /// The move between `ends` to the group with `place`, sewn in a thread of `colour`.
     fn new(cover: &'c Cover, ends: [Point; 2], place: usize, colour: Rgb) -> Self {
         let cells = ends.map(|end| cover.cell((end.x(), end.y())));
-        Move { cover, ends, cells, after: u32::try_from(place).unwrap_or(u32::MAX), colour }
+        Move { cover, ends, cells, after: u32::try_from(place).unwrap_or(u32::MAX), colour, over: false }
     }
 
     /// Whether a fill or satin column sewn after the move covers `cell`.
@@ -241,14 +247,16 @@ impl<'c> Move<'c> {
     }
 
     /// Whether a run may cross `cell`: hidden, or one of the ends' own cells, or showing the move's colour in
-    /// stitches sewn later, or within [`STUB`] of an end and of the move's colour or covered later.
+    /// stitches sewn later, or within [`STUB`] of an end and of the move's colour or covered later. With `over`, any cell of the
+    /// move's colour.
     fn open(&self, cell: Cell) -> bool {
         let centre = self.cover.centre(cell);
         let near = self.ends.iter().any(|&end| apart(centre, [end, end]) <= STUB * STUB);
-        self.hidden(cell)
-            || self.cells.contains(&cell)
-            || (self.own(cell) && (near || self.cover.at(&self.cover.top, cell) > self.after))
+        // What is least to look at comes first: whether a cell is hidden takes 25 cells.
+        (self.own(cell) && (near || self.over || self.cover.at(&self.cover.top, cell) > self.after))
             || (near && self.later(cell))
+            || self.cells.contains(&cell)
+            || self.hidden(cell)
     }
 
     /// The length of the move's straight stitch, in steps of half a cell, and the step's length.
@@ -283,6 +291,16 @@ impl<'c> Move<'c> {
             let at = from.lerp(to, f64::from(k) / f64::from(steps));
             self.open(self.cover.cell((at.x(), at.y())))
         }))
+    }
+
+    /// The needle points of the run that takes the move's place: where a way is hidden, along it, and else over stitches of its
+    /// own colour, where the thread of the straight move would show on another colour or on none for [`SHOWS`] or more; `None`
+    /// where there is neither. With `meter`'s work.
+    fn found(&self, meter: &mut Meter) -> Result<Option<Vec<Point>>, Exhausted> {
+        match self.run(meter)? {
+            None if self.showing() >= SHOWS => Move { over: true, ..*self }.run(meter),
+            hidden => Ok(hidden),
+        }
     }
 
     /// The needle points of a run from one end to the other, the ends left out; `None` when no way keeps to
@@ -348,6 +366,8 @@ impl<'c> Move<'c> {
         let limit = (longest(self.ends[0].distance(self.ends[1])) / CELL * 10.0) as u32;
         let mut best = vec![u32::MAX; size];
         let mut came = vec![0_u8; size];
+        // The cells found shut: each is looked at from up to 8 sides.
+        let mut shut = vec![false; size];
         if let Some(cost) = local(start).and_then(|at| best.get_mut(at)) {
             *cost = 0;
         }
@@ -360,13 +380,18 @@ impl<'c> Move<'c> {
             }
             for (step, &(across, down)) in (0_u8..).zip(&STEPS) {
                 let next = (column + across, row + down);
-                let Some(known) = local(next).and_then(|at| best.get_mut(at)) else { continue };
+                let Some(at) = local(next) else { continue };
+                let (Some(known), Some(shut)) = (best.get_mut(at), shut.get_mut(at)) else { continue };
                 let cost = cost + STEP[usize::from(across != 0 && down != 0)];
-                if cost >= *known || cost.saturating_add(ahead(next)) > limit || !self.open(next) {
+                if *shut || cost >= *known || cost.saturating_add(ahead(next)) > limit {
+                    continue;
+                }
+                if !self.open(next) {
+                    *shut = true;
                     continue;
                 }
                 *known = cost;
-                if let Some(from) = local(next).and_then(|at| came.get_mut(at)) {
+                if let Some(from) = came.get_mut(at) {
                     *from = step;
                 }
                 queue.push(Reverse((cost + ahead(next), cost, next.1, next.0)));
@@ -423,6 +448,8 @@ pub(crate) struct Routing<'m> {
     made: &'m BTreeSet<ElementId>,
     /// How the letters of its texts are joined.
     ways: Option<&'m Ways>,
+    /// The elements of the glyphs of font files.
+    glyphs: BTreeSet<ElementId>,
     meter: Meter,
     /// The element at whose move the work ran out.
     out_at: Option<ElementId>,
@@ -435,14 +462,19 @@ impl<'m> Routing<'m> {
         let first = elements.iter().find(|(element, _)| made.contains(&element.id))?.0;
         let mut meter = budget.meter();
         Some(match Cover::painted(elements, &mut meter) {
-            Ok(cover) => Routing { cover, made, ways: None, meter, out_at: None },
-            Err(_) => Routing { cover: Cover::default(), made, ways: None, meter, out_at: Some(first.id.clone()) },
+            Ok(cover) => Routing { cover, made, ways: None, glyphs: BTreeSet::new(), meter, out_at: None },
+            Err(_) => Routing { cover: Cover::default(), made, ways: None, glyphs: BTreeSet::new(), meter, out_at: Some(first.id.clone()) },
         })
     }
 
     /// These moves with the letters of the design's texts joined as `ways` says (`REQ-FONT-071`).
     pub(crate) fn joining(self, ways: &'m Ways) -> Self {
         Routing { ways: Some(ways), ..self }
+    }
+
+    /// These moves with `glyphs` the elements of the glyphs of font files.
+    pub(crate) fn beside(self, glyphs: BTreeSet<ElementId>) -> Self {
+        Routing { glyphs, ..self }
     }
 
     /// The needle points of a run in place of the move between `ends`, from an element to the `place`th
@@ -465,7 +497,10 @@ impl<'m> Routing<'m> {
         if sews_on && moved.showing() < SHOWS {
             return None;
         }
-        moved.run(&mut self.meter).unwrap_or_else(|_| {
+        // A glyph's strokes have a route of their own inside it (`REQ-FONT-050`), and no run crosses them.
+        let glyph = elements.iter().any(|element| self.glyphs.contains(&element.id));
+        let found = if glyph { moved.run(&mut self.meter) } else { moved.found(&mut self.meter) };
+        found.unwrap_or_else(|_| {
             self.out_at = Some(elements[1].id.clone());
             None
         })
