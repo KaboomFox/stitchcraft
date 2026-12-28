@@ -69,7 +69,7 @@ fn req_auto_249_a_word_turns_where_level_rows_end_on_more_narrow_openings() {
     // 2 letters alone are no word.
     assert!(!turns(word("HT", 5.0, 0.7, &[])));
     // The slots of an E lie: level rows run along them, and upright ones would end on them.
-    assert!(!turns(word("EEE", 3.0, 0.7, &[])));
+    assert!(!turns(word("EEE", 3.0, 0.7, &[("auto_line_letters_mm", "0")])));
 }
 
 #[test]

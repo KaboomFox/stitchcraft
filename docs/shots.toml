@@ -1491,6 +1491,36 @@ panels = [
 ]
 
 [[shot]]
+id = "auto-leaning-letters"
+kind = "stitch"
+fixture = "docs/fixtures/leaning-letters.svg"
+auto = true
+scale = 14.0
+style = "realistic"
+layout = "rows"
+allow = ["SC-I0901", "SC-I0912", "SC-I0909", "SC-I0504", "SC-I0905", "SC-I0935"]
+alt = "The words HOT OATH in dark blue slanted letters 4.3 mm high, sewn twice. Above, with level rows, the letters run into each other. Below, the default: the rows lean with the strokes, the sides of the letters are smooth and cloth shows between them."
+panels = [
+  { caption = "level rows", params = { auto_open_letters = "false" } },
+  { caption = "rows that lean with the letters, the default" },
+]
+
+[[shot]]
+id = "auto-line-letters"
+kind = "stitch"
+fixture = "docs/fixtures/small-letters-lines.svg"
+auto = true
+scale = 20.0
+style = "realistic"
+layout = "rows"
+allow = ["SC-I0901", "SC-I0912", "SC-I0909", "SC-I0504", "SC-I0905", "SC-I0935"]
+alt = "The words HOT OATH in dark blue letters 2.8 mm high, sewn twice. Above, as rows, the strokes are thick, and the holes of the O and the A nearly closed. Below, the default: each letter is a line of thread along the middle of its strokes, and its openings show cloth."
+panels = [
+  { caption = "rows, as before", params = { auto_line_letters_mm = "0" } },
+  { caption = "lines of thread, the default" },
+]
+
+[[shot]]
 id = "auto-satin-frames"
 kind = "stitch"
 fixture = "docs/fixtures/satin-frames.svg"
@@ -1587,7 +1617,7 @@ auto = true
 scale = 16.0
 style = "realistic"
 layout = "rows"
-allow = ["SC-I0504", "SC-I0901", "SC-I0902", "SC-I0904", "SC-I0905", "SC-I0907", "SC-I0908", "SC-I0909", "SC-I0912", "SC-W0304"]
+allow = ["SC-I0504", "SC-I0901", "SC-I0902", "SC-I0904", "SC-I0905", "SC-I0907", "SC-I0908", "SC-I0909", "SC-I0912", "SC-I0935", "SC-W0304"]
 alt = "2 words, LIFT in light navy letters on bare cloth and chili in cream on a red ground, sewn twice. Above, the small pieces are left out. LIFT reads LFT, with a slanted thread where its I was, and neither i of chili has its dot. Below, the I is there, joined to the L at its foot, and each i has its dot, reached up its stem."
 panels = [
   { caption = "the small pieces left out, as before", params = { auto_keep_letters = "false" } },

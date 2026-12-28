@@ -454,6 +454,7 @@ in 6 steps:
    it shares the longest edge with (`SC-I0905`, `auto_min_area_mm2`). One that doesn't touch another shape is
    left out, unless it is a letter's piece, such as the dot of an i or a full stop: then it sews as drawn.
    A thin letter of a small word, and a dot on a coloured ground, are kept too (`auto_keep_letters`).
+   Words up to 3.4 mm high sew as lines of thread, not as fills (`auto_line_letters_mm`, `SC-I0935`).
 5. **Overlaps.** The thread pulls stitches in from the edges of their shape, so shapes that only meet show
    fabric between them once sewn. Each area reaches 1 mm under the shapes sewn after it that it
    touches (`SC-I0904`, `auto_overlap_mm`). An area filled whole under its details is cut away under them,

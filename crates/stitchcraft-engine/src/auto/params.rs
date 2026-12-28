@@ -42,6 +42,8 @@ pub const ROW_ENDS: &str = "auto_clear_row_ends";
 pub const ROWS_ONWARD: &str = "auto_rows_onward";
 /// The key of the switch that keeps the openings of small letters open (`REQ-AUTO-249`).
 pub const OPEN_LETTERS: &str = "auto_open_letters";
+/// The key of the height up to which the letters of a word sew as lines (`REQ-AUTO-276`).
+pub const LINE_LETTERS: &str = "auto_line_letters_mm";
 /// The key of the switch that sews the frames of a picture as satin (`REQ-AUTO-250`).
 pub const SATIN_FRAMES: &str = "auto_satin_frames";
 /// The key of the switch that joins the letters of a word at their foot (`REQ-AUTO-253`, `REQ-FONT-071`).
@@ -586,6 +588,13 @@ params! {
         auto_open_letters: Toggle = "true", label "Open small letters",
             origin Origin::StitchCraft, stability Stability::Experimental;
 
+        /// The height of the tallest letters of a word that sew as lines, in millimetres. The strokes of letters so small are about as
+        /// wide as a thread, and rows would close their openings. Each letter sews as one line along the middle of its strokes,
+        /// there and back, with the arms of a `t` and the serifs. A letter with strokes that a thread doesn't cover, a dot and a
+        /// word that lies on several colours keep their rows, as do the letters of a font file. At 0 no letter sews as a line.
+        auto_line_letters_mm: Length = "3.4", label "Letters as lines up to", range (0.0, 10.0),
+            origin Origin::StitchCraft, stability Stability::Experimental;
+
         /// Whether a frame, the border round a patch or a badge, sews as a satin column along its middle, its corners mitred.
         /// A frame is a ring 0.8 to 5.5 mm wide, about as wide all along, with a room of 15 mm or more inside. A ring that
         /// scraps of other colours lie along, one whose satin stitches would lean, and one that touches such a ring sew as
@@ -711,6 +720,7 @@ mod tests {
                     ROWS_ONWARD,
                     CORNERS_MITRED,
                     OPEN_LETTERS,
+                    LINE_LETTERS,
                     SATIN_FRAMES,
                     JOIN_LETTERS,
                     KEEP_LETTERS,
@@ -720,7 +730,7 @@ mod tests {
             ]
             .concat()
         );
-        // The bounds, the base layer's offset and rows, the 2 limits of the cover's check, the 4 limits of the thickness and its cap, the switches of the details and of one threading, the tolerance of one threading, the turns ordered whole, the smoothing, the overlap under a column and the reach under one, the row ends kept clear, the stops before jumps, letters sewn onward, the corners mitred, small letters kept open, frames in satin, letters joined at their foot, and thin letters kept,
+        // The bounds, the base layer's offset and rows, the 2 limits of the cover's check, the 4 limits of the thickness and its cap, the switches of the details and of one threading, the tolerance of one threading, the turns ordered whole, the smoothing, the overlap under a column and the reach under one, the row ends kept clear, the stops before jumps, letters sewn onward, the corners mitred, small letters kept open, the smallest sewn as lines, frames in satin, letters joined at their foot, and thin letters kept,
         // are the advanced settings, which no dialog shows.
         let advanced: Vec<&str> = AutoParams::SPECS.iter().filter(|spec| spec.group == ADVANCED).map(|spec| spec.key).collect();
         assert_eq!(
@@ -748,6 +758,7 @@ mod tests {
                     ROWS_ONWARD,
                     CORNERS_MITRED,
                     OPEN_LETTERS,
+                    LINE_LETTERS,
                     SATIN_FRAMES,
                     JOIN_LETTERS,
                     KEEP_LETTERS,

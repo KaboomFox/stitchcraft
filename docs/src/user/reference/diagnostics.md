@@ -154,6 +154,7 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-I0932`](#sc-i0932) | Info | Frame sewn as rows |
 | [`SC-I0933`](#sc-i0933) | Info | Coloured ground sewn |
 | [`SC-I0934`](#sc-i0934) | Info | Details sewn first |
+| [`SC-I0935`](#sc-i0935) | Info | Small letters sewn as lines |
 | [`SC-E1001`](#sc-e1001) | Error | Nothing to route |
 | [`SC-I1002`](#sc-i1002) | Info | Element left out of the route |
 | [`SC-W1003`](#sc-w1003) | Warning | Piece of a routed satin column may sew otherwise |
@@ -2136,6 +2137,17 @@ way that shows less. The message gives both lengths. Letters and thin details st
 
 Nothing needs doing. To have the details sew after the area, run `stitch plan --set auto_details_first=false`. To
 sew the document that `--traced` wrote in the same order, set `auto_details_first` to `true`.
+
+## SC-I0935
+
+**Info** — Small letters sewn as lines
+
+The letters of a small word, up to 3.4 mm high, sew as lines of thread along the middle of their strokes, there and
+back. Their strokes are about as wide as a thread, and filled with rows they would run into each other. `SC-I0901`
+counts these letters by the stitches they were given before.
+
+Nothing needs doing. Letters from 4 mm on read better still, so make the design larger where you can. To have every
+letter filled, set `auto_line_letters_mm` to 0, and to have taller ones sew as lines, set it higher.
 
 ## SC-E1001
 
