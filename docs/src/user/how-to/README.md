@@ -10,6 +10,7 @@ Each guide solves one problem.
 
 - [Check a machine file before sewing](check-a-file.md) with `stitch inspect` and `stitch preview`
 - [Judge a machine file](judge-a-file.md): its stitch lengths, moves, thickness and hoops, in words and as JSON
+- [Use stitch from a program or an agent](use-stitch-from-a-program.md): what it can do and what it found, as JSON
 - [Convert between machine formats](convert-formats.md) with `stitch convert`
 - [Fit a design to the hoop](fit-the-hoop.md) when it is larger than the hoop or the comfort zone
 

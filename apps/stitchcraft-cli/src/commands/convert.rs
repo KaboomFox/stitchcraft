@@ -12,10 +12,12 @@
 
 use std::fmt::Write as _;
 
+use serde_json::json;
 use stitchcraft_formats::{Encoded, read_back};
 
-use super::{Entries, Outcome, Status, describe_file, describe_plan, describe_threads, distinct, output_format, read_machine_file};
-use super::{reader_warnings, render_diagnostics, unknown_colors, write_files};
+use super::report::{self, Report};
+use super::{Entries, Outcome, Status, describe_file, describe_plan, describe_threads, distinct, output_format};
+use super::{reader_warnings, render_diagnostics, unknown_colors};
 use crate::cli::ConvertArgs;
 
 /// Runs `stitch convert`.
@@ -24,13 +26,16 @@ pub fn run(args: &ConvertArgs) -> Outcome {
         Ok(format) => format,
         Err(outcome) => return outcome,
     };
-    if let Err(outcome) = distinct(&[&args.file], &[&args.output]) {
+    let mut report = Report::new(args.report.report.as_deref());
+    if let Err(outcome) = distinct(&[&args.file], &report.among(&[&args.output])) {
         return outcome;
     }
-    let (_, decoded) = match read_machine_file(&args.file) {
+    let (read, decoded) = match report.reads(&args.file) {
         Ok(read) => read,
         Err(outcome) => return outcome,
     };
+    report.say("from", report::file(&args.file, &decoded.format, &read));
+    report.say("warnings", json!(decoded.warnings));
     let warnings = reader_warnings(&decoded);
     let mut diagnostics = Vec::new();
     if format.palette().is_some() {
@@ -43,13 +48,13 @@ pub fn run(args: &ConvertArgs) -> Outcome {
         Ok(encoded) => encoded,
         Err(e) => {
             diagnostics.push(e.diagnostic());
-            return Outcome::refuse(warnings, &diagnostics);
+            return report.refuse(warnings, &diagnostics);
         }
     };
     diagnostics.extend(notes);
     let back = match read_back(&bytes, &decoded.plan) {
         Ok(back) => back,
-        Err(bug) => return Outcome::refuse(warnings, &[bug]),
+        Err(bug) => return report.refuse(warnings, &[bug]),
     };
     let said = warnings + &render_diagnostics(&diagnostics);
     let mut out = String::new();
@@ -57,7 +62,8 @@ pub fn run(args: &ConvertArgs) -> Outcome {
     describe_file(&mut out, &args.output, format, &bytes);
     describe_plan(&mut out, &back, None);
     describe_threads(&mut out, &decoded.plan, format.palette().map(|id| Entries::Written(id.palette())));
-    if let Err(unwritten) = write_files(&[(&args.output, &bytes)], &said) {
+    report.sews((&args.output, format, &bytes), (&decoded.plan, &back));
+    if let Err(unwritten) = report.write(&[(&args.output, &bytes)], &diagnostics, &said) {
         return unwritten;
     }
     Outcome { stdout: out, stderr: said, status: Status::Done }
@@ -72,7 +78,7 @@ mod tests {
     use stitchcraft_testkit::temp::TempDir;
 
     use super::*;
-    use crate::cli::Format;
+    use crate::cli::{Format, ReportArgs};
 
     /// `path` under `conformance/`.
     fn conformance(path: &str) -> PathBuf {
@@ -80,7 +86,7 @@ mod tests {
     }
 
     fn convert(file: PathBuf, output: PathBuf, format: Option<Format>) -> Outcome {
-        run(&ConvertArgs { file, output, format })
+        run(&ConvertArgs { file, output, format, report: ReportArgs::default() })
     }
 
     fn read(path: &PathBuf) -> stitchcraft_formats::Decoded {

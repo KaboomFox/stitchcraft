@@ -31,10 +31,11 @@ fn run(cli: &Cli) -> Outcome {
         Command::Inspect(args) => commands::inspect::run(args),
         Command::Preview(args) => commands::preview::run(args),
         Command::Convert(args) => commands::convert::run(args),
-        Command::Profiles => commands::profiles::run(),
+        Command::Profiles(report) => commands::profiles::run(report),
         Command::Palette(args) => commands::palette::run(args),
         Command::Cutout(args) => commands::cutout::run(args),
-        Command::Explain { code } => commands::explain::run(code),
+        Command::Describe(args) => commands::describe::run(args),
+        Command::Explain { code, report } => commands::explain::run(code, report),
         Command::BugReport(args) => commands::bug_report::run(args),
     }
 }

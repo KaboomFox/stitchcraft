@@ -4,6 +4,7 @@
 pub mod bug_report;
 pub mod convert;
 pub mod cutout;
+pub mod describe;
 pub mod expand;
 pub mod explain;
 pub mod font;
@@ -13,6 +14,7 @@ pub mod palette;
 pub mod plan;
 pub mod preview;
 pub mod profiles;
+pub mod report;
 pub mod testsheet;
 
 use std::fmt::Write as _;
@@ -38,7 +40,7 @@ pub struct Outcome {
     pub status: Status,
 }
 
-/// Exit statuses, as documented in `stitch --help` and the command-line reference.
+/// Exit statuses. `stitch --help`, the command-line reference and `stitch describe` list them from [`Status::ALL`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Status {
     /// Done; warnings may have been printed.
@@ -51,6 +53,30 @@ pub enum Status {
     Io = 3,
     /// StitchCraft found a bug in itself; a bug-report bundle was written where it could be.
     Bug = 4,
+}
+
+impl Status {
+    /// Every status, in order.
+    pub const ALL: &'static [Status] = &[Status::Done, Status::DesignErrors, Status::Usage, Status::Io, Status::Bug];
+
+    /// What the status means, for people and for programs.
+    pub const fn meaning(self) -> &'static str {
+        match self {
+            Status::Done => "done; warnings may have been printed",
+            Status::DesignErrors => "the design or file has errors, and nothing was written but the report asked for",
+            Status::Usage => "the command line is wrong",
+            Status::Io => "a file could not be read or written",
+            Status::Bug => "a bug in StitchCraft; a bug-report bundle is written where it can be (see `stitch bug-report`)",
+        }
+    }
+
+    /// The statuses as `stitch --help` lists them.
+    pub fn help() -> String {
+        Status::ALL.iter().fold("Exit status:\n".to_string(), |mut help, status| {
+            let _ = writeln!(help, "  {}  {}", *status as u8, status.meaning());
+            help
+        })
+    }
 }
 
 impl From<Status> for ExitCode {
@@ -98,14 +124,11 @@ impl Outcome {
     }
 }
 
-/// The bytes of the machine file at `path` and what they say, or the outcome that reports why they
-/// cannot be read (`SC-E0603` for a file that is not a machine file StitchCraft reads).
-pub fn read_machine_file(path: &Path) -> Result<(Vec<u8>, Decoded), Outcome> {
+/// The bytes of the machine file at `path` and what they say, or `SC-E0603` for a file that is not a machine
+/// file StitchCraft reads. The outcome is that of a file that can't be read at all.
+pub fn read_machine_file(path: &Path) -> Result<Result<(Vec<u8>, Decoded), Diagnostic>, Outcome> {
     let bytes = files::read_capped(path).map_err(|e| Outcome::unread(path, &e))?;
-    match stitchcraft_formats::decode(&bytes) {
-        Ok(decoded) => Ok((bytes, decoded)),
-        Err(e) => Err(Outcome { stdout: String::new(), stderr: render_diagnostics(&[e.diagnostic()]), status: Status::DesignErrors }),
-    }
+    Ok(stitchcraft_formats::decode(&bytes).map(|decoded| (bytes, decoded)).map_err(|e| e.diagnostic()))
 }
 
 /// The readers' warnings about `decoded`, one `warning:` line each.
