@@ -248,7 +248,8 @@ order stage 0 chose), by `stitchcraft_engine::assemble`.
   ([routing tools](routing.md)). The elements of a run of underlays first keep this order too, with their
   underlays moved ahead of their top stitches ([below](#underlays-first)).
 - Between 2 groups of one thread that automatic digitizing made, assembly sews a run under the stitches
-  sewn later, where they cover a way from one group to the next. The needle sews straight on into the run
+  sewn later, where they cover a way from one group to the next. Where none do and a jump thread would show, the
+  run may lie on stitches of its own colour. The needle sews straight on into the run
   and out of it (`REQ-AUTO-053`,
   [runs in place of jumps](image-to-embroidery.md#runs-in-place-of-jumps)). Planning
   paints what covers from the generated stitches before assembly starts. Elements with settings are
@@ -330,7 +331,7 @@ behind is a run of one needle point, which the plan sews without locks (`REQ-ASM
 
 Between 2 groups that automatic digitizing made, a move sewn on by the table must also lie where its thread
 is hidden. Longer than 1 mm, it is sewn on only along the stitches of its own 2 groups. Otherwise it is a
-jump, or a run under the shapes sewn later ([runs in place of jumps](image-to-embroidery.md#runs-in-place-of-jumps),
+jump, or a run under the shapes sewn later or on its own colour ([runs in place of jumps](image-to-embroidery.md#runs-in-place-of-jumps),
 `REQ-AUTO-053`).
 
 An element that sews nothing, because it is skipped or too small for a stitch, has no place for its trim
