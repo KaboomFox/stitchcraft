@@ -85,7 +85,7 @@ pub(super) fn reached(sewn: Vec<Sewn>, budget: &Budget) -> (Vec<Element>, Vec<Di
 fn edged(sewn: Vec<Sewn>, budget: &Budget) -> (Vec<Element>, Vec<Diagnostic>) {
     let settings = DesignSettings::default();
     let mut shapes = Shapes::new(sewn, &settings, &Budget::DEFAULT);
-    let (_, said) = edges::moved(&mut shapes, budget);
+    let (_, said) = edges::moved(&mut shapes, None, budget);
     (shapes.into_elements(), said)
 }
 
