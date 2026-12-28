@@ -1,10 +1,11 @@
-//! A VectorCraft release's Linux x86_64 archive: where it is, fetching it, and checking its SHA-256.
+//! A VectorCraft release's archives: where they are, fetching one, and checking its SHA-256.
 //!
 //! **Why one place.** The window probe runs the pinned stable release's app, and Level B the
 //! `vectorcraft-cli` of the release a track names, which the same archive holds (VectorCraft's
 //! `packaging/linux/package.sh` puts both in `bin/`). The pinned release is checked against the sum the
 //! pins file records. A release the gate hasn't adopted yet is checked against the sum its own
-//! `SHA256SUMS.txt` lists, and the bot PR that adopts it pins that sum. The archive is fetched with curl into
+//! `SHA256SUMS.txt` lists, and the bot PR that adopts it pins that sum. So are the archives of macOS and Windows, whose
+//! `vectorcraft-cli` goes into the desktop extension (`cargo xtask extension`). The archive is fetched with curl into
 //! `target/compat/<name>/`, and fetched again only when the copy there doesn't match.
 //!
 //! **Why a download is checked before it takes the archive's place.** CI keeps the pinned release's archive
@@ -37,59 +38,80 @@ const STALL: u32 = 20;
 // a connection and STALL more without data.
 const _: () = assert!(RETRY_FOR + RETRY_DELAY + 2 * STALL <= 120, "a download that can't be made fails within 2 minutes");
 
-/// A release's Linux x86_64 archive.
+/// Which of a release's archives.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    /// Linux on x86_64, with the app and `vectorcraft-cli` in `bin/`.
+    Linux,
+    /// macOS on both of its processors, with `vectorcraft-cli` alone.
+    MacCli,
+    /// Windows on x64, with `vectorcraft.exe` and `vectorcraft-cli.exe`.
+    Windows,
+}
+
+/// One archive of a release.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Archive {
-    /// Its file name without `.tar.gz`, which is also the folder it holds.
+    /// Its file name without the extension, which is also the folder it holds.
     pub name: String,
+    /// `tar.gz` or `zip`.
+    pub extension: &'static str,
     /// Where it is.
     pub url: String,
     /// The release's list of SHA-256 sums.
     pub sums: String,
 }
 
-/// The archive of the release `tag`, a `v` and its version, of `repository`.
-pub fn archive(repository: &str, tag: &str) -> Result<Archive, String> {
+/// The archive of `kind` of the release `tag`, a `v` and its version, of `repository`.
+pub fn archive(repository: &str, tag: &str, kind: Kind) -> Result<Archive, String> {
     let version = tag.strip_prefix('v').filter(|v| !v.is_empty()).ok_or(format!("the tag `{tag}` is no `v<version>`"))?;
-    let name = format!("vectorcraft-{version}-linux-x86_64");
+    let (name, extension) = match kind {
+        Kind::Linux => (format!("vectorcraft-{version}-linux-x86_64"), "tar.gz"),
+        Kind::MacCli => (format!("vectorcraft-cli-{version}-macos-universal"), "zip"),
+        Kind::Windows => (format!("vectorcraft-{version}-windows-x64-portable"), "zip"),
+    };
     let download = format!("{repository}/releases/download/{tag}");
-    Ok(Archive { url: format!("{download}/{name}.tar.gz"), sums: format!("{download}/SHA256SUMS.txt"), name })
+    Ok(Archive { url: format!("{download}/{name}.{extension}"), sums: format!("{download}/SHA256SUMS.txt"), name, extension })
 }
 
 /// A release fetched and unpacked.
 #[derive(Debug)]
 pub struct Fetched {
-    /// The folder the archive holds, with `bin/vectorcraft` and `bin/vectorcraft-cli`.
+    /// The folder the archive holds.
     pub root: PathBuf,
     /// The archive's SHA-256, which a bot PR pins when it adopts the release.
     pub sha256: String,
 }
 
-/// The release `tag`, fetched and unpacked, after its archive's SHA-256 is checked: against the pins
-/// file's for the pinned stable release, and against the release's own list for any other.
-pub fn fetch(tag: &str) -> Result<Fetched, String> {
+/// The archive of `kind` of the release `tag`, fetched and unpacked, after its SHA-256 is checked: against the pins
+/// file's for the pinned stable release's Linux archive, and against the release's own list for any other.
+pub fn fetch(tag: &str, kind: Kind) -> Result<Fetched, String> {
     let pins = load_pins()?;
-    let archive = archive(repository(&pins)?, tag)?;
-    let file_name = format!("{}.tar.gz", archive.name);
-    let expected = match pinned_sum(&pins, tag) {
+    let archive = archive(repository(&pins)?, tag, kind)?;
+    let file_name = format!("{}.{}", archive.name, archive.extension);
+    let expected = match pinned_sum(&pins, tag).filter(|_| kind == Kind::Linux) {
         Some(sum) => sum.to_string(),
         None => listed_sum(&download(&archive.sums)?, &file_name).ok_or(format!("{} lists no SHA-256 of {file_name}", archive.sums))?,
     };
-    let file = util::root().join(kept(&archive.name));
+    let file = util::root().join(kept(&archive));
     let Some(dir) = file.parent() else { return Err(format!("{}: no folder", util::rel(&file))) };
     std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", util::rel(dir)))?;
     fetch_archive(&archive.url, &expected, &file)?;
-    let mut tar = Command::new("tar");
-    tar.arg("-xzf").arg(&file).arg("-C").arg(dir);
-    util::run(tar, &format!("tar -xzf {}", util::rel(&file)))?;
+    let mut unpack = Command::new(if kind == Kind::Linux { "tar" } else { "unzip" });
+    match kind {
+        Kind::Linux => unpack.arg("-xzf").arg(&file).arg("-C").arg(dir),
+        Kind::MacCli | Kind::Windows => unpack.arg("-qo").arg(&file).arg("-d").arg(dir),
+    };
+    util::run(unpack, &format!("unpacking {}", util::rel(&file)))?;
     Ok(Fetched { root: dir.join(&archive.name), sha256: expected })
 }
 
-/// Where the archive named `name` is kept, from the repository's root: in the folder it unpacks into. CI's
-/// cache restores the pinned release's archive to the same path (`.github/actions/vectorcraft-archive`), as a
+/// Where `archive` is kept, from the repository's root: beside the folder it unpacks into. CI's
+/// cache restores the pinned release's Linux archive to the same path (`.github/actions/vectorcraft-archive`), as a
 /// test checks.
-fn kept(name: &str) -> String {
-    format!("target/compat/{name}/{name}.tar.gz")
+fn kept(archive: &Archive) -> String {
+    let Archive { name, extension, .. } = archive;
+    format!("target/compat/{name}/{name}.{extension}")
 }
 
 /// The archive at `url` in `file`, whose SHA-256 must be `expected`. A copy already there is kept when its
@@ -177,11 +199,14 @@ mod tests {
         let pins = load_pins().unwrap();
         let tag = pinned_tag(&pins, "stable");
         let repository = pins["repository"].as_str().unwrap();
-        let found = archive(repository, tag).unwrap();
+        let found = archive(repository, tag, Kind::Linux).unwrap();
         let name = format!("vectorcraft-{}-linux-x86_64", &tag[1..]);
         let download = format!("https://github.com/storytold/vectorcraft/releases/download/{tag}");
-        assert_eq!(found, Archive { url: format!("{download}/{name}.tar.gz"), sums: format!("{download}/SHA256SUMS.txt"), name });
-        assert!(archive(repository, "latest").unwrap_err().contains("no `v<version>`"));
+        assert_eq!(
+            found,
+            Archive { url: format!("{download}/{name}.tar.gz"), sums: format!("{download}/SHA256SUMS.txt"), name, extension: "tar.gz" }
+        );
+        assert!(archive(repository, "latest", Kind::Linux).unwrap_err().contains("no `v<version>`"));
         // The pinned stable release has its sum in the pins file, and every other release the one it lists.
         let sum = pinned_sum(&pins, tag).unwrap();
         assert!(sum.len() == 64 && sum.chars().all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase()), "{sum}");
@@ -208,13 +233,15 @@ mod tests {
         // The action's Python names the archive and its path from the pinned tag's version and writes the key
         // from the pinned sum. Its f-strings have the formulas of `archive` and `kept`, placeholders and all.
         let action = util::read(&util::root().join(".github/actions/vectorcraft-archive/action.yml")).unwrap();
-        let name = archive("https://github.com/storytold/vectorcraft", "v{version}").unwrap().name;
+        let found = archive("https://github.com/storytold/vectorcraft", "v{version}", Kind::Linux).unwrap();
+        let name = &found.name;
         assert_eq!(name, "vectorcraft-{version}-linux-x86_64");
+        let kept = kept(&Archive { name: "{name}".to_string(), url: String::new(), sums: String::new(), extension: found.extension });
         for formula in [
             "[\"tracks\"][\"stable\"]".to_string(),
             "version = stable[\"tag\"].removeprefix(\"v\")".to_string(),
             format!("name = f\"{name}\""),
-            format!("print(f\"path={}\")", kept("{name}")),
+            format!("print(f\"path={kept}\")"),
             format!("print(f\"key={{name}}-{{stable['{SHA_KEY}']}}\")"),
         ] {
             assert!(action.contains(&formula), "the action's Python must have `{formula}`");

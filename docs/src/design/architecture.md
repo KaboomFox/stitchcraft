@@ -165,8 +165,9 @@ Every other command writes what it found with `--report` (`REQ-CLI-051`). `comma
 2 commands both say, such as a file, a plan's counts and a diagnostic, so both name it alike. It writes the report all or none
 with the command's other files, and alone when the design has errors.
 
-`stitch mcp` is a third caller's way in, over the Model Context Protocol (`REQ-CLI-052` to `REQ-CLI-054`). It adds no
-command of its own. Each tool is a command, made from the grammar, and a call is parsed as a command line is. The server limits an agent,
+`stitch mcp` is a third caller's way in, over the Model Context Protocol (`REQ-CLI-052` to `REQ-CLI-055`). Each tool
+but one is a command, made from the grammar, and a call is parsed as a command line is. The other, `folders`, lists the designs an
+agent may read. The server limits an agent,
 which may act on what a stranger wrote. It reads and writes only in the folders a person names, and it can't
 choose a program to run.
 

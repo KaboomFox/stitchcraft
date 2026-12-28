@@ -222,7 +222,7 @@ fn make(root: &Path, shots: &[&Shot], check_only: bool, findings: &mut Findings)
         window::ready()?;
     }
     let pins = compat::load_pins()?;
-    let fetched = release::fetch(compat::pinned_tag(&pins, "stable"))?;
+    let fetched = release::fetch(compat::pinned_tag(&pins, "stable"), release::Kind::Linux)?;
     let modules = compat::build_modules()?;
     let out = root.join(OUT);
     if out.exists() {
