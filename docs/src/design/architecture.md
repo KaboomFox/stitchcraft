@@ -1,6 +1,6 @@
 # Architecture
 
-<!-- implements: crates/stitchcraft-engine/src/lib.rs, apps/stitchcraft-cli/src/*.rs, apps/stitchcraft-cli/src/commands/mod.rs, apps/stitchcraft-cli/src/commands/profiles.rs, apps/stitchcraft-cli/src/commands/describe.rs, apps/stitchcraft-cli/src/commands/report.rs -->
+<!-- implements: crates/stitchcraft-engine/src/lib.rs, apps/stitchcraft-cli/src/*.rs, apps/stitchcraft-cli/src/commands/mod.rs, apps/stitchcraft-cli/src/commands/profiles.rs, apps/stitchcraft-cli/src/commands/describe.rs, apps/stitchcraft-cli/src/commands/report.rs, apps/stitchcraft-cli/src/commands/mcp.rs, apps/stitchcraft-cli/src/commands/mcp/*.rs -->
 
 This page is the map of the code: which crate owns what, which way dependencies point, and where a
 new piece of code belongs. If you are about to add a file and are not sure where, the
@@ -164,6 +164,11 @@ diagnostics from `Code`, and the machines from the built-in profiles. The schema
 Every other command writes what it found with `--report` (`REQ-CLI-051`). `commands::report` writes what
 2 commands both say, such as a file, a plan's counts and a diagnostic, so both name it alike. It writes the report all or none
 with the command's other files, and alone when the design has errors.
+
+`stitch mcp` is a third caller's way in, over the Model Context Protocol (`REQ-CLI-052` to `REQ-CLI-054`). It adds no
+command of its own. Each tool is a command, made from the grammar, and a call is parsed as a command line is. The server limits an agent,
+which may act on what a stranger wrote. It reads and writes only in the folders a person names, and it can't
+choose a program to run.
 
 ## Errors and diagnostics
 

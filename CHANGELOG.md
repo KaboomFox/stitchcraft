@@ -35,6 +35,9 @@ What a user can do with this version, before its first release. The entries belo
   Golden files: `TS-13A.pes` to `TS-13E.pes` change, as the shapes of these sheets sew as wide as drawn. The sheets are up to 0.8 mm
   smaller and sew 23,634, 14,353, 9,633, 19,518 and 5,886 stitches. The 5 files of `conformance/golden/pictures/` change too, the pear and
   the 4 traced dogs: their shapes sew as wide as drawn.
+- M2.13: `stitch mcp` serves an AI agent over the Model Context Protocol (`REQ-CLI-052` to `REQ-CLI-054`). Its tools are
+  `stitch`'s commands, and an answer has the command's report and a picture of the stitches. The agent reads and
+  writes only in the folders named when it is started, and can't choose a program to run.
 - M2.10: `stitch describe` says what `stitch` can do, as JSON, for a program or an agent that drives it (`REQ-CLI-050`):
   its commands with their arguments, its exit statuses, the embroidery parameters, the diagnostics and the machine
   profiles, each from the registry the program goes by. `stitch --help` lists the exit statuses one to a line.
