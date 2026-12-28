@@ -131,7 +131,8 @@ impl Tool {
                 if is_path(arg) {
                     let write = !READ.contains(&name);
                     within(name, Path::new(&value), write, reach)?;
-                    if name == "output" || (name == "file" && picture.is_none()) {
+                    // A command names the file it reads before the one it writes, whose picture is then the one shown.
+                    if name == "output" || name == "file" {
                         picture = Some(PathBuf::from(&value));
                     }
                 }
@@ -216,7 +217,6 @@ fn values(arg: &Arg, value: &Value) -> Result<Vec<String>, Refused> {
     let word = |value: &Value| match value {
         Value::String(text) => Ok(text.clone()),
         Value::Number(number) => Ok(number.to_string()),
-        Value::Bool(on) => Ok(on.to_string()),
         _ => Err(Refused(format!("`{name}` is to be text or a number."))),
     };
     match value {

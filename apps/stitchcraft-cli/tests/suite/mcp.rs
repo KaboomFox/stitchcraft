@@ -97,6 +97,9 @@ fn req_cli_052_an_agent_plans_a_drawing_and_sees_it() {
     let described: Value = serde_json::from_str(said(&described)).unwrap();
     assert_eq!(described["profiles"][0]["id"], "brother-pe800-5x7");
     assert!(described["exit_statuses"].is_array() && described["commands"].is_null());
+    // A tool that needs no arguments is called without any.
+    let profiles = ask(&dir, &[("tools/call", json!({ "name": "profiles" }))])[0]["result"].clone();
+    assert!(profiles["isError"] == false && said(&profiles).contains("brother-pe800-5x7"), "{profiles}");
 }
 
 #[test]
@@ -166,6 +169,8 @@ fn req_cli_053_a_call_that_is_wrong_says_why_and_runs_nothing() {
     refused("plan", json!({ "design": "in/strokes.svg", "output": "out/a.pes", "color": 3 }), "no argument `color`");
     refused("plan", json!({ "design": "in/strokes.svg", "output": "out/a.pes", "auto": "yes" }), "`auto` is to be true or false");
     refused("plan", json!({ "design": {}, "output": "out/a.pes" }), "`design` is to be text or a number");
+    refused("plan", json!({ "design": ["in/strokes.svg"], "output": "out/a.pes" }), "`design` is to be text or a number");
+    refused("plan", json!({ "design": true, "output": "out/a.pes" }), "`design` is to be text or a number");
     refused("plan", json!(["in/strokes.svg"]), "a JSON object");
     refused("explain", json!({ "code": "SC-X1" }), "is not a StitchCraft diagnostic code");
     // A value that starts with a dash is a value, and no option.

@@ -36,8 +36,8 @@ use tools::{Refused, Tool};
 
 /// The revisions of the protocol the server speaks, the newest first.
 const VERSIONS: [&str; 4] = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
-/// The longest message read, in bytes: a call names files and holds no design.
-const LONGEST: u64 = 4 * 1024 * 1024;
+/// The longest message read, in bytes (4 MiB): a call names files and holds no design.
+const LONGEST: u64 = 4_194_304;
 
 /// The longer side of the picture an answer carries, in pixels, without its margins: enough to judge a design by, and small enough for an
 /// agent to take in.
@@ -92,7 +92,12 @@ pub fn run(args: &McpArgs) -> Outcome {
         Ok(reach) => reach,
         Err(outcome) => return outcome,
     };
-    match serve(&mut std::io::stdin().lock(), &mut std::io::stdout().lock(), &reach) {
+    ended(serve(&mut std::io::stdin().lock(), &mut std::io::stdout().lock(), &reach))
+}
+
+/// How `stitch mcp` ends when the server has `served`: a client that closes its end of the pipe has only gone.
+fn ended(served: std::io::Result<()>) -> Outcome {
+    match served {
         Ok(()) => Outcome::done(String::new()),
         Err(error) if error.kind() == std::io::ErrorKind::BrokenPipe => Outcome::done(String::new()),
         Err(error) => Outcome { stdout: String::new(), stderr: format!("stitch: the server stopped: {error}\n"), status: Status::Io },
@@ -217,8 +222,8 @@ fn base64(bytes: &[u8]) -> String {
     const DIGITS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
     for three in bytes.chunks(3) {
-        let byte = |at: usize| u32::from(three.get(at).copied().unwrap_or(0));
-        let bits = byte(0) << 16 | byte(1) << 8 | byte(2);
+        let byte = |at: usize| three.get(at).copied().unwrap_or(0);
+        let bits = u32::from_be_bytes([0, byte(0), byte(1), byte(2)]);
         for place in 0..4 {
             let digit = (bits >> (18 - 6 * place)) & 63;
             let digit = usize::try_from(digit).ok().and_then(|digit| DIGITS.get(digit)).copied().unwrap_or(b'A');

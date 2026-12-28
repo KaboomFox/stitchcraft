@@ -31,11 +31,18 @@ fn req_cli_052_a_picture_is_carried_in_base64() {
 #[test]
 fn req_cli_052_messages_that_are_none_are_answered_with_the_protocols_errors() {
     let codes = |input: &[u8]| answers(input).iter().map(|answer| answer["error"]["code"].as_i64().unwrap()).collect::<Vec<_>>();
-    assert_eq!(codes(b"not json\n\n{\"id\":1}\n"), [PARSE_ERROR, INVALID_REQUEST]);
-    assert_eq!(codes(b"{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"server/discover\"}"), [NO_METHOD]);
+    // The numbers are JSON-RPC 2.0's.
+    assert_eq!(codes(b"not json\n\n{\"id\":1}\n"), [-32700, -32600]);
+    assert_eq!(codes(b"{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"server/discover\"}"), [-32601]);
     // Notifications, and answers to requests never made, get none.
     let quiet = b"{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n{\"id\":3,\"result\":{}}\n{\"id\":4,\"error\":{}}\n";
     assert_eq!(answers(quiet), Vec::<Value>::new());
+}
+
+#[test]
+fn req_cli_052_a_client_that_goes_away_is_no_error_and_a_pipe_that_fails_is() {
+    let status = |kind: std::io::ErrorKind| ended(Err(kind.into())).status;
+    assert_eq!((status(std::io::ErrorKind::BrokenPipe), status(std::io::ErrorKind::InvalidData)), (Status::Done, Status::Io));
 }
 
 #[test]
