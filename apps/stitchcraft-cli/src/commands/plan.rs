@@ -562,15 +562,19 @@ fn planned(
         None => None,
     };
     // A bundle's replay sews the document in the order that was taken.
-    let first = sewn.diagnostics.iter().any(|said| said.code == Code::AutoDetailsFirst);
-    let taken = first.then(|| (DETAILS_FIRST.to_string(), "true".to_string()));
-    let rules: Vec<(String, String)> = run.rules.iter().cloned().chain(taken).collect();
-    let run = &Run { design: named.as_deref().unwrap_or(run.design), rules: &rules, says: run.says.clone(), ..*run };
+    let rules = in_order(run.rules, &sewn.diagnostics);
+    let run = &run.of(named.as_deref().unwrap_or(run.design), &rules);
     if sewn.found_a_bug() {
         let refused = refuse(args, run.profile, cut, (&sewn.diagnostics, Some(&sewn.names)));
         return bug_report::beside(&args.output, run, Ok(&sewn), refused);
     }
     written(args, run, sewn, phase, cut)
+}
+
+/// `rules` with the order of the plan that `said` tells of: its details first, where it says so (`REQ-AUTO-274`).
+fn in_order(rules: &[(String, String)], said: &[Diagnostic]) -> Vec<(String, String)> {
+    let first = said.iter().any(|said| said.code == Code::AutoDetailsFirst);
+    rules.iter().cloned().chain(first.then(|| (DETAILS_FIRST.to_string(), "true".to_string()))).collect()
 }
 
 /// The name of each shape of a VectorCraft document that `names` names, by its object's id: the shapes

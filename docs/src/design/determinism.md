@@ -87,7 +87,9 @@ VectorCraft document is by default, so a bundle without it, from before M13.8 or
 replays plain. A bundle of a run without them is as it always was. The design is an SVG
 file whole, or the part of a VectorCraft document its reader reads, which
 reads as the whole document does. Of a picture, it is the document VectorCraft's command line traced, read
-with `--auto`: VectorCraft's trace is not StitchCraft's to replay, and the replay doesn't need VectorCraft. When
+with `--auto`: VectorCraft's trace is not StitchCraft's to replay, and the replay doesn't need VectorCraft. A
+picture whose details sew first ([details sewn first](image-to-embroidery.md#details-sewn-first)) has
+`auto_details_first` among its rules, because the replay plans once and by the rules alone. When
 `--subject` cut the picture's subject out first, the bundle records the cut-out as well, and its replay runs
 without the models ([image to embroidery](image-to-embroidery.md#subject-cut-out), under Replays). The file also
 records what came of them:

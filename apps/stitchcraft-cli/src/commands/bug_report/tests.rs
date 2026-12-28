@@ -546,3 +546,11 @@ fn req_cli_013_a_picture_is_bundled_as_the_document_vectorcraft_traces() {
     assert!(out.stderr.ends_with(&format!("Please report it at {ISSUES}, with the command you ran and the files it read.\n")), "{}", out.stderr);
     assert!(!dir.join("badge.bug-report.json").exists());
 }
+
+#[test]
+fn req_auto_274_a_run_of_the_document_that_was_sewn_keeps_the_rest() {
+    let rules = [("auto_details_first".to_string(), "true".to_string())];
+    let run = Run { says: Some("loose".to_string()), ..pes(Path::new("spots.png"), "spots", b"traced") };
+    let of = run.of(b"named", &rules);
+    assert_eq!((of.design, of.rules, of.says.as_deref(), of.name), (b"named".as_slice(), rules.as_slice(), Some("loose"), "spots"));
+}
