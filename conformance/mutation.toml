@@ -1628,3 +1628,21 @@ file = "crates/stitchcraft-engine/src/auto/edge.rs"
 mutant = "replace > with >= in joined"
 line = "let (x, y) = if cos > 0.97 || sin.abs() < 1e-6 {"
 why = "2 sides whose directions have a product of exactly 0.97 are a tie that no drawing is made to meet, and there both ways put the corner in the same place to a hundredth of the way it moves"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/edge.rs"
+mutant = "replace < with <= in joined"
+line = "let (x, y) = if cos > 0.97 || sin.abs() < 1e-6 {"
+why = "a sine of exactly a millionth is a tie that no drawing is made to meet, and at it the 2 sides turn back on each other within a hair"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/edge.rs"
+mutant = "replace > with >= in joined"
+line = "let (long, most) = (hypot(x, y), MITRE[usize::from(sin > 0.0)] * a.abs().max(b.abs()));"
+why = "2 sides with a sine of 0 are met halfway before this line is reached"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/edge.rs"
+mutant = "replace > with >= in joined"
+line = "if long > most { (x * most / long, y * most / long) } else { (x, y) }"
+why = "at a way exactly as long as the most, shortening it to the most leaves it as it is"

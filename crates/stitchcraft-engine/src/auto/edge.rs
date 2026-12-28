@@ -291,7 +291,7 @@ mod tests {
 
     use stitchcraft_core::{Budget, Point};
 
-    use super::{HAIR, Piece, moved, pieces, widths};
+    use super::{HAIR, Piece, joined, moved, pieces, widths};
     use crate::normalize::region::geom::Envelope;
     use crate::normalize::region::{Polygon, area};
 
@@ -403,6 +403,15 @@ mod tests {
             let found = widths(&[vec![piece(1.0), piece(-1.0)]], &mut Budget::default().meter()).unwrap();
             assert!(found.iter().all(|width| width.is_some_and(|(deep, along)| along && (deep - 0.08_f64.sqrt()).abs() < 1e-9)), "{found:?}");
         }
+    }
+
+    /// `REQ-AUTO-270`: where an edge turns back on itself, a slit cut into the area, its point stays between its 2 sides.
+    #[test]
+    fn req_auto_270_the_point_of_a_slit_moves_half_as_far_as_its_sides_differ() {
+        let at = |x: f64| Point::new(x, 0.0).unwrap();
+        let ring =
+            [Piece { ends: [at(0.0), at(4.0)], inward: (0.0, 1.0), by: 0.1 }, Piece { ends: [at(4.0), at(0.0)], inward: (0.0, -1.0), by: 0.0 }];
+        assert_eq!(joined(&ring).iter().map(|p| (p.x(), p.y())).collect::<Vec<_>>(), [(0.0, 0.05), (4.0, 0.05), (0.0, 0.05)]);
     }
 
     /// `REQ-AUTO-270`: a hair that is the whole area is kept, and one beside a wider part is left out.
