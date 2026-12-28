@@ -8453,8 +8453,7 @@ Tried first, the engine's own [background rule](#a-photos-lowest-shape-measured)
 M13.141 was measured on 83 photos on 2026-12-28: scans of patches, coins on white, snow, fog, white skies and animals. It changes 2 and
 no other, both patches cropped to their rims, with 74 and 79 % of their edge paper. They sew 2,574 and 2,136 stitches fewer.
 
-**What it doesn't do.** The shadow that a patch throws on its paper can be too steep to go with it, and sews as pale scraps along the rim, as on 1 of
-those 2. Laid in the photo style, a leopard on white loses many of its spots. Paper that a thing encloses, as between a tail and a leg, sews. So does snow, which is a place. The answer can hang on the size. At 90 and
+**What it doesn't do.** A steep shadow that a patch throws on its paper sews as pale scraps along the rim, as on 1 of those 2. Laid in the photo style, a leopard on white loses many of its spots. Paper that a thing encloses, as between a tail and a leg, sews. So does snow, which is a place. The answer can hang on the size. At 90 and
 120 mm the pale pavement sews. At 60 and 75 mm its joints are finer than the pixels it is laid from, so it is left out as paper. With
 `--keep-colour` or `--drop-colour` the models don't run, so a white thing on white can lose parts. On 1 of the 122 photos the second
 picture costs a dog the tan spots over its eyes, as it does with `--style photo`. The 24 things were cut out of photos by the same models that hold
