@@ -1658,3 +1658,33 @@ file = "crates/stitchcraft-engine/src/auto/neighbours/outline.rs"
 mutant = "replace + with * in covering"
 line = "for other in if later { index + 1 } else { 0 }..shapes.len() {"
 why = "the area itself is passed over in the loop: it is neither sewn after itself nor another element of its shape"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/generators/tatami/sew/edge_run.rs"
+mutant = "replace < with == in round"
+line = "line.dedup_by(|a, b| a.distance(*b) < 1e-6);"
+why = "a point given twice adds a side of no length, which the walk along the line passes over: only the time grows"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/generators/tatami/sew/edge_run.rs"
+mutant = "replace < with <= in round"
+line = "line.dedup_by(|a, b| a.distance(*b) < 1e-6);"
+why = "2 points exactly a millionth of a millimetre apart are a tie that no drawing is made to meet"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/generators/tatami/sew/edge_run.rs"
+mutant = "replace < with <= in hung"
+line = "if nearest.is_none_or(|(least, _)| away < least) {"
+why = "2 rings as near to the needle are a tie: the run goes round both once from either"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/generators/tatami/sew/edge_run.rs"
+mutant = "replace < with <= in hung"
+line = "&& least.is_none_or(|(least, ..)| leave.distance(enter) < least)"
+why = "2 rings as near to a third are a tie: hung on either, the run crosses by as much thread"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/generators/tatami/sew/edge_run.rs"
+mutant = "replace > with >= in shorter"
+line = "if from > to {"
+why = "where both are one place the way is that point alone, the same turned round"
