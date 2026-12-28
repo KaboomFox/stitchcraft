@@ -151,11 +151,13 @@ pub(super) fn letters() -> Result<Drawing, SheetError> {
 /// Draws TS-13C: lines, and shapes in parts. The eyes of the half as drawn sew no underlay: on the face and its underlay,
 /// under the line round them, they sewed 4.1 fills, more than a spot may (`REQ-AUTO-113`).
 pub(super) fn lines_and_parts() -> Result<Drawing, SheetError> {
-    let mut d = halves("ts13c", 60.0, |top| {
+    let drawn = halves("ts13c", 60.0, |top| {
         Ok(vec![pictures::face((24.0, top + 26.0))?, pictures::star((70.0, top + 24.0), 16.0)?, pictures::balloon((104.0, top + 11.0))?])
-    })?;
-    d.set(EYES, FILL_UNDERLAY, "false");
-    Ok(d)
+    });
+    drawn.map(|mut d| {
+        d.set(EYES, FILL_UNDERLAY, "false");
+        d
+    })
 }
 
 /// The eyes of TS-13C's half as drawn.

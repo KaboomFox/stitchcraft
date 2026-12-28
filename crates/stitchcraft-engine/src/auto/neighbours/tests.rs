@@ -81,6 +81,31 @@ pub(super) fn reached(sewn: Vec<Sewn>, budget: &Budget) -> (Vec<Element>, Vec<Di
     (shapes.into_elements(), said)
 }
 
+/// `sewn` with its edges moved to where the thread ends, with `budget`, and what is said of them.
+fn edged(sewn: Vec<Sewn>, budget: &Budget) -> (Vec<Element>, Vec<Diagnostic>) {
+    let settings = DesignSettings::default();
+    let mut shapes = Shapes::new(sewn, &settings, &Budget::DEFAULT);
+    let (_, said) = edges::moved(&mut shapes, budget);
+    (shapes.into_elements(), said)
+}
+
+#[test]
+fn req_auto_270_an_area_whose_edge_needs_more_work_than_its_budget_allows_sews_to_its_drawn_edge_and_is_said_to() {
+    let sewn = || vec![area("alone", (0.0, 0.0), (10.0, 10.0))];
+    let drawn = sewn().remove(0).element.shape;
+    let (moved, said) = edged(sewn(), &Budget::DEFAULT);
+    assert!(said.is_empty() && moved[0].shape != drawn, "{said:?}");
+    let (kept, said) = edged(sewn(), &Budget { max_work: 20, ..Budget::DEFAULT });
+    let [said] = said.as_slice() else { panic!("{said:?}") };
+    assert_eq!((said.code, said.element.as_ref().map(ElementId::as_str)), (Code::AutoUnder, Some("alone")));
+    assert_eq!(
+        said.message,
+        "Finding where the thread of this area ends needed more than the work budget of 20 units, so it sews to its drawn edge, half a \
+         thread wider."
+    );
+    assert_eq!(kept[0].shape, drawn);
+}
+
 /// `sewn`'s specks merged with `budget`, and what is said of them.
 fn merged(sewn: Vec<Sewn>, budget: &Budget) -> (Vec<Element>, Vec<Diagnostic>) {
     kept(sewn, &Marks::default(), budget)
