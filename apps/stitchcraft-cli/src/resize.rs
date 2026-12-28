@@ -99,10 +99,9 @@ pub fn resized(design: Design, sizes: &[&str], turns: &[&str]) -> Result<Design,
         let (across, down) = text.split_once('x').and_then(|(across, down)| side(across).zip(side(down))).ok_or_else(|| unread(text))?;
         // The room is the hoop's, in which the design lies turned.
         let (across, down) = if is_on_its_side(design.settings.rotate_on_export) { (down, across) } else { (across, down) };
-        if let Some(factor) = design.drawn().and_then(|drawn| {
-            let fits = |room: f64, side: f64| if side > 0.0 { room / side } else { f64::INFINITY };
-            Some(fits(across, drawn.width()).min(fits(down, drawn.height()))).filter(|factor| factor.is_finite())
-        }) {
+        // A side of no length fits at any size, and a design of one point has only such sides.
+        let factor = design.drawn().map(|drawn| (across / drawn.width()).min(down / drawn.height()));
+        if let Some(factor) = factor.filter(|factor| factor.is_finite()) {
             design = design.scaled(factor)?;
         }
     }
@@ -140,6 +139,12 @@ mod tests {
         for refused in ["0", "-5", "big", "inf", "NaN", ""] {
             assert!(Size::read(refused).is_err(), "{refused}");
         }
+        // A bundle that was changed by hand may say anything.
+        for unread in ["80", "0x80", "80x0", "infx80", "80xinf", "-1x80", "axb"] {
+            assert_eq!(resized(bar(), &[unread], &[]).unwrap_err().code, Code::InternalCheckFailed, "{unread}");
+        }
+        let empty = Design::new(Vec::new(), bar().settings).unwrap();
+        assert_eq!(resized(empty.clone(), &["80x80"], &[]).unwrap(), empty, "nothing to scale");
     }
 
     #[test]

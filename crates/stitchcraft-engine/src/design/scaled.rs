@@ -142,13 +142,26 @@ mod tests {
         let drawn = drawing(1.0).drawn().unwrap();
         // The fill reaches from -5 and the strokes, 1.5 wide, to 11 and from 1 to 7.
         assert_eq!((drawn.min(), drawn.max()), (p(-5.0, 1.0), p(11.75, 7.75)));
+        // A stroke by itself, from 1 to 9 across and 2 to 6 down, reaches half its width past every side.
+        let stroke = drawing(1.0).elements.into_iter().next().unwrap();
+        let drawn = Design::new(vec![stroke], DesignSettings::default()).unwrap().drawn().unwrap();
+        assert_eq!((drawn.min(), drawn.max()), (p(0.25, 1.25), p(9.75, 6.75)));
         assert_eq!(Design::new(Vec::new(), DesignSettings::default()).unwrap().drawn(), None);
     }
 
     #[test]
     fn req_cli_056_a_design_is_scaled_by_no_other_number_and_not_out_of_reach() {
-        for factor in [0.0, -1.0, f64::NAN, f64::INFINITY, 1e4] {
+        for factor in [0.0, -1.0, f64::NAN, f64::INFINITY, 1e4, 1e308] {
             assert_eq!(drawing(1.0).scaled(factor).unwrap_err().code, Code::InternalCheckFailed, "{factor}");
         }
+        // A dot at the origin stays there, and its width alone is out of reach.
+        let mut dot = drawing(1.0).elements.into_iter().next().unwrap();
+        let path = Path { subpaths: vec![Subpath { start: p(0.0, 0.0), segments: vec![Segment::Line(p(0.0, 0.0))], closed: false }] };
+        if let Shape::Stroke { path: drawn, .. } = &mut dot.shape {
+            *drawn = path;
+        }
+        (dot.hints, dot.clips) = (Hints::default(), Vec::new());
+        let dot = Design::new(vec![dot], DesignSettings::default()).unwrap();
+        assert_eq!(dot.scaled(1.5e308).unwrap_err().code, Code::InternalCheckFailed);
     }
 }
