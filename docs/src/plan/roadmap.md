@@ -546,6 +546,24 @@ The owner asked for it on 2026-12-27.
 | M16.2 | One file to install on macOS and one for Windows, with `stitch` and VectorCraft's command line inside, tried on both in CI. Built: `cargo xtask installer` and the `installer` workflow, which installs each file and sews a picture with the installed app. Left: certificates to sign both files, without which each system warns the person | a person installs it and saves a file without help |
 | M16.3 | 👤 3 people it is meant for try it, and what stopped them is changed | each of them saves a picture to a USB stick alone |
 | M16.4 ✅ | A drawing's size, and a design turned to fit the hoop, as options of `stitch plan` that the app offers. Built: `--size` for a drawing, `--size hoop` and `--turn` (`REQ-CLI-056`, `REQ-CLI-057`). The app has −, + and Turn for every design, and makes one that is too large fit | the buttons work for every kind of design |
+| M16.5 | Text by itself. A person types a name and sees it sewn, in one of a few letterings and at any size they sew at. `stitch lettering` sews it | a name typed in the app is saved as a machine file |
+| M16.6 | A picture and a name in one design, or 2 designs, each moved and sized on the cloth. It follows M16.5 and M16.7 | a name sews under a picture, from one file |
+| M16.7 | A bought design, a PES or DST file, opens in the app. It can be turned and moved, and a name goes beside it. Its stitches stay as they are, and its size changes by no more than they allow | a design from another program comes out with a name added and its own stitches unchanged |
+| M16.8 | A phone's photo opened as it comes, in the HEIC format iPhones save | a photo copied from a phone opens without being converted first |
+| M16.9 | A thread's colour changed by pressing its spool, with the threads the person owns to pick from. Brands follow M11's catalogues | a design is saved in the colours a person picked |
+| M16.10 | What are you sewing on? One choice, such as a T-shirt, a towel or a cap, sets pull compensation and underlay together, and says which stabilizer to put under it. On a towel, a light fill first holds the loops down, as Ink/Stitch's knockdown fill does. It was planned for after 1.0. Its values need a sew-out on each fabric | each fabric's values come from a sew-out |
+| M16.11 | A line of long stitches round the design that sews first and holds the cloth to its stabilizer, to be pulled out afterwards | the line is a tick in the app, and off by default |
+| M16.12 | A page to print shows the design at its real size, with its centre marked. Under it are the threads in order and about how long it sews. Print worksheets were planned for after 1.0 | a print laid on the cloth shows where the design goes |
+| M16.13 | The design plays stitch by stitch in the app. It follows M2.12 | a person sees the order before sewing |
+| M16.14 | The work saved to open again another day, with the picture, the size, the text and the colours | a design saved one day is changed and saved again on another |
+| M16.15 | The app says when there is a newer one, if the person allows it to look, and a page on the web to get it from | an old version leads to the new one |
+| M16.16 | More machines and hoops to pick from, by maker and model, each with the source of its hoop sizes. The machines that read PES come first, and the others follow the formats of M11 | the machines of the 3 people of M16.3 are in the list |
+| M16.17 | One design in several sizes, or with a list of names, saved as one file each | 5 names make 5 files |
+
+M16.5 to M16.17 were added on 2026-12-28, after the owner found that the roadmap missed things. It had grown from the engine, and
+no step asked what a person at a home machine does in an ordinary week. The steps come from reading the code of Ink/Stitch 3.3.0 and of
+C at its newest version. The order proposed is M16.5, M16.16, M16.7, M16.9, M16.6 and M16.14, then M16.12 and the rest.
+M16.10 waits for sew-outs.
 
 ## M11 — Formats II
 
@@ -560,7 +578,7 @@ checksums); 24 h fuzz soak; **MC-7 🧵** full regression set on the machine.
 
 ## After 1.0
 
-Appliqué workflow, design splitting for small hoops, print worksheets, and an in-tree VectorCraft crate if
+Appliqué workflow, design splitting for small hoops, redwork, cutwork, swatches that step one setting, a density map, and an in-tree VectorCraft crate if
 wanted. M8.12's `stitch import-inkstitch file.svg -o file.vectorcraft`, a nice to have, opens an Ink/Stitch
 file in VectorCraft as a document with StitchCraft's effects. `stitch import design.pes -o
 design.vectorcraft` opens a machine file there too, its stitches written as manual stitches by the same
