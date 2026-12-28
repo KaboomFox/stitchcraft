@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 
 use stitchcraft_core::{Budget, Code, Diagnostic};
 
-use super::super::{edge, letters, openings};
+use super::super::{edge, openings};
 use super::outline::{covered, covering};
 use super::{Failed, Kind, Shapes, envelope};
 use crate::normalize::region::Polygon;
@@ -48,7 +48,8 @@ pub(super) fn moved(shapes: &mut Shapes, budget: &Budget) -> (BTreeSet<usize>, V
     (bold, said)
 }
 
-/// Which elements of `shapes` are letters of a word that is small ([`edge::is_small`]), by its tallest letter.
+/// Which elements of `shapes` are letters of a word that is small ([`edge::is_small`]), by its tallest letter. A glyph of a font
+/// file is digitized alone, where the height of its text is not known.
 fn small(shapes: &Shapes, budget: &Budget) -> Vec<bool> {
     let mut small = vec![false; shapes.len()];
     let letters: Vec<openings::Part> = (0..shapes.len())
@@ -68,10 +69,6 @@ fn small(shapes: &Shapes, budget: &Budget) -> Vec<bool> {
                 }
             }
         }
-    }
-    // A glyph of a font file is digitized alone, and goes by its text's height.
-    for (slot, element) in small.iter_mut().zip(&shapes.elements) {
-        *slot |= letters::placed_in(element).is_some_and(|(_, height)| edge::is_small(height));
     }
     small
 }
