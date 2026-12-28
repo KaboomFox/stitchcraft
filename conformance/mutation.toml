@@ -1646,3 +1646,15 @@ file = "crates/stitchcraft-engine/src/auto/edge.rs"
 mutant = "replace > with >= in joined"
 line = "if long > most { (x * most / long, y * most / long) } else { (x, y) }"
 why = "at a way exactly as long as the most, shortening it to the most leaves it as it is"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/neighbours/outline.rs"
+mutant = "replace > with >= in shown"
+line = "Ok(Showing { most: showing > hidden, whole: whole && !lines.is_empty(), lines })"
+why = "an edge that shows for exactly half of its length is a tie of 2 sums of rounded lengths, which no drawing is made to meet"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/neighbours/outline.rs"
+mutant = "replace + with * in covering"
+line = "for other in if later { index + 1 } else { 0 }..shapes.len() {"
+why = "the area itself is passed over in the loop: it is neither sewn after itself nor another element of its shape"
