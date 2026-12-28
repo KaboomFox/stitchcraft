@@ -5415,21 +5415,15 @@ moves are jumps ([runs in place of jumps](#runs-in-place-of-jumps)). The pear le
 jump threads, where it left 4: the narrow ends of its olive and dark olive bands are uneven, and sew as
 fills with their bands (M13.21). `tests/auto_fabric.rs` keeps the moves and the jump threads as measured.
 The traced dogs don't leave a bare patch. They showed 3, 5, 3 and 9 moves and left 60, 62, 49 and 64 jump threads with
-M13.48. Since M13.98 they show none and leave 42, 50, 33 and 43, as `tests/auto_photos.rs` records them.
+M13.48. Since M13.137 they show 1, 1, 0 and 0 and leave 43, 51, 33 and 47, as `tests/auto_photos.rs` records them.
 
 The owner's dog, traced from her 2 photos in 6 and in 9 threads (M13.15, `docs/fixtures/README.md` › The
-traced dogs), lays 12 stitches astray since M13.46. `tests/auto_photos.rs` lists each stitch (`ASTRAY`),
-with where it lies and why, and its case fails on any other stitch astray and on any listed one that no
-longer is. 3 are rows of fills beside a line of fur of another colour that sews on the fill or that the
-fill reaches under: the line sews as wide as its thread, and the row shows beside it. 4 are stitches of
-outlines, each along the edge of a thin, ragged fill. 3 are rows that moved when a neighbour's ragged
-thin lines merged (M13.18), and one a row moved when the blocks sew in another order. The last is a
-straight move between 2 lines of one narrow part, which is a stitch because it is shorter than the
-collapse length. M13.17 looked for a hidden way for it and didn't find one
-([runs in place of jumps](#runs-in-place-of-jumps)). Before M13.21 the dogs laid 7 stitches astray. 2 of
+traced dogs), lays no stitch astray since M13.137, and the case in `tests/auto_photos.rs` fails on any. With
+M13.46 there were 12, and 9 before M13.137. They were rows of fills and stitches of outlines that reached past
+the edge of a thin, ragged shape and showed beside it. Before M13.21 the dogs laid 7 stitches astray. 2 of
 them were satin stitches 7.89 and 4.72 mm long that fanned across a shape biting into their column, and
 M13.21, which fills where columns sewed, removed those. The dogs' moves astray are moves from one element to
-the next, as the button's are. Their jump threads, 49 to 64, are those that no later shape covers: each
+the next, as the button's are. Their jump threads are those that no later shape covers: each
 thread sews its shapes one after another, and the PE800 cuts no jump. Each dog takes
 too long to digitize and measure in the tests' debug build, so CI's `perf` job runs these cases in the
 release build ([conformance](conformance.md#cases-in-the-release-build)). The pieces of the dogs that
