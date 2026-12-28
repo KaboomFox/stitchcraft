@@ -45,12 +45,14 @@ use std::panic::{UnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
+use serde_json::json;
 use sha2::{Digest, Sha256};
 use stitchcraft_core::{Code, Diagnostic};
 use stitchcraft_engine::design::Reading;
 use stitchcraft_plan::{FormatId, MachineProfile, StitchPlan, profiles};
 
 use super::plan::{Sewn, Source, design_name, machine_for, picture, sew};
+use super::report::{self, Report};
 use super::{Outcome, Status, asked_profile, counts, distinct, hex, output_format, printable, render_diagnostics, unhex};
 use crate::cli::{BugReportArgs, Command};
 use crate::files;
@@ -221,7 +223,7 @@ struct FileRecord {
 /// Runs `stitch bug-report`.
 pub fn run(args: &BugReportArgs) -> Outcome {
     match (&args.replay, &args.design) {
-        (Some(bundle), _) => replay(bundle),
+        (Some(bundle), _) => replay(bundle, Report::new(args.report.report.as_deref())),
         (None, Some(design)) => make(args, design),
         (None, None) => Outcome::usage("name a design, or a bundle to replay with --replay"),
     }
@@ -311,7 +313,8 @@ fn make(args: &BugReportArgs, design_path: &Path) -> Outcome {
         Err(outcome) => return outcome,
     };
     let path = args.output.clone().unwrap_or_else(|| design_path.with_extension("bug-report.json"));
-    if let Err(outcome) = distinct(&[design_path], &[&path]) {
+    let mut report = Report::new(args.report.report.as_deref());
+    if let Err(outcome) = distinct(&[design_path], &report.among(&[&path])) {
         return outcome;
     }
     let design = match files::read_capped(design_path) {
@@ -337,8 +340,16 @@ fn make(args: &BugReportArgs, design_path: &Path) -> Outcome {
         subject: None,
     };
     let bundle = bundle(&run, borrowed(&guarded_sew(&run, Phase::Plan)));
-    if let Err(e) = write(&path, &bundle) {
-        return Outcome { stdout: String::new(), stderr: format!("stitch: cannot write {}: {e}\n", path.display()), status: Status::Io };
+    let text = match written(&bundle) {
+        Ok(text) => text,
+        Err(e) => return Outcome { stdout: String::new(), stderr: format!("stitch: cannot write {}: {e}\n", path.display()), status: Status::Io },
+    };
+    report.say("bundle", json!(report::text(&path)));
+    report.say("design", json!(report::text(design_path)));
+    report.say("profile", json!(profile.id));
+    report.say("result", json!(bundle.result));
+    if let Err(unwritten) = report.write(&[(&path, text.as_bytes())], &[], "") {
+        return unwritten;
     }
     let mut out = String::new();
     let _ = writeln!(out, "{}", path.display());
@@ -453,15 +464,21 @@ fn digest(plan: &StitchPlan) -> String {
     hex(&Sha256::digest(text.as_bytes()))
 }
 
+/// The text of `bundle`.
+fn written(bundle: &Bundle) -> Result<String, String> {
+    serde_json::to_string_pretty(bundle).map(|text| text + "\n").map_err(|e| e.to_string())
+}
+
 /// Writes `bundle` to `path`.
 fn write(path: &Path, bundle: &Bundle) -> Result<(), String> {
-    let mut text = serde_json::to_string_pretty(bundle).map_err(|e| e.to_string())?;
-    text.push('\n');
-    files::write_atomically(path, text.as_bytes()).map_err(|e| e.to_string())
+    files::write_atomically(path, written(bundle)?.as_bytes()).map_err(|e| e.to_string())
 }
 
 /// `stitch bug-report --replay BUNDLE`.
-fn replay(path: &Path) -> Outcome {
+fn replay(path: &Path, mut report: Report<'_>) -> Outcome {
+    if let Err(outcome) = distinct(&[path], &report.among(&[])) {
+        return outcome;
+    }
     let bytes = match files::read_at_most(path, BUNDLE_MAX) {
         Ok(bytes) => bytes,
         Err(e) => return Outcome { stdout: String::new(), stderr: format!("stitch: cannot read {}: {e}\n", path.display()), status: Status::Io },
@@ -470,7 +487,10 @@ fn replay(path: &Path) -> Outcome {
         Ok(then) => then,
         Err(message) => {
             let unreadable = Diagnostic::new(Code::BundleUnreadable, message);
-            return Outcome { stdout: String::new(), stderr: render_diagnostics(&[unreadable]), status: Status::DesignErrors };
+            return match report.write(&[], std::slice::from_ref(&unreadable), "") {
+                Ok(()) => Outcome { stdout: String::new(), stderr: render_diagnostics(&[unreadable]), status: Status::DesignErrors },
+                Err(unwritten) => unwritten,
+            };
         }
     };
     let Replayable { bundle: then, source, design, profile, format } = then;
@@ -524,6 +544,13 @@ fn replay(path: &Path) -> Outcome {
             p.as_ref().map_or_else(|| "none".to_string(), |(message, phase)| format!("{message} (while {})", phase.while_()))
         };
         same &= compare(&mut out, "panic", &panic(&then.result), &panic(&now.result), shown);
+    }
+    report.say("bundle", json!(report::text(path)));
+    report.say("reproduced", json!(same));
+    report.say("then", json!(then.result));
+    report.say("now", json!(now.result));
+    if let Err(unwritten) = report.write(&[], &[], "") {
+        return unwritten;
     }
     let _ = writeln!(out, "{}", if same { "reproduced" } else { "not reproduced" });
     Outcome { stdout: out, stderr: String::new(), status: if same { Status::Done } else { Status::DesignErrors } }

@@ -40,7 +40,6 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::Path;
 
 use serde_json::{Value, json};
-use sha2::{Digest, Sha256};
 use stitchcraft_core::{Budget, Code, Diagnostic, Severity};
 use stitchcraft_engine::design::{Design, Reading};
 use stitchcraft_engine::names::Names;
@@ -51,8 +50,9 @@ use stitchcraft_plan::{FormatId, MachineProfile, StitchPlan, TrimSupport};
 use stitchcraft_render::{Image, Settings, Style};
 
 use super::bug_report::{self, Phase, Run};
+use super::report;
 use super::{
-    Entries, Outcome, Status, asked_profile, bundle_free, describe_file, describe_plan, describe_threads, distinct, hex, output_format,
+    Entries, Outcome, Status, asked_profile, bundle_free, describe_file, describe_plan, describe_threads, distinct, output_format,
     render_diagnostics, write_files,
 };
 use crate::cli::{PlanArgs, SubjectArgs};
@@ -663,42 +663,23 @@ fn summary(args: &PlanArgs, profile: &MachineProfile, format: FormatId, (plan, b
 /// the shapes in their sewing order (`REQ-CLI-023`).
 fn report(args: &PlanArgs, profile: &MachineProfile, made: &Made, diagnostics: &[Diagnostic]) -> String {
     let Made { file, planned, subject, names } = *made;
-    let said = |d: &Diagnostic| {
-        let mut said = json!({
-            "code": d.code.to_string(),
-            "severity": d.severity().label(),
-            "element": d.element.as_ref().map(ToString::to_string),
-            "message": d.message,
-        });
-        if let Some(name) = &d.name {
-            said["name"] = json!(name);
-        }
-        said
-    };
     let mut report = json!({
-        "design": path(&args.design),
+        "design": report::text(&args.design),
         "profile": profile.id,
-        "diagnostics": diagnostics.iter().map(said).collect::<Vec<Value>>(),
+        "diagnostics": diagnostics.iter().map(report::diagnostic).collect::<Vec<Value>>(),
     });
     if let Some(names) = names {
         let shape = |shape: &&stitchcraft_engine::names::Shape| json!({ "name": shape.name, "element": shape.element, "thread": shape.thread.to_string(), "kind": shape.kind.label(), "place": shape.place });
         report["shapes"] = names.sewing_order().iter().map(shape).collect();
     }
     if let Some((format, bytes)) = file {
-        report["file"] = json!({ "path": path(&args.output), "format": format.name(), "bytes": bytes.len(), "sha256": hex(&Sha256::digest(bytes)) });
+        report["file"] = report::file(&args.output, format.name(), bytes);
     }
     if let Some((plan, back)) = planned {
-        let stats = back.stats();
-        report["stitches"] = json!(stats.stitches);
-        report["jumps"] = json!(stats.jumps);
-        report["trims"] = json!(stats.trims);
-        report["stops"] = json!(stats.stops);
-        report["color_changes"] = json!(stats.color_changes);
-        if let Some(bounds) = back.bounds() {
-            report["size_mm"] = json!([round(bounds.width()), round(bounds.height())]);
+        for (key, value) in report::counts(back) {
+            report[key] = value;
         }
-        report["threads"] =
-            plan.color_entries().iter().map(|e| json!({ "color": e.thread.color.to_string(), "name": e.thread.name, "stop": e.stop })).collect();
+        report["threads"] = report::threads(plan);
         let share = |share: &shares::Share<'_>| json!({ "color": share.thread.color.to_string(), "name": share.thread.name, "stitches": share.stitches, "percent": share.percent(), "threaded": share.threaded });
         report["shares"] = shares::shares(plan).iter().map(share).collect();
     }
@@ -708,16 +689,6 @@ fn report(args: &PlanArgs, profile: &MachineProfile, made: &Made, diagnostics: &
     let mut text = serde_json::to_string_pretty(&report).unwrap_or_default();
     text.push('\n');
     text
-}
-
-/// A path as the report shows it.
-fn path(path: &Path) -> String {
-    path.display().to_string()
-}
-
-/// `mm` to a tenth of a millimetre, as machine files keep it.
-fn round(mm: f64) -> f64 {
-    (mm * 10.0).round() / 10.0
 }
 
 mod shares;

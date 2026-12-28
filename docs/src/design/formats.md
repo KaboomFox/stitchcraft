@@ -236,7 +236,7 @@ cell read up to about half a fill differently at their thickest. Compare 2 files
 within that, and prefer the area and the share, which move less.
 
 `--report OUT.json` writes the same facts. The counts, `size_mm`, `threads`, `file` and `diagnostics` have
-the names and types `stitch plan --report` gives them. A file that sews no stitch is judged as one with
+the names and types `stitch plan --report` gives them, as in every command's report (`REQ-CLI-051`). A file that sews no stitch is judged as one with
 nothing to judge, `SC-I0608`, and an empty or cut-short file is the reader's `SC-E0603` (`REQ-FMT-016`).
 
 **The judging checks StitchCraft too.** For every golden machine file a data case makes, the conformance

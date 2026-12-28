@@ -252,10 +252,11 @@ impl<'c> Move<'c> {
     fn open(&self, cell: Cell) -> bool {
         let centre = self.cover.centre(cell);
         let near = self.ends.iter().any(|&end| apart(centre, [end, end]) <= STUB * STUB);
-        self.hidden(cell)
-            || self.cells.contains(&cell)
-            || (self.own(cell) && (near || self.over || self.cover.at(&self.cover.top, cell) > self.after))
+        // What is least to look at comes first: whether a cell is hidden takes 25 cells.
+        (self.own(cell) && (near || self.over || self.cover.at(&self.cover.top, cell) > self.after))
             || (near && self.later(cell))
+            || self.cells.contains(&cell)
+            || self.hidden(cell)
     }
 
     /// The length of the move's straight stitch, in steps of half a cell, and the step's length.
@@ -365,6 +366,8 @@ impl<'c> Move<'c> {
         let limit = (longest(self.ends[0].distance(self.ends[1])) / CELL * 10.0) as u32;
         let mut best = vec![u32::MAX; size];
         let mut came = vec![0_u8; size];
+        // The cells found shut: each is looked at from up to 8 sides.
+        let mut shut = vec![false; size];
         if let Some(cost) = local(start).and_then(|at| best.get_mut(at)) {
             *cost = 0;
         }
@@ -377,13 +380,18 @@ impl<'c> Move<'c> {
             }
             for (step, &(across, down)) in (0_u8..).zip(&STEPS) {
                 let next = (column + across, row + down);
-                let Some(known) = local(next).and_then(|at| best.get_mut(at)) else { continue };
+                let Some(at) = local(next) else { continue };
+                let (Some(known), Some(shut)) = (best.get_mut(at), shut.get_mut(at)) else { continue };
                 let cost = cost + STEP[usize::from(across != 0 && down != 0)];
-                if cost >= *known || cost.saturating_add(ahead(next)) > limit || !self.open(next) {
+                if *shut || cost >= *known || cost.saturating_add(ahead(next)) > limit {
+                    continue;
+                }
+                if !self.open(next) {
+                    *shut = true;
                     continue;
                 }
                 *known = cost;
-                if let Some(from) = local(next).and_then(|at| came.get_mut(at)) {
+                if let Some(from) = came.get_mut(at) {
                     *from = step;
                 }
                 queue.push(Reverse((cost + ahead(next), cost, next.1, next.0)));

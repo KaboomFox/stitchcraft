@@ -10,15 +10,15 @@
 use std::fmt::Write as _;
 use std::path::Path;
 
+use serde_json::json;
 use stitchcraft_core::{Diagnostic, Severity};
 use stitchcraft_engine::testsheets::{self, SHEETS, TestSheet};
 use stitchcraft_formats::{Encoded, read_back};
 use stitchcraft_plan::invariants;
 use stitchcraft_plan::{FormatId, MachineProfile, StitchPlan};
 
-use super::{
-    Entries, Outcome, Status, asked_profile, describe_file, describe_plan, describe_threads, output_format, render_diagnostics, write_files,
-};
+use super::report::Report;
+use super::{Entries, Outcome, Status, asked_profile, describe_file, describe_plan, describe_threads, distinct, output_format, render_diagnostics};
 use crate::cli::TestsheetArgs;
 
 /// The sheet of fonts for MC-10, which a font's sample is (M15.4).
@@ -29,10 +29,15 @@ const FONTS_WRITTEN: &str = "Fonts: written by `stitch font sample FONT -o FILE`
 
 /// Runs `stitch testsheet`.
 pub fn run(args: &TestsheetArgs) -> Outcome {
+    let mut report = Report::new(args.report.report.as_deref());
     if args.list {
         let mut list: String = SHEETS.iter().map(|s| format!("{:<7} {}\n", s.id, s.title)).collect();
         list.push_str(&format!("{FONTS:<7} {FONTS_WRITTEN}\n"));
-        return Outcome::done(list);
+        report.say("sheets", SHEETS.iter().map(|s| json!({ "sheet": s.id, "title": s.title })).collect());
+        return match report.write(&[], &[], "") {
+            Ok(()) => Outcome::done(list),
+            Err(unwritten) => unwritten,
+        };
     }
     let (Some(id), Some(output)) = (&args.sheet, &args.output) else {
         return Outcome::usage("name a sheet and a file (-o), or use --list");
@@ -51,45 +56,61 @@ pub fn run(args: &TestsheetArgs) -> Outcome {
         Ok(format) => format,
         Err(outcome) => return outcome,
     };
+    if let Err(outcome) = distinct(&[], &report.among(&[output])) {
+        return outcome;
+    }
+    report.say("sheet", json!(sheet.id));
+    report.say("title", json!(sheet.title));
+    report.say("profile", json!(profile.id));
+    report.say("checks", json!(sheet.checks));
 
     let plan = match sheet.plan() {
         Ok(plan) => plan,
         Err(e) => {
             let bug = Diagnostic::new(stitchcraft_core::Code::InternalCheckFailed, format!("Test sheet {} could not be drawn: {e}.", sheet.id));
-            return Outcome::refuse(String::new(), &[bug]);
+            return report.refuse(String::new(), &[bug]);
         }
     };
-    let fit = plan.bounds().and_then(|bounds| profile.check_fit(bounds));
-    if let Some(larger) = fit.as_ref().filter(|d| d.severity() == Severity::Error) {
-        return Outcome::refuse(String::new(), std::slice::from_ref(larger));
-    }
-    let mut diagnostics: Vec<Diagnostic> = invariants::check(&plan, profile).iter().map(invariants::Violation::diagnostic).collect();
-    diagnostics.extend(fit);
-    if diagnostics.iter().any(|d| d.severity() == Severity::Error) {
-        return Outcome::refuse(String::new(), &diagnostics);
-    }
+    let mut diagnostics = match checked(&plan, profile) {
+        Ok(diagnostics) => diagnostics,
+        Err(errors) => return report.refuse(String::new(), &errors),
+    };
     let Encoded { bytes, notes } = match stitchcraft_formats::encode(&plan, format, sheet.id) {
         Ok(encoded) => encoded,
         Err(e) => {
             diagnostics.push(e.diagnostic());
-            return Outcome::refuse(String::new(), &diagnostics);
+            return report.refuse(String::new(), &diagnostics);
         }
     };
     diagnostics.extend(notes);
     let back = match read_back(&bytes, &plan) {
         Ok(back) => back,
-        Err(bug) => return Outcome::refuse(String::new(), &[bug]),
+        Err(bug) => return report.refuse(String::new(), &[bug]),
     };
     let said = render_diagnostics(&diagnostics);
-    let stdout = report(sheet, profile, format, output, (&plan, &back), &bytes);
-    if let Err(unwritten) = write_files(&[(output, &bytes)], &said) {
+    let stdout = summary(sheet, profile, format, output, (&plan, &back), &bytes);
+    report.sews((output, format, &bytes), (&plan, &back));
+    if let Err(unwritten) = report.write(&[(output, &bytes)], &diagnostics, &said) {
         return unwritten;
     }
     Outcome { stdout, stderr: said, status: Status::Done }
 }
 
+/// What there is to say of the `plan` on the machine of `profile`: its warnings, or the errors that stop it.
+/// A sheet larger than the hoop is refused for that alone.
+fn checked(plan: &StitchPlan, profile: &MachineProfile) -> Result<Vec<Diagnostic>, Vec<Diagnostic>> {
+    let error = |d: &Diagnostic| d.severity() == Severity::Error;
+    let fit = plan.bounds().and_then(|bounds| profile.check_fit(bounds));
+    if let Some(larger) = fit.clone().filter(error) {
+        return Err(vec![larger]);
+    }
+    let mut diagnostics: Vec<Diagnostic> = invariants::check(plan, profile).iter().map(invariants::Violation::diagnostic).collect();
+    diagnostics.extend(fit);
+    if diagnostics.iter().any(error) { Err(diagnostics) } else { Ok(diagnostics) }
+}
+
 /// What is written, read `back`, what the machine will ask for of the `plan`, and what to check.
-fn report(
+fn summary(
     sheet: &TestSheet,
     profile: &MachineProfile,
     format: FormatId,
@@ -116,14 +137,15 @@ mod tests {
 
     use sha2::{Digest, Sha256};
 
+    use stitchcraft_core::{Code, Mm, Size};
     use stitchcraft_testkit::temp::TempDir;
 
     use super::*;
-    use crate::cli::Format;
+    use crate::cli::{Format, ReportArgs};
     use crate::commands::hex;
 
     fn args(sheet: &str, output: PathBuf, format: Option<Format>) -> TestsheetArgs {
-        TestsheetArgs { sheet: Some(sheet.into()), list: false, profile: None, output: Some(output), format }
+        TestsheetArgs { sheet: Some(sheet.into()), list: false, profile: None, output: Some(output), format, report: ReportArgs::default() }
     }
 
     #[test]
@@ -166,6 +188,21 @@ mod tests {
     }
 
     #[test]
+    fn a_warning_lets_a_sheet_be_written_and_an_error_does_not() {
+        let sheet = testsheets::find("TS-01").unwrap();
+        let plan = sheet.plan().unwrap();
+        let codes = |found: Vec<Diagnostic>| found.iter().map(|d| d.code).collect::<Vec<_>>();
+        assert_eq!(checked(&plan, sheet.profile).map(codes).unwrap(), []);
+        // 120 mm across, past a comfort zone of 100 mm.
+        let zoned = MachineProfile { comfort: Some(Size::new(Mm::from_tenths(1000), Mm::from_tenths(1000))), ..sheet.profile.clone() };
+        assert_eq!(checked(&plan, &zoned).map(codes).unwrap(), [Code::OutsideComfortZone]);
+        // A machine that sews no stitch of the sheet's: every one breaks the plan's rules.
+        let short = MachineProfile { max_stitch: Mm::from_tenths(4), ..sheet.profile.clone() };
+        let broken = codes(checked(&plan, &short).unwrap_err());
+        assert!(!broken.is_empty() && broken.iter().all(|code| *code == Code::InternalCheckFailed), "{broken:?}");
+    }
+
+    #[test]
     fn the_format_comes_from_the_flag_or_the_extension() {
         let dir = TempDir::new("testsheet");
         let out = run(&args("TS-01", dir.join("ts01-as-dst.bin"), Some(Format::Dst)));
@@ -195,7 +232,7 @@ mod tests {
 
     #[test]
     fn lists_the_sheets() {
-        let out = run(&TestsheetArgs { sheet: None, list: true, profile: None, output: None, format: None });
+        let out = run(&TestsheetArgs { sheet: None, list: true, profile: None, output: None, format: None, report: ReportArgs::default() });
         assert!(out.stdout.starts_with("TS-01   Orientation and scale\nTS-02   "));
         assert!(
             out.stdout

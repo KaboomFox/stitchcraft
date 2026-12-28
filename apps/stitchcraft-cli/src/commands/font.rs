@@ -26,6 +26,7 @@ use stitchcraft_svg::lettering::glyphs;
 use stitchcraft_svg::lettering::sample::{self, Embroidery, FontFile, Measured, OnSheets, Sample, Totals};
 
 use super::plan::{Sewn, design_name, picture, sew_design};
+use super::report::{Report, diagnostic};
 use super::{Outcome, Status, asked_profile, describe_file, distinct, hex, output_format, render_diagnostics, write_files};
 use super::{describe_plan, lettering};
 use crate::cli::{FontArgs, FontCommand, SampleArgs};
@@ -64,7 +65,7 @@ fn run_sample(args: &SampleArgs) -> Outcome {
     };
     let sample = match made {
         Ok(sample) => sample,
-        Err(refused) => return Outcome::refuse(String::new(), &[refused]),
+        Err(refused) => return Report::new(args.report.as_deref()).refuse(String::new(), &[refused]),
     };
     let mut said = sample.warnings.clone();
     let mut written = Vec::new();
@@ -134,7 +135,8 @@ fn embroidery(args: &SampleArgs, profile: &MachineProfile) -> Made {
     let files = lettering::folder(&args.font).map_err(|error| Outcome::unread(&args.font, &error))?;
     let given: Vec<(&str, &[u8])> = files.iter().map(|(path, bytes)| (path.as_str(), bytes.as_slice())).collect();
     let name = args.font.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
-    let font = font::read(&name, &given, &Budget::DEFAULT).map_err(|unreadable| Outcome::refuse(String::new(), &[unreadable]))?;
+    let font =
+        font::read(&name, &given, &Budget::DEFAULT).map_err(|unreadable| Report::new(args.report.as_deref()).refuse(String::new(), &[unreadable]))?;
     let mut made = sample::sample(&Embroidery(&font), &on_sheets(args), profile, &Budget::DEFAULT);
     if let Ok(sample) = &mut made {
         // What reading the font said comes first, as `stitch lettering` says it.
@@ -145,13 +147,15 @@ fn embroidery(args: &SampleArgs, profile: &MachineProfile) -> Made {
 
 /// The sample of the font file `args.font`, for `profile`.
 fn font_file(args: &SampleArgs, profile: &MachineProfile) -> Made {
-    let (name, bytes) = lettering::font_file(&args.font, std::env::var_os(craft_fonts::DIR))?;
-    let instance = glyphs::instance_of(&args.instance, args.axes.as_deref()).map_err(|unread| Outcome::refuse(String::new(), &[unread]))?;
+    let (name, bytes) = lettering::font_file(&args.font, std::env::var_os(craft_fonts::DIR), &Report::new(args.report.as_deref()))?;
+    let instance = glyphs::instance_of(&args.instance, args.axes.as_deref())
+        .map_err(|unread| Report::new(args.report.as_deref()).refuse(String::new(), &[unread]))?;
     let font = match OutlineFont::open(bytes, args.face, &instance, &mut Budget::DEFAULT.meter()) {
         Ok(font) => font,
-        Err(Failed::Refused(unread)) => return Err(Outcome::refuse(String::new(), &[unread])),
+        Err(Failed::Refused(unread)) => return Err(Report::new(args.report.as_deref()).refuse(String::new(), &[unread])),
         Err(Failed::Exhausted(_)) => {
-            return Err(Outcome::refuse(String::new(), &[stitchcraft_core::budget::Exhausted::Work.diagnostic(&Budget::DEFAULT, None)]));
+            return Err(Report::new(args.report.as_deref())
+                .refuse(String::new(), &[stitchcraft_core::budget::Exhausted::Work.diagnostic(&Budget::DEFAULT, None)]));
         }
     };
     let height = |given: Option<f64>, setting: &stitchcraft_svg::lettering::Setting| match given {
@@ -228,20 +232,6 @@ fn totals_line(totals: &Totals) -> String {
     )
 }
 
-/// A diagnostic as `stitch plan --report` gives one.
-fn said(d: &Diagnostic) -> Value {
-    let mut said = json!({
-        "code": d.code.to_string(),
-        "severity": d.severity().label(),
-        "element": d.element.as_ref().map(ToString::to_string),
-        "message": d.message,
-    });
-    if let Some(name) = &d.name {
-        said["name"] = json!(name);
-    }
-    said
-}
-
 /// A sheet planned, as the report gives it: its file's path, size and SHA-256, and its plan's counts and size.
 type Planned = Option<(PathBuf, usize, String, stitchcraft_plan::PlanStats, Option<stitchcraft_core::Rect>)>;
 
@@ -275,7 +265,7 @@ fn report(name: &str, (profile, format): (&MachineProfile, FormatId), sample: &S
             "jumps_inside": glyph.jumps_inside,
             "trims": glyph.trims,
             "refused": glyph.refused,
-            "diagnostics": glyph.diagnostics.iter().map(said).collect::<Vec<Value>>(),
+            "diagnostics": glyph.diagnostics.iter().map(diagnostic).collect::<Vec<Value>>(),
         })
     };
     let totals = |totals: &Totals| {
@@ -305,7 +295,7 @@ fn report(name: &str, (profile, format): (&MachineProfile, FormatId), sample: &S
         "sheets": sample.sheets.iter().zip(planned).map(sheet).collect::<Vec<Value>>(),
         "glyphs": sample.glyphs.iter().map(glyph).collect::<Vec<Value>>(),
         "totals": sample::totals(&sample.glyphs, &sample.heights).iter().map(totals).collect::<Vec<Value>>(),
-        "diagnostics": diagnostics.iter().map(said).collect::<Vec<Value>>(),
+        "diagnostics": diagnostics.iter().map(diagnostic).collect::<Vec<Value>>(),
     });
     let mut text = serde_json::to_string_pretty(&report).unwrap_or_default();
     text.push('\n');
