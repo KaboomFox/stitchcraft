@@ -393,6 +393,21 @@ mod tests {
         assert!(narrow > 500, "{narrow}");
     }
 
+    /// `REQ-AUTO-270`: the edge across runs along a piece up to a turn of about 18 degrees. Past that the 2 are the sides of a
+    /// point, which narrows on, up to 60 degrees.
+    #[test]
+    fn req_auto_270_the_sides_of_a_point_do_not_run_along_each_other() {
+        for (turn, found) in [(0.0, Some(true)), (15.0, Some(true)), (21.0, Some(false)), (55.0, Some(false)), (65.0, None)] {
+            let (sin, cos) = stitchcraft_core::math::sin_cos(f64::to_radians(turn));
+            let piece = |y: f64, inward: (f64, f64)| {
+                let at = Point::new(0.0, y).unwrap();
+                Piece { ends: [at, at], inward, by: 0.0 }
+            };
+            let widths = widths(&[vec![piece(0.0, (0.0, 1.0)), piece(0.5, (sin, -cos))]], &mut Budget::default().meter()).unwrap();
+            assert_eq!(widths[0].map(|(_, along)| along), found, "{turn}");
+        }
+    }
+
     /// `REQ-AUTO-270`: only the pieces in the cells round each one are looked at, so the work grows with the edge, not with its square.
     #[test]
     fn req_auto_270_the_width_is_looked_for_near_each_piece_alone() {

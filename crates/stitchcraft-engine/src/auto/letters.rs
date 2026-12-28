@@ -394,7 +394,7 @@ pub(crate) struct Glyph<'g> {
 }
 
 /// The place in its text of `element`, a glyph of a font file, and the text's height, when lettering gave them.
-pub(super) fn placed_in(element: &Element) -> Option<(usize, f64)> {
+fn placed_in(element: &Element) -> Option<(usize, f64)> {
     match &element.lettered {
         Some(Lettered::Glyph(frame)) => frame.text(),
         _ => None,
