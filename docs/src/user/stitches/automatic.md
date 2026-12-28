@@ -785,7 +785,7 @@ shows them as they sewed before and gives the numbers.
 ![The same rings and letters with the rule. The rings are slimmer, and even bands of cloth as wide as they are lie between them. The hole of the smallest is round. The letters stand apart, and a line of thread runs round the edge of the O.](../../images/generated/auto-thread-ends.png)
 <!-- /shot -->
 
-Letters up to 4.2 mm high sew 0.1 mm wider still on each side, since their strokes are about one thread wide. A photo sews
+Letters of a picture up to 4.2 mm high sew 0.1 mm wider still on each side, since their strokes are about one thread wide. A photo sews
 0.2 mm past the edges of its patches. The setting was `auto_pull_compensation_mm` before, and a document that
 sets that sews with the extra width it comes to.
 

@@ -415,7 +415,8 @@ Letters ran into each other and rings and frames looked heavy.
   narrower is widened to that. So no neck of a letter is cut. A dot under 1 mm across stays as drawn, and a sliver whose
   strokes are under 0.15 mm wide is left out.
 - **A word up to 4.2 mm high sews 0.1 mm wider on each side.** Its strokes are about one thread wide, and it read better
-  that way. From 5 mm on it didn't.
+  that way. From 5 mm on it didn't. A letter of a font file is digitized alone and has no word to go by, and its edge is
+  the setting's at every height.
 - **A bold letter has a run round its edge**, from strokes of 1.15 mm on. The ends of its rows are a staircase, and the
   run draws them as a line. It lies [inside the letter's fill](algorithms/fills.md#a-run-round-the-edge), and so do the
   outlines of an area of several parts. As an element of its own an outline went from part to part once more, with a loose
