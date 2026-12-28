@@ -43,6 +43,7 @@ fn font_in(dir: &TempDir, settings: &str) -> PathBuf {
 /// The arguments that set `text` in `font` and write `output`, everything else at its default.
 fn args(text: &str, font: &Path, output: PathBuf) -> LetteringArgs {
     LetteringArgs {
+        report: crate::cli::ReportArgs::default(),
         text: text.to_string(),
         font: font.to_path_buf(),
         output,
@@ -79,6 +80,24 @@ fn sewn(path: &Path) -> (f64, f64, usize) {
     let decoded = stitchcraft_formats::decode(&std::fs::read(path).unwrap()).unwrap();
     let bounds = decoded.plan.bounds().unwrap();
     (bounds.width(), bounds.height(), decoded.plan.stats().stitches)
+}
+
+#[test]
+fn req_cli_051_the_report_of_a_text_says_its_font_its_file_and_its_picture() {
+    let dir = TempDir::new("lettering-report");
+    let font = font_in(&dir, r#", "size": 10"#);
+    let (output, preview, path) = (dir.join("hi.pes"), dir.join("hi.png"), dir.join("hi.json"));
+    let report = crate::cli::ReportArgs { report: Some(path.clone()) };
+    let out = run(&LetteringArgs { preview: Some(preview.clone()), report, ..args("Hi", &font, output.clone()) });
+    assert_eq!(out.status, Status::Done, "{}", out.stderr);
+    let report: serde_json::Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    assert_eq!(
+        (report["text"].as_str(), report["font"].as_str(), report["profile"].as_str()),
+        (Some("Hi"), font.to_str(), Some(profiles::REFERENCE.id))
+    );
+    assert_eq!((report["file"]["path"].as_str(), report["preview"]["path"].as_str()), (output.to_str(), preview.to_str()));
+    assert_eq!(report["stitches"].as_u64(), Some(sewn(&output).2 as u64));
+    assert!(report["preview"]["width"].as_u64() > Some(0) && report["preview"]["height"].as_u64() > Some(0));
 }
 
 #[test]
@@ -336,12 +355,12 @@ fn req_font_038_a_font_is_named_in_the_craft_fonts_folder_only_when_one_is_set()
     std::fs::write(dir.join("fonts/latin-manifest.txt"), line).unwrap();
     let checkout = Some(dir.join("").into_os_string());
     let named = Path::new("Letters Regular");
-    assert_eq!(font_file(named, checkout.clone()).unwrap(), ("Letters Regular".to_string(), bytes));
+    assert_eq!(font_file(named, checkout.clone(), &Report::new(None)).unwrap(), ("Letters Regular".to_string(), bytes));
     // A name the manifests don't list is a usage error.
-    assert_eq!(font_file(Path::new("Elk Serif"), checkout).unwrap_err().status, Status::Usage);
+    assert_eq!(font_file(Path::new("Elk Serif"), checkout, &Report::new(None)).unwrap_err().status, Status::Usage);
     // Without a folder, or with an empty one, the name is a path that can't be read.
     for unset in [None, Some(std::ffi::OsString::new())] {
-        let unread = font_file(named, unset).unwrap_err();
+        let unread = font_file(named, unset, &Report::new(None)).unwrap_err();
         assert_eq!(unread.status, Status::Io, "{}", unread.stderr);
     }
 }

@@ -48,7 +48,7 @@ fn subject_point() -> MarkArgs {
 }
 
 fn cutout_args(dir: &TempDir, marks: MarkArgs) -> CutoutArgs {
-    CutoutArgs { picture: dir.join("picture.png"), output: dir.join("cut.png"), marks }
+    CutoutArgs { picture: dir.join("picture.png"), output: dir.join("cut.png"), marks, report: crate::cli::ReportArgs::default() }
 }
 
 /// The names in `dir`, sorted.
@@ -95,6 +95,29 @@ fn req_cli_017_when_no_pixel_is_kept_nothing_is_written() {
     );
     assert!(out.stderr.ends_with("  more: stitch explain SC-E1202\nnothing was written\n"), "{}", out.stderr);
     assert_eq!(left(dir.path()), ["picture.png"]);
+}
+
+#[test]
+fn req_cli_051_the_cut_out_s_report_says_what_was_kept_or_why_nothing_was() {
+    let dir = folder("cutout-report");
+    let reported = |marks: MarkArgs| {
+        let path = dir.join("cut.json");
+        let report = crate::cli::ReportArgs { report: Some(path.clone()) };
+        let out = cutout::run_with(&CutoutArgs { report, ..cutout_args(&dir, marks) }, &stand_ins);
+        let report: serde_json::Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        std::fs::remove_file(path).unwrap();
+        (out.status, report)
+    };
+    let (status, refused) = reported(MarkArgs::default());
+    assert_eq!(
+        (status, &refused["diagnostics"][0]["code"], left(dir.path())),
+        (Status::DesignErrors, &"SC-E1202".into(), vec!["picture.png".to_string()])
+    );
+    let (status, kept) = reported(subject_point());
+    assert_eq!((status, &kept["diagnostics"][0]["code"]), (Status::Done, &"SC-I1206".into()));
+    assert_eq!((&kept["cutout"]["width"], &kept["cutout"]["height"]), (&320.into(), &320.into()));
+    assert_eq!((&kept["cutout"]["path"], &kept["picture"]["path"]), (&dir.join("cut.png").to_str().into(), &dir.join("picture.png").to_str().into()));
+    assert_eq!((&kept["picture"]["size"], &kept["subject"]["crop"]), (&vec![320, 320].into(), &vec![0, 0, 320, 320].into()));
 }
 
 #[test]

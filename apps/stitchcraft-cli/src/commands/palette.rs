@@ -6,12 +6,15 @@
 //! output unless `-o` names a file.
 
 use std::fmt::Write as _;
+use std::path::Path;
 
+use serde_json::{Value, json};
 use stitchcraft_plan::palette::{PaletteEntry, words};
 use stitchcraft_plan::profiles::REFERENCE;
 use stitchcraft_plan::{MachineProfile, Rgb};
 
-use super::{Outcome, asked_profile, write_files};
+use super::report::Report;
+use super::{Outcome, asked_profile, distinct};
 use crate::cli::PaletteArgs;
 
 /// Runs `stitch palette`.
@@ -21,12 +24,24 @@ pub fn run(args: &PaletteArgs) -> Outcome {
         Err(outcome) => return outcome,
     };
     let text = gpl(profile);
-    let Some(output) = &args.output else { return Outcome::done(text) };
-    if let Err(unwritten) = write_files(&[(output, text.as_bytes())], "") {
+    let palette = profile.palette.palette();
+    let mut report = Report::new(args.report.report.as_deref());
+    let writes: Vec<&Path> = args.output.as_deref().into_iter().collect();
+    if let Err(outcome) = distinct(&[], &report.among(&writes)) {
+        return outcome;
+    }
+    let threads: Vec<Value> = (palette.entries.iter().filter(|entry| entry.matchable))
+        .map(|entry| json!({ "index": entry.index, "name": entry.name, "color": entry.color.to_string() }))
+        .collect();
+    report.say("profile", json!(profile.id));
+    report.say("palette", json!(palette.name));
+    report.say("threads", json!(threads));
+    let files: Vec<(&Path, &[u8])> = writes.iter().map(|path| (*path, text.as_bytes())).collect();
+    if let Err(unwritten) = report.write(&files, &[], "") {
         return unwritten;
     }
-    let palette = profile.palette.palette();
-    let threads = palette.entries.iter().filter(|entry| entry.matchable).count();
+    let threads = threads.len();
+    let Some(output) = &args.output else { return Outcome::done(text) };
     Outcome::done(format!("{threads} threads of the {} ({}) written to {}\n", profile.name, palette.name, output.display()))
 }
 
@@ -86,7 +101,7 @@ mod tests {
     }
 
     fn args(profile: Option<&str>, output: Option<std::path::PathBuf>) -> PaletteArgs {
-        PaletteArgs { profile: profile.map(str::to_string), output }
+        PaletteArgs { profile: profile.map(str::to_string), output, report: crate::cli::ReportArgs::default() }
     }
 
     #[test]

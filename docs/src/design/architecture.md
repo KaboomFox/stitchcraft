@@ -1,6 +1,6 @@
 # Architecture
 
-<!-- implements: crates/stitchcraft-engine/src/lib.rs, apps/stitchcraft-cli/src/*.rs, apps/stitchcraft-cli/src/commands/mod.rs, apps/stitchcraft-cli/src/commands/profiles.rs -->
+<!-- implements: crates/stitchcraft-engine/src/lib.rs, apps/stitchcraft-cli/src/*.rs, apps/stitchcraft-cli/src/commands/mod.rs, apps/stitchcraft-cli/src/commands/profiles.rs, apps/stitchcraft-cli/src/commands/describe.rs, apps/stitchcraft-cli/src/commands/report.rs -->
 
 This page is the map of the code: which crate owns what, which way dependencies point, and where a
 new piece of code belongs. If you are about to add a file and are not sure where, the
@@ -152,6 +152,18 @@ Adapters only translate:
 | `stitchcraft-cli` | files and flags, a picture traced by VectorCraft's command line | `plan` → formats/render/report |
 
 A future in-tree VectorCraft crate would be a fifth adapter calling the same functions.
+
+### A program or an agent as the caller
+
+An agent that runs `stitch` needs to know what it can ask for, and `stitch describe` tells it as JSON (`REQ-CLI-050`).
+Each part of the answer comes from the registry the program goes by. The commands and their arguments come from the
+grammar that parses them, the exit statuses from `Status`, the parameters from the engine's registry, the
+diagnostics from `Code`, and the machines from the built-in profiles. The schema of the parameters has one function, `param_schema::of`, which
+`cargo xtask docs` writes the reference's `params.schema.json` with too. A new command, parameter or code is described as soon as it exists.
+
+Every other command writes what it found with `--report` (`REQ-CLI-051`). `commands::report` writes what
+2 commands both say, such as a file, a plan's counts and a diagnostic, so both name it alike. It writes the report all or none
+with the command's other files, and alone when the design has errors.
 
 ## Errors and diagnostics
 
