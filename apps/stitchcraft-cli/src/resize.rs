@@ -141,7 +141,8 @@ mod tests {
         }
         // A bundle that was changed by hand may say anything.
         for unread in ["80", "0x80", "80x0", "infx80", "80xinf", "-1x80", "axb"] {
-            assert_eq!(resized(bar(), &[unread], &[]).unwrap_err().code, Code::InternalCheckFailed, "{unread}");
+            let refused = resized(bar(), &[unread], &[]).unwrap_err();
+            assert_eq!((refused.code, refused.message), (Code::InternalCheckFailed, format!("`{unread}` isn't a size or a turn.")));
         }
         let empty = Design::new(Vec::new(), bar().settings).unwrap();
         assert_eq!(resized(empty.clone(), &["80x80"], &[]).unwrap(), empty, "nothing to scale");
