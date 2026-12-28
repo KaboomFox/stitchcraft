@@ -8435,7 +8435,9 @@ square with more stitches than the thing. So without a style the paper is left o
 <!-- /shot -->
 
 1. **Which photo.** 80 % or more of the picture's edge lies within 10 of one light, nearly grey colour. 96 pictures of 24 things on 4 papers have
-   97.8 % or more. Of the photos without paper one has more than 57 %, a pale pavement from above.
+   97.8 % or more. Of the photos without paper one has more than 57 %, a pale pavement from above. A round patch cropped to its rim
+   fills the picture to its sides, and the paper shows only in the corners. So since M13.141 60 % is enough where the first 2 mm
+   of the edge on both sides of all 4 corners are paper.
 2. **How far it goes.** From the edge on, while each pixel is grey and within 2.5 of the ones beside it. A soft shadow
    goes with it, and a pale outline stops it. The pavement's joints stop it too, 90 mm large. Of what has its colour 27 % is reached, where a paper has 89 % or more.
    The bound is a half.
@@ -8448,7 +8450,10 @@ square with more stitches than the thing. So without a style the paper is left o
 20 pictures of things on paper take 10,792 stitches on average, 13,020 before, and sew 3.9 fills at the most, 4.4 before. The paper is taken out before the colours are picked, so all 8 are the thing's.
 Tried first, the engine's own [background rule](#a-photos-lowest-shape-measured) left out the paper alone. The shadows and a pale rim sewed, and a pale head was lost with the paper.
 
-**What it doesn't do.** Laid in the photo style, a leopard on white loses many of its spots. Paper that a thing encloses, as between a tail and a leg, sews. So does snow, which is a place. The answer can hang on the size. At 90 and
+M13.141 was measured on 83 photos on 2026-12-28: scans of patches, coins on white, snow, fog, white skies and animals. It changes 2 and
+no other, both patches cropped to their rims, with 74 and 79 % of their edge paper. They sew 2,574 and 2,136 stitches fewer.
+
+**What it doesn't do.** A steep shadow that a patch throws on its paper sews as pale scraps along the rim, as on 1 of those 2. Laid in the photo style, a leopard on white loses many of its spots. Paper that a thing encloses, as between a tail and a leg, sews. So does snow, which is a place. The answer can hang on the size. At 90 and
 120 mm the pale pavement sews. At 60 and 75 mm its joints are finer than the pixels it is laid from, so it is left out as paper. With
 `--keep-colour` or `--drop-colour` the models don't run, so a white thing on white can lose parts. On 1 of the 122 photos the second
 picture costs a dog the tan spots over its eyes, as it does with `--style photo`. The 24 things were cut out of photos by the same models that hold
