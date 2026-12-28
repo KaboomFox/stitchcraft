@@ -157,41 +157,45 @@ impl Palette {
     /// work runs past [`Budget::DEFAULT`], which no palette of 64 entries comes near. Costs a colour
     /// difference for each different thread and each entry matching may pick, and the assignment's steps.
     pub fn assign<'t>(&self, threads: impl IntoIterator<Item = &'t Thread>) -> Option<Assigned> {
-        self.assign_within(threads.into_iter().map(|thread| (thread, 0.0)), &mut Budget::DEFAULT.meter()).ok().flatten()
+        self.assign_within(threads, Vec::new, &mut Budget::DEFAULT.meter()).ok().flatten()
     }
 
     /// The entries the threads of `plan` are written as, one for each of its colour entries ([`StitchPlan::color_entries`]):
     /// [`Palette::assign`], with each thread's difference counted by how much of the design it sews (REQ-THREAD-002).
     /// So where 2 threads want one entry, a few stitches don't take it from a thread that fills the design.
     pub fn assign_plan(&self, plan: &StitchPlan) -> Option<Assigned> {
-        let mut sewn = vec![0.0; plan.blocks.len()];
-        for stitch in plan.sewn_stitches() {
-            if let Some(sum) = sewn.get_mut(stitch.block) {
-                *sum += stitch.length();
+        let entries = plan.color_entries();
+        let lengths = || {
+            let mut blocks = vec![0.0; plan.blocks.len()];
+            for stitch in plan.sewn_stitches() {
+                if let Some(sum) = blocks.get_mut(stitch.block) {
+                    *sum += stitch.length();
+                }
             }
-        }
-        // A block's stitching counts at its first entry. The entries of its stops have the same thread.
-        let mut sewn = sewn.into_iter();
-        let threads = plan.color_entries().into_iter().map(|entry| (entry.thread, if entry.stop { 0.0 } else { sewn.next().unwrap_or_default() }));
-        self.assign_within(threads, &mut Budget::DEFAULT.meter()).ok().flatten()
+            // A block's stitching counts at its first entry. The entries of its stops have the same thread.
+            let mut blocks = blocks.into_iter();
+            entries.iter().map(|entry| if entry.stop { 0.0 } else { blocks.next().unwrap_or_default() }).collect()
+        };
+        self.assign_within(entries.iter().map(|entry| entry.thread), lengths, &mut Budget::DEFAULT.meter()).ok().flatten()
     }
 
-    /// [`Palette::assign`] for threads with the length each sews, charging `meter`.
-    fn assign_within<'t>(&self, threads: impl IntoIterator<Item = (&'t Thread, f64)>, meter: &mut Meter) -> Result<Option<Assigned>, Exhausted> {
+    /// [`Palette::assign`] for threads that sew `lengths`, in their order, charging `meter`. The lengths are asked for only
+    /// where 2 threads have one nearest entry: else each gets its nearest, however much it sews.
+    fn assign_within<'t>(
+        &self,
+        threads: impl IntoIterator<Item = &'t Thread>,
+        lengths: impl FnOnce() -> Vec<f64>,
+        meter: &mut Meter,
+    ) -> Result<Option<Assigned>, Exhausted> {
         // The different threads, by colour and name, in the order they first come, and the entry of each.
         let mut index: BTreeMap<(Rgb, Option<&str>), usize> = BTreeMap::new();
         let (mut order, mut distinct): (Vec<usize>, Vec<(&Thread, Option<&'static PaletteEntry>)>) = (Vec::new(), Vec::new());
-        let mut sewn: Vec<f64> = Vec::new();
-        for (thread, length) in threads {
+        for thread in threads {
             meter.charge(1)?;
             let next = distinct.len();
             let i = *index.entry((thread.color, thread.name.as_deref())).or_insert(next);
             if i == next {
                 distinct.push((thread, self.entry_of(thread)));
-                sewn.push(0.0);
-            }
-            if let Some(sum) = sewn.get_mut(i) {
-                *sum += length;
             }
             order.push(i);
         }
@@ -204,6 +208,16 @@ impl Palette {
             meter.charge(u64::try_from(choices.len()).unwrap_or(u64::MAX))?;
             let color = Lab::from_rgb(distinct.get(i).map_or(Rgb::new(0, 0, 0), |(thread, _)| thread.color));
             differences.push(choices.iter().map(|&(_, lab)| unlike(color, lab)).collect());
+        }
+        let nearest = |row: &Vec<f64>| row.iter().enumerate().min_by(|a, b| a.1.total_cmp(b.1)).map(|(column, _)| column);
+        let wanted: BTreeSet<Option<usize>> = differences.iter().map(nearest).collect();
+        let mut sewn = vec![0.0; distinct.len()];
+        if wanted.len() < open.len() {
+            for (&i, length) in order.iter().zip(lengths()) {
+                if let Some(sum) = sewn.get_mut(i) {
+                    *sum += length;
+                }
+            }
         }
         let all: f64 = sewn.iter().sum();
         let shares: Vec<f64> = open.iter().map(|&i| sewn.get(i).map_or(0.0, |&length| if all > 0.0 { length / all } else { 0.0 })).collect();
@@ -437,6 +451,23 @@ mod tests {
             BROTHER_PEC.assign_plan(&lines(&[(a, 1.0), (b, 9.0)], false)).unwrap().entries.iter().map(|e| e.index).collect::<Vec<_>>(),
             [40, 29]
         );
+        // The lengths are asked for only where 2 threads want one entry.
+        let asks = |threads: &[Thread]| {
+            let mut asked = false;
+            BROTHER_PEC
+                .assign_within(
+                    threads,
+                    || {
+                        asked = true;
+                        Vec::new()
+                    },
+                    &mut Budget::DEFAULT.meter(),
+                )
+                .unwrap()
+                .unwrap();
+            asked
+        };
+        assert!(asks(&[white.clone(), cream.clone()]) && !asks(&[white.clone(), thread(0xED171F)]) && !asks(&[white.clone(), white.clone()]));
         // A plan that sews no length gives entries as the threads alone do.
         let still = lines(&[(white.clone(), 0.0), (cream.clone(), 0.0)], false);
         assert_eq!(BROTHER_PEC.assign_plan(&still), BROTHER_PEC.assign(&[white, cream]));
