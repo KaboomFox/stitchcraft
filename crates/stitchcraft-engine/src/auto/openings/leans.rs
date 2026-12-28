@@ -99,21 +99,20 @@ fn stem(part: &Polygon, meter: &mut Meter) -> Result<Option<f64>, Exhausted> {
     }
     let round = |angle: usize| at.iter().skip(angle - ROUND).take(2 * ROUND + 1).fold([0.0; 2], |sum, one| [sum[0] + one[0], sum[1] + one[1]]);
     // Of angles alike the one nearest upright.
-    let mut best = (90, round(90));
-    for off in 1..=MOST {
-        for angle in [90 - off, 90 + off] {
-            let sum = round(angle);
-            if sum[0] > best.1[0] + super::SAME {
-                best = (angle, sum);
-            }
+    let mut best = round(90);
+    for angle in (1..=MOST).flat_map(|off| [90 - off, 90 + off]) {
+        let sum = round(angle);
+        if sum[0] > best[0] + super::SAME {
+            best = sum;
         }
     }
-    let (angle, [long, turned]) = best;
+    let [long, turned] = best;
     if long <= super::SAME || long < SHARE * all {
         return Ok(None);
     }
-    let one_way = angle.abs_diff(90) <= ROUND || long >= ONE_WAY * round(180 - angle)[0];
-    Ok(one_way.then(|| turned / long))
+    let lean = turned / long;
+    let upright = degree(lean).abs_diff(90) <= ROUND;
+    Ok((upright || long >= ONE_WAY * round(degree(180.0 - lean))[0]).then_some(lean))
 }
 
 /// `angle`, from 0 to 180, to the nearest whole degree.

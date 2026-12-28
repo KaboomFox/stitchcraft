@@ -116,8 +116,8 @@ fn line(area: &Polygon, ends: Ends, meter: &mut Meter) -> Result<Option<Subpath>
             }
         }
     }
-    lines.reach_out(area, wide / 2.0 + OUT, meter)?;
-    if (lines.length() + THREAD) * THREAD < FULL * area.area() {
+    lines.reach_out(area, across(area.area(), wide) / 2.0 + OUT, meter)?;
+    if !covers(lines.length(), area.area()) {
         return Ok(None);
     }
     let bounds = Envelope::of(&area.outline);
@@ -125,6 +125,18 @@ fn line(area: &Polygon, ends: Ends, meter: &mut Meter) -> Result<Option<Subpath>
     let (Some(from), Some(to)) = (from.and_then(|p| lines.nearest(p)), to.and_then(|p| lines.nearest(p))) else { return Ok(None) };
     let mut points = lines.walked(from, to, meter)?.into_iter().filter_map(|at| lines.points.get(at).copied());
     Ok(points.next().map(|start| Subpath { start, segments: points.map(Segment::Line).collect(), closed: false }))
+}
+
+/// How wide a stroke of `area` is that is `wide` on average over the length of all its edges, its ends among them: the narrow side of the
+/// rectangle with the same area and edges. The sides of a short stroke lie farther from its middle than half the average.
+fn across(area: f64, wide: f64) -> f64 {
+    let half = area / wide;
+    (half - (half * half - 4.0 * area).max(0.0).sqrt()) / 2.0
+}
+
+/// Whether a thread along lines `long` in all covers enough of `area`, in square millimetres.
+fn covers(long: f64, area: f64) -> bool {
+    (long + THREAD) * THREAD >= FULL * area
 }
 
 /// The lines of a letter: their points, and which are joined.

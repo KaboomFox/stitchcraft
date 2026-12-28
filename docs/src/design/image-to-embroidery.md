@@ -681,9 +681,9 @@ Measured on 2026-12-28 on words in 18 faces, half of them slanted, read by a pro
 
 | Capitals | before | since M13.142 |
 |---|---:|---:|
-| 2.5 mm | 25 % | 67 % |
-| 3 mm | 51 % | 72 % |
-| 3.5 mm | 69 % | 72 % |
+| 2.5 mm | 25 % | 66 % |
+| 3 mm | 51 % | 70 % |
+| 3.5 mm | 69 % | 74 % |
 | 4 to 8 mm, slanted | 91.7 % | 92.5 % |
 
 Upright words of 4 mm and more sew as they did. On 108 logos, patches, texts, photos and pets the threads change as often as before, and

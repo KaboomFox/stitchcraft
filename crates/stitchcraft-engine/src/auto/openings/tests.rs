@@ -332,7 +332,7 @@ fn req_auto_276_a_word_of_scraps_keeps_its_rows() {
     assert_eq!(word(2, 3), (vec![false; 5], None));
     // Dots, less than half as high, say nothing of the word.
     let mut dotted: Vec<Element> = (0..3).map(|k| stick(k, (1.2 * k as f64, 0.0), (0.4, 2.0), None)).collect();
-    dotted.extend((0..3).map(|k| stick(3 + k, (1.2 * k as f64, -0.9), (0.5, 0.5), None)));
+    dotted.extend((0..3).map(|k| stick(3 + k, (1.2 * k as f64, -1.2), (0.9, 0.9), None)));
     assert_eq!(lines_of(&mut dotted).0, [true, true, true, false, false, false]);
 }
 
@@ -352,4 +352,35 @@ fn req_auto_276_a_letter_sewn_as_a_line_keeps_nothing_of_its_fill() {
     // The thread goes on from each to the next, and planning leads it so.
     let [from, to] = [elements[0].hints.end.unwrap(), elements[1].hints.start.unwrap()];
     assert_eq!(led([&elements[0], &elements[1]], [from, to]), Some([from, to]));
+}
+
+#[test]
+fn req_auto_276_a_word_whose_letters_are_too_far_apart_to_join_sews_as_lines() {
+    // 2.8 mm from letter to letter, and a thread is led over 2.5.
+    let mut elements: Vec<Element> = (0..3).map(|k| stick(k, (3.2 * k as f64, 0.0), (0.4, 3.0), None)).collect();
+    assert_eq!(lines_of(&mut elements).0, [true; 3]);
+    assert!(elements.iter().all(|element| element.hints.start.is_none() && element.hints.end.is_none()));
+}
+
+#[test]
+fn req_auto_276_a_line_starts_and_ends_where_its_letter_is_joined() {
+    let joins = BTreeMap::from([(1, [p(1.0, 2.0), p(3.0, 4.0)]), (2, [p(5.0, 6.0), p(7.0, 8.0)])]);
+    let ends = BTreeMap::from([(1, [None, Some(p(1.0, 2.0))]), (2, [Some(p(3.0, 4.0)), Some(p(5.0, 6.0))]), (3, [Some(p(7.0, 8.0)), None])]);
+    assert_eq!(entered(&joins), ends);
+}
+
+#[test]
+fn req_auto_249_turned_rows_close_fewer_openings_by_more_than_a_twentieth() {
+    assert!(fewer(10.0, 6.0, 40.0) && fewer(4.0, 1.5, 40.0) && !fewer(4.0, 2.0, 40.0) && !fewer(4.0, 4.0, 40.0));
+}
+
+#[test]
+fn req_auto_275_an_opening_is_as_narrow_as_it_is_along_the_rows() {
+    // Across a gap of 0.6 mm a row at 45 degrees goes 0.85 mm, and across one of 0.8 mm 1.13.
+    let ends = |gap: f64| {
+        let (a, b) = (rect(0, BLUE, (3.0, 5.0), (1.0, 2.0)), rect(1, BLUE, (4.0 + gap, 5.0), (1.0, 2.0)));
+        narrow_ends(&[&a, &b], 45.0, &mut meter()).unwrap()[0]
+    };
+    assert!(ends(0.6) > 0.0);
+    assert_eq!(ends(0.8), 0.0);
 }

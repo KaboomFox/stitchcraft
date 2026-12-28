@@ -282,7 +282,12 @@ fn turning(word: &[&Part], meter: &mut Meter) -> Result<Option<Vec<f64>>, Exhaus
     }
     let leans = leans::leans(word, meter)?;
     let [turned, _] = narrow_ends(word, leans::median(leans.clone()), meter)?;
-    Ok((level - turned > MORE * all).then_some(leans))
+    Ok(fewer(level, turned, all).then_some(leans))
+}
+
+/// Whether `turned` ends on narrow openings are fewer than `level` ones by more than [`MORE`] of `all` the level rows' ends.
+fn fewer(level: f64, turned: f64, all: f64) -> bool {
+    level - turned > MORE * all
 }
 
 /// How many ends of the rows at `angle` across the letters of `word` lie on an opening narrower than [`NARROW`], inside a

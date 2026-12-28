@@ -80,3 +80,28 @@ fn req_auto_275_the_work_is_charged() {
     let within = |work: u64| leans(&word, &mut Budget { max_work: work, ..Budget::DEFAULT }.meter()).is_ok();
     assert!(within(21) && !within(20));
 }
+
+/// `part` with the outline of `hole` as its hole.
+fn with(part: Part, hole: &Part) -> Part {
+    Part { area: Polygon { outline: part.area.outline, holes: vec![hole.area.outline.clone()] }, ..part }
+}
+
+#[test]
+fn req_auto_275_a_stem_takes_a_quarter_of_the_edges_and_leans_one_way() {
+    // 2 sides 1 mm high of a bar 3 mm wide are a quarter, and of one 3.1 mm wide less.
+    let bar = |w: f64| stem_of(&leaning((3.0, 9.0), (w, 1.0), 90.0, 90.0));
+    assert_eq!((bar(3.0), bar(3.1)), (Some(90.0), None));
+    // Edges that lean over by 15 degrees, 1.55 times and 1.45 times as long as those that lean back.
+    let both = |h: f64| stem_of(&with(leaning((3.0, 9.0), (0.8, h), 75.0, 75.0), &leaning((3.0, 9.0), (0.1, 2.0), 105.0, 105.0)));
+    assert!((both(3.1).unwrap() - 75.0).abs() < 1e-9);
+    assert_eq!(both(2.9), None);
+    // Of 2 angles with edges as long, the one nearest upright.
+    let slanted = 3.0 / math::sin(math::to_radians(70.0));
+    let same = stem_of(&with(leaning((3.0, 9.0), (0.8, 3.0), 70.0, 70.0), &leaning((3.0, 9.0), (0.1, slanted), 90.0, 90.0)));
+    assert!((same.unwrap() - 90.0).abs() < 1e-9, "{same:?}");
+}
+
+#[test]
+fn req_auto_275_an_angle_counts_at_the_nearest_whole_degree() {
+    assert_eq!([0.0, 10.4, 10.5, 179.4, 179.9].map(degree), [0, 10, 11, 179, 180]);
+}
