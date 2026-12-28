@@ -10,11 +10,14 @@ missed and hundreds that one had noticed the round before (docs/src/design/confo
 - `noticed.py keep RECORD OUT` writes to OUT the mutants of the record whose file still ships the same
   code. A mutant is named by its line and column, so a file that ships other code is tried whole again.
   A file's `mod tests` is not shipped code: a round that only adds tests there tries what was missed.
+  A push that takes away or changes a line of a crate's tests may have weakened one, so all the crate's
+  mutants are tried again. Only new lines keep the record.
 - `noticed.py test` checks this file.
 
 It is Python and not part of xtask because the job that reads the record starts every other one, and
 building xtask there would add minutes to each round.
 """
+from collections import Counter
 import hashlib
 import json
 from pathlib import Path
@@ -28,6 +31,28 @@ SETTLED = ("caught.txt", "timeout.txt", "unviable.txt", "previously_caught.txt")
 UNIT_TESTS = re.compile(r"^#\[cfg\(test\)\]\nmod tests \{.*", re.MULTILINE | re.DOTALL)
 
 
+def short(text):
+    """A hash of `text`, short enough to keep one for each line of a crate's tests."""
+    return hashlib.sha256(text.encode()).hexdigest()[:12]
+
+
+def crate_of(file):
+    """The folder of the crate that holds `file`, a path such as `crates/a/src/b.rs`."""
+    return file.partition("/src/")[0]
+
+
+def test_lines(crate):
+    """How often each line of the crate's tests is there: its test files and its files' `mod tests`."""
+    lines = Counter()
+    for path in sorted(Path(crate).rglob("*.rs")):
+        text = path.read_text(encoding="utf-8")
+        inside = path.relative_to(crate)
+        if "tests" not in inside.parts and inside.name != "tests.rs":
+            text = "\n".join(UNIT_TESTS.findall(text))
+        lines.update(short(line.strip()) for line in text.splitlines() if line.strip())
+    return lines
+
+
 def shipped(path):
     """A hash of the code the file at `path` ships, or None when there is no such file."""
     try:
@@ -38,14 +63,16 @@ def shipped(path):
 
 
 def load(record):
-    """The record: for each file, the hash of its shipped code and the mutants noticed in it."""
+    """The record: each crate's test lines, and for each file the hash of its shipped code and the mutants noticed."""
     path = Path(record)
-    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"tests": {}, "files": {}}
 
 
 def still_noticed(known):
-    """The mutants of `known` whose file ships the code they were noticed in."""
-    return sorted(name for file, entry in known.items() if shipped(file) == entry["code"] for name in entry["mutants"])
+    """The mutants of `known` whose file ships the code they were noticed in, by tests that are all still there."""
+    whole = {crate for crate, lines in known["tests"].items() if not Counter(lines) - test_lines(crate)}
+    files = [entry for file, entry in known["files"].items() if crate_of(file) in whole and shipped(file) == entry["code"]]
+    return sorted(name for entry in files for name in entry["mutants"])
 
 
 def record(path, parts):
@@ -54,12 +81,13 @@ def record(path, parts):
         for name in SETTLED:
             for listed in Path(part).rglob(name):
                 noticed.update(line for line in listed.read_text(encoding="utf-8").splitlines() if line.strip())
-    known = {}
+    files = {}
     for mutant in sorted(noticed):
         file = mutant.split(":", 1)[0]
-        known.setdefault(file, {"code": shipped(file), "mutants": []})["mutants"].append(mutant)
+        files.setdefault(file, {"code": shipped(file), "mutants": []})["mutants"].append(mutant)
+    known = {"tests": {crate: test_lines(crate) for crate in sorted(map(crate_of, files))}, "files": files}
     Path(path).parent.mkdir(parents=True, exist_ok=True)
-    Path(path).write_text(json.dumps(known, indent=1), encoding="utf-8")
+    Path(path).write_text(json.dumps(known), encoding="utf-8")
     print(f"{len(noticed)} mutants noticed so far")
 
 
@@ -73,7 +101,11 @@ def keep(path, out):
 def test():
     with tempfile.TemporaryDirectory() as folder:
         folder = Path(folder)
-        code, part, known, out = folder / "a.rs", folder / "part-1", folder / "r" / "record.json", folder / "k" / "kept.txt"
+        (folder / "src").mkdir()
+        (folder / "tests").mkdir()
+        apart = folder / "tests" / "b.rs"
+        apart.write_text("check(1);\ncheck(1);\n")
+        code, part, known, out = folder / "src" / "a.rs", folder / "part-1", folder / "r" / "record.json", folder / "k" / "kept.txt"
         tests = "#[cfg(test)]\nmod tests {\n    // one\n}\n"
         code.write_text("fn a() {}\n" + tests)
         part.mkdir()
@@ -89,8 +121,15 @@ def test():
         assert kept() == [], "a first round has no record"
         record(known, [part])
         assert kept() == settled, "a missed mutant is tried again"
-        code.write_text("fn a() {}\n" + tests.replace("one", "two"))
+        code.write_text("fn a() {}\n" + tests.replace("one", "one\n    // two"))
         assert kept() == settled, "a new unit test is no shipped code"
+        code.write_text("fn a() {}\n" + tests.replace("one", "two"))
+        assert kept() == [], "a unit test changed"
+        code.write_text("fn a() {}\n" + tests)
+        apart.write_text("check(1);\n")
+        assert kept() == [], "a line of a test file is gone, though the same line is still there once"
+        apart.write_text("check(1);\ncheck(2);\ncheck(1);\n")
+        assert kept() == settled, "a line added between others"
         # The next round's parts list what they left out and what they noticed.
         for name in lists:
             (part / name).write_text("")

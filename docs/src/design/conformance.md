@@ -696,9 +696,9 @@ keeps their names in a cache that only this pull request reads, each with a hash
 file without the unit tests (`.github/scripts/noticed.py`). When that part of a file changes, every one of
 its mutants in the changed lines is tried again. So a round that adds tests tries the mutants that were missed,
 and those of the code it changes. Before, every push ran them all: the line width step's changed lines
-hold about 590, and one round of them took 1 hour 53 minutes on 32 runners. A later push of
-the same pull request can take away or weaken a test, and this gate then doesn't see it. The weekly run
-still tries every mutant in its turn.
+hold about 590, and one round of them took 1 hour 53 minutes on 32 runners. A push that
+takes away or changes a line of a crate's tests may have weakened one, and then all of that crate's
+mutants in the changed lines are tried again too.
 
 GitHub keeps 10 annotations of a kind for each step of a job. The last job gives an error for each missed
 mutant, and the checks API showed 10 of them, however many there were. M15.8's changed lines held 688
