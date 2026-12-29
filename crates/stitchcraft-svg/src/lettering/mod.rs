@@ -354,6 +354,7 @@ fn set_on(font: &Font, text: &str, how: &Lettering, along: Option<&Along>, budge
     }
     let used: BTreeMap<&str, &Glyph> = laid.spots.iter().map(|spot| (spot.glyph.name.as_str(), spot.glyph)).collect();
     warnings.extend(used.values().flat_map(|glyph| glyph.warnings.iter().cloned()));
+    warnings.extend(drawn_unlike(font, used.values().map(|glyph| glyph.unlike).sum()));
     let factor = scale / 100.0;
     let seated =
         along.map(|along| seated(along, &laid, factor, &mut meter, &mut warnings)).transpose().map_err(|e| e.unwrap_or_else(|| exhausted(budget)))?;
@@ -489,6 +490,18 @@ fn unsorted(font: &Font) -> Diagnostic {
     );
     Diagnostic::new(Code::LetteringSettingNotApplied, message)
         .with_fix(Fix::Hint("Leave the colour sort off, or choose a multicolour font that sorts.".to_string()))
+}
+
+/// `SC-I1105`: `shapes` of the letters set are drawn in a way thread isn't. Said once for a text, because whoever sets it didn't draw
+/// them: fonts draw the runs between their columns dashed, to tell them apart. Nothing for none.
+fn drawn_unlike(font: &Font, shapes: usize) -> Option<Diagnostic> {
+    let lines = match shapes {
+        0 => return None,
+        1 => "1 shape of these letters is drawn dashed or see-through. It sews".to_string(),
+        shapes => format!("{shapes} shapes of these letters are drawn dashed or see-through. They sew"),
+    };
+    let message = format!("In the font `{}`, {lines} without gaps and in full colour, as Ink/Stitch sews them.", font.folder);
+    Some(Diagnostic::new(Code::FontReadAsInkStitch, message))
 }
 
 /// The scale `asked` for, in percent, within the range `font` sews at, with a warning when it lay outside.
