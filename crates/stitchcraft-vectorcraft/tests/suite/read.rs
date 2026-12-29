@@ -250,7 +250,8 @@ fn req_vc_001_reading_costs_what_the_adapter_documents() {
     // An object of 3 paints and 1 effect, an open subpath of 3 anchors and 3 elements of 2 segments: 5, 4
     // and 9 units. Then 1 paint and 1 StitchCraft effect of 2 parameters, a closed subpath of 2 anchors
     // and 1 element of 2 segments: 3, 3, 2 and 3, and 1 for the group of 1 paint around it, which is 2.
-    // The layer is 1, and the JSON 1 and 1 for every 64 bytes.
+    // The layer is 1, and the JSON 1 and 1 for every 64 bytes. Looking for lettered texts costs 1 for each of the
+    // 4: the layer, the group and the 2 objects.
     let painted = format!(
         r#"{{"id": 2, "appearance": {{"items": [{{"kind": "fill", {gray}}}, {{"kind": "fill", {gray}}},
             {{"kind": "stroke", "width": 1, {gray}, "effects": [{{"id": "x", "visible": false}}]}}]}},
@@ -264,7 +265,7 @@ fn req_vc_001_reading_costs_what_the_adapter_documents() {
         format!(r#"{{"id": 4, "appearance": {{"items": [{{"kind": "fill", {gray}}}]}}, "kind": {{"type": "group", "children": [{effect}]}}}}"#);
     let bytes = document(4, &[painted, group].join(","));
     let reads = |work: u64| read(&bytes, &Budget { max_stitches: 1, max_work: work }).is_ok();
-    let expected = (1 + bytes.len() / 64) as u64 + 1 + (5 + 4 + 9) + (3 + 3 + 2 + 3 + 1) + 2;
+    let expected = (1 + bytes.len() / 64) as u64 + 1 + (5 + 4 + 9) + (3 + 3 + 2 + 3 + 1) + 2 + 4;
     assert!(reads(expected) && !reads(expected - 1), "{expected}");
 }
 
