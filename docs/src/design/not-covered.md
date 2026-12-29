@@ -90,7 +90,7 @@ Counted when this page was written: 1 requirement(s) of level L4, checked by a s
 
 ### profile
 
-2 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
+3 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
 
 - **A-PROFILE-1** A profile's values change only with a sew-out report. Until one exists for a value, the value is a best guess.
 

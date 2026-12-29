@@ -220,7 +220,12 @@ impl Quality {
             }
             None => lines.push(("thickness", "no thread to measure".to_string())),
         }
-        let hoops = if self.hoops.is_empty() { "no built-in profile's hoop holds it".to_string() } else { format!("fits {}", self.hoops.join(", ")) };
+        // The report lists them all. The smallest says how small a hoop may be.
+        let fields = self.hoops.iter().filter_map(|id| profiles::find(id)).map(|profile| [profile.hoop.width.get(), profile.hoop.height.get()]);
+        let smallest = fields.min_by(|a, b| (a[0] * a[1]).total_cmp(&(b[0] * b[1])));
+        let hoops = smallest.map_or("no built-in profile's hoop holds it".to_string(), |[width, height]| {
+            format!("{width} × {height} mm or larger, {} of {} profiles", self.hoops.len(), profiles::BUILTIN.len())
+        });
         lines.push(("hoops", hoops));
         lines.into_iter().map(|(label, text)| format!("  {label:<10}{text}\n")).collect()
     }
