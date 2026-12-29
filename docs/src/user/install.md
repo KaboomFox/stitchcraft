@@ -1,7 +1,7 @@
 # Install StitchCraft
 
-StitchCraft has no packaged releases yet. Build the `stitch` command from its source on Linux, macOS or
-Windows. To try StitchCraft first, open the [browser demo](../browser-demo.md): there is nothing to install.
+The [VectorCraft plug-ins](#the-vectorcraft-plug-ins) are a download. The `stitch` command has none yet: build it from its
+source on Linux, macOS or Windows. To try StitchCraft first, open the [browser demo](../browser-demo.md): there is nothing to install.
 
 You need the `stitch` command for every tutorial. The [plug-ins](#the-vectorcraft-plug-ins) and
 [VectorCraft's command line](#vectorcrafts-command-line) are for some of them, and each page says so.
@@ -41,8 +41,26 @@ To update StitchCraft, run `git pull` in the `stitchcraft` folder and the `cargo
 ## The VectorCraft plug-ins
 
 The plug-ins say how each object of a [VectorCraft](https://github.com/storytold/vectorcraft) drawing
-sews, and show its stitches. There are 13 modules, each built from the `stitchcraft-vc-plugin` package
-with a feature of its own:
+sews, and show its stitches. You need VectorCraft 0.17 or later for all of them.
+
+1. Download
+   [StitchCraft-for-VectorCraft.zip](https://github.com/KaboomFox/stitchcraft/releases/download/plugins/StitchCraft-for-VectorCraft.zip)
+   and unpack it into a folder that can stay where it is.
+2. In VectorCraft's desktop app, open **Edit › Preferences › Plug-ins & Scratch Disks**. Choose the unpacked `plugins` folder
+   as the **Additional Plug-ins Folder**, and start VectorCraft again. It installs the plug-ins in it whenever it starts.
+3. For Stroke to Satin and the 2 Auto-Route filters, choose **Object › Plug-ins › Install Plug-in…** and pick each file
+   in the `install-by-hand` folder. They ask for more work than a filter usually may do, so VectorCraft asks you first. Once you
+   allow one, VectorCraft keeps it.
+
+GitHub makes the file again whenever the plug-ins change. To update, download it again and unpack it over the old one, and
+install the 3 filters once more. In VectorCraft on the web, open each file with **File › Open** instead, once each time
+VectorCraft is opened.
+
+[Embroider a VectorCraft design](how-to/embroider-a-vectorcraft-design.md) shows how to use the plug-ins. Keep the `stitch` program at
+hand too: VectorCraft stops the export of a design as large as a traced photo, and `stitch export` writes it
+([when VectorCraft stops the export](how-to/embroider-a-vectorcraft-design.md#when-vectorcraft-stops-the-export)).
+
+### What is in it
 
 | Module | VectorCraft shows it as | Where |
 |---|---|---|
@@ -56,34 +74,11 @@ with a feature of its own:
 | `stitchcraft-stroke-to-satin.wasm` | StitchCraft Stroke to Satin, which makes lines into satin columns | Object › Plug-ins |
 | `stitchcraft-route-satins.wasm`, `stitchcraft-route-runs.wasm` | StitchCraft Auto-Route Satin Columns and Auto-Route Running Stitch | Object › Plug-ins |
 
-Build each one in the `stitchcraft` folder, and copy it into a folder for plug-ins, here `plugins`:
-
-```sh
-rustup target add wasm32-unknown-unknown
-mkdir -p plugins
-for m in fill stroke satin auto lettering pes dst settings testsheet tartan stroke-to-satin route-satins route-runs; do
-  cargo build --locked -p stitchcraft-vc-plugin --release --target wasm32-unknown-unknown --features "$m"
-  cp target/wasm32-unknown-unknown/release/stitchcraft_vc_plugin.wasm "plugins/stitchcraft-$m.wasm"
-done
-```
-
-Each build writes the same file, `stitchcraft_vc_plugin.wasm`, so copy it before the next. The exporters
-and the Fill and Lettering effects need VectorCraft 0.14 or later, Tartan 0.15, Design Settings and Test
+The exporters and the Fill and Lettering effects need VectorCraft 0.14 or later, Tartan 0.15, Design Settings and Test
 Sheet 0.16, and Stroke to Satin and the 2 Auto-Route filters 0.17. [VectorCraft
 compatibility](reference/compatibility.md) lists the releases they are tested with.
 
-In VectorCraft's desktop app, choose the `plugins` folder in **Edit › Preferences › Plug-ins & Scratch
-Disks › Additional Plug-ins Folder**, which is under **Performance & Storage** up to VectorCraft 0.14.
-VectorCraft installs the plug-ins in it whenever it starts, all but Stroke to Satin and the 2 Auto-Route
-filters. They ask for more work than a filter usually may do, which VectorCraft lets you allow when you
-install each on its own. Choose **Object › Plug-ins › Install Plug-in…** and pick
-`stitchcraft-stroke-to-satin.wasm`, and install `stitchcraft-route-satins.wasm` and
-`stitchcraft-route-runs.wasm` the same way. VectorCraft asks you first, and once you allow one, keeps it
-and installs it again when it starts. In VectorCraft on the web, open each file with **File › Open**
-instead, once each time VectorCraft is opened. [Embroider a VectorCraft
-design](how-to/embroider-a-vectorcraft-design.md) shows how to use them. Keep the `stitch` program at hand
-too: VectorCraft stops the export of a design as large as a traced photo, and `stitch export` writes it
-([when VectorCraft stops the export](how-to/embroider-a-vectorcraft-design.md#when-vectorcraft-stops-the-export)).
+### Allow the 3 filters
 
 When VectorCraft asks about installing a filter "which asks for a heavy budget", choose **OK**. From
 VectorCraft 0.24.1 the **OK** button is grey for half a second after the question appears, and a
@@ -92,12 +87,22 @@ VectorCraft's command line `--allow-plugin-grants`:
 
 ```sh
 vectorcraft-cli run --allow-plugin-grants --cmd plugin.install \
-  --params '{"path": "/path/to/plugins/stitchcraft-stroke-to-satin.wasm", "allowHeavy": true}'
+  --params '{"path": "/path/to/install-by-hand/stitchcraft-stroke-to-satin.wasm", "allowHeavy": true}'
 ```
 
 VectorCraft keeps the filter, and the app installs it again when it starts. To install a filter you
 built again in place of the one VectorCraft has, add `"replace": true` to the parameters: the app asks
 first. [VectorCraft compatibility](reference/compatibility.md) says which releases ask.
+
+### Build them yourself
+
+With the source from [Build it](#build-it), one command builds the 13 modules with their embroidery fonts and writes the
+folder that is in the download, here `StitchCraft`:
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo xtask download StitchCraft
+```
 
 ## VectorCraft's command line
 

@@ -27,6 +27,7 @@ mod design_map;
 mod deviations;
 mod docs;
 mod docs_audit;
+mod download;
 mod examples;
 mod extension;
 mod figures;
@@ -173,6 +174,11 @@ enum Command {
         /// Raise the floors to today's coverage
         #[arg(long)]
         record: bool,
+    },
+    /// Build the VectorCraft plug-ins with their fonts, and write the folder that is packed into their download
+    Download {
+        /// The folder to write, which must not exist
+        out: PathBuf,
     },
     /// Write the folder that is packed into the extension for Claude's desktop app
     Extension {
@@ -370,6 +376,7 @@ fn run(command: Command) -> Result<(), String> {
         Command::Shots { check, vectorcraft } => shots::run(check, vectorcraft),
         Command::Api { check } => api::run(check),
         Command::Coverage { record } => coverage::run(record),
+        Command::Download { out } => download::run(&out),
         Command::Extension { platform, stitch, out } => extension::run(platform, &stitch, &out),
         Command::Installer { platform, stitch, app, out } => installer::run(platform, &stitch, &app, &out),
         Command::Mutants { record, changed, dirs } => mutants::run(record, changed, &dirs),

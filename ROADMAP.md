@@ -5,8 +5,9 @@ This file says where the project stands. Every step, with what it does and when 
 
 ## Where we are (2026-12-22)
 
-StitchCraft has no release yet. You build it from source, or try it in the
-[browser demo](https://kaboomfox.github.io/stitchcraft/dev/browser-demo.html).
+The plug-ins for VectorCraft are a
+[download](https://kaboomfox.github.io/stitchcraft/dev/user/install.html#the-vectorcraft-plug-ins). You build the `stitch`
+command from source, or try StitchCraft in the [browser demo](https://kaboomfox.github.io/stitchcraft/dev/browser-demo.html).
 
 **What works today**
 
@@ -37,7 +38,7 @@ StitchCraft has no release yet. You build it from source, or try it in the
 - Thread lists other than one. Threads are matched to the Brother palette that PES files use.
 - Proof on fabric. The defaults come from Ink/Stitch and from measured plans. MC-1 has shown how the
   reference machine cuts its threads, and the other questions wait for sew-outs.
-- Packaged downloads.
+- A download of the `stitch` command.
 
 ## Milestones
 

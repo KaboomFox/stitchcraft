@@ -206,7 +206,7 @@ fn licence_of(dir: &Path) -> Result<Licence, String> {
 }
 
 /// Whether `path` is a licence file, by the font reader's rule ([`licence::is_licence_file`]).
-fn is_licence(path: &Path) -> bool {
+pub fn is_licence(path: &Path) -> bool {
     let name = path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
     path.is_file() && licence::is_licence_file(&name)
 }

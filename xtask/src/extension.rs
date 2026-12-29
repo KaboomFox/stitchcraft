@@ -181,8 +181,8 @@ pub type Program = (&'static str, &'static str);
 /// `stitch`.
 pub const CLI: Program = ("", "stitchcraft-cli");
 
-/// Writes to `out` StitchCraft's licences, those of the cut-out's models, and those of each crate `programs` are built from. A crate
-/// that packs no licence text is listed with the licence it names.
+/// Writes to `out` StitchCraft's licences and those of each crate `programs` are built from, and with `stitch` those of the cut-out's
+/// models it holds. A crate that packs no licence text is listed with the licence it names.
 pub fn licences(out: &Path, programs: &[Program]) -> Result<(), String> {
     let root = util::root();
     let mut own: Vec<PathBuf> = ["LICENSE-APACHE", "LICENSE-MIT", "NOTICE"].iter().map(|name| root.join(name)).collect();
@@ -190,8 +190,10 @@ pub fn licences(out: &Path, programs: &[Program]) -> Result<(), String> {
     for file in own {
         copy_into(&file, out)?;
     }
-    for file in util::every_file(&root.join("apps/stitchcraft-cutout-models/models")).iter().filter(|file| is_licence(file)) {
-        copy_into(file, &out.join("models"))?;
+    if programs.contains(&CLI) {
+        for file in util::every_file(&root.join("apps/stitchcraft-cutout-models/models")).iter().filter(|file| is_licence(file)) {
+            copy_into(file, &out.join("models"))?;
+        }
     }
     let mut unwritten = String::new();
     let mut all = BTreeSet::new();
