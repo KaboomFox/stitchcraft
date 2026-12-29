@@ -1,13 +1,12 @@
 //! A font read and each of its glyphs planned (roadmap step M14.1, `REQ-FONT-008`,
-//! `docs/src/design/conformance.md`): one real font of the corpus, under the OFL, read from the corpus cache
-//! by the font reader (`stitchcraft_svg::font`), and each glyph's design planned as the glyph differential
+//! `docs/src/design/conformance.md`): one real font of StitchCraft's own, under the OFL, read from the
+//! cache by the font reader (`stitchcraft_svg::font`), and each glyph's design planned as the glyph differential
 //! plans a glyph, for the reference machine with a hoop 400 mm a side ([`super::fonts::machine`]).
 //!
 //! The case checks the font's licence and that its reading said nothing, counts its glyphs in each
 //! direction against the case's `[glyphs]`, and plans every glyph. A glyph that plans with an error, or whose
-//! plan breaks an invariant, fails the case. Where the corpus isn't fetched the case is skipped, and says so,
-//! as the glyph differential does: `cargo xtask corpus` fetches it, and CI's gates job fetches it before the
-//! suite runs.
+//! plan breaks an invariant, fails the case. Where the fonts aren't fetched the case is skipped, and says so:
+//! `cargo xtask fonts` fetches them, and CI's gates job fetches them before the suite runs.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -19,18 +18,18 @@ use stitchcraft_svg::font::{self, Licence};
 use super::runner::Outcome;
 use crate::{corpus, util};
 
-/// Runs the case of the corpus's font in the folder `folder`, which has `glyphs` glyphs in each direction,
+/// Runs the case of the font in the folder `folder`, which has `glyphs` glyphs in each direction,
 /// by its id.
 pub fn run(root: &Path, folder: &str, glyphs: &BTreeMap<String, usize>, outcome: &mut Outcome) {
-    let corpus = match corpus::unpacked(root) {
-        Ok(Some(corpus)) => corpus,
+    let fonts = match corpus::unpacked(root, corpus::OWN) {
+        Ok(Some(fonts)) => fonts,
         Ok(None) => {
-            outcome.skipped = Some("Ink/Stitch's fonts are not fetched: run cargo xtask corpus".to_string());
+            outcome.skipped = Some("StitchCraft's fonts are not fetched: run cargo xtask fonts".to_string());
             return;
         }
         Err(e) => return outcome.failures.push(e),
     };
-    let dir = corpus.join("src").join(folder);
+    let dir = fonts.join("fonts").join(folder);
     let files = match files(&dir) {
         Ok(files) => files,
         Err(e) => return outcome.failures.push(e),

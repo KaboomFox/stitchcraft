@@ -1,0 +1,133 @@
+# The VectorCraft plug-ins as a download (M17.1). `cargo xtask download` builds the modules with their embroidery fonts and
+# puts them in a folder with a note on how to install them (xtask/src/download.rs). The packed file is unpacked again and tried
+# in VectorCraft's command line.
+#
+# It publishes nothing by itself: the owner has decided that the download isn't public yet. A person who runs the workflow
+# on `main` with `publish` ticked puts the file on the releases page as the release `plugins`, whose link never changes: each new
+# file takes the place of the last. The scenarios of Level B pass first. Any other run builds and tries the file, and
+# keeps no copy that others could download.
+name: plugins
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Make the file public on the releases page.
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths:
+      - .github/scripts/try-plugins.py
+      - .github/workflows/plugins.yml
+      - apps/stitchcraft-vc-plugin/**
+      - Cargo.lock
+      - compat/vectorcraft.toml
+      - fonts.toml
+      - crates/**
+      - rust-toolchain.toml
+      - xtask/src/download.rs
+  pull_request:
+    paths:
+      - .github/scripts/try-plugins.py
+      - .github/workflows/plugins.yml
+      - apps/stitchcraft-vc-plugin/build.rs
+      - apps/stitchcraft-vc-plugin/built-in-fonts.txt
+      - apps/stitchcraft-vc-plugin/Cargo.toml
+      - compat/vectorcraft.toml
+      - fonts.toml
+      - xtask/src/download.rs
+
+permissions:
+  contents: read
+
+# Runs on `main` wait for each other, so that an older file never takes a newer one's place. Of those that wait, GitHub keeps
+# the newest.
+concurrency:
+  group: plugins-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: "0"
+  FILE: StitchCraft-for-VectorCraft.zip
+
+jobs:
+  pack:
+    name: build, pack and try
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: |
+          rustup toolchain install --profile minimal
+          rustup target add wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: The embroidery fonts, built into the plug-ins (pinned by SHA-256)
+        uses: ./.github/actions/fonts
+        with:
+          build-in: "true"
+      - name: VectorCraft's pinned release, from the Actions cache when a run kept it
+        uses: ./.github/actions/vectorcraft-archive
+      - name: The scenarios of Level B
+        run: |
+          tag=$(python3 -I -c 'import tomllib; print(tomllib.load(open("compat/vectorcraft.toml", "rb"))["tracks"]["stable"]["tag"])')
+          cargo xtask compat e2e --ref "$tag"
+          echo "CLI=$PWD/target/compat/vectorcraft-${tag#v}-linux-x86_64/vectorcraft-${tag#v}-linux-x86_64/bin/vectorcraft-cli" >> "$GITHUB_ENV"
+      - name: Pack
+        run: |
+          mkdir packed
+          cargo xtask download packed/StitchCraft
+          (cd packed && zip -q -X -r "../$FILE" StitchCraft)
+          sha256sum "$FILE" | tee "$FILE.sha256"
+          ls -l "$FILE" >> "$GITHUB_STEP_SUMMARY"
+      - name: Unpack it, install every plug-in and sew
+        run: |
+          unzip -q "$FILE" -d unpacked
+          python3 -I .github/scripts/try-plugins.py unpacked/StitchCraft "$CLI"
+      - if: inputs.publish && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: StitchCraft-for-VectorCraft
+          path: |
+            ${{ env.FILE }}
+            ${{ env.FILE }}.sha256
+          compression-level: 0
+          retention-days: 1
+
+  publish:
+    name: publish
+    needs: pack
+    if: inputs.publish && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: plugins
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: StitchCraft-for-VectorCraft
+      - name: Put the file on the releases page
+        run: |
+          sha256sum --check "$FILE.sha256"
+          cat > notes.md <<NOTES
+          StitchCraft's plug-ins for [VectorCraft](https://github.com/storytold/vectorcraft): choose how each shape of a drawing
+          sews, see its stitches, letter a text and save a PES or DST file. They run on macOS, Windows and Linux.
+
+          Download **$FILE**, unpack it and open \`README.txt\`, or read
+          [how to install it](https://kaboomfox.github.io/stitchcraft/dev/user/install.html#the-vectorcraft-plug-ins).
+
+          StitchCraft isn't finished: sew a small test first. This file is
+          from $GITHUB_SHA.
+          NOTES
+          if gh release view "$TAG" > release.txt 2>&1; then
+            gh api --silent -X PATCH "repos/$GH_REPO/git/refs/tags/$TAG" -f "sha=$GITHUB_SHA" -F force=true
+            gh release edit "$TAG" --notes-file notes.md
+          else
+            gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --title "StitchCraft for VectorCraft" --notes-file notes.md
+          fi
+          gh release upload "$TAG" "$FILE" "$FILE.sha256" --clobber

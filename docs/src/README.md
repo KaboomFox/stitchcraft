@@ -29,7 +29,7 @@ them. [Automatic digitizing](user/stitches/automatic.md) chooses the stitches wh
 
 It isn't finished. Know these limits before you start:
 
-- There is no release to download. You build it from source.
+- The plug-ins for VectorCraft and the `stitch` command are [built from source](user/install.md#the-vectorcraft-plug-ins).
 - It writes PES files, Brother's format, and DST files, Tajima's.
 - The 3 built-in [machine profiles](user/reference/profiles.md) are the 3 hoops of one machine, the Brother
   PE800, and the thread list is Brother's.
