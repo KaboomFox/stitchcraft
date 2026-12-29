@@ -14,7 +14,7 @@
 //! person for a file. The copy is planned as `stitch plan` plans a file, in a folder of its own that
 //! goes when the answer does.
 
-use std::io::{BufRead as _, BufReader, Read as _, Write as _};
+use std::io::{BufRead, BufReader, Read as _, Write as _};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 
@@ -126,14 +126,7 @@ impl VectorCraft {
         let id = self.asked;
         self.say(&json!({ "jsonrpc": "2.0", "id": id, "method": method, "params": params }))?;
         loop {
-            let mut line = Vec::new();
-            let read = (&mut self.output).take(LONGEST).read_until(b'\n', &mut line);
-            if read.map_err(|error| Failed::Gone(format!("it can't be read ({error})")))? == 0 {
-                return Err(Failed::Gone("it has stopped".to_string()));
-            }
-            if line.last() != Some(&b'\n') && line.len() as u64 == LONGEST {
-                return Err(Failed::Gone("its answer is too long".to_string()));
-            }
+            let line = line_of(&mut self.output, LONGEST)?;
             let Ok(mut message) = serde_json::from_slice::<Value>(&line) else { continue };
             if message.get("method").is_some() {
                 // It asks something of its client, which this server can't answer for the agent. A notification asks nothing.
@@ -191,6 +184,19 @@ impl VectorCraft {
         unnamed(&mut answer, &folder);
         Ok(answer)
     }
+}
+
+/// The next line of `output`, with its end when it has one. A line longer than `longest` bytes isn't read on.
+fn line_of(output: &mut impl BufRead, longest: u64) -> Result<Vec<u8>, Failed> {
+    let mut line = Vec::new();
+    let read = output.take(longest).read_until(b'\n', &mut line);
+    if read.map_err(|error| Failed::Gone(format!("it can't be read ({error})")))? == 0 {
+        return Err(Failed::Gone("it has stopped".to_string()));
+    }
+    if line.last() != Some(&b'\n') && line.len() as u64 == longest {
+        return Err(Failed::Gone("its answer is too long".to_string()));
+    }
+    Ok(line)
 }
 
 impl Drop for VectorCraft {
@@ -271,6 +277,15 @@ fn decoded(text: &str) -> Option<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn req_cli_062_a_line_is_read_whole_or_said_to_be_too_long() {
+        let read = |text: &[u8]| line_of(&mut &text[..], 4).map_err(|failed| failed.why().to_string());
+        assert_eq!(read(b"abc\nd"), Ok(b"abc\n".to_vec()), "as long as a line may be");
+        assert_eq!(read(b"abc"), Ok(b"abc".to_vec()), "the last line, without an end");
+        assert_eq!(read(b"abcd\n"), Err("its answer is too long".to_string()));
+        assert_eq!(read(b""), Err("it has stopped".to_string()));
+    }
 
     #[test]
     fn req_cli_062_a_copy_comes_out_of_base64_as_it_went_in() {
