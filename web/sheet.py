@@ -192,17 +192,14 @@ def browser_lines(browser):
     said.extend(panel_lines(parity))
     speed = browser.get('speed')
     if speed and speed.get('runs'):
-        turns = sorted(run['turn_ms'] for run in speed['runs'])
-        exports = sorted(run['export_ms'] for run in speed['runs'] if run.get('export_ms') is not None)
+        # The first run, where a sheet has several: the editor keeps what an effect gave, and later runs time its memory.
+        run = speed['runs'][0]
         limit = speed.get('limit_ms') or {}
         within = lambda key: f' (limit {seconds(limit[key])})' if limit.get(key) else ''
-        left = max(run.get('waiting', 0) for run in speed['runs'])
-        export = (f'its PES export {seconds(exports[len(exports) // 2])}{within("export")}' if exports
-                  else 'its PES export was refused')
-        said.append(f'Giving {speed["design"]} the Auto effect took '
-                    f'{seconds(turns[len(turns) // 2])}{within("turn")} until the editor had drawn them'
-                    f'{f", but for {left} it left undrawn" if left else ""}, and {export}: '
-                    f'the middle of {len(turns)} runs in Chromium drawing in software.')
+        left = run.get('waiting', 0)
+        export = 'its PES export was refused' if run.get('export_ms') is None else f'its PES export {seconds(run["export_ms"])}{within("export")}'
+        said.append(f'Giving {speed["design"]} the Auto effect took {seconds(run["turn_ms"])}{within("turn")} until the editor had drawn them'
+                    f'{f", but for {left} it left undrawn" if left else ""}, and {export}, in Chromium drawing in software.')
     return said
 
 
