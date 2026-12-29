@@ -14,6 +14,8 @@
 //! - Each drawn element (a shape, an image, text, a clone, a link, a switch or a group) beside the glyph's
 //!   group or beside a group round it is left out, with all it holds. Other elements stay, such as `defs`,
 //!   `style`, `metadata` and Inkscape's `namedview`.
+//! - An SVG `<font>` among the definitions is left out too. Inkscape's font editor keeps the typeface there that
+//!   the glyphs were drawn from, and nothing sews it.
 //! - The glyph's group and the groups round it are shown: a `display` attribute is left out, and so is a
 //!   `display` property of a `style` attribute, as lettering clears them. Their other properties, which the
 //!   glyph's shapes may inherit, stay.
@@ -111,6 +113,14 @@ pub(crate) fn cut(text: &str, glyph: Node, meter: &mut Meter) -> Result<String, 
         for child in parent.children().filter(|child| *child != kept && drawn(child)) {
             meter.charge(1)?;
             edits.push((child.range(), String::new()));
+        }
+        // An SVG font among the definitions, in which Inkscape keeps the typeface the glyphs were drawn from, is
+        // often most of what is left of the file, and nothing sews it.
+        for font in parent.children().filter(|child| child.has_tag_name((SVG, "defs"))).flat_map(|defs| defs.children()) {
+            meter.charge(1)?;
+            if font.has_tag_name((SVG, "font")) {
+                edits.push((font.range(), String::new()));
+            }
         }
         kept = parent;
     }
@@ -246,7 +256,7 @@ mod tests {
     const FILE: &str = r##"<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:xlink="http://www.w3.org/1999/xlink" width="20mm" height="20mm" viewBox="0 0 20 20">
   <metadata><inkstitch:inkstitch_svg_version xmlns:inkstitch="http://inkstitch.org/namespace">3</inkstitch:inkstitch_svg_version></metadata>
-  <defs><symbol id="inkstitch_trim"><path d="M0 0 L1 1"/></symbol></defs>
+  <defs><symbol id="inkstitch_trim"><path d="M0 0 L1 1"/></symbol><font id="face"><glyph unicode="A" d="M0 0 L9 9"/></font></defs>
   <g inkscape:groupmode="layer" inkscape:label="GlyphLayer-A" style="display:none;stroke:#000000"><path id="a" d="M1 1 L5 5"/><use xlink:href="#inkstitch_trim"/></g>
   <g inkscape:groupmode="layer" inkscape:label="GlyphLayer-B" style="display:inline"><path id="b" d="M2 2 L6 6"/></g>
   <path id="note" d="M0 0 L20 20"/>
@@ -285,7 +295,7 @@ mod tests {
         assert!(a.contains(r#"inkscape:label="GlyphLayer-A" style="stroke:#000000"><path id="a""#), "{a}");
         assert!(a.contains(r##"<use xlink:href="#inkstitch_trim"/>"##), "the glyph's commands stay: {a}");
         // Everything else drawn is left out, the definitions and the version kept.
-        for gone in ["GlyphLayer-B", "id=\"note\"", "Latin", "Construction", "GlyphLayer-ß"] {
+        for gone in ["GlyphLayer-B", "id=\"note\"", "Latin", "Construction", "GlyphLayer-ß", "id=\"face\""] {
             assert!(!a.contains(gone), "{gone}: {a}");
         }
         for kept in ["<defs><symbol id=\"inkstitch_trim\">", "inkstitch_svg_version", "<?xml version=\"1.0\""] {
