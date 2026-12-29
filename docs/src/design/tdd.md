@@ -46,7 +46,7 @@ and every behaviour is pinned by a conformance suite and by sew-outs on a real m
 - Photo stitch: photographs sewn in blended colours. Pictures of flat colour, such as logos, clip art and
   drawings, are digitized automatically from M13 ([image to embroidery](image-to-embroidery.md)).
 - Sending files to machines over USB/Wi-Fi; the output is a file you copy to the machine.
-- An editor of our own. Designs are edited in VectorCraft. The simple app opens a picture and saves it for the machine, and
+- An editor of our own. Designs are edited in VectorCraft. The simple app opens a picture or sews a name and saves it for the machine, and
   changes nothing in it but its size ([ADR-0022](adr/0022-a-simple-app-around-the-command-line.md)).
 
 ## 2. Target machine and the first user

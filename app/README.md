@@ -1,7 +1,7 @@
 # StitchCraft's simple app
 
 A window for people who sew and don't like computers. It asks for the hoop once. After that a person
-opens a picture or one of our designs. The window shows it sewn, and one button saves it to a USB stick. It works without
+opens a picture, writes a name or takes one of our designs. The window shows it sewn, and one button saves it to a USB stick. It works without
 an account or a network ([ADR-0022](../docs/src/design/adr/0022-a-simple-app-around-the-command-line.md)).
 
 ## How it works
@@ -11,10 +11,15 @@ that `stitch plan` writes. The file it saves is the one `stitch` makes. A pictur
 `vectorcraft-cli`, packed beside it too. A picture opens as large as the hoop holds, and a drawing as large as it is drawn. One that is too
 large is made to fit.
 
+A name is typed once and shown sewn in 8 letterings, and the person presses the one they like. `stitch lettering` sews it in an embroidery
+font packed with the app, and `letterings.txt` names the fonts and what the app calls them. A name too long for the hoop's width is
+turned to lie along it.
+
 | File | What is in it |
 |---|---|
 | `src/main.rs` | the window, the system's dialogs to open and save, and the machine remembered for next time |
 | `src/app.rs` | the views and every word on them |
+| `src/app/names.rs` | typing a name and choosing its letters |
 | `src/look.rs` | the colours and letters, and what the app draws itself, such as hoops, spools and cloth |
 | `designs/` | our own designs to start from, with 2 from elsewhere in the repository |
 | `src/stitch.rs` | running `stitch` and reading its report |
@@ -37,15 +42,17 @@ cargo build -p stitchcraft-cli                       # stitch
 cd app
 export STITCHCRAFT_STITCH=../target/debug/stitch     # the 2 programs, which a packed app has beside it
 export STITCHCRAFT_VECTORCRAFT=/path/to/vectorcraft-cli
+export STITCHCRAFT_FONTS=$(cargo xtask fonts)         # the fonts of the letterings
 cargo run
 STITCHCRAFT_SCREENS=/tmp/screens cargo run           # a picture of each view, then it closes
 ```
 
 ## The installers
 
-`cargo xtask installer macos|windows` puts the app, `stitch`, VectorCraft's command line and every licence into one folder.
+`cargo xtask installer macos|windows` puts the app, `stitch`, VectorCraft's command line, the fonts of the letterings and every licence into
+one folder.
 The [`installer` workflow](../.github/workflows/installer.yml) makes `StitchCraft.dmg` and `StitchCraft-setup.exe` of it, each on its own
-system. Then it installs the file, and the installed app sews a picture. The setup on Windows has one page with an Install button. It runs
+system. Then it installs the file, and the installed app sews a name and a picture. The setup on Windows has one page with an Install button. It runs
 without an administrator and puts an icon on the desktop.
 
 The files aren't signed with a certificate yet, so macOS and Windows warn whoever downloads one. On a Mac the way past the

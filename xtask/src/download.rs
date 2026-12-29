@@ -18,8 +18,8 @@ use crate::{compat, corpus, util};
 
 /// The plug-ins' package.
 const PLUGINS: Program = ("", "stitchcraft-vc-plugin");
-/// The list of the fonts built in.
-const FONTS: &str = "apps/stitchcraft-vc-plugin/built-in-fonts.txt";
+/// The list of the fonts built in, each of which may be shared.
+pub(crate) const FONTS: &str = "apps/stitchcraft-vc-plugin/built-in-fonts.txt";
 /// The folder VectorCraft can read when it starts.
 const FOLDER: &str = "plugins";
 /// The folder of the modules a person installs one at a time.
@@ -57,7 +57,7 @@ fn place(name: &str) -> PathBuf {
 }
 
 /// The fonts the list `text` names.
-fn listed(text: &str) -> Vec<&str> {
+pub(crate) fn listed(text: &str) -> Vec<&str> {
     text.lines().map(str::trim).filter(|line| !line.is_empty() && !line.starts_with('#')).collect()
 }
 

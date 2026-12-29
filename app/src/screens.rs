@@ -1,5 +1,6 @@
 //! Pictures of every step, for the docs and for whoever judges the app: with `STITCHCRAFT_SCREENS=FOLDER` the app walks through its own
-//! steps with the design `STITCHCRAFT_DESIGN` names, writes a PNG of each to FOLDER and closes.
+//! steps, writes a PNG of each to FOLDER and closes. It types a name and saves it, and then opens the design `STITCHCRAFT_DESIGN` names,
+//! or one of ours, and saves that.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -8,7 +9,10 @@ use std::sync::mpsc::{Receiver, channel};
 use eframe::egui;
 
 use crate::app::{App, Ask, View};
-use crate::stitch::Programs;
+use crate::stitch::{Programs, letterings};
+
+/// What it types.
+const NAME: &str = "Grandma Rose";
 
 /// The app, and which of its steps are still to be pictured.
 struct Walk {
@@ -24,14 +28,16 @@ struct Walk {
 
 /// Runs the app through its steps.
 pub fn take(options: eframe::NativeOptions, folder: PathBuf) -> eframe::Result {
-    let saved = folder.join("Design.pes");
+    let saved = folder.clone();
     eframe::run_native(
         "StitchCraft",
         options,
         Box::new(move |cc| {
-            let ask =
-                Ask { open: Box::new(|| std::env::var_os("STITCHCRAFT_DESIGN").map(PathBuf::from)), save: Box::new(move |_| Some(saved.clone())) };
-            let left = vec!["5-saved", "4-in-the-hoop", "3-look", "2-start", "1-hoop"];
+            let ask = Ask {
+                open: Box::new(|| std::env::var_os("STITCHCRAFT_DESIGN").map(PathBuf::from)),
+                save: Box::new(move |name| Some(saved.join(name))),
+            };
+            let left = vec!["7-saved", "6-in-the-hoop", "5-look", "4-name-sewn", "3-name", "2-start", "1-hoop"];
             Ok(Box::new(Walk { app: App::new(&cc.egui_ctx, Programs::find(), ask, None), folder, left, still: 0, asked: None }))
         }),
     )
@@ -86,8 +92,18 @@ impl App {
     fn press_on(&mut self, ctx: &egui::Context, taken: &str) {
         match self.view() {
             View::Hoop => self.choose_first(ctx),
-            View::Start => self.open_asked(ctx),
-            View::Look if taken == "3-look" => self.show_in_hoop(),
+            View::Start => self.write(ctx, NAME),
+            View::Names => {
+                if let Some((font, _)) = letterings().next() {
+                    self.choose_lettering(ctx, font);
+                }
+            }
+            View::Look if taken == "4-name-sewn" => {
+                self.save();
+                self.back();
+                self.open_asked(ctx);
+            }
+            View::Look if taken == "5-look" => self.show_in_hoop(),
             View::Look => self.save(),
             View::Saved => {}
         }

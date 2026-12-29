@@ -238,7 +238,7 @@ VectorCraft reports the plug-in as failed.
 | The white paper round a thing in a photo | `apps/stitchcraft-cli/src/photo/paper.rs` | the [photo recognized without a style](image-to-embroidery.md#a-photo-recognized-without-a-style) section |
 | A photo's colours and patches before VectorCraft traces it, and the areas that share a neighbour's thread after | `apps/stitchcraft-cli/src/photo/` | the [photo in its own colours](image-to-embroidery.md#a-photo-in-its-own-colours) section |
 | VectorCraft document reading | `stitchcraft-vectorcraft` | compatibility gate scenario |
-| How large a design sews and which way round, for one run | `apps/stitchcraft-cli/src/resize.rs`, and `Design::scaled` in the engine | the how-to on [the hoop](../user/how-to/fit-the-hoop.md) |
+| How large a design or a text sews and which way round, for one run | `apps/stitchcraft-cli/src/resize.rs`, and `Design::scaled` in the engine | the how-to on [the hoop](../user/how-to/fit-the-hoop.md) |
 | A CLI subcommand | `apps/stitchcraft-cli/src/commands/` | an example in `docs/examples.toml`, whose output `cargo xtask docs` writes |
 | The simple app's window | `app/`, a workspace of its own that runs `stitch` and links none of the crates ([ADR-0022](adr/0022-a-simple-app-around-the-command-line.md)) | its [README](https://github.com/KaboomFox/stitchcraft/blob/main/app/README.md) |
 | A repo check | `xtask/src/` | `cargo xtask ci` step list and the [guardrails](guardrails.md) page |
