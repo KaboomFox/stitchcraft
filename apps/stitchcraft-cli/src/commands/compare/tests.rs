@@ -119,18 +119,50 @@ fn req_cli_066_a_design_that_no_longer_sews_is_worse_and_not_better_for_having_n
 fn req_cli_066_both_are_drawn_side_by_side() {
     let dir = TempDir::new("compare-picture");
     let picture = dir.join("both.png");
-    let (outcome, _) = compared(&dir, &squares(0.0, 0.25, ""), &squares(20.0, 0.25, ""), &["--output", picture.to_str().unwrap()]);
+    let size = |before: f64, after: f64| -> Vec<u32> {
+        let (outcome, _) = compared(&dir, &squares(before, 0.25, ""), &squares(after, 0.25, ""), &["--output", picture.to_str().unwrap()]);
+        let line = outcome.stdout.lines().find(|line| line.starts_with("  picture")).unwrap();
+        line.split(['(', ')', '×', ' ']).filter_map(|word| word.parse().ok()).collect()
+    };
     // 40 mm, 10 between them, 60 mm and the margins of 2 mm, at 12 pixels a millimetre and a needle's breadth.
-    let size: Vec<u32> = outcome
-        .stdout
-        .lines()
-        .find(|line| line.starts_with("  picture"))
-        .unwrap()
-        .split(['(', ')', '×', ' '])
-        .filter_map(|word| word.parse().ok())
-        .collect();
-    assert!((1330..=1370).contains(&size[0]) && (270..=300).contains(&size[1]), "{size:?}");
+    let small = size(0.0, 20.0);
+    assert!((1330..=1370).contains(&small[0]) && (270..=300).contains(&small[1]), "{small:?}");
     assert!(std::fs::read(&picture).unwrap().starts_with(b"\x89PNG"));
+    // 210 mm of designs are drawn at 7 pixels a millimetre, the most whole ones with which they stay within 1,600.
+    let large = size(60.0, 60.0);
+    assert!((1490..=1530).contains(&large[0]) && (160..=180).contains(&large[1]), "{large:?}");
+}
+
+#[test]
+fn req_cli_066_a_file_sewn_off_its_middle_is_drawn_level_with_the_other() {
+    let (profile, reading) = (profiles::REFERENCE, (stitchcraft_engine::design::Reading::default(), &[][..]));
+    let sewn = super::super::plan::sew(Source::Svg, squares(0.0, 0.25, "").as_bytes(), reading, profile, profile.format, "design").plan.unwrap();
+    let mut lower = sewn.clone();
+    for stitch in lower.blocks.iter_mut().flat_map(|block| block.stitches.iter_mut()) {
+        stitch.at = Point::new(stitch.at.x(), stitch.at.y() + 30.0).unwrap();
+    }
+    let size = |after: &StitchPlan| side_by_side(&sewn, after, profile).map(|image| (image.width, image.height)).unwrap();
+    assert_eq!(size(&lower), size(&sewn));
+}
+
+#[test]
+fn req_cli_066_a_spot_at_the_limit_is_judged_and_one_below_it_is_not() {
+    let sewn = |more: &str| {
+        let profile = profiles::REFERENCE;
+        let reading = (stitchcraft_engine::design::Reading::default(), &[][..]);
+        let plan = super::super::plan::sew(Source::Svg, squares(-20.0, 0.25, more).as_bytes(), reading, profile, profile.format, "design").plan;
+        Quality::of(&plan.unwrap(), Some(profile), &Judge::defaults().unwrap(), &mut Budget::DEFAULT.meter()).unwrap()
+    };
+    let more =
+        r##"<rect id="c" x="5" y="5" width="20" height="20" fill="#c00000" inkstitch:row_spacing_mm="0.25" inkstitch:fill_underlay="false"/>"##;
+    let (thin, thick) = (sewn(""), sewn(more));
+    let limit = thick.thick.as_ref().unwrap().thickest;
+    let change = |before: &Quality, after: &Quality, limit: f64| {
+        let judge = Judge { limit, ..Judge::defaults().unwrap() };
+        measured(before, after, &judge).into_iter().find(|m| m.key == "thickest_fills").unwrap().change
+    };
+    assert_eq!([change(&thin, &thick, limit), change(&thick, &thin, limit)], [Change::Worse, Change::Better]);
+    assert_eq!([change(&thin, &thick, limit + 0.1), change(&thick, &thin, limit + 0.1)], [Change::Different; 2]);
 }
 
 #[test]
@@ -146,4 +178,12 @@ fn req_cli_066_what_cant_be_compared_is_said() {
 fn req_cli_066_less_is_better_past_the_tolerance_alone() {
     let changes = [(3.0, 2.0), (2.0, 3.0), (2.0, 2.4), (2.4, 2.0)].map(|(before, after)| Change::fewer(before, after, 0.5));
     assert_eq!(changes, [Change::Better, Change::Worse, Change::Same, Change::Same]);
+}
+
+#[test]
+fn req_cli_066_a_problem_said_more_often_than_before_is_new_as_often() {
+    let said = |of: &str| Diagnostic::new(Code::SatinStitchLong, "Long.").with_element(stitchcraft_core::ElementId::new(of).unwrap());
+    let (once, thrice) = ([said("svg:a:fill")], [said("svg:a:fill"), said("svg:a:fill"), said("svg:a:fill")]);
+    assert_eq!([told_apart(&thrice, &once).len(), told_apart(&once, &thrice).len(), told_apart(&thrice, &thrice).len()], [2, 0, 0]);
+    assert_eq!(told_apart(&thrice, &[said("svg:b:fill")]).len(), 3);
 }

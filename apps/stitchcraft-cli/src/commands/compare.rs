@@ -57,12 +57,11 @@ impl Change {
 
     /// Of a measure of which less is better, unless it changed by `tolerance` or less.
     fn fewer(before: f64, after: f64, tolerance: f64) -> Change {
-        if (after - before).abs() <= tolerance {
-            Change::Same
-        } else if after < before {
-            Change::Better
-        } else {
-            Change::Worse
+        let more = after - before;
+        match more.abs() <= tolerance {
+            true => Change::Same,
+            false if more.is_sign_negative() => Change::Better,
+            false => Change::Worse,
         }
     }
 }
