@@ -1037,8 +1037,9 @@ versions 0.7.0 to 0.12.0 were read for this design.
 compresses from format 3 on, but the adapter reads any version either way. In format 4, images and other
 large data can follow the JSON, behind the marker `\n\0VCBLOBS\0`. JSON text never holds a NUL byte. The
 JSON ends at the first one, and nothing after the marker is read. The top level must say `"format":
-"vectorcraft"`, or `"drawcraft"`, VectorCraft's earlier name, and hold a `document`. Formats 1 to 4 read
-alike: points as `{"x", "y"}` or `[x, y]` in any of them. A newer format is read as far as it goes, with
+"vectorcraft"`, or `"drawcraft"`, VectorCraft's earlier name, and hold a `document`. Formats 1 to 5 read
+alike: points as `{"x", "y"}` or `[x, y]` in any of them. Format 5, from 0.27.0, adds live stars, whose path is written
+beside the radii and points they were drawn from. A newer format is read as far as it goes, with
 `SC-W0803`, where VectorCraft's own readers refuse it.
 
 2 functions write a traced document again, `named` its shapes' names (`REQ-VC-033`) and `recoloured` the fills of a few
@@ -1404,9 +1405,9 @@ VectorCraft 0.24.1, in Ink/Stitch Small Font:
 | A word of 5 letters | 2.01 billion | 20 % |
 | 4 lines of 2 words | 2.45 billion | 24 % |
 
-Reading the font takes most of it, about 2 billion instructions: both its glyph files are read whole,
-all 187 glyphs, whichever the text uses. The font is read once for a document, however many texts name it. Reading only
-the glyphs a text names would cut that, and is left for a step that needs it.
+Reading the font took most of it, about 2 billion instructions, while all its 187 glyphs were read for any text. Since M17.13 a font
+is read once for a document, for the letters its texts use ([what reading a font costs](fonts.md#what-reading-a-font-costs)).
+The glyph files are still read whole as XML.
 
 Each exporter's module grew from 3,525 to 5,304 KiB. The font's files are 810 KiB of that, and the SVG
 reader and lettering, which an exporter didn't contain before, are the other 969 KiB. The modules of the
