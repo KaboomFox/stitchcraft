@@ -191,6 +191,10 @@ const TESTS: &[(&str, fn())] = &[
     ("req_auto_274_a_picture_sews_its_spots_first_and_its_document_as_told", req_auto_274_a_picture_sews_its_spots_first_and_its_document_as_told),
     ("req_cli_042_a_drawing_is_traced_with_its_rims_painted_over", req_cli_042_a_drawing_is_traced_with_its_rims_painted_over),
     (
+        "req_cli_058_a_drawing_is_traced_in_one_of_2_colours_that_look_the_same_in_thread",
+        req_cli_058_a_drawing_is_traced_in_one_of_2_colours_that_look_the_same_in_thread,
+    ),
+    (
         "req_cli_049_no_paper_is_looked_for_round_a_picture_whose_edge_is_see_through",
         req_cli_049_no_paper_is_looked_for_round_a_picture_whose_edge_is_see_through,
     ),
@@ -1240,6 +1244,35 @@ fn req_cli_042_a_drawing_is_traced_with_its_rims_painted_over() {
     assert!(placed(&[]) == read(&halves([59, 34, 24])));
     // Teal kept, the row stays as it is drawn.
     assert!(placed(&["--keep-colour", "#144f4b"]) == read(&halves([90, 90, 90])));
+}
+
+fn req_cli_058_a_drawing_is_traced_in_one_of_2_colours_that_look_the_same_in_thread() {
+    if cfg!(not(feature = "cutout")) {
+        return;
+    }
+    // Two thirds of a yellow and a third of another, 1.0 apart, on white.
+    let dir = TempDir::new("picture-alike");
+    let yellows = image::RgbaImage::from_fn(120, 120, |x, y| match (x, y) {
+        (20..80, 20..100) => image::Rgba([252, 210, 19, 255]),
+        (80..100, 20..100) => image::Rgba([253, 213, 39, 255]),
+        _ => image::Rgba([255; 4]),
+    });
+    std::fs::write(dir.join("yellows.png"), png(&yellows)).unwrap();
+    let traced = |options: &[&str]| {
+        let (out, calls) = stitch_calls(dir.path(), &[&["plan", "yellows.png", "-o", "a.pes"][..], options].concat(), None, &[]);
+        assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
+        (calls[0]["steps"].as_str().unwrap().to_string(), text(&out.stderr).lines().next().unwrap().to_string())
+    };
+    let (steps, said) = traced(&[]);
+    assert!(steps.contains("252 210  19") && !steps.contains("253 213  39"), "{steps}");
+    assert!(
+        said.contains("in 2 colours of its own") && said.ends_with(" Colours that look the same in thread sew in one: #fdd527 in #fcd213."),
+        "{said}"
+    );
+    // A person who names one of them gets both.
+    let (steps, said) = traced(&["--keep-colour", "#fdd527"]);
+    assert!(steps.contains("252 210  19") && steps.contains("253 213  39"), "{steps}");
+    assert!(said.contains("in 3 colours of its own") && !said.contains("look the same"), "{said}");
 }
 
 fn diag_sc_i1213_a_drawing_says_each_of_its_colours_and_the_thread_nearest_it() {

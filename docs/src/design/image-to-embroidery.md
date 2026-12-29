@@ -8089,7 +8089,32 @@ least joins the one nearest it: its pixels times the distance. A colour named to
 thread's name means each drawn colour it is the machine's nearest to. A colour as `#rrggbb` or a pixel means the
 drawn colour like it. When the drawing has none, the colour given is one more. So VectorCraft traces a drawing once.
 
-**What is said.** `SC-I1213` lists the colours, each with the machine's thread nearest it and how far off that is
+### Colours too alike for 2 spools
+
+M13.144 (`REQ-CLI-058`, `photo/own/twins.rs`). A drawing put together from several files often has 2 yellows or 2 blacks that
+nobody chose. Each was traced as a colour of its own, and asked for a spool more and often a stop more. Now 2 colours
+that look the same in thread are one before the drawing is traced. The commoner one stays.
+
+| 2 colours | Joined when less apart than (CIEDE2000) | Measured pairs |
+|---|---|---|
+| any | 4 | 2 yellows 0.7 and 1.0, 2 oranges and 2 pale blues 2.7, 2 navies 3.8 |
+| both near black, with a lightness of 15 or less and a chroma of 6 or less | 9 | 6.3, 7.7 and 8.0 |
+| a pale and a bright yellow, which stay 2 | | 7.1 |
+
+The distance is CIEDE2000. By HyAB, which the rest of this section uses, the 2 navies are more than 11 apart, as far as colours
+that anyone tells apart.
+
+A colour joins the nearest of those that stay, never one that has joined another. So a row of shades, each like the next, doesn't
+end up as one. A colour named with `--keep-colour` neither joins another nor takes one in, so naming one of the 2
+brings both back. `SC-I1213` names each colour that joined one.
+
+Measured on 2026-12-28 on 98 logos, patches and words, sewn 100 mm long. 7 of them have such a pair. All 98 together need 427 spools for
+436, and 387 thread changes for 396. In 2 of the 7 more of the drawing shows. A winged horse has the gold lines of its wing again,
+and an eagle its black outline. The other 91 machine files are the same to the byte. None of the 7 has been sewn on cloth.
+
+### What is said of a drawing's colours
+
+`SC-I1213` lists the colours, each with the machine's thread nearest it and how far off that is
 by CIEDE2000. The plan, its preview and its lists keep the drawn colour, as for a photo.
 
 **Measured** on 2026-12-25 on 109 logos, patches and words, 64 of them drawn by a program from a fixed seed with thin

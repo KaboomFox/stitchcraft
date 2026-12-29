@@ -3974,6 +3974,15 @@ milestone = "M16"
 status = "active"
 
 [[req]]
+id = "REQ-CLI-058"
+area = "cli"
+level = "L2"
+statement = "2 colours of a flat drawing (REQ-CLI-039) that look the same in thread are one before it is traced (REQ-CLI-040): 2 less than 4 apart by CIEDE2000, or less than 9 when both are near black, with a CIELAB lightness of 15 or less and a chroma of 6 or less. From the commonest down, each colour joins the nearest of those that stay and look the same, or stays itself, so none joins a colour that has joined another. A colour named with `--keep-colour` neither joins another nor takes one in. SC-I1213 names each colour that joined one."
+rationale = "A drawing put together from several files often has 2 yellows or 2 blacks that nobody chose, and each asks for a spool more and often a stop more. Measured on 98 logos, patches and words, 7 have such a pair: they need 427 spools in all for 436, and 387 thread changes for 396. The pairs that look the same on screen lay 0.7 to 3.8 apart, those of near blacks 6.3 to 8, and the nearest pair that doesn't, a pale and a bright yellow, 7.1."
+milestone = "M13"
+status = "active"
+
+[[req]]
 id = "REQ-CLI-023"
 area = "cli"
 level = "L2"
