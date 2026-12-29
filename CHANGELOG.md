@@ -2673,6 +2673,8 @@ What a user can do with this version, before its first release. The entries belo
   codes) and the first-sew-out tutorial with real output.
 
 ### Changed
+- A text in an embroidery font no longer warns of each letter's shape that the font draws dashed or see-through (`SC-W0802`). It says
+  once how many there are, as `SC-I1105` (`REQ-FONT-073`). What sews is the same.
 - M13.90: a line's corners sew mitred in its one satin column (`REQ-AUTO-233` to `REQ-AUTO-236`, `REQ-SAT-035` to `REQ-SAT-037`,
   [a line's corners](docs/src/design/image-to-embroidery.md#a-lines-corners)). Where an automatic stroke turns by 29° or
   more, its stitches lie square to each side and get shorter into the corner, on open and closed lines and with

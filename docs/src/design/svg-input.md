@@ -185,6 +185,7 @@ it names. A gradient without a vector of its own sews in its last colour there (
 An automatic element's stitches cover the drawing, so what a viewer shows is sewn for it. A shape with
 settings, and any shape read without `auto`, sews as Ink/Stitch sews it. Its line is whole, its markers are
 left out and its thread has its full colour. `SC-W0802` says each of these that the drawing shows otherwise (`REQ-SVG-025`).
+The letters of an embroidery font sew so too, and a text says it once ([lettering](fonts.md#lettering)).
 
 - **Dashes** (`REQ-SVG-018`, `document/dash.rs`). The line of the element has a subpath for each dash, which
   the engine sews as a line of its own with the element's caps. The dashes are cut in the shape's user units,

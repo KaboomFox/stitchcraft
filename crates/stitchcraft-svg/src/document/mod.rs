@@ -197,17 +197,29 @@ pub fn read_with(bytes: &[u8], budget: &Budget, reading: Reading) -> Result<Svg,
 }
 
 /// The design in the SVG file whose text is `text`, read as [`read_with`] reads it, charging `meter`, which
-/// may have been charged before: a font's glyphs are read one after another within one budget
-/// ([`crate::font`]). Fails as [`read`] does, with `SC-E0004` when `meter` runs out.
-pub(crate) fn read_text(text: &str, budget: &Budget, meter: &mut Meter, reading: Reading) -> Result<Svg, Diagnostic> {
+/// may have been charged before. Fails as [`read`] does, with `SC-E0004` when `meter` runs out.
+fn read_text(text: &str, budget: &Budget, meter: &mut Meter, reading: Reading) -> Result<Svg, Diagnostic> {
+    read_counting(text, budget, meter, (reading, false)).map(|(svg, _)| svg)
+}
+
+/// The design of a font's glyph, whose file's text is `text`, and how many of its shapes are drawn dashed or see-through. A font's
+/// glyphs are read one after another within one budget ([`crate::font`]), and charge `meter`. The person who sets a text didn't draw its
+/// letters, so nothing is said of each such shape (`REQ-FONT-073`).
+pub(crate) fn read_glyph(text: &str, budget: &Budget, meter: &mut Meter) -> Result<(Svg, usize), Diagnostic> {
+    read_counting(text, budget, meter, (Reading::default(), true))
+}
+
+/// [`read_text`], and with `counts` the shapes drawn dashed or see-through counted in place of what is said of them.
+fn read_counting(text: &str, budget: &Budget, meter: &mut Meter, (reading, counts): (Reading, bool)) -> Result<(Svg, usize), Diagnostic> {
     text::check_entities(text)?;
     let doc = parse(text)?;
     let mut reader = Reader::new(budget, reading);
     reader.meter = meter.clone();
+    reader.unlike = counts.then_some(0);
     let read = reader.read(&doc);
     *meter = reader.meter;
     let Svg { design, warnings, texts } = read?;
-    Ok(Svg { design: design.read_as(reading), warnings, texts })
+    Ok((Svg { design: design.read_as(reading), warnings, texts }, reader.unlike.unwrap_or_default()))
 }
 
 /// The XML tree of the SVG text `text`, within the reader's node limit. A DTD (`<!DOCTYPE svg PUBLIC …>`,
@@ -347,6 +359,8 @@ struct Reader<'b, 'a, 'input> {
     updated: Updated,
     /// Whether a shape with no `inkstitch:` attribute is an automatic element (`--auto`).
     auto: bool,
+    /// How many shapes are drawn dashed or see-through, where they are counted and not named ([`read_glyph`]).
+    unlike: Option<usize>,
     /// The clips round the elements drawn, each a link of a chain (`clip`).
     links: Vec<Link>,
     /// The clones whose content is being drawn, the innermost last (`clone`).
@@ -385,6 +399,7 @@ impl<'b, 'a, 'input> Reader<'b, 'a, 'input> {
             version: Version::Current,
             updated: Updated::default(),
             auto: reading.auto,
+            unlike: None,
             links: Vec::new(),
             frames: Vec::new(),
             sewn_clones: BTreeSet::new(),
@@ -1007,17 +1022,23 @@ impl<'b, 'a, 'input> Reader<'b, 'a, 'input> {
     ) {
         let sheer = |painted: Option<&Painted<'_, '_>>, opacity: f64| painted.is_some_and(|painted| painted.alpha * opacity < 1.0);
         let faded = style.veil.is_some() && (fill.is_some() || stroke.is_some());
+        let dashed = stroke.is_some() && style.dash_array.is_some();
+        let sheer = faded || sheer(fill, style.fill_opacity) || sheer(stroke, style.stroke_opacity);
+        let named = match &mut self.unlike {
+            Some(unlike) => {
+                *unlike += usize::from(dashed || sheer);
+                false
+            }
+            None => true,
+        };
         let says = [
             (marked, "has markers (arrowheads and the like), which are not stitched"),
             (
                 stroke.is_some() && style.stroke_width.number == 0.0,
                 "has a stroke of no width, which a viewer doesn't show; its line is stitched, as Ink/Stitch stitches it",
             ),
-            (stroke.is_some() && style.dash_array.is_some(), "is drawn dashed; its line is stitched without gaps, as Ink/Stitch stitches it"),
-            (
-                faded || sheer(fill, style.fill_opacity) || sheer(stroke, style.stroke_opacity),
-                "is see-through, which thread isn't; it is stitched in its full colour, as Ink/Stitch stitches it",
-            ),
+            (named && dashed, "is drawn dashed; its line is stitched without gaps, as Ink/Stitch stitches it"),
+            (named && sheer, "is see-through, which thread isn't; it is stitched in its full colour, as Ink/Stitch stitches it"),
         ];
         for (_, what) in says.into_iter().filter(|(shows, _)| *shows) {
             self.note(Some(label), format!("`{label}` {what}."), None);

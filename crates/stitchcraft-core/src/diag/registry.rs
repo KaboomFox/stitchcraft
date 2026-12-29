@@ -1179,6 +1179,9 @@ macro_rules! later_codes {
         /// The message says which. Nothing needs doing when the font sews as wanted. Otherwise correct the key,
         /// delete or rename the glyph drawn twice, add the baseline guide, or set `default_variant` to a
         /// direction the font has.
+        ///
+        /// A text set in the font says it too, once, when the font draws shapes of its letters dashed or see-through. Fonts
+        /// draw the runs between their columns so, and thread sews them without gaps and in full colour.
         FontReadAsInkStitch = "SC-I1105", Info, "Font read as Ink/Stitch reads it";
 
         /// Lettering sets text at a scale, in percent of the font's own size. A font in Ink/Stitch's format says
