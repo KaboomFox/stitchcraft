@@ -143,6 +143,10 @@ fn the_shades_are_twice_as_near_each_other_as_the_ground() {
     let design = Design::new(vec![area("a", grey(0), &[rect((0.0, 0.0), (9.0, 9.0))])], DesignSettings::default()).unwrap();
     let light = paired([grey(230), CLOTH].into_iter(), &design, &mut Budget::DEFAULT.meter()).unwrap();
     assert_eq!(light, BTreeSet::from([grey(230), CLOTH]));
+    // They go by the ground they lie on, and not by another area of the design that they would stand out from.
+    let mut elements = word(&[(grey(0), 0.3), (grey(last + 1), 0.5)]);
+    elements.push(area("far", Rgb::new(0, 255, 0), &[rect((60.0, 0.0), (9.0, 9.0))]));
+    assert_eq!((found(last + 1, Rgb::new(0, 255, 0)).len(), left(elements).is_some()), (2, false));
     // 2 parts of one colour are no 2 shades.
     assert!(!joins(&[(DARK, 0.3), (DARK, 0.5)]));
 }
