@@ -8,8 +8,8 @@
 //! `README.txt` says what to do with each. The licences are StitchCraft's, those of the crates in the modules and those of the
 //! fonts built in, whose licence asks that its text go with every copy.
 //!
-//! **Where it goes.** `.github/workflows/plugins.yml` packs the folder, tries the packed file with VectorCraft's command line and
-//! publishes it. The install page has a person who builds the plug-ins run the same command.
+//! **Where it goes.** `.github/workflows/plugins.yml` packs the folder and tries the packed file with VectorCraft's command line. It
+//! publishes the file only when a person asks it to. The install page has a person who builds the plug-ins run the same command.
 
 use std::path::{Path, PathBuf};
 
