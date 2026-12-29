@@ -5,6 +5,16 @@
 # a copy be shared with the licence's text beside it, which the published demo then carries: the SIL Open
 # Font License or CC0. The test `req_font_021_…` checks each font built in. A text marker that names no font
 # is set in the one nearest in weight to the letters it replaces: `stitchcraft_vectorcraft::lettering::HELD`
-# holds each font's weight and heights for that, and `req_font_022_…` checks them against the fonts.
+# holds the weight and heights of the first fonts listed, those chosen among, and `req_font_022_…` checks them
+# against the fonts. The fonts after them sew only what names them.
 small_font
 barstitch_bold
+barstitch_regular
+pacificlo
+pacificlo_tiny
+allegria55
+auberge_small
+excalibur_KOR
+roaring_twenties_KOR
+venezia
+initials_medium

@@ -79,7 +79,7 @@ impl Reader<'_> {
         }
         let runs = kind.runs.get().map_or(&[][..], Vec::as_slice);
         let whole = self.characters(node, label, runs)?;
-        let Some(font) = self.font(label, &who, &asked)? else { return Ok(()) };
+        let Some(font) = self.font(label, &who, &asked, &whole)? else { return Ok(()) };
         let set = match lettering::set(&font, &whole, &how, self.budget) {
             Ok(set) => set,
             Err(unset) if unset.code == Code::BudgetExhausted => return Err(exhausted()),
@@ -242,12 +242,12 @@ impl Reader<'_> {
         Ok((asked, how))
     }
 
-    /// The font `asked` names, with what reading it said, said once for each font. Without it, `SC-W1111`
-    /// says that `who` is not stitched, and names the fonts there are. A font whose reading needs more work than
-    /// the budget allows stops the document's, as the document's own does.
-    fn font(&mut self, label: &str, who: &str, asked: &str) -> Result<Option<Rc<Font>>, Diagnostic> {
+    /// The font `asked` names as far as the text `whole` needs it, with what reading it said, said once for each
+    /// font. Without it, `SC-W1111` says that `who` is not stitched, and names the fonts there are. A font whose
+    /// reading needs more work than the budget allows stops the document's, as the document's own does.
+    fn font(&mut self, label: &str, who: &str, asked: &str, whole: &str) -> Result<Option<Rc<Font>>, Diagnostic> {
         let named = if asked.trim().is_empty() { crate::lettering::DEFAULT_FONT } else { asked.trim() };
-        Ok(match self.fonts.font(asked, self.budget) {
+        Ok(match self.fonts.font_for(asked, whole, self.budget) {
             Some(Ok(font)) => {
                 if self.lettered.insert(font.folder.clone()) {
                     self.warnings.extend(font.warnings.iter().filter(|said| worth_saying(said)).cloned());

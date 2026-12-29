@@ -18,7 +18,7 @@ use stitchcraft_engine::generate::generate;
 use stitchcraft_engine::generators::Neighbours;
 use stitchcraft_plan::profiles::REFERENCE;
 use stitchcraft_plan::{Rgb, Role, StitchKind};
-use stitchcraft_vectorcraft::{VectorCraft, read};
+use stitchcraft_vectorcraft::{FORMAT, VectorCraft, read};
 
 const FORMAT_1: &[u8] = include_bytes!("../../../../conformance/fixtures/vectorcraft/drawing-format1.vectorcraft");
 const FORMAT_4: &[u8] = include_bytes!("../../../../conformance/fixtures/vectorcraft/drawing-format4.vectorcraft");
@@ -152,6 +152,21 @@ fn req_vc_001_vectorcraft_s_own_example_reads_alike_in_formats_1_and_4() {
 }
 
 #[test]
+fn req_vc_001_a_live_star_of_format_5_sews_by_its_path_and_nothing_is_said_of_it() {
+    // A star with 3 points as `shape.star` of VectorCraft 0.27.0 writes one: its path, and `live` with what it was drawn from,
+    // which format 4 has no star in.
+    let star = format!(
+        r#"{{"id": 2, "appearance": {RED}, "kind": {{"type": "path",
+            "path": {{"subpaths": [{{"closed": true, "anchors": [{{"p": [80, 30]}}, {{"p": [104, 76]}}, {{"p": [132, 120]}}, {{"p": [80, 118]}}, {{"p": [28, 120]}}, {{"p": [56, 76]}}]}}]}},
+            "live": {{"shape": "star", "r1": 60.0, "r2": 28.0, "points": 3, "xf": [1.0, 0.0, 0.0, 1.0, 80.0, 90.0]}}}}}}"#
+    );
+    let read = read_ok(&document(5, &star));
+    let Shape::Fill { path, .. } = &element(&read, "vc:2:fill").shape else { panic!() };
+    assert_eq!((path.subpaths.len(), path.subpaths[0].segments.len()), (1, 6));
+    assert_eq!(read.warnings, []);
+}
+
+#[test]
 fn req_vc_001_a_repeated_id_gets_the_next_free_suffix() {
     let bytes = document(4, &[square(5, 0.0, 0.0, RED), square(5, 50.0, 0.0, RED), square(5, 100.0, 0.0, RED)].join(","));
     assert_eq!(ids(&read_ok(&bytes)), ["vc:5:fill", "vc:5~2:fill", "vc:5~3:fill"]);
@@ -250,7 +265,8 @@ fn req_vc_001_reading_costs_what_the_adapter_documents() {
     // An object of 3 paints and 1 effect, an open subpath of 3 anchors and 3 elements of 2 segments: 5, 4
     // and 9 units. Then 1 paint and 1 StitchCraft effect of 2 parameters, a closed subpath of 2 anchors
     // and 1 element of 2 segments: 3, 3, 2 and 3, and 1 for the group of 1 paint around it, which is 2.
-    // The layer is 1, and the JSON 1 and 1 for every 64 bytes.
+    // The layer is 1, and the JSON 1 and 1 for every 64 bytes. Looking for lettered texts costs 1 for each of the
+    // 4: the layer, the group and the 2 objects.
     let painted = format!(
         r#"{{"id": 2, "appearance": {{"items": [{{"kind": "fill", {gray}}}, {{"kind": "fill", {gray}}},
             {{"kind": "stroke", "width": 1, {gray}, "effects": [{{"id": "x", "visible": false}}]}}]}},
@@ -264,7 +280,7 @@ fn req_vc_001_reading_costs_what_the_adapter_documents() {
         format!(r#"{{"id": 4, "appearance": {{"items": [{{"kind": "fill", {gray}}}]}}, "kind": {{"type": "group", "children": [{effect}]}}}}"#);
     let bytes = document(4, &[painted, group].join(","));
     let reads = |work: u64| read(&bytes, &Budget { max_stitches: 1, max_work: work }).is_ok();
-    let expected = (1 + bytes.len() / 64) as u64 + 1 + (5 + 4 + 9) + (3 + 3 + 2 + 3 + 1) + 2;
+    let expected = (1 + bytes.len() / 64) as u64 + 1 + (5 + 4 + 9) + (3 + 3 + 2 + 3 + 1) + 2 + 4;
     assert!(reads(expected) && !reads(expected - 1), "{expected}");
 }
 
@@ -662,10 +678,10 @@ fn req_vc_007_a_column_made_of_2_paths_sews_whichever_way_vectorcraft_turns_them
 
 #[test]
 fn diag_sc_w0803_a_newer_format_is_read_as_the_newest_stitchcraft_reads() {
-    let read = read_ok(&document(5, &square(2, 0.0, 0.0, RED)));
+    let read = read_ok(&document(FORMAT + 1, &square(2, 0.0, 0.0, RED)));
     assert_eq!(ids(&read), ["vc:2:fill"]);
     assert_eq!(said(&read), [(Code::VcNewerFormat, String::new())]);
-    assert!(read.warnings[0].message.contains("format 5"), "{}", read.warnings[0]);
+    assert!(read.warnings[0].message.contains(&format!("format {}", FORMAT + 1)), "{}", read.warnings[0]);
 }
 
 #[test]

@@ -8,7 +8,7 @@ ABI v1 passes a live effect as the element the effect's family sews, with its pr
 there are none (`effect_error`). It reads what VectorCraft passes a filter, and writes the objects a filter
 gives back (`filter`).
 
-**Status:** M6.1 reads formats 1 to 4, plain or compressed, with or without the data format 4 keeps after
+**Status:** M6.1 reads formats 1 to 5, plain or compressed, with or without the data format 4 keeps after
 its JSON (`src/container.rs`). It reads layers, groups, paths and compound paths in paint order, and
 visibility. Fills and strokes give threads in VectorCraft's colours, CMYK, grey and Lab included
 (`src/color.rs`). Strokes keep their width and join. StitchCraft's live effects say how an object sews

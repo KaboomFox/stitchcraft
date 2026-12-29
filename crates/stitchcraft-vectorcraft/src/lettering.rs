@@ -12,7 +12,7 @@
 //! ([`is_named`]). So the same document sews the same in the plug-in and from the command line, wherever
 //! each finds the font.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 use serde_json::Value;
@@ -31,7 +31,8 @@ pub const FONT: &str = "font";
 /// Font, the first font the plug-ins hold.
 pub const DEFAULT_FONT: &str = "small_font";
 
-/// A font the plug-ins hold, with what a text marker that names no font is given one by (`REQ-AUTO-080`).
+/// A font the plug-ins hold and choose by themselves, with what a text marker that names no font is given one by
+/// (`REQ-AUTO-080`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Held {
     /// Its folder's name.
@@ -44,7 +45,9 @@ pub struct Held {
     pub heights: (f64, f64),
 }
 
-/// The fonts the plug-ins hold, the default font first: the fonts `built-in-fonts.txt` lists for the build.
+/// The fonts a text that names none is given one of, the default font first: the first fonts `built-in-fonts.txt`
+/// lists for the build. The fonts listed after them sew only what names them, so that a font added to the plug-ins
+/// for its looks never changes what a design made before it sews.
 /// The numbers are written here because a plug-in chooses a font before it reads one, and reading a font
 /// to measure it costs most of what reading it to sew costs. The test `req_font_022_…` measures each font
 /// built in and fails when a number here is not the font's.
@@ -119,6 +122,8 @@ pub struct Folder {
 pub struct Kept {
     /// The characters it was read for: `None` for the whole font.
     text: Option<String>,
+    /// Those characters as a set, so that whether a text is of them is quick to tell.
+    characters: BTreeSet<char>,
     /// The font.
     font: Rc<Font>,
 }
@@ -131,7 +136,7 @@ impl Kept {
         let Some(kept) = kept else { return Err(text.map(str::to_string)) };
         match (&kept.text, text) {
             (None, _) => Ok(Rc::clone(&kept.font)),
-            (Some(read), Some(text)) if text.chars().all(|c| read.contains(c)) => Ok(Rc::clone(&kept.font)),
+            (Some(_), Some(text)) if text.chars().all(|c| kept.characters.contains(&c)) => Ok(Rc::clone(&kept.font)),
             (Some(read), Some(text)) => Err(Some(format!("{read}{text}"))),
             (Some(_), None) => Err(None),
         }
@@ -144,7 +149,8 @@ impl Kept {
             Some(text) => font::read_for(folder, files, text, budget),
             None => font::read(folder, files, budget),
         }?;
-        Ok(Kept { text, font: Rc::new(font) })
+        let characters = text.iter().flat_map(|text| text.chars()).collect();
+        Ok(Kept { text, characters, font: Rc::new(font) })
     }
 
     /// The font.

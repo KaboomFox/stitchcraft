@@ -112,8 +112,9 @@ pub fn effect_name(id: &str) -> Option<&str> {
 pub const PREVIEW_LEVEL: &str = "preview_level";
 
 /// The newest `.vectorcraft` format version the adapter reads; a newer file is read best-effort
-/// (`SC-W0803`).
-pub const FORMAT: u64 = 4;
+/// (`SC-W0803`). Format 5, VectorCraft 0.27.0's, has live stars: a star's path is written beside what it was
+/// drawn from, as every live shape's is, and the path is what sews.
+pub const FORMAT: u64 = 5;
 
 /// The file name extensions of VectorCraft's documents: its own, `drawcraft` from before VectorCraft was
 /// renamed, which it still opens (`EXTENSION` and `LEGACY_EXTENSION` in its `crates/format`), and
