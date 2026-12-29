@@ -55,6 +55,8 @@ fn req_cli_064_every_stitch_of_the_plan_is_of_one_object() {
     assert!(object(&report, "Sun")["trims"] == 1 && stats.trims == 1, "{report}");
     let (back, wide) = (object(&report, "Back"), object(&report, "Wide"));
     assert_eq!((&back["element"], &back["kind"], &back["threads"][0]["color"]), (&json!("svg:a"), &json!("fill"), &json!("#c00000")));
+    // Its place is that among what a person sees sewn, first to last.
+    assert_eq!([&back["place"], &object(&report, "Sun")["place"], &wide["place"]], [&json!(1), &json!(2), &json!(3)]);
     assert!(back["parts"][0]["automatic"] == true && back["parts"][0]["settings"] == json!({}));
     assert!(wide["parts"][0]["automatic"] == false && wide["parts"][0]["settings"]["zigzag_spacing_mm"] == "0.5", "{wide}");
     // Those set to what they are without being set aren't listed.
@@ -197,6 +199,7 @@ fn req_cli_064_what_it_cannot_show_is_said_and_nothing_is_written() {
     let picture = dir.join("big.png");
     let (outcome, report) = objects(&dir, &["--size", "400", "--output", picture.to_str().unwrap()]);
     assert_eq!(outcome.status, Status::DesignErrors);
+    assert!(outcome.stdout.contains("\"Sun\" (svg:b), fill"), "{}", outcome.stdout);
     assert!(report["objects"].as_array().unwrap().len() >= 3, "{report}");
     assert!(report["problems"].as_array().unwrap().iter().any(|said| said["code"] == "SC-E0701" && said["severity"] == "error"), "{report}");
     assert!(!picture.exists() && object(&report, "Sun")["box_mm"].is_null() && report["thickest"].is_null());
