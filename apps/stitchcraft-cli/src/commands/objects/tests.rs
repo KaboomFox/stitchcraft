@@ -235,4 +235,6 @@ fn req_cli_064_a_setting_is_a_default_by_the_stitches_it_is_for() {
     assert!(default("0", Kind::Column) && default("", Kind::Column) && !default("0", Kind::Fill));
     assert!(is_default("fill_method", " Auto_Fill", Family::Fill) || is_default("fill_method", "tatami_fill", Family::Fill));
     assert!(!is_default("no_such_setting", "", Family::Fill));
+    // A 0 is what is left out for a length alone, not for a word.
+    assert!(!is_default("fill_method", "0", Family::Fill));
 }

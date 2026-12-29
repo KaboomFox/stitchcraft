@@ -490,6 +490,7 @@ mod vectorcraft {
                 "refused effect.apply: not_taken is no number",
             ),
             (json!([]), json!({ "objects": ["stitchcraft:base"], "effect": "fill" }), "The base layer"),
+            (json!([]), json!({ "objects": ["vc:2", "stitchcraft:base"], "effect": "fill" }), "The base layer"),
             (other, json!({ "objects": ["vc:2"], "effect": "fill" }), "sews by another effect, plugin.dev.stitchcraft.satin"),
         ];
         for (effects, arguments, why) in cases {
