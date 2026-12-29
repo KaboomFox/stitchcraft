@@ -1,6 +1,6 @@
 # Architecture
 
-<!-- implements: crates/stitchcraft-engine/src/lib.rs, apps/stitchcraft-cli/src/*.rs, apps/stitchcraft-cli/src/commands/mod.rs, apps/stitchcraft-cli/src/commands/profiles.rs, apps/stitchcraft-cli/src/commands/objects.rs, apps/stitchcraft-cli/src/commands/objects/tests.rs, apps/stitchcraft-cli/src/commands/describe.rs, apps/stitchcraft-cli/src/commands/report.rs, apps/stitchcraft-cli/src/commands/mcp.rs, apps/stitchcraft-cli/src/commands/mcp/*.rs -->
+<!-- implements: crates/stitchcraft-engine/src/lib.rs, apps/stitchcraft-cli/src/*.rs, apps/stitchcraft-cli/src/commands/mod.rs, apps/stitchcraft-cli/src/commands/profiles.rs, apps/stitchcraft-cli/src/commands/compare.rs, apps/stitchcraft-cli/src/commands/compare/tests.rs, apps/stitchcraft-cli/src/commands/objects.rs, apps/stitchcraft-cli/src/commands/objects/tests.rs, apps/stitchcraft-cli/src/commands/describe.rs, apps/stitchcraft-cli/src/commands/report.rs, apps/stitchcraft-cli/src/commands/mcp.rs, apps/stitchcraft-cli/src/commands/mcp/*.rs -->
 
 This page is the map of the code: which crate owns what, which way dependencies point, and where a
 new piece of code belongs. If you are about to add a file and are not sure where, the

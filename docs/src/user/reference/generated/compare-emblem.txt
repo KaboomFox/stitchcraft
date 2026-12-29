@@ -1,0 +1,14 @@
+$ stitch compare before.pes after.pes -o both.png
+before.pes → after.pes
+  profile   brother-pe800-5x7 (Brother PE800 with its 5 × 7 in hoop)
+  verdict   mixed
+  better    area too thick, in mm²: 556.3 → 0
+  better    the thickest spot, in fills: 6.5 → 3.2
+  worse     moves without sewing: 5 → 6
+  better    thread changes and stops: 4 → 3
+  same      stitches too short for the machine: 0 → 0
+  same      stitches too long for the machine: 0 → 0
+  different stitches: 11000 → 4886
+  different width, in mm: 60 → 49.8
+  different height, in mm: 60 → 49.8
+  picture   both.png (1486 × 768 pixels), before on the left
