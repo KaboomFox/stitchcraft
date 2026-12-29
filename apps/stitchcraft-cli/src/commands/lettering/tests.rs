@@ -52,6 +52,8 @@ fn args(text: &str, font: &Path, output: PathBuf) -> LetteringArgs {
         preview: None,
         scale: None,
         height: None,
+        fit: false,
+        turn: None,
         face: 0,
         instance: "regular".to_string(),
         axes: None,
@@ -143,6 +145,44 @@ fn req_font_014_a_word_sews_for_the_pe800_inside_its_hoop() {
     // `H` 0 to 2, `i` 5 to 7 and, after a 3 + 1 mm space, 13 to 15 mm, at half the size, over 2 lines 10 mm apart.
     let (width, height, _) = sewn(&dst);
     assert!((7.0..8.5).contains(&width) && (9.5..11.0).contains(&height), "{width} × {height} mm");
+}
+
+/// How large the report `path` says a text sews, and how tall its capitals are, in millimetres.
+fn told(path: &Path) -> ([f64; 2], f64) {
+    let report: serde_json::Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+    let number = |value: &serde_json::Value| value.as_f64().unwrap();
+    ([number(&report["size_mm"][0]), number(&report["size_mm"][1])], number(&report["height_mm"]))
+}
+
+#[test]
+fn req_font_072_a_text_too_large_for_the_hoop_is_set_as_large_as_the_hoop_holds() {
+    let dir = TempDir::new("lettering-fit");
+    let font = font_in(&dir, r#", "size": 10, "min_scale": 0.5, "max_scale": 6"#);
+    let hoop = [profiles::REFERENCE.hoop.width.get(), profiles::REFERENCE.hoop.height.get()];
+    let path = dir.join("hi.json");
+    let fit = |text: &str, height: f64, turn: f64| {
+        let report = crate::cli::ReportArgs { report: Some(path.clone()) };
+        let args = LetteringArgs { report, height: Some(height), fit: true, turn: Turn::new(turn), ..args(text, &font, dir.join("hi.pes")) };
+        run(&args)
+    };
+    // At 5 times their size 5 letters are 90 mm wide, and 10 are 190. The lines the letters are drawn with count in what is fitted, and
+    // don't sew.
+    let kept = fit("iiiii", 50.0, 0.0);
+    assert_eq!((kept.status, told(&path).1), (Status::Done, 50.0), "{}", kept.stderr);
+    let long = fit("iiiiiiiiii", 50.0, 0.0);
+    assert_eq!(long.status, Status::Done, "{}", long.stderr);
+    let ([across, down], height) = told(&path);
+    assert!(across <= hoop[0] && across > hoop[0] - 6.0 && down < across && height < 50.0, "{across} × {down} mm, {height} mm tall");
+    // Turned, the same text lies along the hoop's longer side, and is larger.
+    let turned = fit("iiiiiiiiii", 50.0, 90.0);
+    assert_eq!(turned.status, Status::Done, "{}", turned.stderr);
+    let ([narrow, long], taller) = told(&path);
+    assert!(long <= hoop[1] && long > hoop[1] - 6.0 && narrow < long && taller > height, "{narrow} × {long} mm, {taller} mm tall");
+    let report: serde_json::Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    assert_eq!(report["heights_mm"], json!([5.0, 60.0]));
+    // The font sews no smaller than half its size, at which 80 letters are too many for the hoop.
+    let endless = fit(&"i".repeat(80), 10.0, 0.0);
+    assert!(endless.status != Status::Done && endless.stderr.contains("SC-W1106") && endless.stderr.contains("SC-E0701"), "{}", endless.stderr);
 }
 
 #[test]
@@ -307,6 +347,19 @@ fn req_font_038_a_font_file_sews_at_its_capitals_height() {
     // H is 12 mm tall, and the text as wide as v, i and H at 12 / 700 mm a unit, less the H's own side bearings.
     let (_, tall, stitches) = sewn(&output);
     assert!((tall - 12.0).abs() < 0.8 && stitches > 100, "{tall} {stitches}");
+}
+
+#[test]
+fn req_font_072_a_font_file_s_text_is_fitted_too_and_turned() {
+    let dir = TempDir::new("lettering-file-fit");
+    let (font, path) = (letters_in(&dir), dir.join("out.json"));
+    let report = crate::cli::ReportArgs { report: Some(path.clone()) };
+    let args = LetteringArgs { report, height: Some(100.0), fit: true, turn: Turn::new(-90.0), ..args("HHHH", &font, dir.join("out.pes")) };
+    let out = run(&args);
+    assert_eq!(out.status, Status::Done, "{}", out.stderr);
+    let ([across, down], height) = told(&path);
+    let hoop = profiles::REFERENCE.hoop.height.get();
+    assert!(down <= hoop && down > hoop - 3.0 && across < down && height < 100.0, "{across} × {down} mm, {height} mm tall");
 }
 
 #[test]

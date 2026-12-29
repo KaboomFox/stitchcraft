@@ -13,8 +13,10 @@ on:
       - .github/workflows/installer.yml
       - app/Cargo.lock
       - app/Cargo.toml
+      - app/letterings.txt
       - app/packaging/**
       - app/src/main.rs
+      - app/src/stitch.rs
       - compat/vectorcraft.toml
       - xtask/src/extension.rs
       - xtask/src/installer.rs
@@ -106,7 +108,7 @@ jobs:
           $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
           & $iscc "/DVersion=$version" "/DSource=$PWD\packed" "/O$PWD" app\packaging\windows.iss
           exit $LASTEXITCODE
-      - name: Install it and sew a picture
+      - name: Install it, and sew a name and a picture
         run: |
           if [ "$RUNNER_OS" = macOS ]; then
             hdiutil attach -nobrowse StitchCraft.dmg
@@ -131,8 +133,10 @@ jobs:
           done
           kill "$running" 2>/dev/null && echo "::warning::the app didn't close by itself" || true
           ls -l screens
-          test "$(find screens -name '*.png' | wc -l)" -eq 5
-          test -s screens/Design.pes
+          test "$(find screens -name '*.png' | wc -l)" -eq 7
+          # A name, sewn in a font the installer brought, and the picture.
+          test -s "screens/Grandma Rose.pes"
+          test -s screens/icon.pes
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

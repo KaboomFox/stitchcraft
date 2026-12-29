@@ -20,6 +20,9 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M16.5: the simple app sews a name. A person types it, sees it sewn in 8 letterings at once and presses one. `stitch lettering` has
+  `--fit`, which makes a text too large for the hoop smaller, and `--turn` (`REQ-FONT-072`), and its report says the letters' height
+  and the heights the font sews at. The app's installers bring the fonts.
 - M13.144: a flat drawing with 2 yellows or 2 blacks that look the same in thread sews them in one, and needs a spool less.
   `--keep-colour` with one of them keeps both (`REQ-CLI-058`).
 - M13.141: the plain paper round a photographed patch is left out when the patch fills the picture to its sides and the paper

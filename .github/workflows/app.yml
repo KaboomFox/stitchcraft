@@ -7,7 +7,7 @@ on:
     branches: [main]
     paths: [app/**, .github/workflows/app.yml]
   pull_request:
-    paths: [app/**, apps/stitchcraft-cli/src/commands/report.rs, .github/workflows/app.yml]
+    paths: [app/**, apps/stitchcraft-cli/src/commands/lettering.rs, apps/stitchcraft-cli/src/commands/report.rs, .github/workflows/app.yml]
 
 permissions:
   contents: read
@@ -53,10 +53,12 @@ jobs:
           sudo apt-get update && sudo apt-get install --yes --no-install-recommends xvfb libgl1-mesa-dri libegl1 libxkbcommon-x11-0
           cargo build --locked -p stitchcraft-cli
           (cd app && cargo build --locked)
+          fonts=$(cargo xtask fonts)
           mkdir screens
-          STITCHCRAFT_STITCH="$PWD/target/debug/stitch" STITCHCRAFT_SCREENS="$PWD/screens" timeout 300 xvfb-run -a -s "-screen 0 1280x1000x24" app/target/debug/stitchcraft-app
-          test "$(find screens -name '*.png' | wc -l)" = 5
-          test -s "screens/Design.pes"
+          STITCHCRAFT_STITCH="$PWD/target/debug/stitch" STITCHCRAFT_FONTS="$fonts" STITCHCRAFT_SCREENS="$PWD/screens" timeout 300 xvfb-run -a -s "-screen 0 1280x1000x24" app/target/debug/stitchcraft-app
+          test "$(find screens -name '*.png' | wc -l)" = 7
+          test -s "screens/Grandma Rose.pes"
+          test -s "screens/Mountain night.pes"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: runner.os == 'Linux'
         with:
