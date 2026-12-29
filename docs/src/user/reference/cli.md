@@ -106,6 +106,9 @@ Options:
       --turn <DEGREES>
           Turn the whole design in the hoop, for a machine that doesn't: 90 to the right, -90 to the left, 180, or 0 for none. By default as the design's own setting says. A turned picture is fitted into the hoop as it lies turned
 
+      --thread <FROM=TO>
+          Sew another thread in the place of one the design sews: #rrggbb=THREAD, the colour as the thread list gives it, and a thread's name (`stitch palette` lists them) or another #rrggbb. Or N=THREAD, the thread's place in that list. No stitch moves. Given more than once, each changes what the one before left
+
       --vectorcraft-cli <PROGRAM>
           VectorCraft's command line, which traces a picture; by default `vectorcraft-cli` on the PATH
 
@@ -258,6 +261,9 @@ Options:
 
       --turn <DEGREES>
           Turn the text in the hoop, for a machine that doesn't: 90 to the right, -90 to the left, 180, or 0 for none. With --fit it is fitted into the hoop as it lies turned
+
+      --thread <FROM=TO>
+          Sew another thread in the place of one the design sews: #rrggbb=THREAD, the colour as the thread list gives it, and a thread's name (`stitch palette` lists them) or another #rrggbb. Or N=THREAD, the thread's place in that list. No stitch moves. Given more than once, each changes what the one before left
 
       --face <N>
           Which font of a collection file (.ttc or .otc) the text is set in, from 0. A font file of one font has only 0
@@ -530,6 +536,15 @@ Options:
           Possible values:
           - pes: Brother PES, version 1
           - dst: Tajima DST
+
+      --thread <FROM=TO>
+          Sew another thread in the place of one of the file's: #rrggbb=THREAD, the colour as `stitch inspect` lists it, and a thread's name (`stitch palette` lists them) or another #rrggbb. Or N=THREAD, the thread's place in that list. No stitch moves. Given more than once, each changes what the one before left
+
+  -p, --profile <PROFILE>
+          The machine that sews the file (see `stitch profiles`), whose threads --thread names and whose cuts --preview shows; by default the reference machine, which `stitch profiles` lists first
+
+      --preview <PREVIEW>
+          Also draw a picture of what the file will sew (PNG)
 
       --report <OUT.json>
           Also write what the command found, and what was said about it, as JSON. When the design or the file has errors, the report says why, and nothing else is written

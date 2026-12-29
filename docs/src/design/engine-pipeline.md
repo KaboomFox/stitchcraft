@@ -516,7 +516,8 @@ sew differently in the two tools.
 The plan invariant checker (`stitchcraft-plan::invariants`, the same code conformance level L0 runs)
 validates the result. A violation is a bug in StitchCraft: `plan` returns no plan and reports
 `SC-E0009 internal check failed` (`REQ-FIN-003`). The command line then does not write a machine file.
-It writes a bug-report bundle that reproduces the failure (`REQ-CLI-002`). The conformance suite has a case for every invariant.
+It writes a bug-report bundle that reproduces the failure (`REQ-CLI-002`). The threads that `--thread` changes (`REQ-CLI-068`) are changed
+after the plan is checked, for a thread in the place of another moves no needle point. The conformance suite has a case for every invariant.
 
 The thinning pass and the cap below take needle points out of a plan after finalize. So `plan` checks
 the plan it returns once, when they are done (the engine's `check` module). The pipeline fits the plan to

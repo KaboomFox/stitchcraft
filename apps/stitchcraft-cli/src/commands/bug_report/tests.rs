@@ -249,6 +249,7 @@ fn req_cli_002_a_bug_found_while_planning_writes_a_bundle() {
         report: None,
         reading: ReadingArgs::default(),
         turn: None,
+        thread: Vec::new(),
         tracing: TracingArgs::default(),
         subject: crate::cli::SubjectArgs::default(),
     };
@@ -552,6 +553,7 @@ fn req_cli_013_a_picture_is_bundled_as_the_document_vectorcraft_traces() {
         report: None,
         reading: ReadingArgs::default(),
         turn: None,
+        thread: Vec::new(),
         tracing: TracingArgs::default(),
         subject: crate::cli::SubjectArgs::default(),
     };
@@ -576,6 +578,23 @@ fn req_cli_056_a_bundle_records_a_drawing_s_size_and_its_turn_and_replays_them()
     for (at, without) in without.into_iter().enumerate() {
         assert!(!replayed(&changed(&bundle, "other.json", without)).stdout.ends_with("\nreproduced\n"), "{at}");
     }
+}
+
+#[test]
+fn req_cli_068_a_bundle_records_the_threads_picked_and_replays_them() {
+    let dir = TempDir::new("bug-report-thread");
+    let design = strokes();
+    let sewn = guarded_sew(&pes(Path::new("strokes.svg"), "strokes", &design), Phase::Plan).unwrap().plan.unwrap();
+    let first = sewn.blocks[0].thread.color;
+    let asked = [crate::rethread::asked(&format!("{first}=Prussian Blue")).unwrap()];
+    let rules: Vec<_> = crate::rethread::on(&asked, REFERENCE.palette.palette()).unwrap().iter().map(crate::rethread::Change::rule).collect();
+    let run = Run { rules: &rules, ..pes(Path::new("strokes.svg"), "strokes", &design) };
+    let bundle = dir.join("strokes.bug-report.json");
+    write(&bundle, &super::bundle(&run, borrowed(&guarded_sew(&run, Phase::Plan)))).unwrap();
+    assert!(json(&bundle)["rules"][0][1].as_str().unwrap().ends_with(" Prussian Blue"));
+    assert!(replayed(&bundle).stdout.ends_with("\nreproduced\n"), "{}", replayed(&bundle).stdout);
+    let without = changed(&bundle, "other.json", |v| drop(v["rules"].as_array_mut().unwrap().remove(0)));
+    assert!(!replayed(&without).stdout.ends_with("\nreproduced\n"));
 }
 
 #[test]

@@ -62,6 +62,7 @@ use crate::fonts::FolderFonts;
 use crate::photo::turns::{self, Taken};
 use crate::photo::{Before, Laying, MOST_CHANGES};
 use crate::resize;
+use crate::rethread::{self, Change};
 use crate::subject::{self, Provider, Stopped, Subject};
 use crate::trace;
 
@@ -206,7 +207,7 @@ pub fn sew(
 ) -> Sewn {
     let profile = profile.writing(format);
     let planned = |design: &Design| Ok::<_, Infallible>(stitchcraft_engine::plan(design, &profile, &Budget::DEFAULT));
-    let Ok(sewn) = sew_by(source, design, (reading, rules), (format, name), planned);
+    let Ok(sewn) = sew_by(source, design, (reading, rules), (format, name, profile.trims), planned);
     sewn
 }
 
@@ -215,7 +216,7 @@ fn sew_by<E>(
     source: Source,
     design: &[u8],
     (reading, rules): (Reading, &[(String, String)]),
-    (format, name): (FormatId, &str),
+    (format, name, trims): (FormatId, &str, TrimSupport),
     planned: impl FnOnce(&Design) -> Result<PlanOutcome, E>,
 ) -> Result<Sewn, E> {
     let (design, warnings, counted) = match read_counted(source, design, (reading, rules)) {
@@ -226,7 +227,7 @@ fn sew_by<E>(
         }
     };
     let drawn = design.drawn().map(|drawn| [drawn.width(), drawn.height()]);
-    Ok(Sewn { counted, drawn, ..written_as(planned(&design)?, warnings, format, name) })
+    Ok(Sewn { counted, drawn, ..written_as(planned(&design)?, warnings, format, name, (&rethread::among(rules), trims)) })
 }
 
 /// The design file `design`, of the kind `source`, read as `reading` asks, with the marks, guides and texts
@@ -252,6 +253,8 @@ fn read_counted(
     // And how large and which way round the design sews (`REQ-CLI-056`, `REQ-CLI-057`), last, when all of it is there.
     let (sizes, rules): (Vec<_>, Vec<_>) = rules.into_iter().partition(|(key, _)| key == resize::SIZE);
     let (turns, rules): (Vec<_>, Vec<_>) = rules.into_iter().partition(|(key, _)| key == resize::TURN);
+    // The threads of `--thread` (`REQ-CLI-068`) are the plan's, not the design's: `sew_by` changes them.
+    let rules: Vec<_> = rules.into_iter().filter(|(key, _)| key != rethread::THREAD).collect();
     let marks: Vec<&str> = marks.iter().map(|(_, mark)| mark.as_str()).collect();
     let keeps: Vec<&str> = keeps.iter().map(|(_, mark)| mark.as_str()).collect();
     let guides: Vec<&str> = guides.iter().map(|(_, guide)| guide.as_str()).collect();
@@ -270,12 +273,17 @@ fn read_counted(
 /// design name machines show, and the file read back: what [`sew`] does with a design file read, and
 /// `stitch lettering` with a text set.
 pub fn sew_design(design: &Design, warnings: Vec<Diagnostic>, profile: &MachineProfile, format: FormatId, name: &str) -> Sewn {
+    sew_design_in(design, warnings, profile, format, name, &[])
+}
+
+/// [`sew_design`] with the threads that `changes` give it.
+pub fn sew_design_in(design: &Design, warnings: Vec<Diagnostic>, profile: &MachineProfile, format: FormatId, name: &str, changes: &[Change]) -> Sewn {
     // Planned for the format it is written in, whose limits the file then keeps.
-    written_as(stitchcraft_engine::plan(design, &profile.writing(format), &Budget::DEFAULT), warnings, format, name)
+    written_as(stitchcraft_engine::plan(design, &profile.writing(format), &Budget::DEFAULT), warnings, format, name, (changes, profile.trims))
 }
 
 /// What planning a design gave, `outcome`, written in `format` as [`sew_design`] does.
-fn written_as(outcome: PlanOutcome, warnings: Vec<Diagnostic>, format: FormatId, name: &str) -> Sewn {
+fn written_as(outcome: PlanOutcome, warnings: Vec<Diagnostic>, format: FormatId, name: &str, (changes, trims): (&[Change], TrimSupport)) -> Sewn {
     let names = outcome.names;
     // The reader's warnings name the shapes they are about too (`REQ-AUTO-127`).
     let mut diagnostics = warnings;
@@ -283,6 +291,8 @@ fn written_as(outcome: PlanOutcome, warnings: Vec<Diagnostic>, format: FormatId,
     diagnostics.extend(outcome.diagnostics);
     let counted = Counted::default();
     let Some(plan) = outcome.plan else { return Sewn { diagnostics, plan: None, file: None, back: None, names, counted, drawn: None } };
+    let (plan, said) = rethread::rethreaded(plan, changes, trims);
+    diagnostics.extend(said);
     match stitchcraft_formats::encode(&plan, format, name) {
         Ok(Encoded { bytes, notes }) => {
             diagnostics.extend(notes);
@@ -375,6 +385,12 @@ pub fn run_with(args: &PlanArgs, models: &Provider) -> Outcome {
         Ok(tracing) => tracing,
         Err(why) => return Outcome::usage(why),
     };
+    // So are the threads a person sews in place of others.
+    let threads_of = if picture { tracing_for } else { machine_for(asked, Source::of(&args.design), &bytes) };
+    let changes = match rethread::on(&args.thread, threads_of.palette.palette()) {
+        Ok(changes) => changes,
+        Err(why) => return Outcome::usage(why),
+    };
     let cut = if args.subject.subject {
         match subject::cut(&bytes, &args.subject.marks.marks(), models) {
             Ok(cut) => Some(cut),
@@ -405,6 +421,7 @@ pub fn run_with(args: &PlanArgs, models: &Provider) -> Outcome {
     // A picture is traced at its size, a drawing scaled to it.
     rules.extend(args.tracing.size.filter(|_| !picture).map(|size| size.rule(profile)));
     rules.extend(args.turn.map(resize::turn_rule));
+    rules.extend(changes.iter().map(Change::rule));
     let subject = cut.as_ref().map(|cut| &cut.record);
     let run = Run {
         design_path: &args.design,
@@ -504,13 +521,13 @@ fn planned(
         }
         let planned =
             |design: &Design| Ok::<_, Infallible>(stitchcraft_engine::plan_tidy(design, &run.profile.writing(run.format), &Budget::DEFAULT));
-        let Ok(sewn) = sew_by(run.source, design, (run.reading, run.rules), (run.format, run.name), planned);
+        let Ok(sewn) = sew_by(run.source, design, (run.reading, run.rules), (run.format, run.name, run.profile.trims), planned);
         sewn
     };
     // The error is the order of a design that takes more than `most` thread changes.
     let within = |design: &[u8], most: usize| {
         let planned = |design: &Design| stitchcraft_engine::plan_within(design, &run.profile.writing(run.format), &Budget::DEFAULT, most);
-        sew_by(run.source, design, (run.reading, run.rules), (run.format, run.name), planned)
+        sew_by(run.source, design, (run.reading, run.rules), (run.format, run.name, run.profile.trims), planned)
     };
     // Nothing of a design that doesn't sew.
     let changes = |sewn: &Result<Sewn, Ordered>| match sewn {
