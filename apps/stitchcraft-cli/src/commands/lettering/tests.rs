@@ -180,6 +180,13 @@ fn req_font_072_a_text_too_large_for_the_hoop_is_set_as_large_as_the_hoop_holds(
     assert!(long <= hoop[1] && long > hoop[1] - 6.0 && narrow < long && taller > height, "{narrow} × {long} mm, {taller} mm tall");
     let report: serde_json::Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
     assert_eq!(report["heights_mm"], json!([5.0, 60.0]));
+    // A font that gives no size has no heights to tell.
+    let elsewhere = TempDir::new("lettering-sizeless");
+    let sizeless = font_in(&elsewhere, "");
+    let report = crate::cli::ReportArgs { report: Some(path.clone()) };
+    assert_eq!(run(&LetteringArgs { report, fit: true, ..args("i", &sizeless, dir.join("i.pes")) }).status, Status::Done);
+    let report: serde_json::Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    assert!(report.get("height_mm").is_none() && report.get("heights_mm").is_none());
     // The font sews no smaller than half its size, at which 80 letters are too many for the hoop.
     let endless = fit(&"i".repeat(80), 10.0, 0.0);
     assert!(endless.status != Status::Done && endless.stderr.contains("SC-W1106") && endless.stderr.contains("SC-E0701"), "{}", endless.stderr);

@@ -165,6 +165,19 @@ mod tests {
     }
 
     #[test]
+    fn req_font_072_a_design_is_shrunk_only_when_the_hoop_doesn_t_hold_it() {
+        // Half a millimetre is left on each side, and the bar is 40 by 10 mm.
+        let hoop = |across: i32, down: i32| {
+            let mut profile = REFERENCE.clone();
+            (profile.hoop.width, profile.hoop.height) = (Mm::from_tenths(across * 10), Mm::from_tenths(down * 10));
+            profile
+        };
+        assert_eq!(shrunk(&bar(), &hoop(41, 11), Turn::NONE), None, "it fills the hoop");
+        assert_eq!(shrunk(&bar(), &hoop(21, 11), Turn::NONE), Some(0.5));
+        assert_eq!(shrunk(&bar(), &hoop(21, 41), Turn::RIGHT), None, "on its side");
+    }
+
+    #[test]
     fn req_cli_057_a_turn_is_the_design_s_setting_for_this_run() {
         for (asked, degrees) in [("90", 90.0), ("-90", -90.0), ("180", 180.0), ("270", 270.0)] {
             let (key, value) = turn_rule(turn(asked).unwrap());
