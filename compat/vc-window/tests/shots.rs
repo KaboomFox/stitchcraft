@@ -23,7 +23,7 @@
 //! 4. A dialog must show a row for each parameter of the module's manifest that shows at the defaults: its
 //!    label with a colon after it, and then the control the job names for the parameter's type. From 0.14
 //!    VectorCraft scrolls the rows of a dialog taller than its window, and then the picture would show only
-//!    some: a dialog with a scroll bar is an error, the window too short for it. The job
+//!    some: a dialog with a scroll bar, or as tall as VectorCraft lets one be, is an error, the window too short for it. The job
 //!    gives the label the manifest does (`REQ-VC-012`); a VectorCraft before 0.14 writes one from the key
 //!    instead, first letter capital (its `form::humanize`).
 //!
@@ -50,6 +50,9 @@ const SCROLL_BAR: &str = "scroll_bar";
 const FIND: Duration = Duration::from_secs(30);
 /// How often a wait looks again.
 const POLL: Duration = Duration::from_millis(100);
+/// How much of its window's height VectorCraft gives a dialog. One that takes it all may have more rows, which
+/// scroll without a scroll bar in the tree: so fill's and satin's pictures lacked their last rows until 0.27.
+const TALLEST: f64 = 0.9;
 /// How long a pressed row has to open its rows before it is pressed again. A second press on one that is open
 /// would close it, so this is far longer than a menu takes.
 const OPENS: Duration = Duration::from_secs(3);
@@ -143,6 +146,12 @@ fn take(shot: &Value) -> Result<(), String> {
         if crop.0 < 0 || crop.1 < 0 || crop.0 + crop.2 > pixels.0 || crop.1 + crop.3 > pixels.1 {
             let (x, y, w, h) = crop;
             return Err(format!("the dialog, {w}×{h} pixels at ({x}, {y}), runs off the {}×{} window{found}", pixels.0, pixels.1));
+        }
+        if crop.3 as f64 >= TALLEST * pixels.1 as f64 - 1.0 {
+            return Err(format!(
+                "the dialog is {} pixels tall, all that a window of {} gives one: rows below its edge may be cut off{found}",
+                crop.3, pixels.1
+            ));
         }
         // The window's size is in points, and the screenshot's in pixels.
         let scale = pixels.0 as f64 / at.0;
