@@ -52,6 +52,8 @@ What a user can do with this version, before its first release. The entries belo
   (`REQ-AUTO-275`).
 - M13.143: small letters drawn in 2 shades of a colour sew whole. An example is blue letters with a dark blue line round them. They take the
   shade that stands out most, and `SC-I0936` says so (`REQ-AUTO-277`, `auto_whole_letters`). Scraps of them were lost before.
+- M13.145: the smallest of these letters, up to 5 mm high with their line, sew without it in a flat drawing. The line closed their
+  openings (`REQ-AUTO-278`, [design](docs/src/design/image-to-embroidery.md#the-smallest-letters-sew-without-the-line-round-them)).
 - M13.139: eyes, noses and marks of a picture sew before the area round them where that hides loose thread
   ([design](docs/src/design/image-to-embroidery.md#details-sewn-first), `REQ-AUTO-274`). `stitch plan` plans a picture both ways and
   keeps the plan that shows less, when each thread still shows where it did, and `SC-I0934` says so. Of 108 pictures 17 change.

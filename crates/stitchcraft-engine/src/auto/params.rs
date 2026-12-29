@@ -600,7 +600,8 @@ params! {
         /// Whether the small letters of a word drawn in 2 shades of a colour, a thin line of one round strokes of the other,
         /// sew whole in the shade that stands out most from the ground. Each shade is narrower than a thread, and scraps
         /// of the letters would be lost in the ground. A word has 3 such letters or more. Letters whose strokes are wider
-        /// than 1.2 mm keep both shades. Off, each shade sews as it is drawn.
+        /// than 1.2 mm keep both shades. In a flat drawing, letters up to 5 mm high sew without the thin line, which would
+        /// close their openings. Off, each shade sews as it is drawn.
         auto_whole_letters: Toggle = "true", label "Small letters in one shade",
             origin Origin::StitchCraft, stability Stability::Experimental;
 

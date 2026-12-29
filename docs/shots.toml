@@ -1529,10 +1529,25 @@ scale = 20.0
 style = "realistic"
 layout = "rows"
 allow = ["SC-I0504", "SC-I0901", "SC-I0904", "SC-I0905", "SC-I0907", "SC-I0909", "SC-I0912", "SC-I0915", "SC-I0923", "SC-I0936", "SC-I1119", "SC-W0307", "SC-W0906", "SC-W0913"]
-alt = "The word SUPPLY in blue letters 4.3 mm high with a thin dark blue line round them, sewn twice. Above, each shade on its own: the letters lie double in 2 blues. They are thick and ragged, with loose threads over them. Below, the default: one dark blue thread in thin even strokes, with open holes in both Ps."
+alt = "The word SUPPLY in blue letters 5.4 mm high with a thin dark blue line round them, sewn twice. Above, each shade on its own: the letters lie double in 2 blues. They are thick and ragged, with loose threads over them. Below, the default: one dark blue thread in thin even strokes, with open holes in both Ps."
 panels = [
   { caption = "each shade as it is drawn, as before", params = { auto_whole_letters = "false" } },
   { caption = "whole in one shade, the default" },
+]
+
+[[shot]]
+id = "auto-lined-letters"
+kind = "stitch"
+fixture = "docs/fixtures/letters-lined.svg"
+auto = true
+scale = 20.0
+style = "realistic"
+layout = "rows"
+allow = ["SC-I0504", "SC-I0901", "SC-I0904", "SC-I0905", "SC-I0907", "SC-I0909", "SC-I0912", "SC-I0915", "SC-I0923", "SC-I0935", "SC-I0936", "SC-I1119", "SC-W0307", "SC-W0906", "SC-W0913"]
+alt = "The word Roasted in blue letters 2.9 mm high with a thin dark blue line round them, sewn twice. Above, each shade on its own: the letters are thick, run into each other and have closed holes. Below, the default: each letter is one blue line of thread, and the holes of the o, the a and the d show cloth."
+panels = [
+  { caption = "each shade as it is drawn", params = { auto_fill_uneven = "false", auto_whole_letters = "false" } },
+  { caption = "without the line round the letters, the default", params = { auto_fill_uneven = "false" } },
 ]
 
 [[shot]]
