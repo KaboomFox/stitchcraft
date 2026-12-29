@@ -1,5 +1,5 @@
 //! Small letters drawn in 2 shades of a colour, a thin dark line round lighter strokes, sew whole in one thread (`REQ-AUTO-277`,
-//! `SC-I0936`).
+//! `SC-I0936`), and the smallest without the line (`REQ-AUTO-278`).
 
 // Test code may unwrap, panic and index (clippy.toml allows it in tests).
 #![allow(clippy::unwrap_used, clippy::panic, clippy::indexing_slicing)]
@@ -14,13 +14,13 @@ use stitchcraft_testkit::designs::{fill, in_place, in_rows, letter};
 const DARK: Thread = Thread::new(Rgb::new(15, 25, 78));
 const BLUE: Thread = Thread::new(Rgb::new(24, 44, 143));
 
-/// The letters HTEH, 4.4 mm high, 0.8 mm apart, each blue strokes 0.5 mm wide with a dark line 0.15 mm wide round them, as a trace
+/// The letters HTEH, `high` mm high, 0.8 mm apart, each blue strokes 0.5 mm wide with a dark line 0.15 mm wide round them, as a trace
 /// leaves them: the blue cut out of the dark. `params` are every shape's.
-fn word(params: &[(&str, &str)]) -> Vec<Element> {
+fn word(high: f64, params: &[(&str, &str)]) -> Vec<Element> {
     let place = |(at, name): (usize, char)| {
         let x = at as f64 * 3.4;
         // The strokes 0.8 mm wide, and those 0.5 mm wide along their middle.
-        let outer: Vec<(f64, f64)> = letter(name, 4.4, 0.8).into_iter().map(|(u, v)| (x + u, v)).collect();
+        let outer: Vec<(f64, f64)> = letter(name, high, 0.8).into_iter().map(|(u, v)| (x + u, v)).collect();
         let inner = inset(&outer, 0.15);
         let hole: Vec<(f64, f64)> = inner.iter().rev().copied().collect();
         let params: Vec<(&str, &str)> = params.to_vec();
@@ -48,8 +48,9 @@ fn inset(ring: &[(f64, f64)], by: f64) -> Vec<(f64, f64)> {
         .collect()
 }
 
+/// The word 5.2 mm high.
 fn design(params: &[(&str, &str)]) -> Design {
-    Design::new(word(params), DesignSettings::default()).unwrap()
+    Design::new(word(5.2, params), DesignSettings::default()).unwrap()
 }
 
 /// The threads that `design` sews with, the base layer left out, each once.
@@ -77,6 +78,22 @@ fn req_auto_277_an_expanded_word_sews_the_same() {
     let design = design(&[]);
     let (expanded, _) = expand(&design, REFERENCE, &Budget::DEFAULT).unwrap();
     assert_eq!(in_place(&expanded).plan, in_place(&design).plan);
+}
+
+#[test]
+fn req_auto_278_the_smallest_letters_sew_without_the_line_round_them() {
+    // A flat drawing keeps its thin parts, as the logo style does; elsewhere such a letter could merge into its ground.
+    let small =
+        |params: &[(&str, &str)]| Design::new(word(4.4, &[&[("auto_fill_uneven", "false")], params].concat()), DesignSettings::default()).unwrap();
+    assert_eq!(threads(&Design::new(word(4.4, &[]), DesignSettings::default()).unwrap()), [DARK.color]);
+    assert_eq!(threads(&small(&[])), [BLUE.color]);
+    assert_eq!(threads(&small(&[(WHOLE_LETTERS, "false")])).len(), 2);
+    let (_, said) = digitized(&small(&[]), &Budget::DEFAULT);
+    let said: Vec<String> = said.iter().filter(|said| said.code == Code::AutoLetterShades).map(ToString::to_string).collect();
+    assert_eq!(said.len(), 1);
+    assert!(said[0].starts_with("info SC-I0936: 4 small letters drawn with a thin line round them sew without it"), "{said:?}");
+    let (expanded, _) = expand(&small(&[]), REFERENCE, &Budget::DEFAULT).unwrap();
+    assert_eq!(in_place(&expanded).plan, in_place(&small(&[])).plan);
 }
 
 #[test]
