@@ -212,12 +212,14 @@ fn an_agent_draws_in_the_open_window_and_sees_it_sewn() {
     checked(test, || {
         let window = OpenToAgents::open(&fixture(BADGE)?, "agent")?;
         let mut agent = Agent::beside(&window)?;
-        // What the window shows a person: its documents, and the dialog that is open.
+        // What the window shows a person: its documents, and the dialogs that are open.
         let shown = |agent: &mut Agent| -> Result<[Value; 2], String> {
             let seen = agent.call("ui_inspect", json!({}))?;
             let text = seen["content"][0]["text"].as_str().ok_or(format!("ui_inspect says nothing: {seen}"))?;
             let inspect: Value = serde_json::from_str(text).map_err(|e| format!("ui_inspect: {e}: {text}"))?;
-            Ok([inspect["documents"].clone(), inspect["dialog"].clone()])
+            // Read as lists, so that a name VectorCraft changes fails here and isn't taken for nothing being open.
+            let list = |name: &str| inspect[name].as_array().map(|list| json!(list)).ok_or(format!("ui_inspect has no list `{name}`: {text}"));
+            Ok([list("documents")?, list("dialogs")?])
         };
         let started = Instant::now();
         let before = loop {
