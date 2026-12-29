@@ -722,7 +722,7 @@ for "SUPPLY". What was left sewed twice, one shade on the other.
 - its shorter side is up to 9 mm.
 
 **A word has 3 of them.** They stand near each other on one ground and have a shade in common. One alone is nearly always a detail of a
-drawing. The first try joined those as well. It changed 22 of 94 logos, patches and texts, and a dragon lost its black lines. Now 7 change.
+drawing. The first try joined those as well. It changed 19 of 94 logos, patches and texts, and a dragon lost its black lines. Now 4 change.
 
 **The thread.** The word sews in the shade that stands out most from its ground. The other way, the shade with the most area, turned the
 black letters of a car maker grey. A letter of the word drawn in the other shade alone changes its thread too. Each letter stays a shape of its

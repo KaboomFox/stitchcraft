@@ -119,6 +119,8 @@ fn a_shade_and_a_letter_are_as_thin_as_their_bounds() {
     // A bar 3 mm high and w wide is 3 w / (3 + w) wide on average: 0.35 at 0.396, 0.8 at 1.09 and 1.2 at 2.
     assert_eq!([0.39, 0.40].map(|hair| joins(&[(DARK, hair), (BLUE, 0.6)])), [true, false]);
     assert_eq!([1.08, 1.10].map(|wide| joins(&[(DARK, 0.3), (BLUE, wide)])), [true, false]);
+    // Both may be as thin as a hair.
+    assert!(joins(&[(DARK, 0.3), (BLUE, 0.3)]));
     assert_eq!([0.55, 0.65].map(|last| joins(&[(DARK, 0.39), (BLUE, 1.0), (DARK, last)])), [true, false]);
 }
 
@@ -130,6 +132,17 @@ fn the_shades_are_twice_as_near_each_other_as_the_ground() {
     let last = (1..=255).take_while(|level| near(*level)).last().unwrap();
     assert!((20..200).contains(&last), "{last}");
     assert_eq!((joined(last), joined(last + 1)), (true, false));
+    // The colours alone say as much, before any region is built.
+    let found = |level: u8, ground: Rgb| {
+        let design = Design::new(vec![area("a", ground, &[rect((0.0, 0.0), (9.0, 9.0))])], DesignSettings::default()).unwrap();
+        paired([grey(0), grey(level)].into_iter(), &design, &mut Budget::DEFAULT.meter()).unwrap()
+    };
+    assert_eq!((found(last, grey(0)).len(), found(last + 1, grey(0)).len()), (2, 0));
+    // A colour of the design may be their ground as well.
+    assert_eq!((found(255, RED).len(), found(255, grey(1)).len()), (0, 0));
+    let design = Design::new(vec![area("a", grey(0), &[rect((0.0, 0.0), (9.0, 9.0))])], DesignSettings::default()).unwrap();
+    let light = paired([grey(230), CLOTH].into_iter(), &design, &mut Budget::DEFAULT.meter()).unwrap();
+    assert_eq!(light, BTreeSet::from([grey(230), CLOTH]));
     // 2 parts of one colour are no 2 shades.
     assert!(!joins(&[(DARK, 0.3), (DARK, 0.5)]));
 }
@@ -232,6 +245,8 @@ fn only_plain_areas_that_ask_for_it_and_are_set_alike_are_joined() {
     let set = |key: &'static str, to: &'static str| move |element: &mut Element| drop(element.params.set(key, to));
     assert_eq!(with(true, &set("auto_whole_letters", "false")), "as drawn");
     assert_eq!(with(true, &|element| element.automatic = false), "as drawn");
+    // One shape that a person set is no letter's, however thin.
+    assert_eq!(with(false, &|element| element.automatic = false), "as drawn");
     assert_eq!(with(true, &set("trim_after", "true")), "as drawn");
     let fades = |element: &mut Element| {
         let Shape::Fill { gradient, .. } = &mut element.shape else { panic!("a fill") };

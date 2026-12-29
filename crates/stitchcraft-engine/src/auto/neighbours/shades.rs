@@ -137,6 +137,32 @@ fn said(letters: usize) -> Diagnostic {
     Diagnostic::new(Code::AutoLetterShades, message)
 }
 
+/// The parts of `element`, the shape at the place `shape`; none when it is no area or its region can't be built.
+fn pieces_of<'d>(shape: usize, element: &'d Element, meter: &mut Meter) -> Result<Vec<Piece<'d>>, Failed> {
+    let Shape::Fill { path, rule, .. } = &element.shape else { return Ok(Vec::new()) };
+    let Ok(parts) = parts_of(path, *rule, meter)? else { return Ok(Vec::new()) };
+    let piece = |part: Polygon| Piece { shape, element, bounds: Envelope::of(&part.outline), width: mean_width(&part), part };
+    Ok(parts.into_iter().map(piece).collect())
+}
+
+/// Those of `colours` that are a shade of a letter with another of them, on bare cloth or on a colour of `design`: twice as far from it as
+/// from each other. A unit of `meter` for each 2 colours and each ground compared.
+fn paired(colours: impl Iterator<Item = Rgb>, design: &Design, meter: &mut Meter) -> Result<BTreeSet<Rgb>, Failed> {
+    let colours: BTreeSet<Rgb> = colours.collect();
+    let grounds: BTreeSet<Rgb> = design.elements().iter().map(|element| element.thread.color).chain([CLOTH]).collect();
+    let mut paired = BTreeSet::new();
+    for a in &colours {
+        for b in colours.range(..*a) {
+            meter.charge(grounds.len() as u64)?;
+            let apart = APART * off(*a, *b);
+            if grounds.iter().any(|on| off(*a, *on).min(off(*b, *on)) >= apart) {
+                paired.extend([*a, *b]);
+            }
+        }
+    }
+    Ok(paired)
+}
+
 /// How far apart 2 colours look (CIEDE2000).
 fn off(a: Rgb, b: Rgb) -> f64 {
     ciede2000(Lab::from_rgb(a), Lab::from_rgb(b))
@@ -144,23 +170,33 @@ fn off(a: Rgb, b: Rgb) -> f64 {
 
 impl<'d> Pieces<'d> {
     /// The parts of `design`'s areas. Only those of the automatic ones whose settings, `rules`, ask for whole letters may be a letter's,
-    /// and none of an area with a gradient, or with a trim or a stop after it. An area whose region can't be built isn't looked at.
+    /// and none of an area with a gradient, or with a trim or a stop after it. An area whose region can't be built isn't looked at. A
+    /// design whose colours or whose thin parts make no word has none, and costs next to nothing.
     fn of(design: &'d Design, rules: &[Option<AutoParams>], meter: &mut Meter) -> Result<Self, Failed> {
+        let none = Pieces { all: Vec::new(), beside: BTreeMap::new() };
+        let asks = |element: &Element, rules: &Option<AutoParams>| {
+            matches!(element.shape, Shape::Fill { gradient: None, .. })
+                && rules.as_ref().is_some_and(|rules| rules.auto_whole_letters)
+                && trim_or_stop_left_out(element).is_none()
+        };
+        let of = |ask: bool| design.elements().iter().zip(rules).enumerate().filter(move |(_, (element, rules))| asks(element, rules) == ask);
+        let paired = paired(of(true).map(|(_, (element, _))| element.thread.color), design, meter)?;
+        let may = |element: &Element| paired.contains(&element.thread.color);
         let mut all: Vec<Piece<'d>> = Vec::new();
-        for (shape, (element, rules)) in design.elements().iter().zip(rules).enumerate() {
-            let Shape::Fill { path, rule, gradient } = &element.shape else { continue };
-            let plain = gradient.is_none() && trim_or_stop_left_out(element).is_none();
-            let asks = plain && rules.as_ref().is_some_and(|rules| rules.auto_whole_letters);
-            let Ok(parts) = parts_of(path, *rule, meter)? else { continue };
-            // One that doesn't ask is still what others lie on.
-            all.extend(parts.into_iter().map(|part| Piece {
-                shape,
-                element,
-                bounds: Envelope::of(&part.outline),
-                width: if asks { mean_width(&part) } else { f64::INFINITY },
-                part,
-            }));
+        for (shape, (element, _)) in of(true).filter(|(_, (element, _))| may(element)) {
+            all.extend(pieces_of(shape, element, meter)?);
         }
+        if all.iter().filter(|piece| piece.width <= HAIR).count() < LETTERS {
+            return Ok(none);
+        }
+        // What can't be a letter's is still what the letters lie on.
+        for (shape, (element, _)) in of(true).filter(|(_, (element, _))| !may(element)) {
+            all.extend(pieces_of(shape, element, meter)?);
+        }
+        for (shape, (element, _)) in of(false) {
+            all.extend(pieces_of(shape, element, meter)?.into_iter().map(|piece| Piece { width: f64::INFINITY, ..piece }));
+        }
+        all.sort_by_key(|piece| piece.shape);
         let mut beside: BTreeMap<usize, Vec<(usize, f64)>> = BTreeMap::new();
         for (at, piece) in all.iter().enumerate().filter(|(_, piece)| piece.width <= THIN) {
             let zone = joined(ops::buffered(std::slice::from_ref(&piece.part), TOUCHING, meter))?;
