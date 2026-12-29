@@ -155,6 +155,7 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-I0933`](#sc-i0933) | Info | Coloured ground sewn |
 | [`SC-I0934`](#sc-i0934) | Info | Details sewn first |
 | [`SC-I0935`](#sc-i0935) | Info | Small letters sewn as lines |
+| [`SC-I0936`](#sc-i0936) | Info | Small letters sewn in one shade |
 | [`SC-E1001`](#sc-e1001) | Error | Nothing to route |
 | [`SC-I1002`](#sc-i1002) | Info | Element left out of the route |
 | [`SC-W1003`](#sc-w1003) | Warning | Piece of a routed satin column may sew otherwise |
@@ -2148,6 +2149,17 @@ counts these letters by the stitches they were given before.
 
 Nothing needs doing. Letters from 4 mm on read better still, so make the design larger where you can. To have every
 letter filled, set `auto_line_letters_mm` to 0, and to have taller ones sew as lines, set it higher.
+
+## SC-I0936
+
+**Info** — Small letters sewn in one shade
+
+The letters of a small word are drawn in 2 shades of a colour, such as blue with a thin dark blue line round it.
+Each shade is narrower than a thread, so the letters sew whole in the shade that stands out most from the ground.
+It also says so when finding such letters needed more than the work budget: then each shade sews as it is drawn.
+
+Nothing needs doing. To see both shades, make the design larger. To sew each shade as it is drawn, set
+`auto_whole_letters` to `false`.
 
 ## SC-E1001
 

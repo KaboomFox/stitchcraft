@@ -134,7 +134,7 @@ pub use params::{
     LONGEST_SATIN_STITCH, MAX_REACH, MAX_SATIN_WIDTH, MAX_SPLIT_SATIN_WIDTH, MAX_UNEVENNESS, MIN_AREA, MIN_FILL_WIDTH, MIN_LIKENESS,
     MIN_LINE_UNEVENNESS, MIN_SLENDERNESS, MIN_TRIPLE_RUN_WIDTH, NARROW_ROWS, OPEN_LETTERS, OVERLAP, PAPER, PAPER_ANY, PAPER_INSIDE, PAPER_LOWEST,
     PREFER, ROW_ENDS, ROWS_ONWARD, SATIN_FRAMES, SHORT_STITCHES, STITCH, STOP_JUMP, STOPS, TAPER, THICK_CAP_FILLS, THICK_WARN_FILLS, THREAD_ONCE,
-    TOUR, WIDEST_SPLIT_SATIN,
+    TOUR, WHOLE_LETTERS, WIDEST_SPLIT_SATIN,
 };
 use rules::{Asked, Bounds, Fired, Measures, RuleId};
 use satin_settings::satin_params;
@@ -504,6 +504,11 @@ fn digitized_again<'d>(design: &'d Design, budget: &Budget, strict: bool, mut ag
     // The outlines of the areas that ask for it are smoothed before anything is measured (`REQ-AUTO-131`).
     let smoothed = smooth::outlines(design, &rules, budget, &mut diagnostics);
     let design = smoothed.as_ref().unwrap_or(design);
+    // The small letters drawn in 2 shades are whole before anything goes by its colour (`REQ-AUTO-277`).
+    let whole = neighbours::letters_whole(design, &rules, budget);
+    let rules = whole.of(rules);
+    diagnostics.extend(whole.said);
+    let design = whole.design.as_ref().unwrap_or(design);
     let elements = design.elements();
     // Each automatic element's settings in the other style, for the notice that the style matters (`REQ-AUTO-151`).
     let others = style::others(elements, &rules);

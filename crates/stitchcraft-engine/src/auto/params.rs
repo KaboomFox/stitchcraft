@@ -44,6 +44,8 @@ pub const ROWS_ONWARD: &str = "auto_rows_onward";
 pub const OPEN_LETTERS: &str = "auto_open_letters";
 /// The key of the height up to which the letters of a word sew as lines (`REQ-AUTO-276`).
 pub const LINE_LETTERS: &str = "auto_line_letters_mm";
+/// The key of the switch that sews small letters drawn in 2 shades in one (`REQ-AUTO-277`).
+pub const WHOLE_LETTERS: &str = "auto_whole_letters";
 /// The key of the switch that sews the frames of a picture as satin (`REQ-AUTO-250`).
 pub const SATIN_FRAMES: &str = "auto_satin_frames";
 /// The key of the switch that joins the letters of a word at their foot (`REQ-AUTO-253`, `REQ-FONT-071`).
@@ -595,6 +597,13 @@ params! {
         auto_line_letters_mm: Length = "3.4", label "Letters as lines up to", range (0.0, 10.0),
             origin Origin::StitchCraft, stability Stability::Experimental;
 
+        /// Whether the small letters of a word drawn in 2 shades of a colour, a thin line of one round strokes of the other,
+        /// sew whole in the shade that stands out most from the ground. Each shade is narrower than a thread, and scraps
+        /// of the letters would be lost in the ground. A word has 3 such letters or more. Letters whose strokes are wider
+        /// than 1.2 mm keep both shades. Off, each shade sews as it is drawn.
+        auto_whole_letters: Toggle = "true", label "Small letters in one shade",
+            origin Origin::StitchCraft, stability Stability::Experimental;
+
         /// Whether a frame, the border round a patch or a badge, sews as a satin column along its middle, its corners mitred.
         /// A frame is a ring 0.8 to 5.5 mm wide, about as wide all along, with a room of 15 mm or more inside. A ring that
         /// scraps of other colours lie along, one whose satin stitches would lean, and one that touches such a ring sew as
@@ -721,6 +730,7 @@ mod tests {
                     CORNERS_MITRED,
                     OPEN_LETTERS,
                     LINE_LETTERS,
+                    WHOLE_LETTERS,
                     SATIN_FRAMES,
                     JOIN_LETTERS,
                     KEEP_LETTERS,
@@ -730,7 +740,7 @@ mod tests {
             ]
             .concat()
         );
-        // The bounds, the base layer's offset and rows, the 2 limits of the cover's check, the 4 limits of the thickness and its cap, the switches of the details and of one threading, the tolerance of one threading, the turns ordered whole, the smoothing, the overlap under a column and the reach under one, the row ends kept clear, the stops before jumps, letters sewn onward, the corners mitred, small letters kept open, the smallest sewn as lines, frames in satin, letters joined at their foot, and thin letters kept,
+        // The bounds, the base layer's offset and rows, the 2 limits of the cover's check, the 4 limits of the thickness and its cap, the switches of the details and of one threading, the tolerance of one threading, the turns ordered whole, the smoothing, the overlap under a column and the reach under one, the row ends kept clear, the stops before jumps, letters sewn onward, the corners mitred, small letters kept open, the smallest sewn as lines, those in 2 shades whole, frames in satin, letters joined at their foot, and thin letters kept,
         // are the advanced settings, which no dialog shows.
         let advanced: Vec<&str> = AutoParams::SPECS.iter().filter(|spec| spec.group == ADVANCED).map(|spec| spec.key).collect();
         assert_eq!(
@@ -759,6 +769,7 @@ mod tests {
                     CORNERS_MITRED,
                     OPEN_LETTERS,
                     LINE_LETTERS,
+                    WHOLE_LETTERS,
                     SATIN_FRAMES,
                     JOIN_LETTERS,
                     KEEP_LETTERS,

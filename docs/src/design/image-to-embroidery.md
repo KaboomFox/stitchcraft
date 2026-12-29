@@ -705,6 +705,57 @@ a heavy narrow face more often. Nothing of this has been sewn on cloth yet.
 ![The words HOT OATH in dark blue letters 2.8 mm high, sewn twice. Above, as rows, the strokes are thick, the hole of the A is closed and those of the Os are small. Below, the default: each letter is a line of thread along the middle of its strokes, and its openings show cloth., lines of thread, the default](../images/generated/auto-line-letters-2.png)
 <!-- /shot -->
 
+### Small letters drawn in 2 shades
+
+Since M13.143 the small letters of a word drawn in 2 shades of a colour sew whole in one thread (`REQ-AUTO-277`,
+`auto_whole_letters`, on by default). The code is `stitchcraft_engine::auto::neighbours::shades`.
+
+Many badges draw blue letters with a dark blue line round them. A trace gives such a letter as 2 colours, each narrower than a
+thread and broken into scraps. The scraps under 1 mm² merged into what they touch most, which was often the ground. A badge read "SULLLY"
+for "SUPPLY". What was left sewed twice, one shade on the other.
+
+**A letter** is made of parts that touch, each up to 0.8 mm wide on average and one of them up to 0.35 mm. These hold of it:
+
+- its shades are at least twice as far from the ground as from each other (CIEDE2000),
+- 80 % of what lies along it is its ground,
+- its strokes are up to 1.2 mm wide on average, so there is no room for 2 threads side by side,
+- its shorter side is up to 9 mm.
+
+**A word has 3 of them.** They stand near each other on one ground and have a shade in common. One alone is nearly always a detail of a
+drawing. The first try joined those as well. It changed 19 of 94 logos, patches and texts, and a dragon lost its black lines. Now 4 change.
+
+**The thread.** The word sews in the shade that stands out most from its ground. The other way, the shade with the most area, turned the
+black letters of a car maker grey. A letter of the word drawn in the other shade alone changes its thread too. Each letter stays a shape of its
+own, because the letters of one shape sew out of order. The slits that a trace leaves between 2 shades close. `SC-I0936` counts the letters.
+
+Measured on 2026-12-28 on 40 pages of words with a line round their letters, read by a program that recognizes text. The table gives the
+words read:
+
+| Capitals | before | since M13.143 |
+|---|---:|---:|
+| 3 mm, slanted and upright | 47 % and 35 % | 41 % and 34 % |
+| 4 mm | 33 % and 41 % | 68 % and 55 % |
+| 5 mm | 71 % and 73 % | 96 % and 81 % |
+| 6 mm | 88 % and 84 % | 88 % and 92 % |
+
+They sew in a third fewer stitches, with 992 jumps for 1,753. On 146 pictures, 48 of them photos, the threads
+change 791 times for 792. The photos sew as before.
+
+**What it doesn't do.** Words of 3 mm stay hard to read. Letters drawn in full on top of their darker outline, as in many SVG files, sew
+both, as before. Nothing of this has been sewn on cloth yet.
+
+A word in blue letters 4.3 mm high with a dark blue line round them, on grey paper that is left out:
+
+<!-- shot: auto-whole-letters -->
+**each shade as it is drawn, as before**
+
+![The word SUPPLY in blue letters 4.3 mm high with a thin dark blue line round them, sewn twice. Above, each shade on its own: the letters lie double in 2 blues. They are thick and ragged, with loose threads over them. Below, the default: one dark blue thread in thin even strokes, with open holes in both Ps., each shade as it is drawn, as before](../images/generated/auto-whole-letters-1.png)
+
+**whole in one shade, the default**
+
+![The word SUPPLY in blue letters 4.3 mm high with a thin dark blue line round them, sewn twice. Above, each shade on its own: the letters lie double in 2 blues. They are thick and ragged, with loose threads over them. Below, the default: one dark blue thread in thin even strokes, with open holes in both Ps., whole in one shade, the default](../images/generated/auto-whole-letters-2.png)
+<!-- /shot -->
+
 ### Frames sew as satin
 
 Since M13.121 the border round a patch or a badge sews as a satin column along its middle, where it is drawn as an
