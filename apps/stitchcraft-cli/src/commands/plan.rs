@@ -520,8 +520,9 @@ fn planned(
         }
         Err(ordered) => Some(ordered.changes()),
     };
-    let lays = args.tracing.colours.is_none() && traced.iter().any(|said| said.code == Code::PhotoLaid);
-    let mut kept = if lays { within(run.design, MOST_CHANGES) } else { Ok(sewn(run.design)) };
+    let is = |code: Code| args.tracing.colours.is_none() && traced.iter().any(|said| said.code == code);
+    let (photo, lays) = (is(Code::PhotoLaid), is(Code::PhotoLaid) || is(Code::PatchLaid));
+    let mut kept = if photo { within(run.design, MOST_CHANGES) } else { Ok(sewn(run.design)) };
     let (mut document, mut traced) = (Cow::Borrowed(run.design), traced.to_vec());
     if let Err(ordered) = &kept
         && let Some(shared) = share(ordered, run.design)

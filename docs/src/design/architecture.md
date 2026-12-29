@@ -235,6 +235,7 @@ VectorCraft reports the plug-in as failed.
 | The colours a flat drawing is drawn in, those of them that look the same in thread, and the rims of its soft edges | `apps/stitchcraft-cli/src/photo/own.rs`, `own/twins.rs`, `own/rims.rs` | the [drawing in its own colours](image-to-embroidery.md#a-drawing-in-its-own-colours) section |
 | Whether a picture is a drawing or a photo | `apps/stitchcraft-cli/src/photo/drawing.rs`, `own/pieces.rs`, `rough.rs` | the [photo that passes for a drawing](image-to-embroidery.md#a-photo-that-passes-for-a-drawing) section |
 | The white paper round a thing in a photo | `apps/stitchcraft-cli/src/photo/paper.rs` | the [photo recognized without a style](image-to-embroidery.md#a-photo-recognized-without-a-style) section |
+| The few threads of a photographed patch, and the table round it | `apps/stitchcraft-cli/src/photo/patch.rs` and `patch/` | the [photo of a patch](image-to-embroidery.md#a-photo-of-a-patch) section |
 | A photo's colours and patches before VectorCraft traces it, and the areas that share a neighbour's thread after | `apps/stitchcraft-cli/src/photo/` | the [photo in its own colours](image-to-embroidery.md#a-photo-in-its-own-colours) section |
 | VectorCraft document reading | `stitchcraft-vectorcraft` | compatibility gate scenario |
 | How large a design or a text sews and which way round, for one run | `apps/stitchcraft-cli/src/resize.rs`, and `Design::scaled` in the engine | the how-to on [the hoop](../user/how-to/fit-the-hoop.md) |

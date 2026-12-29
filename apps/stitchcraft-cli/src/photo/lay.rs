@@ -20,6 +20,7 @@
 use stitchcraft_core::{Exhausted, Meter};
 use stitchcraft_plan::Rgb;
 
+use super::paper::Grid;
 use super::pick::FINE_MM;
 use super::second::WEIGHT;
 use super::sheet::{Sheet, code};
@@ -110,6 +111,38 @@ pub struct Patches {
 }
 
 impl Patches {
+    /// Those of `laid`, the thread of each pixel in rows of `width`, in the order their first pixels come.
+    pub fn of(laid: &[Option<u16>], width: usize, meter: &mut Meter) -> Result<Patches, Exhausted> {
+        meter.charge(units(laid.len()))?;
+        let grid = Grid { width, height: laid.len().checked_div(width).unwrap_or_default() };
+        let thread = |at: usize| laid.get(at).copied().flatten();
+        let mut patches = Patches { of: vec![None; laid.len()], pixels: Vec::with_capacity(laid.len()), starts: Vec::new() };
+        for start in 0..laid.len() {
+            let own = thread(start);
+            if own.is_none() || patches.of.get(start).copied().flatten().is_some() {
+                continue;
+            }
+            let patch = patches.starts.len();
+            let mut next = patches.pixels.len();
+            patches.starts.push(next);
+            let mut take = |at: usize, pixels: &mut Vec<usize>| {
+                if let Some(of) = patches.of.get_mut(at).filter(|of| of.is_none()) {
+                    *of = Some(patch);
+                    pixels.push(at);
+                }
+            };
+            take(start, &mut patches.pixels);
+            while let Some(&at) = patches.pixels.get(next) {
+                next += 1;
+                for other in grid.beside(at).filter(|other| thread(*other) == own) {
+                    take(other, &mut patches.pixels);
+                }
+            }
+        }
+        patches.starts.push(patches.pixels.len());
+        Ok(patches)
+    }
+
     /// How many there are.
     pub fn count(&self) -> usize {
         self.starts.len().saturating_sub(1)
@@ -224,32 +257,7 @@ impl Cloth {
 
     /// The patches, in the order their first pixels come.
     pub fn patches(&self, meter: &mut Meter) -> Result<Patches, Exhausted> {
-        meter.charge(units(self.laid.len()))?;
-        let mut patches = Patches { of: vec![None; self.laid.len()], pixels: Vec::with_capacity(self.laid.len()), starts: Vec::new() };
-        for start in 0..self.laid.len() {
-            let thread = self.at(start);
-            if thread.is_none() || patches.of.get(start).copied().flatten().is_some() {
-                continue;
-            }
-            let patch = patches.starts.len();
-            let mut next = patches.pixels.len();
-            patches.starts.push(next);
-            let mut take = |at: usize, pixels: &mut Vec<usize>| {
-                if let Some(of) = patches.of.get_mut(at).filter(|of| of.is_none()) {
-                    *of = Some(patch);
-                    pixels.push(at);
-                }
-            };
-            take(start, &mut patches.pixels);
-            while let Some(&at) = patches.pixels.get(next) {
-                next += 1;
-                for other in self.beside(at).filter(|other| self.at(*other) == thread) {
-                    take(other, &mut patches.pixels);
-                }
-            }
-        }
-        patches.starts.push(patches.pixels.len());
-        Ok(patches)
+        Patches::of(&self.laid, self.width, meter)
     }
 
     /// Joins the patches whose joining costs less than `step` of `price`, the cheapest first.
@@ -400,9 +408,17 @@ impl Cloth {
 
     /// The photo as laid, in those of `colours` that are left.
     pub fn done(self, colours: &[Rgb]) -> Laid {
+        Laid::of(&self.laid, self.width, self.per_mm, colours)
+    }
+}
+
+impl Laid {
+    /// The picture whose pixels, in rows of `width` and `per_mm` to the millimetre, are `laid` in `colours`: in those that are
+    /// left, the one that covers most first.
+    pub fn of(laid: &[Option<u16>], width: usize, per_mm: f64, colours: &[Rgb]) -> Laid {
         let mut areas: Vec<(usize, Rgb)> = colours.iter().map(|rgb| (0, *rgb)).collect();
-        let mut rgba = Vec::with_capacity(self.laid.len() * 4);
-        for thread in &self.laid {
+        let mut rgba = Vec::with_capacity(laid.len() * 4);
+        for thread in laid {
             match thread.and_then(|thread| areas.get_mut(place(thread))) {
                 Some((area, rgb)) => {
                     *area += 1;
@@ -414,9 +430,9 @@ impl Cloth {
         areas.retain(|(area, _)| *area > 0);
         areas.sort_by_key(|(area, _)| std::cmp::Reverse(*area));
         Laid {
-            width: self.width,
-            height: self.height,
-            per_mm: self.per_mm,
+            width,
+            height: laid.len().checked_div(width).unwrap_or_default(),
+            per_mm,
             on_paper: false,
             rgba,
             colours: areas.into_iter().map(|(_, rgb)| rgb).collect(),

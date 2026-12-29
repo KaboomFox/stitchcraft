@@ -300,3 +300,5 @@ another.
 | `SC-I1215` | Info | Photo has no subject to favour (none was found, or the search for it failed, and why) | M13 |
 | `SC-I1216` | Info | Picture taken for a photo (no style was given, so it is planned in the photo style) | M13 |
 | `SC-I1217` | Info | Photo's plain white ground left out (no style was given, and the photo is of a thing on paper) | M13 |
+| `SC-I1218` | Info | Patch laid in its threads (a photo of one, with `--style patch`; the message lists them) | M13 |
+| `SC-I1219` | Info | What lies round a patch left out (`--style patch`, on a light, plain backdrop) | M13 |
