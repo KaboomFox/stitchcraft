@@ -156,7 +156,7 @@ fn req_vc_001_a_live_star_of_format_5_sews_by_its_path_and_nothing_is_said_of_it
     // A star with 3 points as `shape.star` of VectorCraft 0.27.0 writes one: its path, and `live` with what it was drawn from,
     // which format 4 has no star in.
     let star = format!(
-        r#"{{"id": 2, "appearance": {{"items": [{{"kind": "fill", "paint": {{"type": "solid", "color": {RED}}}}}]}}, "kind": {{"type": "path",
+        r#"{{"id": 2, "appearance": {RED}, "kind": {{"type": "path",
             "path": {{"subpaths": [{{"closed": true, "anchors": [{{"p": [80, 30]}}, {{"p": [104, 76]}}, {{"p": [132, 120]}}, {{"p": [80, 118]}}, {{"p": [28, 120]}}, {{"p": [56, 76]}}]}}]}},
             "live": {{"shape": "star", "r1": 60.0, "r2": 28.0, "points": 3, "xf": [1.0, 0.0, 0.0, 1.0, 80.0, 90.0]}}}}}}"#
     );
