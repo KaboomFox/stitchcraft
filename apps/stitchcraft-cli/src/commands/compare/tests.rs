@@ -134,6 +134,18 @@ fn req_cli_066_both_are_drawn_side_by_side() {
 }
 
 #[test]
+fn req_cli_066_a_file_sewn_off_its_middle_is_drawn_level_with_the_other() {
+    let (profile, reading) = (profiles::REFERENCE, (stitchcraft_engine::design::Reading::default(), &[][..]));
+    let sewn = super::super::plan::sew(Source::Svg, squares(0.0, 0.25, "").as_bytes(), reading, profile, profile.format, "design").plan.unwrap();
+    let mut lower = sewn.clone();
+    for stitch in lower.blocks.iter_mut().flat_map(|block| block.stitches.iter_mut()) {
+        stitch.at = Point::new(stitch.at.x(), stitch.at.y() + 30.0).unwrap();
+    }
+    let size = |after: &StitchPlan| side_by_side(&sewn, after, profile).map(|image| (image.width, image.height)).unwrap();
+    assert_eq!(size(&lower), size(&sewn));
+}
+
+#[test]
 fn req_cli_066_a_spot_at_the_limit_is_judged_and_one_below_it_is_not() {
     let sewn = |more: &str| {
         let profile = profiles::REFERENCE;
