@@ -502,7 +502,11 @@ fn each_exporter_installs_as_an_exporter_of_its_format() {
         // automatically (`REQ-VC-036`), and the machine is the one the document keeps, or else the
         // reference machine (`REQ-VC-013`).
         let defaults = manifest.defaults();
-        assert_eq!((defaults.get("auto"), defaults.get("machine"), defaults.get("hoop")), (Some(&json!(true)), Some(&json!("document")), Some(&json!("usual"))), "{format}");
+        assert_eq!(
+            (defaults.get("auto"), defaults.get("machine"), defaults.get("hoop")),
+            (Some(&json!(true)), Some(&json!("document")), Some(&json!("usual"))),
+            "{format}"
+        );
     }
 }
 
@@ -638,7 +642,8 @@ fn req_vc_013_the_settings_filter_keeps_the_machine_each_exporter_plans_for() {
     let mut doc: Document = serde_json::from_value(file["document"].clone()).unwrap();
     let before = serde_json::to_value(&doc).unwrap();
     let inputs = objects::filter_targets(&doc, &[NodeId(2)]);
-    let dialog = manifest.resolve_params(&json!({"machine": "Brother PE800", "hoop": "small", "min_stitch_len_mm": 1.5, "rotate_on_export": "90"})).unwrap();
+    let dialog =
+        manifest.resolve_params(&json!({"machine": "Brother PE800", "hoop": "small", "min_stitch_len_mm": 1.5, "rotate_on_export": "90"})).unwrap();
     let mut params = dialog.clone();
     params.insert("_context".into(), json!({"mode": "filter", "bounds": null, "artboard": null, "documentData": null}));
     let out = plugin.run(&objects::encode_input(&doc, &inputs), &serde_json::to_vec(&params).unwrap()).unwrap();
