@@ -14,7 +14,7 @@
 //! ([`stitchcraft_engine::Laid`]). The report says it too, so that a place can be found again in the drawing.
 //!
 //! **An object alone.** The picture of named objects has no other object's stitches, not even the thread between:
-//! what the needle sews after another object starts a new thread ([`alone`]).
+//! what the needle sews after another object starts a new thread (`alone`).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
