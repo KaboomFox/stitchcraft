@@ -457,6 +457,7 @@ macro_rules! auto_codes {
 
         /// The letters of a small word are drawn in 2 shades of a colour, such as blue with a thin dark blue line round it.
         /// Each shade is narrower than a thread, so the letters sew whole in the shade that stands out most from the ground.
+        /// The smallest letters, up to 5 mm high with their line, sew without it instead: the line would close their openings.
         /// It also says so when finding such letters needed more than the work budget: then each shade sews as it is drawn.
         ///
         /// Nothing needs doing. To see both shades, make the design larger. To sew each shade as it is drawn, set
