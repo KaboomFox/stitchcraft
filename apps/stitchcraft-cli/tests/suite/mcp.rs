@@ -121,6 +121,8 @@ fn req_cli_052_the_server_says_who_it_is_in_the_version_a_client_speaks() {
         (&json!("stitchcraft"), &json!({ "tools": {} }))
     );
     assert_eq!((&answers[2]["result"], &answers[3]["error"]["code"]), (&json!({}), &json!(-32602)));
+    let told = answers[0]["result"]["instructions"].as_str().unwrap();
+    assert!(told.contains("ask which embroidery machine and hoop") && told.ends_with("Brother PE800 with its 5 × 7 in hoop."), "{told}");
 }
 
 #[test]

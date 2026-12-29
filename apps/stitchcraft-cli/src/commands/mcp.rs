@@ -61,10 +61,21 @@ const INSTRUCTIONS: &str = "StitchCraft plans machine embroidery. Plan a design 
      design is good. To put a problem right, the objects tool shows which object it is of, and draws an object or an area close up. The folders tool lists the files there are and where you may write. The describe tool lists the embroidery parameters and the machines, and explain says what a diagnostic code means. \
      Give paths in full.";
 
+/// What it is told of machines, before the name of the one a plan is for when none is given (REQ-CLI-052).
+const WHICH_MACHINE: &str = "Before the first plan, ask which embroidery machine and hoop the person has, unless they said so or the \
+     document keeps one. The profiles tool lists them: give the id as profile to each tool that takes one, and the file is of the type that \
+     machine reads. If theirs isn't listed, say so. When you give them a file, say which machine it is for. Without a profile it is for the";
+
 /// What it is told besides when it has VectorCraft's tools too.
 const WITH_VECTORCRAFT: &str = "You also have the tools of VectorCraft, a drawing program, to draw and change the design open in it. An \
      object's stitches are an effect on it, which command effect.apply gives it. The see_open_design tool shows how the open design sews: \
      look after each change. The see_open_objects tool shows it object by object. The set_open_stitches tool changes how objects sew and says whether the design is better or worse for it.";
+
+/// All that an agent is told when it connects.
+fn instructions(with_vectorcraft: bool) -> String {
+    let besides = if with_vectorcraft { format!(" {WITH_VECTORCRAFT}") } else { String::new() };
+    format!("{INSTRUCTIONS} {WHICH_MACHINE} {}.{besides}", stitchcraft_plan::profiles::REFERENCE.name)
+}
 
 /// The folders and the program a call may use.
 pub struct Reach {
@@ -164,7 +175,7 @@ fn answered(line: &[u8], tools: &[Tool], reach: &Reach, beside: &mut Option<Vect
                     "protocolVersion": version,
                     "capabilities": { "tools": {} },
                     "serverInfo": { "name": "stitchcraft", "title": "StitchCraft", "version": env!("CARGO_PKG_VERSION") },
-                    "instructions": if beside.is_some() { format!("{INSTRUCTIONS} {WITH_VECTORCRAFT}") } else { INSTRUCTIONS.to_string() },
+                    "instructions": instructions(beside.is_some()),
                 }),
             )
         }
