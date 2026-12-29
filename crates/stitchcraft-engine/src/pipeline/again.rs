@@ -27,9 +27,10 @@ use super::Planned;
 use crate::PlanOutcome;
 use crate::auto::thick::aim;
 use crate::auto::{self, Sewing, Thick};
-use crate::design::{Element, Turn};
+use crate::design::Element;
 use crate::generate::Generation;
 use crate::generators::Neighbours;
+use crate::laid::Laid;
 
 /// How much thinner a plan's thickest spot must be to be kept, in fills.
 const LESS: f64 = 0.1;
@@ -174,14 +175,10 @@ fn said(step: Step, thick: f64, thin: f64) -> Option<Diagnostic> {
     Some(Diagnostic::new(Code::AutoUnder, message))
 }
 
-/// Moves `spots` from where the plan has them, on the hoop, to where the design is drawn: the pen's first point is
-/// `drawn` there and `fitted` on the hoop, where the design is turned by `turn`.
-pub(super) fn drawn(spots: &mut [Point], (drawn, fitted): (Point, Point), turn: Turn) {
-    let Some(back) = Turn::new(-turn.degrees()) else { return };
-    let Some(pen) = back.apply(fitted) else { return };
+/// Moves `spots` from where the plan has them, in the hoop, to where the design is drawn.
+pub(super) fn drawn(spots: &mut [Point], laid: Laid) {
     for spot in spots {
-        let moved = back.apply(*spot).and_then(|at| Point::new(at.x() - pen.x() + drawn.x(), at.y() - pen.y() + drawn.y()).ok());
-        *spot = moved.unwrap_or(*spot);
+        *spot = laid.on_canvas(*spot).unwrap_or(*spot);
     }
 }
 

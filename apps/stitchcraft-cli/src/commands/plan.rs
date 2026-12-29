@@ -44,7 +44,7 @@ use stitchcraft_core::{Budget, Code, Diagnostic, Severity};
 use stitchcraft_engine::auto::DETAILS_FIRST;
 use stitchcraft_engine::design::{Design, Reading, Turn};
 use stitchcraft_engine::names::Names;
-use stitchcraft_engine::{PlanOutcome, Stopped as Ordered};
+use stitchcraft_engine::{Laid, PlanOutcome, Stopped as Ordered};
 use stitchcraft_formats::{Encoded, read_back};
 use stitchcraft_plan::profiles;
 use stitchcraft_plan::{FormatId, MachineProfile, StitchPlan, TrimSupport};
@@ -181,6 +181,8 @@ pub struct Sewn {
     pub back: Option<StitchPlan>,
     /// The design's shapes, named and placed in the sewing order as the engine planned them.
     pub names: Names,
+    /// Where the design lies in the hoop, when there is a plan.
+    pub laid: Option<Laid>,
     /// How many shapes the reading's `auto` alone digitized, and how many sew as their settings say.
     pub counted: Counted,
     /// The box round the shapes of the design file as they are drawn, across and down, which `--size` scales.
@@ -222,7 +224,16 @@ fn sew_by<E>(
         Ok(read) => read,
         Err(unreadable) => {
             let names = Names::default();
-            return Ok(Sewn { diagnostics: vec![unreadable], plan: None, file: None, back: None, names, counted: Counted::default(), drawn: None });
+            return Ok(Sewn {
+                diagnostics: vec![unreadable],
+                plan: None,
+                file: None,
+                back: None,
+                names,
+                laid: None,
+                counted: Counted::default(),
+                drawn: None,
+            });
         }
     };
     let drawn = design.drawn().map(|drawn| [drawn.width(), drawn.height()]);
@@ -276,22 +287,22 @@ pub fn sew_design(design: &Design, warnings: Vec<Diagnostic>, profile: &MachineP
 
 /// What planning a design gave, `outcome`, written in `format` as [`sew_design`] does.
 fn written_as(outcome: PlanOutcome, warnings: Vec<Diagnostic>, format: FormatId, name: &str) -> Sewn {
-    let names = outcome.names;
+    let (names, laid) = (outcome.names, outcome.laid);
     // The reader's warnings name the shapes they are about too (`REQ-AUTO-127`).
     let mut diagnostics = warnings;
     names.tell(&mut diagnostics);
     diagnostics.extend(outcome.diagnostics);
     let counted = Counted::default();
-    let Some(plan) = outcome.plan else { return Sewn { diagnostics, plan: None, file: None, back: None, names, counted, drawn: None } };
+    let Some(plan) = outcome.plan else { return Sewn { diagnostics, plan: None, file: None, back: None, names, laid, counted, drawn: None } };
     match stitchcraft_formats::encode(&plan, format, name) {
         Ok(Encoded { bytes, notes }) => {
             diagnostics.extend(notes);
             let back = read_back(&bytes, &plan).map_err(|bug| diagnostics.push(bug)).ok();
-            Sewn { diagnostics, plan: Some(plan), file: Some(bytes), back, names, counted, drawn: None }
+            Sewn { diagnostics, plan: Some(plan), file: Some(bytes), back, names, laid, counted, drawn: None }
         }
         Err(e) => {
             diagnostics.push(e.diagnostic());
-            Sewn { diagnostics, plan: Some(plan), file: None, back: None, names, counted, drawn: None }
+            Sewn { diagnostics, plan: Some(plan), file: None, back: None, names, laid, counted, drawn: None }
         }
     }
 }

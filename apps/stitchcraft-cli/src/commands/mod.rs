@@ -11,6 +11,7 @@ pub mod font;
 pub mod inspect;
 pub mod lettering;
 pub mod mcp;
+pub mod objects;
 pub mod palette;
 pub mod plan;
 pub mod preview;
@@ -35,6 +36,7 @@ use crate::files::{self, Unwritten};
 pub fn run(command: &Command) -> Outcome {
     match command {
         Command::Plan(args) => plan::run(args),
+        Command::Objects(args) => objects::run(args),
         Command::Expand(args) => expand::run(args),
         Command::Lettering(args) => lettering::run(args),
         Command::Font(args) => font::run(args),

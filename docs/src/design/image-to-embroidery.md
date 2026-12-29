@@ -8596,7 +8596,7 @@ patches trace as they are.
 
 ## Grain in a drawing
 
-M13.131 (`REQ-CLI-064`). Programs that make pictures leave grain, and so do scans and films: each pixel lies a few levels off its colour, by
+M13.131 (`REQ-CLI-068`). Programs that make pictures leave grain, and so do scans and films: each pixel lies a few levels off its colour, by
 chance. No pixel of such a logo is [flat](#a-photo-in-its-own-colours), so it was taken for a photo. Its thin lines broke, and
 shades of that noise took threads. Now `stitch` takes the noise off and looks again. When a flat drawing lies under it, that is traced
 [in its own colours](#a-drawing-in-its-own-colours), and `SC-I1220` says so.

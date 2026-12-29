@@ -34,6 +34,7 @@ pub mod design;
 pub mod finalize;
 pub mod generate;
 pub mod generators;
+mod laid;
 pub mod locks;
 mod loose;
 mod moves;
@@ -48,4 +49,5 @@ mod thin;
 mod underlays_first;
 
 pub use auto::{Stopped, StoppedArea};
+pub use laid::Laid;
 pub use pipeline::{MOST_CHANGES, PlanOutcome, plan, plan_tidy, plan_within};

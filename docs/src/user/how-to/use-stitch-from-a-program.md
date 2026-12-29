@@ -85,7 +85,8 @@ saving a file in between:
   **Let AI agents use this window** under **Edit › Preferences › AI Integrations** first. The same page names the folders agents may use there. With no window open to agents, the server says so and doesn't start.
 
 The tool `see_open_design` answers with a picture of the open design's stitches, its threads and its problems. It
-doesn't save anything, and your design keeps its name and its unsaved changes.
+doesn't save anything, and your design keeps its name and its unsaved changes. The tool `see_open_objects` shows the same design
+[object by object](look-at-one-object.md).
 
 The server doesn't use the network. What your agent's program does with a design is up to that program.
 Clients that speak only the protocol's revision of 2026-07-28 can't use it yet.

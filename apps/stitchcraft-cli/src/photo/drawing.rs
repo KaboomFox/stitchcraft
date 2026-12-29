@@ -236,7 +236,7 @@ mod tests {
         [[100, 100, 100], [200, 0, 0], [0, 200, 0], [0, 0, 200], [200, 200, 0], [0, 200, 200], [200, 0, 200], [240, 240, 240], [0, 0, 0]];
 
     #[test]
-    fn req_cli_064_the_ground_is_the_commonest_colour_and_what_leads_on_from_it() {
+    fn req_cli_068_the_ground_is_the_commonest_colour_and_what_leads_on_from_it() {
         let grey = |step: u8| [step; 3];
         // Of 1,000 flat pixels a step needs 5. The one at 13 has 4, so the 6 at 14 aren't reached.
         let counts = BTreeMap::from([(grey(10), 970), (grey(11), 5), (grey(12), 5), (grey(13), 4), (grey(14), 6), ([9, 11, 10], 10)]);
@@ -247,7 +247,7 @@ mod tests {
     }
 
     #[test]
-    fn req_cli_064_a_ground_that_fades_through_more_than_12_steps_is_a_sky() {
+    fn req_cli_068_a_ground_that_fades_through_more_than_12_steps_is_a_sky() {
         // Bars, each one step of 4 levels lighter than the last.
         let fade = |bars: usize| told(bars * 20, 60, |x, _| [u8::try_from(100 + x / 20 * 4).unwrap(); 3]);
         assert_eq!([fade(1), fade(12), fade(13)], [true, true, false]);
@@ -257,7 +257,7 @@ mod tests {
     }
 
     #[test]
-    fn req_cli_064_what_lies_beside_the_ground_is_flat_too_unless_it_is_next_to_nothing() {
+    fn req_cli_068_what_lies_beside_the_ground_is_flat_too_unless_it_is_next_to_nothing() {
         // Single pixels on a ground of 100 × 100: up to 2 steps off it they are of it, and under 1 % of the picture they are nothing.
         let specks = |count: usize, level: u8| {
             told(100, 100, move |x, y| if x % 5 == 2 && y % 5 == 2 && y / 5 * 20 + x / 5 < count { [level; 3] } else { [100; 3] })
@@ -271,7 +271,7 @@ mod tests {
     }
 
     #[test]
-    fn req_cli_064_the_colours_are_counted_with_the_ground_and_without_it() {
+    fn req_cli_068_the_colours_are_counted_with_the_ground_and_without_it() {
         // On a ground 7 colours in blocks of 10 × 10, and an eighth in one of `side`: with 9 flat pixels it is 2 % of theirs, and with 1 0.2 %.
         let eighth = |side: usize| {
             told(100, 100, move |x, y| match (x, y) {

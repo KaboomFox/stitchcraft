@@ -25,7 +25,7 @@ Counted when this page was written: 1 requirement(s) of level L4, checked by a s
 
 ### plan
 
-27 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 1 planned, without a case.
+28 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 1 planned, without a case.
 
 - **A-PLAN-1** A profile's hoop and its shortest and longest stitch are the machine's. Cases check a plan against its profile, never against a machine. Cited by REQ-PLAN-001, REQ-PLAN-002.
 - **A-PLAN-2** A machine puts each needle point where the file says, to its 0.1 mm grid. The fabric's pull and push are not modelled. Cited by REQ-PLAN-002.
@@ -53,7 +53,7 @@ Counted when this page was written: 1 requirement(s) of level L4, checked by a s
 
 ### cli
 
-61 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
+63 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
 
 - **A-CLI-1** The command line behaves alike on Linux, macOS and Windows, the systems CI runs its tests on. Other systems are not tested.
 
@@ -66,7 +66,7 @@ Counted when this page was written: 1 requirement(s) of level L4, checked by a s
 
 ### render
 
-6 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
+7 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
 
 - **A-RENDER-1** A preview draws each stitch as planned, with a model of thread. It never shows fabric pulled in or thread that frays, so a good preview is not a good sew-out.
 

@@ -156,7 +156,7 @@ fn req_cli_029_a_smooth_sky_is_no_drawing_and_neither_is_grain_of_one_colour() {
 }
 
 #[test]
-fn req_cli_064_a_drawing_is_found_under_its_grain_and_none_under_a_photo_s() {
+fn req_cli_068_a_drawing_is_found_under_its_grain_and_none_under_a_photo_s() {
     for (soft, noise) in [(0.0, 8.0), (3.0, 8.0), (3.0, 16.0)] {
         let drawing = logo(soft, noise);
         assert!(!is_drawing(drawing.pixels(), &mut Budget::DEFAULT.meter()).unwrap(), "{soft} {noise}");

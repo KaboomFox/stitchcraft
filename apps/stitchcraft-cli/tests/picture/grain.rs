@@ -1,4 +1,4 @@
-//! A drawing with grain, given to the whole command (`REQ-CLI-064`).
+//! A drawing with grain, given to the whole command (`REQ-CLI-068`).
 
 use super::{TempDir, given, png, stitch_calls, text};
 

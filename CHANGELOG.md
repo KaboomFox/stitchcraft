@@ -21,7 +21,7 @@ What a user can do with this version, before its first release. The entries belo
 
 ### Added
 - M13.131: `stitch` no longer takes a logo with grain for a photo. Programs that make pictures leave such noise, and so do scans. It is taken off, and the
-  logo is traced in its own few colours. `SC-I1220` says so (`REQ-CLI-064`, [grain in a drawing](docs/src/design/image-to-embroidery.md#grain-in-a-drawing)).
+  logo is traced in its own few colours. `SC-I1220` says so (`REQ-CLI-068`, [grain in a drawing](docs/src/design/image-to-embroidery.md#grain-in-a-drawing)).
 - M16.5: the simple app sews a name. A person types it, sees it sewn in 8 letterings at once and presses one. `stitch lettering` has
   `--fit`, which makes a text too large for the hoop smaller, and `--turn` (`REQ-FONT-072`), and its report says the letters' height
   and the heights the font sews at. The app's installers bring the fonts.
