@@ -1732,6 +1732,12 @@ line = "if tall(word.iter().map(|letter| letter.bounds.max_y - letter.bounds.min
 why = "the heights are of shapes grown and shrunk again, and equal the bound only by a rounding of the last digit: `a_letter_sews_without_its_line_within_its_bounds` checks both sides"
 
 [[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/neighbours/shades/inside.rs"
+mutant = "replace > with >= in beyond"
+line = "Ok(far.iter().any(|part| part.area() > CRUMB))"
+why = "the area of what is cut off a grown shape is computed, and equals the bound only by a rounding of the last digit: `a_scrap_of_a_line_goes_and_a_letter_in_its_shade_stays` checks both sides"
+
+[[equivalent]]
 file = "crates/stitchcraft-engine/src/auto/openings/leans.rs"
 mutant = "replace > with >= in stem"
 line = "if sum[0] > best[0] + super::SAME {"

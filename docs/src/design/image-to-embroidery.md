@@ -790,8 +790,8 @@ sizes near the one named. The second set has 12 other typefaces and was saved as
 | 4 mm, second set | 71 % and 68 % | 71 % and 68 % |
 | 5 mm | 92 % and 83 % | 92 % and 83 % |
 
-The upright pages of 3 mm take 34,394 stitches for 44,172. Of 165 logos, patches, texts, photos and pets 2 files change, both of one
-badge, and by eye they look the same. So the gain is shown on made pages alone, and not yet on a picture that someone drew.
+The upright pages of 3 mm take 34,394 stitches for 44,172. Of 165 logos, patches, texts, photos and pets no file
+changes. So the gain is shown on made pages alone, and not yet on a picture that someone drew.
 
 **What it doesn't do.** Thin slanted serif letters of 3 mm stay hard to read: inside the line they are thinner than a thread shows.
 Nothing of this has been sewn on cloth yet.
