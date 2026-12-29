@@ -105,6 +105,7 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-E0819`](#sc-e0819) | Error | More than one origin or stop position |
 | [`SC-E0820`](#sc-e0820) | Error | VectorCraft selection not routed |
 | [`SC-E0821`](#sc-e0821) | Error | VectorCraft tartan's sett not set |
+| [`SC-E0824`](#sc-e0824) | Error | Hoop of another machine |
 | [`SC-W0804`](#sc-w0804) | Warning | Element geometry invalid or out of range |
 | [`SC-W0803`](#sc-w0803) | Warning | VectorCraft file from a newer format version; read best-effort |
 | [`SC-E0806`](#sc-e0806) | Error | VectorCraft file could not be read |
@@ -1368,6 +1369,18 @@ fill's Sett holds.
 
 The message says which. Select the paths to sew as a tartan, and write each stripe as a colour in
 brackets and its width, or as the register's colour letters and a count of threads.
+
+## SC-E0824
+
+**Error** — Hoop of another machine
+
+StitchCraft Design Settings and the exporters in VectorCraft have a menu of machines and one of hoops. The
+second lists the hoops of every machine, since a menu there can't depend on another. The machine
+chosen hasn't the hoop chosen, so nothing was changed or written: a design planned for another hoop
+could sew into the frame.
+
+The message names both, and the hint the hoops the machine has. Choose one of them, or `usual`, the
+machine's largest.
 
 ## SC-W0804
 

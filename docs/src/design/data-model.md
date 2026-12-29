@@ -485,8 +485,8 @@ format records) live on `FormatId`, so the invariant checker and the encoders re
 `trims` decides where a preview cuts the thread and when a report says the machine makes none of a file's
 trims ([rendering](rendering.md)). The PE800's is `None`, from machine checkpoint MC-1.
 
-The other makers' machines are in `profiles/makers.rs`, a line for each with its hoops, whether it cuts its jump threads and the
-maker's page that says so (`REQ-PRF-005`). None of them has a machine-testing record yet, and their evidence starts with that.
+The other makers' machines are in `profiles/makers.rs`, a line for each with its maker, its hoops, whether it cuts its jump threads and the
+maker's page that says so (`REQ-PRF-005`). A machine with a file type of its own gets a PES or DST file where it reads one. None of them has a machine-testing record yet, and their evidence starts with that.
 
 A profile is a machine with one hoop, so a machine with 3 hoops has 3 profiles. `profiles::REFERENCE` is
 the reference machine's, the Brother PE800 with its 5 × 7 in hoop

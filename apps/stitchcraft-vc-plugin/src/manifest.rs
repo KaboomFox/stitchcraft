@@ -54,8 +54,8 @@
 //! releases ignore ([`crate::dialog`], `REQ-VC-012`).
 //!
 //! **Exporters.** An exporter's manifest ([`exporter`]) lists its format's extension, and its dialog holds
-//! the 2 options of `stitch export` it takes ([`crate::export`]): `auto`, which digitizes the shapes without
-//! settings, and `profile`, a choice of the built-in machine profiles, the reference machine's first.
+//! the options of `stitch export` it takes ([`crate::export`]): `auto`, which digitizes the shapes without
+//! settings, and the machine and its hoop ([`crate::machine`]).
 //! VectorCraft refuses an exporter before 0.14, which is when its kind came.
 //!
 //! **Filters.** The Design Settings filter's dialog holds the design settings and the machine
@@ -482,7 +482,7 @@ pub fn testsheet() -> Manifest {
 }
 
 /// The manifest of the exporter that writes the document as a file of `format`, as `stitch export` writes
-/// it: its extension, and the options it takes, `auto` and the machine's `profile`.
+/// it: its extension, and the options it takes, `auto`, the `machine` and its `hoop`.
 pub fn exporter(format: FormatId) -> Manifest {
     let (name, description) = match format {
         FormatId::PesV1 => (

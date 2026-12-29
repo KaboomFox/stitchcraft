@@ -1211,7 +1211,7 @@ mod tests {
             letters: None,
             stitches: 12_345,
             trims: 2,
-            planned: Planned { file: vec![7], threads: threads.clone() },
+            planned: Planned { file: vec![7], threads: threads.clone(), trims: 0 },
             threads,
         }
     }

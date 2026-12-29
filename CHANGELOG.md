@@ -20,9 +20,9 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
-- M16.16: there are profiles for 27 more machines of Brother and Baby Lock, with 52 hoops. Each names the maker's page its size is from
-  (`REQ-PRF-005`). None has sewn for the project yet, and each says so. In the simple app a person picks the machine by its name and then
-  its hoop, and `stitch inspect` says the smallest hoop that holds a design in place of every profile.
+- M16.16: 39 more machines have profiles, with 87 hoops. They are of Baby Lock, BERNINA, Brother, Husqvarna Viking, Janome and PFAFF. Each names the maker's page its size is from
+  (`REQ-PRF-005`). None has sewn for the project yet, and each says so. In the simple app a person picks the maker, the machine by its name and then
+  its hoop. In VectorCraft the machine and its hoop are 2 menus, in place of one of profile ids (`REQ-VC-041`). The instructions of `stitch mcp` tell the agent to find out both before it plans. A profile in a report names its maker, and `stitch inspect` says the smallest hoop that holds a design in place of every profile.
 - M16.9: in the simple app a person presses a spool and picks another of the machine's threads. `stitch plan`, `stitch lettering` and
   `stitch convert` have `--thread` for it, which moves no stitch (`REQ-CLI-068`), and `stitch convert` has `--preview`.
 - M17.10, its list of fonts: the dialog of StitchCraft Lettering has the 11 fonts to choose from. **Another font** takes a name, as

@@ -890,6 +890,15 @@ macro_rules! codes {
         /// brackets and its width, or as the register's colour letters and a count of threads.
         VcSettNotSet = "SC-E0821", Error, "VectorCraft tartan's sett not set";
 
+        /// StitchCraft Design Settings and the exporters in VectorCraft have a menu of machines and one of hoops. The
+        /// second lists the hoops of every machine, since a menu there can't depend on another. The machine
+        /// chosen hasn't the hoop chosen, so nothing was changed or written: a design planned for another hoop
+        /// could sew into the frame.
+        ///
+        /// The message names both, and the hint the hoops the machine has. Choose one of them, or `usual`, the
+        /// machine's largest.
+        VcHoopOfAnotherMachine = "SC-E0824", Error, "Hoop of another machine";
+
         /// An element's geometry cannot be used: its path data or its list of points has an error (the path is
         /// stitched up to the error, as SVG viewers draw it), its transform is not valid (it is skipped with
         /// everything inside it), it draws nothing, or it lies more than 10 metres from the document's origin,

@@ -162,6 +162,7 @@ pub stitchcraft_plan::profile::MachineProfile::evidence: &'static str
 pub stitchcraft_plan::profile::MachineProfile::format: stitchcraft_plan::profile::FormatId
 pub stitchcraft_plan::profile::MachineProfile::hoop: stitchcraft_core::units::Size
 pub stitchcraft_plan::profile::MachineProfile::id: &'static str
+pub stitchcraft_plan::profile::MachineProfile::maker: &'static str
 pub stitchcraft_plan::profile::MachineProfile::max_stitch: stitchcraft_core::units::Mm
 pub stitchcraft_plan::profile::MachineProfile::min_stitch: stitchcraft_core::units::Mm
 pub stitchcraft_plan::profile::MachineProfile::name: &'static str
@@ -169,6 +170,7 @@ pub stitchcraft_plan::profile::MachineProfile::palette: stitchcraft_plan::profil
 pub stitchcraft_plan::profile::MachineProfile::trims: stitchcraft_plan::profile::TrimSupport
 impl stitchcraft_plan::profile::MachineProfile
 pub fn stitchcraft_plan::profile::MachineProfile::check_fit(&self, stitchcraft_core::rect::Rect) -> core::option::Option<stitchcraft_core::diag::Diagnostic>
+pub fn stitchcraft_plan::profile::MachineProfile::machine_and_hoop(&self) -> (&'static str, &'static str)
 pub fn stitchcraft_plan::profile::MachineProfile::problems(&self) -> alloc::vec::Vec<alloc::string::String>
 pub fn stitchcraft_plan::profile::MachineProfile::writing(&self, stitchcraft_plan::profile::FormatId) -> stitchcraft_plan::profile::MachineProfile
 pub mod stitchcraft_plan::profiles
@@ -345,6 +347,7 @@ pub stitchcraft_plan::MachineProfile::evidence: &'static str
 pub stitchcraft_plan::MachineProfile::format: stitchcraft_plan::profile::FormatId
 pub stitchcraft_plan::MachineProfile::hoop: stitchcraft_core::units::Size
 pub stitchcraft_plan::MachineProfile::id: &'static str
+pub stitchcraft_plan::MachineProfile::maker: &'static str
 pub stitchcraft_plan::MachineProfile::max_stitch: stitchcraft_core::units::Mm
 pub stitchcraft_plan::MachineProfile::min_stitch: stitchcraft_core::units::Mm
 pub stitchcraft_plan::MachineProfile::name: &'static str
@@ -352,6 +355,7 @@ pub stitchcraft_plan::MachineProfile::palette: stitchcraft_plan::profile::Palett
 pub stitchcraft_plan::MachineProfile::trims: stitchcraft_plan::profile::TrimSupport
 impl stitchcraft_plan::profile::MachineProfile
 pub fn stitchcraft_plan::profile::MachineProfile::check_fit(&self, stitchcraft_core::rect::Rect) -> core::option::Option<stitchcraft_core::diag::Diagnostic>
+pub fn stitchcraft_plan::profile::MachineProfile::machine_and_hoop(&self) -> (&'static str, &'static str)
 pub fn stitchcraft_plan::profile::MachineProfile::problems(&self) -> alloc::vec::Vec<alloc::string::String>
 pub fn stitchcraft_plan::profile::MachineProfile::writing(&self, stitchcraft_plan::profile::FormatId) -> stitchcraft_plan::profile::MachineProfile
 pub struct stitchcraft_plan::PlanBuilder

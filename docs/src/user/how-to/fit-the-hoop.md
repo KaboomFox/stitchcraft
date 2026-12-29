@@ -1,7 +1,7 @@
 # Fit a design to the hoop
 
 Each [machine profile](../reference/profiles.md) is a machine with one of its hoops, and its hoop size is
-the largest area the machine sews in that hoop. There are profiles for 28 machines of Brother and Baby Lock. The
+the largest area the machine sews in that hoop. There are profiles for 40 machines of Baby Lock, BERNINA, Brother, Husqvarna Viking, Janome and PFAFF. The
 reference Brother PE800 has one for each of its 3 hoops, and it is the only machine that has sewn StitchCraft's files so far. The 5 × 7 in hoop sews 130 × 180 mm, the 4 × 4 in hoop 100 × 100 mm and the small hoop
 20 × 60 mm. Commands plan for the 5 × 7 in hoop unless `--profile` names another.
 

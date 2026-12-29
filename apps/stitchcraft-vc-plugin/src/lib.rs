@@ -42,6 +42,7 @@ pub mod effect;
 pub mod export;
 pub mod fonts;
 pub mod lettering;
+pub mod machine;
 pub mod manifest;
 pub mod preview;
 pub mod route_runs;
