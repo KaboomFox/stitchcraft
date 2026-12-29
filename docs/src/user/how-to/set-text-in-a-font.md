@@ -45,6 +45,13 @@ Barstitch Bold, whose strokes are half again as wide, from 11.5 to 29.9 mm. A
 size outside a font's range is set at the nearest size inside it, and `SC-W1106` names the range. For
 smaller or larger letters, choose a font drawn for them.
 
+`--fit` makes a text that is too large for your hoop smaller, down to the smallest the font sews at. A long name fits larger along the
+hoop, and `--turn 90` lays it there:
+
+```sh
+stitch lettering "Bartholomew-James" --font fonts/venezia --fit --turn 90 -o name.pes
+```
+
 ## Make the letters bolder
 
 `--widen-percent` sews every satin column of the text wider, by that percent of its width on each side.

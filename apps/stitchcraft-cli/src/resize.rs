@@ -1,5 +1,5 @@
 //! How large a design sews and which way round, from the command line (roadmap step M16.4): `--size` (`REQ-CLI-056`) and `--turn`
-//! (`REQ-CLI-057`).
+//! (`REQ-CLI-057`), and a text's `--fit` and `--turn` (`REQ-FONT-072`).
 //!
 //! **Why.** A drawing made on a screen has the size its program gave it, which is rarely that of a hoop. The simple app's people have
 //! no other program to change it in, and a machine such as the PE800 can't turn a design to fit.
@@ -54,7 +54,7 @@ impl Size {
     pub fn rule(self, profile: &MachineProfile) -> (String, String) {
         let [across, down] = match self {
             Size::Longer(mm) => [mm.get(); 2],
-            Size::Hoop => [profile.hoop.width, profile.hoop.height].map(|side| side.get() - 2.0 * HOOP_MARGIN.get()),
+            Size::Hoop => room(profile),
         };
         (SIZE.to_string(), format!("{across}x{down}"))
     }
@@ -100,12 +100,27 @@ pub fn resized(design: Design, sizes: &[&str], turns: &[&str]) -> Result<Design,
         // The room is the hoop's, in which the design lies turned.
         let (across, down) = if is_on_its_side(design.settings.rotate_on_export) { (down, across) } else { (across, down) };
         // A side of no length fits at any size, and a design of one point has only such sides.
-        let factor = design.drawn().map(|drawn| (across / drawn.width()).min(down / drawn.height()));
-        if let Some(factor) = factor.filter(|factor| factor.is_finite()) {
+        if let Some(factor) = factor(&design, [across, down]) {
             design = design.scaled(factor)?;
         }
     }
     Ok(design)
+}
+
+/// How many times as large `design` fills a room `across` and `down`, in millimetres. None for a design of no size.
+fn factor(design: &Design, [across, down]: [f64; 2]) -> Option<f64> {
+    let factor = design.drawn().map(|drawn| (across / drawn.width()).min(down / drawn.height()));
+    factor.filter(|factor| factor.is_finite())
+}
+
+/// How much smaller `design` has to be, less than 1, for the hoop of `profile` to hold it as `turn` turns it. None when it fits.
+pub fn shrunk(design: &Design, profile: &MachineProfile, turn: Turn) -> Option<f64> {
+    factor(design, room(&turned_back(profile, turn))).filter(|factor| *factor < 1.0)
+}
+
+/// The room in the hoop of `profile`, across and down in millimetres.
+fn room(profile: &MachineProfile) -> [f64; 2] {
+    [profile.hoop.width, profile.hoop.height].map(|side| side.get() - 2.0 * HOOP_MARGIN.get())
 }
 
 #[cfg(test)]
@@ -147,6 +162,19 @@ mod tests {
         }
         let empty = Design::new(Vec::new(), bar().settings).unwrap();
         assert_eq!(resized(empty.clone(), &["80x80"], &[]).unwrap(), empty, "nothing to scale");
+    }
+
+    #[test]
+    fn req_font_072_a_design_is_shrunk_only_when_the_hoop_doesn_t_hold_it() {
+        // Half a millimetre is left on each side, and the bar is 40 by 10 mm.
+        let hoop = |across: i32, down: i32| {
+            let mut profile = REFERENCE.clone();
+            (profile.hoop.width, profile.hoop.height) = (Mm::from_tenths(across * 10), Mm::from_tenths(down * 10));
+            profile
+        };
+        assert_eq!(shrunk(&bar(), &hoop(41, 11), Turn::NONE), None, "it fills the hoop");
+        assert_eq!(shrunk(&bar(), &hoop(21, 11), Turn::NONE), Some(0.5));
+        assert_eq!(shrunk(&bar(), &hoop(21, 41), Turn::RIGHT), None, "on its side");
     }
 
     #[test]

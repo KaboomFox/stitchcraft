@@ -1,0 +1,11 @@
+# The letterings a person chooses from, in the order they are shown: the font's folder in the font repository, and what the app
+# calls it. `cargo xtask installer` packs these fonts with the app. Each is one that
+# apps/stitchcraft-vc-plugin/built-in-fonts.txt lists, whose licence allows sharing it (xtask/src/installer.rs checks it).
+pacificlo Handwriting
+barstitch_regular Plain
+barstitch_bold Bold
+venezia Classic
+auberge_small Elegant
+excalibur_KOR Storybook
+roaring_twenties_KOR Twenties
+small_font Tiny

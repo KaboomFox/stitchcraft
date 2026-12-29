@@ -265,6 +265,14 @@ pub struct LetteringArgs {
     /// font states it.
     #[arg(long, value_name = "MM", value_parser = number)]
     pub height: Option<f64>,
+    /// Set a text that is too large for the machine's hoop smaller, as large as the hoop holds but no smaller than
+    /// the font sews at. A text that fits keeps its size.
+    #[arg(long, conflicts_with = "path")]
+    pub fit: bool,
+    /// Turn the text in the hoop, for a machine that doesn't: 90 to the right, -90 to the left, 180, or 0 for none.
+    /// With --fit it is fitted into the hoop as it lies turned.
+    #[arg(long, value_name = "DEGREES", value_parser = crate::resize::turn, allow_hyphen_values = true)]
+    pub turn: Option<Turn>,
     #[arg(long, value_name = glyphs::FACE.takes, default_value = glyphs::FACE.default, help = glyphs::FACE.does)]
     #[allow(missing_docs)] // Its help is the setting's own, above.
     pub face: u32,

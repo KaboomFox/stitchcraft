@@ -20,6 +20,9 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M16.5: the simple app sews a name. A person types it, sees it sewn in 8 letterings at once and presses one. `stitch lettering` has
+  `--fit`, which makes a text too large for the hoop smaller, and `--turn` (`REQ-FONT-072`), and its report says the letters' height
+  and the heights the font sews at. The app's installers bring the fonts.
 - M6.20: the browser demo's editor is VectorCraft 0.27.0, the web editor VectorCraft publishes with its release, checked against
   its SHA-256. It stayed at 0.24.1 before. Its module is published packed, and the page unpacks it as it arrives
   ([browser distribution](docs/src/design/vectorcraft-integration.md#browser-distribution)).
