@@ -131,7 +131,7 @@ fn add(column: &mut [u32; 7], pixel: [u8; 4], comes: bool) {
 /// `picture`'s pixels without its grain, `level` strong. A transparent pixel stays as it is.
 pub fn cleaned(picture: Pixels<'_>, level: f64, meter: &mut Meter) -> Result<Vec<u8>, Exhausted> {
     let Pixels { width, height, rgba } = picture;
-    let across = 2 * REACH + 1;
+    let across = REACH + 1 + REACH;
     meter.charge(units(width.saturating_mul(height)).saturating_mul(units(PASSES.len())))?;
     let mut now: Vec<[f32; 4]> = rgba.as_chunks::<4>().0.iter().map(|pixel| if opaque(pixel) { pixel.map(f32::from) } else { [-1.0; 4] }).collect();
     let mut next = now.clone();
@@ -144,7 +144,8 @@ pub fn cleaned(picture: Pixels<'_>, level: f64, meter: &mut Meter) -> Result<Vec
                 let Some(&own) = now.get(at).filter(|own| own[3] >= 0.0) else { continue };
                 let mut sum = [0.0f32; 4];
                 let mut count = 0.0f32;
-                for row in (0..across).filter_map(|k| (y + k * step).checked_sub(REACH * step)).filter(|row| *row < height) {
+                // Below the last row there are no pixels.
+                for row in (0..across).filter_map(|k| (y + k * step).checked_sub(REACH * step)) {
                     for column in (0..across).filter_map(|k| (x + k * step).checked_sub(REACH * step)).filter(|column| *column < width) {
                         let Some(other) = now.get(row * width + column) else { continue };
                         let near = other[3] >= 0.0 && own.iter().zip(other).take(3).all(|(own, other)| (own - other).abs() <= off);

@@ -285,5 +285,8 @@ mod tests {
         let ninth =
             |wide: usize| told(320, 60, move |x, y| if (10..10 + wide).contains(&x) && (10..18).contains(&y) { APART[8] } else { APART[x / 40] });
         assert_eq!([ninth(9), ninth(10)], [true, false]);
+        // Bars 3 pixels tall have a flat pixel for each column but their first and last. 399 of 400 in 8 colours are just enough.
+        let bars = |wide: usize| told(415 + wide, 3, move |x, _| APART[if x < 415 { x / 52 } else { 8 }]);
+        assert_eq!([bars(3), bars(4)], [true, false]);
     }
 }

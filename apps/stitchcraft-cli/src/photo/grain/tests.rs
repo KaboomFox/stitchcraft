@@ -68,6 +68,15 @@ fn req_cli_068_a_pixel_becomes_the_mean_of_those_near_it_in_place_and_in_colour(
 }
 
 #[test]
+fn req_cli_068_a_row_ends_at_the_pictures_side() {
+    // The last pixel of the first row and the first of the second are alike, and 3 columns apart.
+    let greys = [10, 50, 200, 100, 103, 150, 230, 30];
+    let rgba: Vec<u8> = greys.iter().flat_map(|level| grey(*level)).collect();
+    let clean = cleaned(Pixels { width: 4, height: 2, rgba: &rgba }, 1.0, &mut Budget::DEFAULT.meter()).unwrap();
+    assert_eq!(clean, rgba);
+}
+
+#[test]
 fn req_cli_068_a_pixel_off_in_one_channel_is_across_an_edge() {
     for channel in 0..3 {
         let mut rgba = [100, 100, 100, 255, 101, 101, 101, 255];
@@ -89,6 +98,10 @@ fn req_cli_068_taking_grain_off_charges_for_each_pixel_in_each_pass() {
     assert_eq!(work(&|meter| assert!(cleaned(picture, 1.0, meter).is_ok())), 20 * 10 * 3);
     let rgba = drawn(20, 11, |_, _| grey(100));
     assert_eq!(work(&|meter| assert!(level(Pixels { width: 20, height: 11, rgba: &rgba }, meter).is_ok())), 20 * 11 * 4);
+    // A picture smaller than a place isn't looked at.
+    for (width, height) in [(22, 10), (10, 22)] {
+        assert_eq!(work(&|meter| assert!(level(Pixels { width, height, rgba: &rgba }, meter).is_ok())), 0);
+    }
 }
 
 #[test]
