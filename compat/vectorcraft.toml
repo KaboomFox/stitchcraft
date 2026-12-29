@@ -9,14 +9,16 @@ tag = "v0.27.0"
 # window`). A new tag needs its own, which the release lists in its `SHA256SUMS.txt`.
 linux-x86_64-sha256 = "1d1beaa36fb701c503a2b4973bd9d9a402f355779b6b688e3755a8483a2e18f7"
 
-# The release whose source the browser demo's editor is built from (`web/build.py`,
-# docs/src/design/vectorcraft-integration.md › Browser distribution), and the commit its tag names. It is
+# The release whose web editor the browser demo publishes (`web/build.py`,
+# docs/src/design/vectorcraft-integration.md › Browser distribution), the commit its tag names, and the SHA-256 of
+# its `vectorcraft-web-<version>.zip`, which the release lists in its `SHA256SUMS.txt`. It is
 # the stable track's release wherever that one has the page calls the demo uses (`uiInspect` and
 # `docInspect`, from 0.24), and a newer one otherwise. It is older only while `held` says why
 # (`web/test_site.py`), and the pull request that ends the reason removes `held` and names the stable release.
 [web]
 tag = "v0.27.0"
 revision = "afcec8a0331eda50a9f2fd5063b6bf8b846bb099"
+sha256 = "81f4c83d5f81a8db4a306624039a87a02093dea60cdbd9a9368bf2dafefe2c37"
 
 [tracks.prerelease]
 # None newer than stable (VectorCraft's release workflow supports SemVer pre-releases such as 0.8.0-rc.1).

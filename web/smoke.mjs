@@ -94,14 +94,18 @@ try {
     await vectorcraft.execute('effect.dialog', {effect: 'plugin.dev.stitchcraft.auto', index: 0, item: null});
   });
   // The open dialogs, the one on top last.
-  const dialog = () => page.evaluate(async () => JSON.stringify((await vectorcraft.uiInspect()).dialogs.at(-1) ?? null));
-  assert.match(await dialog(), /StitchCraft Auto/, 'actual StitchCraft Auto dialog is open');
+  // It names no plug-in, so its kind and one of our settings among its fields tell which it is.
+  const dialog = async (kind, setting) => {
+    const top = await page.evaluate(async () => (await vectorcraft.uiInspect()).dialogs.at(-1) ?? null);
+    assert.ok(top?.key === kind && setting in (top.fields ?? {}), `a dialog of the kind ${kind} with ${setting} is open: ${JSON.stringify(top)}`);
+  };
+  await dialog('effect', 'auto_stitch');
   await page.screenshot({path: join(screenshots, 'stitch-settings.png')});
   await page.evaluate(async () => {
     await vectorcraft.request('ui.dialog.cancel');
     await vectorcraft.execute('plugin.dialog', {id: 'dev.stitchcraft.settings'});
   });
-  assert.match(await dialog(), /StitchCraft Design Settings/, 'actual Design Settings dialog is open');
+  await dialog('plugin', 'collapse_len_mm');
   await page.evaluate(() => vectorcraft.request('ui.dialog.cancel'));
   await page.getByRole('button', {name: 'Open the finished example', exact: true}).click();
   await page.waitForFunction(async () => (await vectorcraft.uiInspect()).documents.length === 2);

@@ -1464,12 +1464,12 @@ it is published.
 
 ### The editor and its release
 
-`web/build.py` builds the editor with Trunk from VectorCraft's source at a release, and doesn't change
-it. It writes 2 folders. The app is the editor with the plug-ins, and the demo folder is the plug-ins, the
+`web/build.py` takes the web editor that VectorCraft publishes with its release, `vectorcraft-web-<version>.zip`, and
+builds the plug-ins. It writes 2 folders. The app is the editor with the plug-ins, and the demo folder is the plug-ins, the
 loader and the starter patch without the editor.
 
-`compat/vectorcraft.toml` records the release beside the gate's pins, as a tag and the commit the tag
-names, and the build stops when the tag names another commit. The release is the stable track's, from
+`compat/vectorcraft.toml` records the release beside the gate's pins: its tag, the commit the tag names and the SHA-256 of
+the archive. An archive with another SHA-256 stops the build before anything of it is unpacked. The release is the stable track's, from
 0.24 on: the loader calls `uiInspect` and `docInspect`, which VectorCraft's page has from that release. The
 build stops, and a test fails, when the demo's release is older than the stable track's without a reason
 in the pins, or when the pins keep a reason that no longer applies.
@@ -1477,13 +1477,16 @@ in the pins, or when the pins keep a reason that no longer applies.
 The editor of 0.25.2 is 195,583,738 bytes built for the web, where that of 0.24.1 is 97,474,876, and GitHub refuses a file of
 100 MB or more. So from 2026-12-06 the demo stayed at 0.24.1. Since M6.20 the build packs the editor's module with gzip
 (`pack` in `web/build.py`), and the page unpacks it as it arrives. The browser compiles what is unpacked while the rest downloads.
-Tried in Chrome on 2026-12-29 with the published editor of 0.24.1, the packed module was 34,213,757 bytes. The editor was ready in 6.2
+The module of 0.27.0 is 233,712,185 bytes, and 85,355,969 packed. That is near GitHub's limit too, and the module
+has more than doubled since 0.24.1. The packed module is cut into pieces of at most 45 MB, and the page fetches them together and joins them in order.
+Tried in Chrome on 2026-12-29 with the editor of 0.24.1, the packed module was 34,213,757 bytes. The editor was ready in 6.2
 seconds, and in 6.8 without packing.
 
-The packed file ends in `.packed` and not in `.gz`. For a `.gz` file a server may name a content encoding, and the browser would then
-unpack it before the page does. A browser needs `DecompressionStream`, which Chrome has from 80, Safari from 16.4 and Firefox from 113.
+A piece's name ends in `.packed-1`, `.packed-2` and on, and not in `.gz`. For a `.gz` file a server may name a content encoding, and the
+browser would then unpack it before the page does. A browser needs `DecompressionStream`, which Chrome has from 80, Safari from 16.4 and
+Firefox from 113.
 
-From 0.25 the editor checks a plug-in as it installs it, and runs filters, in Web Workers of their own. Trunk builds the worker,
+From 0.25 the editor checks a plug-in as it installs it, and runs filters, in Web Workers of their own. The archive has the worker,
 `vectorcraft-plugin-worker`, beside the page. The control token of 0.25 is the desktop app's, and the page's calls don't take one. The page's
 `uiInspect` lists the open dialogs as `dialogs`, the one on top last.
 
@@ -1492,35 +1495,16 @@ documents them in its `docs/control-protocol.md`, under "In the browser". The lo
 module with `plugin.install` and opens the starter drawing with `document.open`. It doesn't install the heavy
 filters, which VectorCraft installs only once a person allows it, and the page offers them as files.
 
-Trunk runs without the network. The workflow installs Trunk and the 2 tools Trunk would otherwise download,
-wasm-bindgen and wasm-opt, each checked against a checksum kept in the repository
-(`.github/actions/tools/action.yml`). The editor's source sets a version of each: its `Cargo.lock` sets
-wasm-bindgen's, and its `apps/vectorcraft-web/Trunk.toml` sets wasm-opt's, Binaryen's
-`version_133` at v0.27.0. Before Trunk starts, `web/build.py` stops
-with an error that lists each version the workflow doesn't install.
-
-The editor is compiled with the Rust release its own `rust-toolchain.toml` pins, 1.100.0 at v0.27.0, which the script installs.
-Cargo refuses an older one there. The plug-ins are compiled with StitchCraft's.
-
-The editor is built once for each state of what it is built from. `web/build.py` keeps the built editor
-in `target/web/editor` under a key. The key is a SHA-256 of 4 things: the release as
-`compat/vectorcraft.toml` records it, `rust-toolchain.toml`, the versions of Trunk, wasm-bindgen and
-wasm-opt in `.github/actions/tools/action.yml`, and `web/build.py` itself. A build that finds an editor under its key copies it and builds only the plug-ins, which are
-always this revision's. `web.yml` keeps that folder in the Actions cache under the same key, with the
-runner's system before it, and restores no other key. So a pull request that changes the release, the
-compiler, a tool's version or the build script builds the editor, and every other round takes it from the
-cache.
-
-A kept editor is not checked against a checksum, because 2 builds of it don't give the same bytes. What
-protects it is where a cache may come from. GitHub gives a run the caches written on its own branch and on
-`main`, and a run for a pull request writes to that pull request's own scope, a fork's too. So the editor that
-`main` publishes was built by a run on `main`, from code that was merged, and no pull request can put
-another under its key.
+Until M6.20 the workflow built the editor from VectorCraft's source, in most of an hour, and kept it in a cache. The build
+of 0.27.0 ended unfinished on GitHub's runner after 39 minutes on 2026-12-29. The published editor is ready to use, and its bytes
+can be checked. A build from source gives other bytes each time.
 
 ### Licences
 
 VectorCraft's code is licensed MIT OR Apache-2.0, which allows publishing a build of it with its licence
-texts and notice. The app has them as `VectorCraft-*.txt`, beside StitchCraft's own.
+texts and notice. The archive has them, and the app names them `VectorCraft-*.txt`, beside StitchCraft's own. The
+licences of the editor's fonts stay as the archive has them. The build leaves out the archive's `README.md`, which shows ArtCraft's logo
+by its address.
 
 The ArtCraft name and logos are not under that licence. VectorCraft's `docs/brand/LICENSE-brand.txt` says
 that a published work derived from VectorCraft carries none of the marks and doesn't present itself as an
@@ -1528,7 +1512,7 @@ ArtCraft product, and that it may say in plain text what it is based on. What wa
 VectorCraft at the recorded commit on 2026-11-15:
 
 - No Rust source, manifest or page of VectorCraft names a file of `docs/brand/`, but a test of its `xtask`.
-  The editor's build doesn't embed a logo.
+  The page's icon is VectorCraft's own, and its `ASSETS.md` lists it as MIT OR Apache-2.0.
 - The editor's own text names ArtCraft: the Help menu and the home screen link to its website and its
   community, and the About dialog says "Part of ArtCraft". The build leaves that text in, because it doesn't
   change the source. The text says who makes VectorCraft. The owner read the brand licence and decided on
@@ -1545,18 +1529,17 @@ The editor is published once, at `/app/`, and a preview contains what its pull r
 Pages branch is one commit. The [docs pipeline](docs-pipeline.md#one-publisher-and-a-branch-of-one-commit)
 says how both are kept.
 
-The first build measured them on 2026-11-15, for VectorCraft v0.24.1. The `web` workflow's build job prints
-the table of every build, in the step that lists the site's files as stored and as sent.
+They were measured on 2026-12-29 for VectorCraft 0.27.0. The `web` workflow's build job prints the table of every
+build, in the step that lists the site's files as stored and as sent.
 
 | Folder | What it contains | Bytes | Bytes sent, gzip -6 |
 |---|---|---:|---:|
-| `/app/` | The editor and the plug-ins | 116,987,438 | 40,752,318 |
-| `/app/`, the editor's module alone | `vectorcraft-web-*_bg.wasm` | 97,474,876 | 34,249,458 |
-| A preview's `demo/` | The plug-ins, the loader, the starter patch | 18,869,636 | 6,291,317 |
+| `/app/` | The editor and the plug-ins | 135,299,828 | 102,310,292 |
+| `/app/`, the editor's module alone | `vectorcraft-web-*_bg.wasm.packed-*` | 85,355,969 | 85,233,101 |
+| A preview's `demo/` | The plug-ins, the loader, the starter patch | 34,402,095 | 10,498,997 |
 
 The preview of pull request 266, its book with its `demo/` and the 3 pictures, took 40.6 MB of the branch.
-The editor's module is 5 times the size of a preview's `demo/`, and no preview contains it. M6.17's panel
-exports added 3 scripts of 8,639 bytes together, and no module.
+No preview contains the editor. M6.17's panel exports added 3 scripts of 8,639 bytes together, and no module.
 
 ### The starter drawing
 
