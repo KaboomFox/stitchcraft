@@ -254,6 +254,9 @@ The text becomes a design, which every host plans as it plans any other. Its ele
 `Lettered::Set`, and the passes of automatic digitizing that place lettering mark theirs
 `Lettered::Digitized` ([the cap and lettering](image-to-embroidery.md#the-cap-and-lettering)).
 
+Ink/Stitch's fonts draw the runs between their columns dashed, to tell them from the columns. The reader names each such shape of a
+file a person drew (`SC-W0802`). Of a font's glyphs it counts them, and the text says the count once, as `SC-I1105` (`REQ-FONT-073`).
+
 - **Lines and words.** The text is read in Unicode's NFC, as glyphs are named. A line ends at a line feed
   and loses the spaces at its ends. Its words lie between its spaces, and between 2 spaces in a row lies an
   empty word. A word is set in the case `letter_case` forces.
