@@ -20,6 +20,8 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M17.10, its list of fonts: the dialog of StitchCraft Lettering has the 11 fonts to choose from. **Another font** takes a name, as
+  **Font** did, and a document made before sews as it did (`REQ-VC-040`).
 - M16.5: the simple app sews a name. A person types it, sees it sewn in 8 letterings at once and presses one. `stitch lettering` has
   `--fit`, which makes a text too large for the hoop smaller, and `--turn` (`REQ-FONT-072`), and its report says the letters' height
   and the heights the font sews at. The app's installers bring the fonts.

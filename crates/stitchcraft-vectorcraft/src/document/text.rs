@@ -36,7 +36,7 @@ use stitchcraft_svg::lettering::{self, Lettering, Set};
 
 use super::{Around, Ours, Reader, called, exhausted, ours, quoted};
 use crate::effect_name;
-use crate::lettering::{FONT, LETTERING, found_for};
+use crate::lettering::{FONT, LETTERING, LISTED_FONT, found_for};
 use crate::values::{sews, text};
 use crate::wire::{Kind, Node, Run};
 
@@ -222,15 +222,12 @@ impl Reader<'_> {
     /// each setting lettering has by its name, the others at lettering's defaults. A value that doesn't read
     /// is said, and keeps its default.
     fn lettering(&mut self, label: &str, params: &Value) -> Result<(String, Lettering), Diagnostic> {
-        let (mut asked, mut how) = (String::new(), Lettering::default());
+        let (asked, mut how) = (crate::lettering::asked(params), Lettering::default());
         let Value::Object(map) = params else { return Ok((asked, how)) };
         for (key, value) in map.iter().filter(|(key, _)| sews(key)) {
             self.charge(1)?;
             let read = match (key.as_str(), text(value)) {
-                (FONT, Some(name)) => {
-                    asked = name;
-                    true
-                }
+                (FONT | LISTED_FONT, Some(_)) => true,
                 (_, Some(value)) => how.take(key, &value),
                 (_, None) => false,
             };
