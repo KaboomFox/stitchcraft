@@ -98,13 +98,13 @@ The sheet and the comment give the range of the times.
 The `stitch` compared is built without link-time optimization, which saves minutes
 ([determinism](determinism.md) is why its files are those of the published build).
 
-**The time of the Auto effect.** The script gives the traced dog the Auto effect 3 times, each
-time in a new document, and exports each to PES. The traced dog is one group, and the effect on the group
-digitizes every path in it. It records 2 times of each run, on the page's main thread:
+**The time of the Auto effect.** The script gives the traced dog the Auto effect in a new document and exports it to PES. The
+traced dog is one group, and the effect on the group digitizes every path in it. It records 2 times on the page's main thread:
 from the call that applies the effect until the editor doesn't list an effect left to draw, and the
-export. The sheet shows the middle one of the 3 for the pull request and for main.
+export. The sheet shows them for the pull request and for main. The script does it once. The editor keeps what an effect gave, and
+with VectorCraft 0.27.0 a second run took 0.7 s after a first of 5.8 s.
 
-**What a person sees.** After the last run the script takes a picture of the editor with the dog's
+**What a person sees.** After that the script takes a picture of the editor with the dog's
 stitches drawn, and the sheet shows it beside main's.
 
 ### The time's limit
@@ -112,11 +112,11 @@ stitches drawn, and the sheet shows it beside main's.
 Chromium in CI has no graphics card and draws in software, and the editor runs a call on its next
 frame. So the times include frames drawn far more slowly than on a person's computer, and they say more
 about a change than about how fast the editor is for a visitor. The limit is several times the measured time for that reason, and a
-run fails only when the middle time is above it. The limits are `LIMIT_MS` in `web/sheet.mjs`.
+run fails only when the time is above it. The limits are `LIMIT_MS` in `web/sheet.mjs`.
 
-Measured on 2026-11-15 in pull request #274's run, on GitHub's Linux runner, the 3 runs took 5.9 s, 2.5 s
-and 2.4 s from the call until the editor had drawn the dog. The first run also loads the plug-in's module.
-The limit is 30 s, 5 times the slowest run, so a slower runner passes and a change that makes the effect
+Measured on 2026-11-15 in pull request #274's run, on GitHub's Linux runner, the first run took 5.9 s
+from the call until the editor had drawn the dog, loading the plug-in's module included.
+The limit is 30 s, 5 times that, so a slower runner passes and a change that makes the effect
 several times slower fails.
 
 The export has no limit yet. VectorCraft 0.24.1 stopped the dog's PES and DST exports after 27 s for

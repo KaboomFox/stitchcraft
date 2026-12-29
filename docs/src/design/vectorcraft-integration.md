@@ -367,7 +367,7 @@ writes of the document:
 
 An export may run 10 billion instructions, and 4,000 more for each byte of the document, and 300 seconds.
 The engine's budget is `stitch export`'s, so a design that needs more is stopped by VectorCraft with its
-own error, `plug-in exceeded its instruction budget`, and `stitch export` writes it. The contract test
+own error, which names the `instruction budget`, and `stitch export` writes it. The contract test
 `req_vc_011_a_fill_of_the_whole_hoop_exports_within_vectorcraft_s_limits` measures the largest designs
 the reference machine sews (VectorCraft 0.16.0 to 0.18.0 alike, 2026-10-29):
 

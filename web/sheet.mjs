@@ -15,7 +15,7 @@ import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
-import {OVER_BUDGET, difference, label, middle, overLimit} from './parity.mjs';
+import {OVER_BUDGET, difference, label, overLimit} from './parity.mjs';
 
 const AUTO = 'plugin.dev.stitchcraft.auto';
 const root = new URL('..', import.meta.url).pathname;
@@ -32,12 +32,11 @@ const PANEL_ONLY = ['dog-on-turf-9', 'dog-running-6', 'dog-running-9']
   .map(design => ({design, file: `docs/fixtures/traced-${design}.vectorcraft`, name: `${design}.vectorcraft`}));
 // The most one of the panel's exports may take, in milliseconds. They take 2 to 4 seconds on a laptop.
 const PANEL_LIMIT_MS = 60000;
-const RUNS = 3;
-// The most the middle of the 3 runs may take, in milliseconds, or null while none is set
+// The most the run may take, in milliseconds, or null while none is set
 // (docs/src/design/before-after-sheet.md, The time's limit, says where the numbers come from). The export
 // has no limit while VectorCraft stops the traced photo's export for its instruction budget.
 const LIMIT_MS = {turn: 30000, export: null};
-// How long the editor may take to draw the effects it left waiting before a run is recorded with them left.
+// How long the editor may take to draw the effects it left waiting before the run is recorded with them left.
 const DRAWN_WITHIN_MS = 120000;
 
 const [address, work] = process.argv.slice(2);
@@ -185,21 +184,15 @@ try {
   const starter = await turned(DESIGNS[0]);
   assert.ok(starter.shapes > 0, 'the starter drawing has shapes');
   await compared(DESIGNS[0].design);
-  const runs = [];
-  for (let run = 0; run < RUNS; run += 1) {
-    const turn = await turned(TIMED);
-    assert.ok(turn.shapes > 0, 'the traced photo has shapes');
-    console.log(`Run ${run + 1} of ${TIMED.design}, the effect: ${JSON.stringify(turn)}`);
-    // The first run's document is the one compared, so its export is timed there. A refused export has no time.
-    // An export VectorCraft stopped in the first run takes half a minute to be stopped again, and tells nothing new.
-    const stopped = runs[0]?.export_ms === null;
-    const pes = run === 0 ? await compared(TIMED.design) : stopped ? {refused: 'not tried again', ms: 0} : await exported('pes');
-    runs.push({...turn, export_ms: pes.refused === undefined ? pes.ms : null, ...(pes.refused === undefined || stopped ? {} : {export_refused_after_ms: Math.round(pes.ms)})});
-    console.log(`Run ${run + 1} of ${TIMED.design}: ${JSON.stringify(runs[run])}`);
-  }
-  results.speed = {design: TIMED.design, shapes: runs[0].shapes, runs, limit_ms: LIMIT_MS,
-    middle_ms: {turn: middle(runs.map(run => run.turn_ms)), export: middle(runs.map(run => run.export_ms).filter(Number.isFinite)) ?? null}};
-  faults.push(...overLimit(runs, LIMIT_MS));
+  // Once, because the editor keeps what an effect gave: a second run of the same photo times its memory.
+  const turn = await turned(TIMED);
+  assert.ok(turn.shapes > 0, 'the traced photo has shapes');
+  const pes = await compared(TIMED.design);
+  const run = {...turn, export_ms: pes.refused === undefined ? pes.ms : null, ...(pes.refused === undefined ? {} : {export_refused_after_ms: Math.round(pes.ms)})};
+  console.log(`${TIMED.design}: ${JSON.stringify(run)}`);
+  // A list, as main's sheets of several runs have it.
+  results.speed = {design: TIMED.design, shapes: run.shapes, runs: [run], limit_ms: LIMIT_MS};
+  faults.push(...overLimit(run, LIMIT_MS));
   // What a person sees: the photo's shapes with their stitches drawn, the demo's panel folded away.
   await page.evaluate(async () => {
     for (const panel of document.querySelectorAll('details')) panel.open = false;
@@ -223,5 +216,6 @@ try {
 }
 for (const fault of faults) console.error(`FAIL ${fault}`);
 assert.deepEqual(faults, [], 'the editor and stitch write the same files of what the editor exports, within the time\'s limit');
-console.log(`PASS ${url.href}: ${JSON.stringify(results.parity)}; ${TIMED.design} turned in ${Math.round(results.speed.middle_ms.turn)} ms `
-  + `and exported in ${results.speed.middle_ms.export === null ? 'no run' : `${Math.round(results.speed.middle_ms.export)} ms`}`);
+const {turn_ms: turned_ms, export_ms: exported_ms} = results.speed.runs[0];
+console.log(`PASS ${url.href}: ${JSON.stringify(results.parity)}; ${TIMED.design} turned in ${Math.round(turned_ms)} ms `
+  + `and exported in ${exported_ms === null ? 'no run' : `${Math.round(exported_ms)} ms`}`);
