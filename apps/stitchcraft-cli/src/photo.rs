@@ -23,6 +23,7 @@
 
 pub mod alike;
 pub mod drawing;
+pub mod grain;
 pub mod lay;
 pub mod look;
 pub mod own;
@@ -208,6 +209,29 @@ pub const FULL_PER_MM: f64 = 8.0;
 /// has.
 pub fn is_drawing(picture: Pixels<'_>) -> Result<bool, Diagnostic> {
     drawing::is_drawing(picture, &mut Budget::DEFAULT.meter()).map_err(|_| too_much())
+}
+
+/// `picture` without its grain, when that shows a flat drawing ([`grain`]); nothing for any other, and for one without grain.
+/// `SC-E0004` when telling needs more work than the budget has.
+pub fn under_grain(picture: Pixels<'_>) -> Result<Option<Vec<u8>>, Diagnostic> {
+    let told = || -> Result<Option<Vec<u8>>, Exhausted> {
+        let meter = &mut Budget::DEFAULT.meter();
+        let part = grain::part(picture, meter)?;
+        let looked_at = part.as_ref().map_or(picture, |(width, height, rgba)| Pixels { width: *width, height: *height, rgba });
+        let level = grain::level(looked_at, meter)?;
+        if !grain::shows(level) {
+            return Ok(None);
+        }
+        if part.is_some() {
+            let rgba = grain::cleaned(looked_at, level, meter)?;
+            if !drawing::is_drawing(Pixels { rgba: &rgba, ..looked_at }, meter)? {
+                return Ok(None);
+            }
+        }
+        let rgba = grain::cleaned(picture, level, meter)?;
+        Ok(drawing::is_drawing_cleaned(Pixels { rgba: &rgba, ..picture }, meter)?.then_some(rgba))
+    };
+    told().map_err(|_| too_much())
 }
 
 /// The colours the flat drawing `picture` is drawn in ([`own`]); nothing when finding them needs more work than the budget

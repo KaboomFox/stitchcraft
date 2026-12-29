@@ -212,6 +212,7 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-I1215`](#sc-i1215) | Info | Photo has no subject to favour |
 | [`SC-I1216`](#sc-i1216) | Info | Picture taken for a photo |
 | [`SC-I1217`](#sc-i1217) | Info | Photo's plain white ground left out |
+| [`SC-I1220`](#sc-i1220) | Info | Drawing traced without grain |
 
 ## SC-E0004
 
@@ -2870,3 +2871,14 @@ the paper isn't sewn, nor its soft shadows. All the colours are picked from the 
 Paper that the thing encloses sews. A white thing can lose parts to the paper: look at the preview.
 
 To sew the paper too, give `--style photo`. If it is a logo, give `--style logo`.
+
+## SC-I1220
+
+**Info** — Drawing traced without grain
+
+Each pixel of the picture lies a little off its colour, by chance. Programs that make pictures leave such grain, and so do
+scans. `stitch` took it off, found a flat drawing under it, such as a logo, and traced that in the colours it is drawn in
+(`SC-I1213`). With the grain left on, the drawing would have been taken for a photo and sewn in blends of its grain.
+
+Details fainter than about 3 times the grain go with it: compare the preview with the picture. If it is a photo, give
+`--style photo`.

@@ -300,3 +300,4 @@ another.
 | `SC-I1215` | Info | Photo has no subject to favour (none was found, or the search for it failed, and why) | M13 |
 | `SC-I1216` | Info | Picture taken for a photo (no style was given, so it is planned in the photo style) | M13 |
 | `SC-I1217` | Info | Photo's plain white ground left out (no style was given, and the photo is of a thing on paper) | M13 |
+| `SC-I1220` | Info | Drawing traced without grain (each pixel lay a little off its colour by chance, and a flat drawing was found under that) | M13 |

@@ -164,6 +164,14 @@ macro_rules! picture_codes {
         ///
         /// To sew the paper too, give `--style photo`. If it is a logo, give `--style logo`.
         PhotoOnPaper = "SC-I1217", Info, "Photo's plain white ground left out";
+
+        /// Each pixel of the picture lies a little off its colour, by chance. Programs that make pictures leave such grain, and so do
+        /// scans. `stitch` took it off, found a flat drawing under it, such as a logo, and traced that in the colours it is drawn in
+        /// (`SC-I1213`). With the grain left on, the drawing would have been taken for a photo and sewn in blends of its grain.
+        ///
+        /// Details fainter than about 3 times the grain go with it: compare the preview with the picture. If it is a photo, give
+        /// `--style photo`.
+        DrawingGrain = "SC-I1220", Info, "Drawing traced without grain";
         }
     };
 }

@@ -156,6 +156,40 @@ fn req_cli_029_a_smooth_sky_is_no_drawing_and_neither_is_grain_of_one_colour() {
 }
 
 #[test]
+fn req_cli_064_a_drawing_is_found_under_its_grain_and_none_under_a_photo_s() {
+    for (soft, noise) in [(0.0, 8.0), (3.0, 8.0), (3.0, 16.0)] {
+        let drawing = logo(soft, noise);
+        assert!(!is_drawing(drawing.pixels(), &mut Budget::DEFAULT.meter()).unwrap(), "{soft} {noise}");
+        let rgba = under_grain(drawing.pixels()).unwrap().expect("a drawing");
+        // Each pixel is nearly the drawing's own again, but for those of its soft edge.
+        let own = logo(soft, 0.0);
+        let far = own.rgba.iter().zip(&rgba).filter(|(own, clean)| own.abs_diff(**clean) > 4).count();
+        assert!(far * 40 < rgba.len(), "{soft} {noise}: {far} of {}", rgba.len());
+    }
+    // A large one is told by tiles of it, and all of it is cleaned.
+    let mut grain = grain(8.0);
+    let mut large = |sky: f64| {
+        Drawn::new(1_300, 900, |x, y| {
+            let disc = (x as f64 - 700.0).hypot(y as f64 - 450.0) < 300.0;
+            let ground = [235.0 - sky * y as f64 / 9.0, 235.0, 240.0];
+            mix(if disc { [20.0, 40.0, 90.0] } else { ground }, [0.0; 3], 0.0, grain())
+        })
+    };
+    assert_eq!(under_grain(large(0.0).pixels()).unwrap().map(|rgba| rgba.len()), Some(1_300 * 900 * 4));
+    assert_eq!(under_grain(large(1.0).pixels()), Ok(None));
+    // Without grain there is none to take off.
+    assert_eq!(under_grain(logo(0.0, 0.0).pixels()), Ok(None));
+    // The ground of the hills fades, and so do the skin, the wall and a sky alone.
+    let sky = Drawn::new(240, 160, |x, y| {
+        let bird = (100..106).contains(&x) && (60..64).contains(&y);
+        if bird { mix([40.0; 3], [40.0; 3], 0.0, grain()) } else { mix([90.0, 140.0, 200.0], [130.0, 180.0, 240.0], y as f64 / 160.0, grain()) }
+    });
+    for photo in [landscape(12), portrait(), sky, face([120.0, 90.0, 60.0], &[([80.0, 90.0], 12.0, [20.0; 3])])] {
+        assert_eq!(under_grain(photo.pixels()), Ok(None));
+    }
+}
+
+#[test]
 fn req_cli_028_a_photo_is_laid_flat_in_at_most_the_colours_asked_all_near_its_own() {
     let photo = landscape(12);
     for count in [2, 5, 8, 30] {

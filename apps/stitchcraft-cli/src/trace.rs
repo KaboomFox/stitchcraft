@@ -371,8 +371,10 @@ struct Drawn {
     kept: Vec<Kept>,
     /// Each colour that joined one of them it looks like, with that one ([`own::twins`]).
     alike: Vec<Joined>,
-    /// It as a PNG file with the false lines of its soft edges painted over ([`own::rims`]), when it has any.
+    /// It as a PNG file without its grain and with the false lines of its soft edges painted over ([`own::rims`]), when it has any.
     painted: Option<Vec<u8>>,
+    /// Whether grain was taken off it ([`crate::photo::grain`], `SC-I1220`).
+    grain: bool,
 }
 
 /// The picture `bytes`, laid flat for `profile` when it is a photo ([`crate::photo`]).
@@ -395,7 +397,13 @@ fn photo(
     let decoded = photo::Pixels { width: pixels(width), height: pixels(height), rgba: picture.rgba() };
     let colours = tracing.colours.unwrap_or(photo::COLOURS);
     let longer = longer_side(tracing.size, profile, [width, height]);
+    let given = decoded;
     let mut looks = if photo::is_drawing(decoded)? { Looks::Drawing } else { Looks::Photo };
+    let clean = if looks == Looks::Photo && tracing.told != Some(Told::Photo) { photo::under_grain(decoded)? } else { None };
+    let decoded = clean.as_deref().map_or(decoded, |rgba| photo::Pixels { rgba, ..decoded });
+    if clean.is_some() {
+        looks = Looks::Drawing;
+    }
     if looks == Looks::Drawing && tracing.told != Some(Told::Photo) {
         let Some(own) = photo::own_colours(decoded) else { return Ok(Photo::NotRead(not_read("finding them needs more work than the budget has."))) };
         let photo = match tracing.told {
@@ -406,11 +414,13 @@ fn photo(
         let Some(photo) = photo else {
             let Some((colours, kept, alike)) = drawn_in(own, profile, tracing) else { return Ok(Photo::Drawing(None)) };
             let stay: Vec<Rgb> = kept.iter().flat_map(|(_, is)| is.iter().copied()).collect();
-            let painted = match photo::painted(decoded, &colours, &stay)? {
+            let painted = photo::painted(decoded, &colours, &stay)?;
+            let grain = clean.is_some();
+            let painted = match painted.or(clean) {
                 Some(rgba) => Some(Picture::new(width, height, rgba)?.png()?),
                 None => None,
             };
-            return Ok(Photo::Drawing(Some(Drawn { colours, kept, alike, painted })));
+            return Ok(Photo::Drawing(Some(Drawn { colours, kept, alike, painted, grain })));
         };
         looks = photo;
     }
@@ -419,7 +429,7 @@ fn photo(
         before.told_subject(crate::subject::mask(&picture, models).map_err(|said| said.message));
     }
     before.paper_out = tracing.told.is_none();
-    let laid = photo::laid(decoded, longer, colours, named.as_ref(), (tracing.laying, before))?;
+    let laid = photo::laid(given, longer, colours, named.as_ref(), (tracing.laying, before))?;
     let Some(photo::Laid { width, height, rgba, colours, per_mm, on_paper }) = laid else { return Ok(Photo::Drawing(None)) };
     let side = |pixels: usize| u32::try_from(pixels).unwrap_or(u32::MAX);
     Ok(Photo::Laid { png: Picture::new(side(width), side(height), rgba)?.png()?, colours, per_mm, looks, on_paper })
@@ -564,12 +574,12 @@ fn not_read(why: &str) -> Diagnostic {
         .with_fix(Fix::Hint("Nothing to do for a flat drawing. For a photo, give a PNG or JPEG file of at most 50 megapixels.".to_string()))
 }
 
-/// The flat drawing `bytes`, whose colours are `drawn`, traced in exactly those, as it is or with its rims painted over, with
-/// `SC-I1213` and what was said of the colours kept.
+/// The flat drawing `bytes`, whose colours are `drawn`, traced in exactly those, as it is or without its grain and with its rims painted
+/// over, with `SC-I1213`, `SC-I1220` for the grain, and what was said of the colours kept.
 fn drawn_traced(
     name: &str,
     bytes: &[u8],
-    Drawn { colours, kept, alike, painted }: &Drawn,
+    Drawn { colours, kept, alike, painted, grain }: &Drawn,
     profile: &MachineProfile,
     tracing: &Tracing<'_>,
     scratch: &Scratch,
@@ -581,8 +591,15 @@ fn drawn_traced(
     let read = stitchcraft_vectorcraft::read(&document, &Budget::DEFAULT)?;
     let has = |rgb: &Rgb| read.design.elements().iter().any(|element| element.thread.color == *rgb);
     let lacks = kept.iter().filter(|(_, colours)| !colours.iter().any(has)).map(|(given, _)| untraced(given.entry));
-    let said = std::iter::once(drawn(colours, alike, profile)).chain(lacks).collect();
+    let said = std::iter::once(drawn(colours, alike, profile)).chain(grain.then(without_grain)).chain(lacks).collect();
     Ok((document, said))
+}
+
+/// `SC-I1220`: the drawing had grain, and was traced without it.
+fn without_grain() -> Diagnostic {
+    let message = "The picture has grain, each pixel a little off its colour by chance. Under it lies a flat drawing, so the grain was taken off before the trace.";
+    let hint = "Compare the preview with the picture. If it is a photo, give --style photo.";
+    Diagnostic::new(Code::DrawingGrain, message).with_fix(Fix::Hint(hint.to_string()))
 }
 
 /// A colour a person keeps, and the colours of the trace that are it.
