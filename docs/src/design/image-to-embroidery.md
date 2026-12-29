@@ -749,11 +749,11 @@ A word in blue letters 5.4 mm high with a dark blue line round them, on grey pap
 <!-- shot: auto-whole-letters -->
 **each shade as it is drawn, as before**
 
-![The word SUPPLY in blue letters 4.3 mm high with a thin dark blue line round them, sewn twice. Above, each shade on its own: the letters lie double in 2 blues. They are thick and ragged, with loose threads over them. Below, the default: one dark blue thread in thin even strokes, with open holes in both Ps., each shade as it is drawn, as before](../images/generated/auto-whole-letters-1.png)
+![The word SUPPLY in blue letters 5.4 mm high with a thin dark blue line round them, sewn twice. Above, each shade on its own: the letters lie double in 2 blues. They are thick and ragged, with loose threads over them. Below, the default: one dark blue thread in thin even strokes, with open holes in both Ps., each shade as it is drawn, as before](../images/generated/auto-whole-letters-1.png)
 
 **whole in one shade, the default**
 
-![The word SUPPLY in blue letters 4.3 mm high with a thin dark blue line round them, sewn twice. Above, each shade on its own: the letters lie double in 2 blues. They are thick and ragged, with loose threads over them. Below, the default: one dark blue thread in thin even strokes, with open holes in both Ps., whole in one shade, the default](../images/generated/auto-whole-letters-2.png)
+![The word SUPPLY in blue letters 5.4 mm high with a thin dark blue line round them, sewn twice. Above, each shade on its own: the letters lie double in 2 blues. They are thick and ragged, with loose threads over them. Below, the default: one dark blue thread in thin even strokes, with open holes in both Ps., whole in one shade, the default](../images/generated/auto-whole-letters-2.png)
 <!-- /shot -->
 
 ### The smallest letters sew without the line round them
@@ -769,7 +769,7 @@ The word is found as [the taller ones](#small-letters-drawn-in-2-shades) are. Th
 
 - the other shades lie along 85 % of its edges, so it is inside them,
 - it has a quarter of the letters' area,
-- it is 0.28 mm wide on average, so a thread shows it.
+- it is 0.28 mm wide on average, the least that a thread shows.
 
 Letters with thinner strokes sew whole with their line. So do all letters where thin parts
 [merge into their neighbours](#neighbours), as in a photo: there a letter without its line was lost in its ground. A ground
@@ -795,6 +795,13 @@ Nothing of this has been sewn on cloth yet.
 A word in blue letters 2.9 mm high with a dark blue line round them that runs from letter to letter, on grey paper that is left out:
 
 <!-- shot: auto-lined-letters -->
+**each shade as it is drawn**
+
+![The word Roasted in blue letters 2.9 mm high with a thin dark blue line round them, sewn twice. Above, each shade on its own: the letters are thick, run into each other and have closed holes. Below, the default: one blue line of thread for each letter, with cloth in the holes of the o and the d., each shade as it is drawn](../images/generated/auto-lined-letters-1.png)
+
+**without the line round the letters, the default**
+
+![The word Roasted in blue letters 2.9 mm high with a thin dark blue line round them, sewn twice. Above, each shade on its own: the letters are thick, run into each other and have closed holes. Below, the default: one blue line of thread for each letter, with cloth in the holes of the o and the d., without the line round the letters, the default](../images/generated/auto-lined-letters-2.png)
 <!-- /shot -->
 
 ### Frames sew as satin
