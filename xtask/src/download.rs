@@ -5,13 +5,15 @@
 //!
 //! **What is in it.** Every module but *hello*, which proves the plug-in contract and does nothing for a person. VectorCraft reads a
 //! folder of plug-ins when it starts and skips the ones a person has to allow, so those lie in a folder of their own.
-//! `README.txt` says what to do with each. The licences are StitchCraft's, those of the crates in the modules and those of the
+//! `README.txt` says what to do with each. The threads of the machines go with them as swatches, since VectorCraft can't read a palette from a plug-in. The licences are StitchCraft's, those of the crates in the modules and those of the
 //! fonts built in, whose licence asks that its text go with every copy.
 //!
 //! **Where it goes.** `.github/workflows/plugins.yml` packs the folder and tries the packed file with VectorCraft's command line. It
 //! publishes the file only when a person asks it to. The install page has a person who builds the plug-ins run the same command.
 
 use std::path::{Path, PathBuf};
+
+use stitchcraft_plan::profiles::BUILTIN;
 
 use crate::extension::{self, Program};
 use crate::{compat, corpus, util};
@@ -22,6 +24,8 @@ const PLUGINS: Program = ("", "stitchcraft-vc-plugin");
 pub(crate) const FONTS: &str = "apps/stitchcraft-vc-plugin/built-in-fonts.txt";
 /// The folder VectorCraft can read when it starts.
 const FOLDER: &str = "plugins";
+/// The folder of the threads of the machines, as swatches (M17.14).
+const THREADS: &str = "threads";
 /// The folder of the modules a person installs one at a time.
 const BY_HAND: &str = "install-by-hand";
 
@@ -36,6 +40,9 @@ pub fn run(out: &Path) -> Result<(), String> {
     for name in named() {
         extension::copy(&built.join(format!("{name}.wasm")), &out.join(place(name)))?;
     }
+    for (name, swatches) in threads() {
+        extension::write(&out.join(THREADS).join(name), swatches.as_bytes())?;
+    }
     let licences = out.join("licences");
     extension::licences(&licences, &[PLUGINS])?;
     for font in listed(&util::read(&root.join(FONTS))?) {
@@ -44,6 +51,12 @@ pub fn run(out: &Path) -> Result<(), String> {
     extension::write(&out.join("README.txt"), readme(&util::git(&root, &["rev-parse", "HEAD"])?).as_bytes())?;
     println!("download: {} is ready to pack", util::rel(out));
     Ok(())
+}
+
+/// A swatch file for each palette of the machines, by its name: a person paints with their machine's threads without the `stitch` command.
+fn threads() -> std::collections::BTreeMap<String, String> {
+    let palettes = BUILTIN.iter().map(|profile| profile.palette.palette());
+    palettes.map(|palette| (format!("{} threads.gpl", palette.name), palette.gpl("The machine's threads, from StitchCraft."))).collect()
 }
 
 /// The modules a person gets.
@@ -74,6 +87,8 @@ fn copy_licence(font: &Path, to: &Path) -> Result<(), String> {
 fn readme(built: &str) -> String {
     let by_hand: String =
         named().filter(|name| compat::heavy(name)).map(|name| format!("     {}\n", place(name).display()).replace('\\', "/")).collect();
+    let swatches: Vec<String> = threads().into_keys().map(|name| format!("\"{THREADS}/{name}\"")).collect();
+    let swatches = swatches.join(" or ");
     format!(
         "StitchCraft for VectorCraft\n\
          ===========================\n\n\
@@ -83,6 +98,8 @@ fn readme(built: &str) -> String {
         \x20  \"{FOLDER}\" as the Additional Plug-ins Folder, and start VectorCraft again.\n\n\
          3. If you want these 3 tools too, install each with Object > Plug-ins > Install Plug-in,\n\
         \x20  and choose OK when VectorCraft asks:\n{by_hand}\n\
+         4. To paint with the threads of your machine, choose Window > Swatch Libraries >\n\
+        \x20  Other Library, and open {swatches}.\n\n\
          You then find StitchCraft in Effect > Plug-ins, Object > Plug-ins and File > Export.\n\n\
          How to use it: https://kaboomfox.github.io/stitchcraft/dev/user/how-to/embroider-a-vectorcraft-design.html\n\n\
          StitchCraft isn't finished. Sew a small test before you sew on anything you care about.\n\n\
@@ -104,6 +121,12 @@ mod tests {
             assert_eq!(text.contains(&format!("stitchcraft-{name}.wasm")), compat::heavy(name), "{name}");
         }
         assert!(text.ends_with("at abc123.\n"), "{text}");
+    }
+
+    #[test]
+    fn req_vc_042_the_threads_of_the_machines_go_with_them_as_swatches() {
+        assert!(readme("abc123").contains("\"threads/Brother PEC threads.gpl\"."));
+        assert!(threads()["Brother PEC threads.gpl"].contains("\tPrussian Blue\n"));
     }
 
     #[test]

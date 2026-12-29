@@ -115,6 +115,7 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-I0810`](#sc-i0810) | Info | VectorCraft live effect leaves the object as it is |
 | [`SC-I0811`](#sc-i0811) | Info | VectorCraft object left out, as its name asks |
 | [`SC-I0823`](#sc-i0823) | Info | VectorCraft trace's seam fills left out |
+| [`SC-I0825`](#sc-i0825) | Info | Threads of a DST file, in their order |
 | [`SC-W0812`](#sc-w0812) | Warning | VectorCraft design setting ignored |
 | [`SC-E0813`](#sc-e0813) | Error | VectorCraft too old for the filter |
 | [`SC-E0814`](#sc-e0814) | Error | VectorCraft line not made into a satin column |
@@ -1526,6 +1527,16 @@ Sewn, each stroke would be a running stitch along every edge, and the picture's 
 automatic digitizing leaves out (`SC-W0906`), would no longer be its lowest shape.
 
 The message names the group. To sew its strokes, rename it in VectorCraft's Layers panel.
+
+## SC-I0825
+
+**Info** — Threads of a DST file, in their order
+
+A DST file doesn't store thread colours. The machine stops for each thread, and shows colours of its own or
+none. The DST exporter in VectorCraft names the threads in the order the machine stops for them. The
+design is as it was, and `stitch export` lists them with every file it writes.
+
+Put them on in that order. "The same again" is a stop in one thread: leave it on, and start the machine again.
 
 ## SC-W0812
 

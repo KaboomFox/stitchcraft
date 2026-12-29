@@ -1017,6 +1017,13 @@ macro_rules! codes {
         /// The message names the group. To sew its strokes, rename it in VectorCraft's Layers panel.
         VcSeamFillsLeftOut = "SC-I0823", Info, "VectorCraft trace's seam fills left out";
 
+        /// A DST file doesn't store thread colours. The machine stops for each thread, and shows colours of its own or
+        /// none. The DST exporter in VectorCraft names the threads in the order the machine stops for them. The
+        /// design is as it was, and `stitch export` lists them with every file it writes.
+        ///
+        /// Put them on in that order. "The same again" is a stop in one thread: leave it on, and start the machine again.
+        VcThreadsOfDst = "SC-I0825", Info, "Threads of a DST file, in their order";
+
         /// A design setting that StitchCraft's Design Settings filter keeps with a VectorCraft document does not
         /// read: a length that is not a number of 0 or more, or a machine this StitchCraft doesn't have, as a
         /// document from a newer one may name. The setting keeps its default, and the design is planned for

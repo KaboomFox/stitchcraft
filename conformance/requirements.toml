@@ -3507,6 +3507,15 @@ milestone = "M16"
 status = "active"
 
 [[req]]
+id = "REQ-VC-042"
+area = "vectorcraft"
+level = "L2"
+statement = "The plug-ins' download has a swatch file of the threads of each palette its machines know, which VectorCraft opens as a swatch library, and its README.txt says how. An export of a DST file, which doesn't store colours, names the threads in the order the machine stops for them, 10 to a message (SC-I0825): each by the name of its paint's thread, or of the machine's thread of that colour, or in words, with its colour. A PES export doesn't, since the file names its threads."
+rationale = "The simple app shows the machine's threads as spools and an agent names them. A person in VectorCraft had to run a command to have them, and had nothing to thread a DST file's machine by."
+milestone = "M17"
+status = "active"
+
+[[req]]
 id = "REQ-VC-019"
 area = "vectorcraft"
 level = "L2"

@@ -86,6 +86,9 @@ is picked, a dialog shows 3 options:
   of every machine, and the export says so when the machine hasn't the one chosen. The [list of machines](../reference/profiles.md)
   has each machine's.
 
+A DST file doesn't store its colours. Its export names the threads in the order the machine stops for them. Copy that list before you close
+the message.
+
 The design takes the file's name, which machines show. What `stitch export` would say about the design
 shows with the export's warnings, one line for each message. When one of them is an error, nothing is
 written, and VectorCraft says the first. VectorCraft stops an export that needs more work than it allows

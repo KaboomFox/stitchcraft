@@ -46,8 +46,9 @@ use stitchcraft_engine::auto::{AutoParams, MAX_SATIN_WIDTH};
 use stitchcraft_engine::design::{DesignSettings, Reading};
 use stitchcraft_formats::{Encoded, read_back};
 use stitchcraft_params::find;
+use stitchcraft_plan::palette::{Palette, words};
 use stitchcraft_plan::profiles::REFERENCE;
-use stitchcraft_plan::{FormatId, StitchPlan, TrimSupport};
+use stitchcraft_plan::{FormatId, StitchPlan, Thread, TrimSupport};
 use stitchcraft_render::{Settings, Style};
 use stitchcraft_vectorcraft::{AUTO_BY_DEFAULT, base64};
 
@@ -182,7 +183,33 @@ fn sewn(
     let mut said = read.warnings;
     said.extend(outcome.diagnostics);
     let Some(plan) = outcome.plan else { return Err(with_an_error(said)) };
+    if format.palette().is_none() {
+        said.splice(0..0, threads(&plan, profile.palette.palette()));
+    }
     written(&plan, format, wanted.name, said, wanted.picture.then_some(profile.trims))
+}
+
+/// How many threads one message names, so that VectorCraft shows each whole ([`MAX_WARNING_CHARS`]).
+const THREADS_NAMED: usize = 10;
+
+/// The threads of `plan` in the order the machine stops for them, which a file without colours can't say. Each is named as
+/// VectorCraft's paint names it, or by its name in `palette` when it is one of those threads, or in words.
+fn threads(plan: &StitchPlan, palette: &Palette) -> Vec<Diagnostic> {
+    let named = |thread: &Thread| {
+        let known = palette.entries.iter().find(|entry| entry.matchable && entry.color == thread.color);
+        thread.name.clone().or_else(|| known.map(|entry| entry.name.to_string())).unwrap_or_else(|| words(thread.color))
+    };
+    let entries = plan.color_entries();
+    let each: Vec<String> = (1..)
+        .zip(&entries)
+        .map(
+            |(place, entry)| {
+                if entry.stop { format!("{place} the same again") } else { format!("{place} {} ({})", named(entry.thread), entry.thread.color) }
+            },
+        )
+        .collect();
+    let said = |some: &[String]| format!("A DST file doesn't store colours. Put the threads on in this order: {}.", some.join(", "));
+    each.chunks(THREADS_NAMED).map(|some| Diagnostic::new(Code::VcThreadsOfDst, said(some))).collect()
 }
 
 /// The file of `format`, named `name`, that `plan` is written as, every thread of it, those of an element
@@ -347,11 +374,21 @@ mod tests {
         (data.to_string(), warnings)
     }
 
+    /// [`file`] of an export to `format`, without the threads of a DST file, which `stitch export` lists apart from what it says.
+    fn file_and_said(format: FormatId, out: &Value) -> (String, Vec<String>) {
+        let (data, mut told) = file(out);
+        if format == FormatId::Dst {
+            assert!(told.remove(0).starts_with("info SC-I0825: "), "{told:?}");
+        }
+        (data, told)
+    }
+
     #[test]
     fn req_vc_011_an_exporter_writes_the_file_stitch_export_writes_and_says_what_it_says() {
         for format in FormatId::ALL {
             let (bytes, said) = stitch_export(PATCH, Reading::default(), REFERENCE, *format, "patch");
-            assert_eq!(file(&exported(*format, PATCH, &params("patch", &json!({})))), (base64(&bytes), said.clone()), "{format:?}");
+            let out = exported(*format, PATCH, &params("patch", &json!({})));
+            assert_eq!(file_and_said(*format, &out), (base64(&bytes), said.clone()), "{format:?}");
             // The patch's placement line and its group's paint, each naming its object, and the hint after it.
             // Its start marker is used, and says nothing.
             assert_eq!(said.len(), 2, "{format:?}: {said:?}");
@@ -364,6 +401,30 @@ mod tests {
         let (poster, _) = stitch_export(PATCH, Reading::default(), REFERENCE, FormatId::Dst, "Poster");
         assert!(poster.starts_with(b"LA:Poster          "));
         assert_eq!(dst["dataBase64"].as_str(), Some(base64(&poster).as_str()), "{dst}");
+    }
+
+    #[test]
+    fn diag_sc_i0825_a_dst_file_s_threads_are_named_in_the_order_the_machine_stops() {
+        let plan = crate::testing::three_threads_plan();
+        let told = threads(&plan, REFERENCE.palette.palette());
+        let line = "info SC-I0825: A DST file doesn't store colours. Put the threads on in this order: 1 red (#c80000), 2 green (#00a000), 3 ";
+        assert!(told.len() == 1 && told[0].one_line().starts_with(line), "{told:?}");
+        // One of the machine's threads has its name, and a stop in one thread keeps it.
+        let mut plan = plan;
+        plan.blocks[0].thread = Thread::new(REFERENCE.palette.palette().entries[1].color);
+        let first = threads(&plan, REFERENCE.palette.palette())[0].one_line();
+        assert!(first.contains(&format!("1 {} (", REFERENCE.palette.palette().entries[1].name)), "{first}");
+        // Many threads are told in more messages, each of which VectorCraft shows whole.
+        let block = plan.blocks[0].clone();
+        plan.blocks = (0..25_u8)
+            .map(|i| stitchcraft_plan::ColorBlock { thread: Thread::new(stitchcraft_plan::Rgb::new(i * 10, 0, 90)), ..block.clone() })
+            .collect();
+        let told: Vec<String> = threads(&plan, REFERENCE.palette.palette()).iter().map(Diagnostic::one_line).collect();
+        assert!(told.len() == 3 && told[2].contains("order: 21 "), "{told:?}");
+        assert!(told.iter().all(|line| line.chars().count() <= MAX_WARNING_CHARS), "{told:?}");
+        // A PES file names its threads itself.
+        let (_, said) = file(&exported(FormatId::PesV1, PATCH, &params("patch", &json!({}))));
+        assert!(said.iter().all(|line| !line.contains("SC-I0825")), "{said:?}");
     }
 
     #[test]
@@ -437,7 +498,8 @@ mod tests {
                 stitchcraft_render::preview(&read_back(&bytes, &plan).unwrap(), REFERENCE.trims, settings, &mut Budget::DEFAULT.meter()).unwrap();
             assert!(image.png.starts_with(b"\x89PNG\r\n\x1a\n"), "{format:?}");
             // The picture comes in the file's place, with what the export says.
-            assert_eq!(file(&exported(*format, PATCH, &picture_params("patch", &json!({})))), (base64(&image.png), said), "{format:?}");
+            let out = exported(*format, PATCH, &picture_params("patch", &json!({})));
+            assert_eq!(file_and_said(*format, &out), (base64(&image.png), said), "{format:?}");
             // VectorCraft's own mode, and a run that names none, give the file.
             assert_eq!(file(&exported(*format, PATCH, &params("patch", &json!({})))).0, base64(&bytes), "{format:?}");
             let unnamed = serde_json::to_vec(&json!({"_context": {"name": "patch"}})).unwrap();
