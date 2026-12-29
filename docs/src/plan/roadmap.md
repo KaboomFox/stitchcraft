@@ -549,6 +549,51 @@ The owner asked for it on 2026-12-27.
 | M16.2 | One file to install on macOS and one for Windows, with `stitch` and VectorCraft's command line inside, tried on both in CI. Built: `cargo xtask installer` and the `installer` workflow, which installs each file and sews a picture with the installed app. Left: certificates to sign both files, without which each system warns the person | a person installs it and saves a file without help |
 | M16.3 | 👤 3 people it is meant for try it, and what stopped them is changed | each of them saves a picture to a USB stick alone |
 | M16.4 ✅ | A drawing's size, and a design turned to fit the hoop, as options of `stitch plan` that the app offers. Built: `--size` for a drawing, `--size hoop` and `--turn` (`REQ-CLI-056`, `REQ-CLI-057`). The app has −, + and Turn for every design, and makes one that is too large fit | the buttons work for every kind of design |
+| M16.5 | Text by itself. A person types a name and sees it sewn, in one of a few letterings and at any size they sew at. `stitch lettering` sews it | a name typed in the app is saved as a machine file |
+| M16.6 | A picture and a name in one design, or 2 designs, each moved and sized on the cloth. It follows M16.5 and M16.7 | a name sews under a picture, from one file |
+| M16.7 | A bought design, a PES or DST file, opens in the app. It can be turned and moved, and a name goes beside it. Its stitches stay as they are, and its size changes by no more than they allow | a design from another program comes out with a name added and its own stitches unchanged |
+| M16.8 | A phone's photo opened as it comes, in the HEIC format iPhones save | a photo copied from a phone opens without being converted first |
+| M16.9 | A thread's colour changed by pressing its spool, with the threads the person owns to pick from. Brands follow M11's catalogues | a design is saved in the colours a person picked |
+| M16.10 | What are you sewing on? One choice, such as a T-shirt, a towel or a cap, sets pull compensation and underlay together, and says which stabilizer to put under it. On a towel, a light fill first holds the loops down, as Ink/Stitch's knockdown fill does. It was planned for after 1.0. Its values need a sew-out on each fabric | each fabric's values come from a sew-out |
+| M16.11 | A line of long stitches round the design that sews first and holds the cloth to its stabilizer, to be pulled out afterwards | the line is a tick in the app, and off by default |
+| M16.12 | A page to print shows the design at its real size, with its centre marked. Under it are the threads in order and about how long it sews. Print worksheets were planned for after 1.0 | a print laid on the cloth shows where the design goes |
+| M16.13 | The design plays stitch by stitch in the app. It follows M2.12 | a person sees the order before sewing |
+| M16.14 | The work saved to open again another day, with the picture, the size, the text and the colours | a design saved one day is changed and saved again on another |
+| M16.15 | The app says when there is a newer one, if the person allows it to look, and a page on the web to get it from | an old version leads to the new one |
+| M16.16 | More machines and hoops to pick from, by maker and model, each with the source of its hoop sizes. The machines that read PES come first, and the others follow the formats of M11 | the machines of the 3 people of M16.3 are in the list |
+| M16.17 | One design in several sizes, or with a list of names, saved as one file each | 5 names make 5 files |
+
+M16.5 to M16.17 were added on 2026-12-28, after the owner found that the roadmap missed things. It had grown from the engine, and
+no step asked what a person at a home machine does in an ordinary week. The steps come from reading the code of Ink/Stitch 3.3.0 and of
+C at its newest version. The order proposed is M16.5, M16.16, M16.7, M16.9, M16.6 and M16.14, then M16.12 and the rest.
+M16.10 waits for sew-outs.
+
+## M17, by hand and by agent in VectorCraft
+
+What a person and an agent can do with StitchCraft in VectorCraft, next to what other programs offer. The owner asked for the
+comparison on 2026-12-28. It was made from the code and guides of Ink/Stitch 3.3.0 and of C at its newest version, without running them. It
+says what each program offers, and how well each one sews is for the blind comparison.
+
+| Step | Deliverable | Done when |
+|---|---|---|
+| M17.1 | The plug-ins to download, published by GitHub. A workflow builds the 13 modules with the embroidery fonts in them, tries them in VectorCraft and puts them on the project's releases page in one file, with the fonts' licences and a checksum. Up to now a person had to build each one. A build by the install page had no embroidery font, since the page didn't name `STITCHCRAFT_FONTS_DIR` | a person downloads one file and letters a text in VectorCraft, and no one ran a command to publish it |
+| M17.2 | One server for an agent. `stitch mcp` reaches the document open in VectorCraft and passes on VectorCraft's own tools. An agent now works with 2 servers and carries a saved copy from one to the other. It starts with a decision record, since the project uses only VectorCraft's documented commands | an agent draws a shape in the open window, gives it stitches and sees them as they will sew, through one server |
+| M17.3 | An agent sees a design object by object. One tool gives each object's name, settings, thread, stitches, cuts and problems, each problem with its place in millimetres. Another draws the real stitches of the whole design, one object or a region | an agent names the object behind a problem, and shows it close up |
+| M17.4 | An agent changes a design and knows whether it got better. One tool sets the stitches of one object or many in one undo step, and answers with the problems that are new. Another compares a plan with an earlier one, by the measures of `stitch inspect`. It follows M17.3, and M2.14 and M2.15 make its measures better | a change that makes a design sew worse is reported as worse, and one call takes it back |
+| M17.5 | Good starting settings for a satin column set by hand. StitchCraft Satin starts without underlay and without pull compensation, as Ink/Stitch does, so a person has to know to add them. The effect's dialog is to start with an underlay and a pull compensation that suit the column's width. A design with settings of its own sews as before. The values start from those automatic digitizing uses | a satin drawn in VectorCraft and left as it starts has underlay, and every golden file of a design with settings stays as it was |
+| M17.6 | A bought design opens in VectorCraft. An importer plug-in reads a PES or DST file and places its stitches as manual stitches in its threads. This was planned for after 1.0 as `stitch import`. Making fills and satins of the stitches again is a step of its own, to be scoped after it | a file from another program opens, is moved beside a drawing and exports with its own stitches unchanged |
+| M17.7 | More machines and any hoop in VectorCraft. StitchCraft Design Settings offers the machines of M16.16, and a hoop of a person's own size. The file types come from M11 | a design is planned for a hoop no profile has |
+| M17.8 | Satin tools. A filter cuts a satin column in 2 where a line crosses it. Others make a satin column of a filled shape and a line of a satin column | each filter's result sews as an object drawn that way does |
+| M17.9 | Appliqué and patch borders in one step. One effect sews the placement line, stops, tacks the fabric down, stops again and covers the edge. A filter puts a satin border round what is selected. Appliqué was planned for after 1.0 | an appliqué shape sews its steps in order with a stop before each fabric step, and a border closes round a design |
+| M17.10 | Lettering a person can see. VectorCraft shows the letters that will sew, more embroidery fonts come with the plug-ins, and text sews along a path drawn in VectorCraft. Showing the letters live may need VectorCraft (P6), and a filter that writes them as shapes comes first | a name typed in VectorCraft looks on the canvas as it sews |
+| M17.11 | A design checked before it sews. The playback of M2.12, the time a design takes, the length of each thread and the printed page of M16.12, from the command line and for an agent | a person knows how long a design sews before starting it |
+| M17.12 | One file for each name in a list. One command makes them from a design and a list, and reports the names that don't fit. `stitch mcp` serves it too, and M16.17 uses it | 5 names make 5 files, and a name too long for the hoop is reported |
+
+The order is the table's. M17.1 comes first, since nobody can use the rest without a download. Its first release needs the
+owner's word. The satin's values in M17.5 are confirmed by the next sew-out.
+
+Left for later, with what the comparison found: a review of a design as an embroiderer gives it (M2.17 starts it), versions side by side,
+moving single stitches, test swatches, a base layer for towels from a selection, redwork, cutwork, couching and sending to a machine.
 
 ## M11 — Formats II
 
@@ -563,11 +608,10 @@ checksums); 24 h fuzz soak; **MC-7 🧵** full regression set on the machine.
 
 ## After 1.0
 
-Appliqué workflow, design splitting for small hoops, print worksheets, and an in-tree VectorCraft crate if
-wanted. M8.12's `stitch import-inkstitch file.svg -o file.vectorcraft`, a nice to have, opens an Ink/Stitch
-file in VectorCraft as a document with StitchCraft's effects. `stitch import design.pes -o
-design.vectorcraft` opens a machine file there too, its stitches written as manual stitches by the same
-document writer. With it, `stitch route design.vectorcraft -o routed.vectorcraft` routes a document's
+Design splitting for small hoops, redwork, cutwork, swatches that step one setting, a density map in VectorCraft, and an in-tree VectorCraft crate if
+wanted. Appliqué moved to M17.9. M8.12's `stitch import-inkstitch file.svg -o file.vectorcraft`, a nice to have, opens an Ink/Stitch
+file in VectorCraft as a document with StitchCraft's effects. Opening a machine file there moved to M17.6.
+`stitch route design.vectorcraft -o routed.vectorcraft` is to route a document's
 satin columns and running stitches from the command line, as VectorCraft's routing filters route them
 ([ADR-0017](../design/adr/0017-routing-is-one-engine-function.md)).
 
