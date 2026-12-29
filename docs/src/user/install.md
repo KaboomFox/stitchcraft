@@ -43,16 +43,16 @@ To update StitchCraft, run `git pull` in the `stitchcraft` folder and the `cargo
 The plug-ins say how each object of a [VectorCraft](https://github.com/storytold/vectorcraft) drawing
 sews, and show its stitches. You need VectorCraft 0.17 or later for all of them.
 
-1. Download
-   [StitchCraft-for-VectorCraft.zip](https://github.com/KaboomFox/stitchcraft/releases/download/plugins/StitchCraft-for-VectorCraft.zip)
-   and unpack it into a folder that can stay where it is.
-2. In VectorCraft's desktop app, open **Edit › Preferences › Plug-ins & Scratch Disks**. Choose the unpacked `plugins` folder
+There is no download of them yet, and you build them from source.
+
+1. [Build the plug-ins](#build-them-yourself) into a folder that can stay where it is.
+2. In VectorCraft's desktop app, open **Edit › Preferences › Plug-ins & Scratch Disks**. Choose the `plugins` folder in it
    as the **Additional Plug-ins Folder**, and start VectorCraft again. It installs the plug-ins in it whenever it starts.
 3. For Stroke to Satin and the 2 Auto-Route filters, choose **Object › Plug-ins › Install Plug-in…** and pick each file
    in the `install-by-hand` folder. They ask for more work than a filter usually may do, so VectorCraft asks you first. Once you
    allow one, VectorCraft keeps it.
 
-GitHub makes the file again whenever the plug-ins change. To update, download it again and unpack it over the old one, and
+To update, build them into the same folder again, and
 install the 3 filters once more. In VectorCraft on the web, open each file with **File › Open** instead, once each time
 VectorCraft is opened.
 
@@ -97,7 +97,7 @@ first. [VectorCraft compatibility](reference/compatibility.md) says which releas
 ### Build them yourself
 
 With the source from [Build it](#build-it), one command builds the 13 modules with their embroidery fonts and writes the
-folder that is in the download, here `StitchCraft`:
+folder, here `StitchCraft`:
 
 ```sh
 rustup target add wasm32-unknown-unknown

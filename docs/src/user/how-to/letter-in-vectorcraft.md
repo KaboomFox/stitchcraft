@@ -65,8 +65,8 @@ A font that sews in one thread sews in the colour the text is filled with.
 
 ## Which fonts there are
 
-An exporter has the fonts it was built with. Those of the [download](../install.md#the-vectorcraft-plug-ins) and of the
-browser demo have 11.
+An exporter has the fonts it was built with. Those that
+[`cargo xtask download`](../install.md#the-vectorcraft-plug-ins) builds have 11, and so do the browser demo's.
 
 <!-- shot: built-in-fonts -->
 ![11 embroidery fonts sewn in dark blue on cream, a page 126 mm wide. Small Font is in thin plain letters. Barstitch is in heavy block letters, and Regular beside it in lighter ones. Pacificlo is in a round joined script, with Pacificlo tiny half as tall beside it. Allegria is in a slanted script with a long swash on its A, and Auberge in an upright script. Excalibur is in heavy letters with curved feet, and Venezia in letters with square serifs. Roaring 20s is in letters half solid and half thin outline. A large B with a curl at its foot stands on the right. Thin jump threads lead from line to line.](../../images/generated/built-in-fonts.png)
@@ -94,9 +94,8 @@ between 2 sizes:
 At 100 percent, Pacificlo Tiny and Auberge Small are set at their greatest size, and the export says so.
 
 An empty **Font** is always Small Font: a text object's font isn't chosen for you, as a
-[marked picture's](letter-a-picture.md#which-font-the-text-is-set-in) is. Each font's licence is in the download's
-`licences` folder, and on the demo's site beside the page, such as `fonts/small_font/LICENSE`. `cargo xtask download`
-builds the same fonts in. Exporters built with `cargo build` have the fonts of the folder that `STITCHCRAFT_FONTS_DIR`
+[marked picture's](letter-a-picture.md#which-font-the-text-is-set-in) is. Each font's licence is in the
+`licences` folder of a build, and on the demo's site beside the page, such as `fonts/small_font/LICENSE`. Exporters built with `cargo build` have the fonts of the folder that `STITCHCRAFT_FONTS_DIR`
 names, and none without it.
 
 A font goes by its folder's name, `small_font`, or by its own, `Ink/Stitch Small Font`. When the export
