@@ -2,6 +2,7 @@
 //! so the commands are tested without capturing the terminal.
 
 pub mod bug_report;
+pub mod compare;
 pub mod convert;
 pub mod cutout;
 pub mod describe;
@@ -11,6 +12,7 @@ pub mod font;
 pub mod inspect;
 pub mod lettering;
 pub mod mcp;
+pub mod objects;
 pub mod palette;
 pub mod plan;
 pub mod preview;
@@ -35,11 +37,13 @@ use crate::files::{self, Unwritten};
 pub fn run(command: &Command) -> Outcome {
     match command {
         Command::Plan(args) => plan::run(args),
+        Command::Objects(args) => objects::run(args),
         Command::Expand(args) => expand::run(args),
         Command::Lettering(args) => lettering::run(args),
         Command::Font(args) => font::run(args),
         Command::Testsheet(args) => testsheet::run(args),
         Command::Inspect(args) => inspect::run(args),
+        Command::Compare(args) => compare::run(args),
         Command::Preview(args) => preview::run(args),
         Command::Convert(args) => convert::run(args),
         Command::Profiles(report) => profiles::run(report),

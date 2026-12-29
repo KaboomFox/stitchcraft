@@ -31,7 +31,7 @@
 
 use std::collections::BTreeSet;
 
-use stitchcraft_core::{Meter, Point};
+use stitchcraft_core::{Meter, Point, Rect};
 use stitchcraft_plan::{Rgb, Role, StitchKind, StitchPlan, TrimSupport};
 
 use crate::error::RenderError;
@@ -106,6 +106,8 @@ pub struct Scene {
     pub marks: BTreeSet<Mark>,
     /// Lines of the design that are not sewn, each a polyline, drawn under the stitches (`REQ-RND-005`).
     pub guides: Vec<Vec<GridPoint>>,
+    /// The part of it to draw, its smallest and its largest corner; all of it without one (`REQ-RND-007`).
+    pub frame: Option<(GridPoint, GridPoint)>,
 }
 
 impl Scene {
@@ -158,9 +160,19 @@ impl Scene {
         Ok(scene)
     }
 
-    /// The smallest and the largest position shown, guides' included, or `None` when the scene has no holes.
+    /// The scene with only what lies in `area` drawn, and the margin round it (`REQ-RND-007`). A stitch that crosses the
+    /// edge is cut there.
+    pub fn framed(self, area: Rect) -> Result<Scene, RenderError> {
+        Ok(Scene { frame: Some((GridPoint::of(area.min())?, GridPoint::of(area.max())?)), ..self })
+    }
+
+    /// The smallest and the largest position shown, guides' included, or `None` when the scene has no holes. With a
+    /// frame, its corners.
     pub fn bounds(&self) -> Option<(GridPoint, GridPoint)> {
         self.holes.first()?;
+        if self.frame.is_some() {
+            return self.frame;
+        }
         let guides = self.guides.iter().flatten().copied();
         let points = self.holes.iter().map(|h| h.at).chain(self.marks.iter().map(|m| m.at())).chain(guides);
         points.fold(None, |bounds, p| match bounds {
@@ -232,6 +244,22 @@ mod tests {
                 (90, BLUE, Arrival::Cut, false),
             ]
         );
+    }
+
+    #[test]
+    fn req_rnd_007_a_framed_scene_is_as_large_as_its_frame_and_drawn_as_the_whole_is_there() {
+        let mut b = PlanBuilder::new(Thread::new(RED));
+        for x in 0..20 {
+            b.stitch(p(f64::from(x), f64::from(x % 2) * 6.0), Provenance::plan(Role::Top));
+        }
+        let whole = scene(&b.finish());
+        let framed = whole.clone().framed(Rect::around([p(4.0, 1.0), p(9.0, 5.0)]).unwrap()).unwrap();
+        assert_eq!(framed.bounds(), Some((g(40, 10), g(90, 50))));
+        assert_eq!(framed.holes, whole.holes, "the stitches that cross the edge are all there to be cut by it");
+        let settings = crate::Settings::new(crate::Style::Simple, 10.0).unwrap();
+        let image = framed.render(settings, &mut Budget::DEFAULT.meter()).unwrap();
+        assert_eq!((image.width, image.height), (90, 80));
+        assert_eq!(Scene { frame: framed.frame, ..Scene::default() }.bounds(), None, "a frame round nothing shows nothing");
     }
 
     #[test]

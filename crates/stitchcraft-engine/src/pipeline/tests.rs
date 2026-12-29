@@ -98,6 +98,7 @@ fn req_auto_243_the_thickest_spot_that_counts_is_that_of_the_plan_kept() {
         plan: None,
         diagnostics: codes.iter().map(|&code| Diagnostic::new(code, "said")).collect(),
         names: Names::default(),
+        laid: None,
     };
     assert_eq!(kept(&outcome(&[Code::AutoThick, Code::AutoThreadedForThickness]), spot(6.0), spot(3.5)), spot(3.5));
     assert_eq!(kept(&outcome(&[Code::AutoThick]), spot(6.0), spot(4.5)), spot(6.0));

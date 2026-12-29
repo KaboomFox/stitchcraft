@@ -24,8 +24,12 @@ use stitchcraft_svg::lettering::pictures::{Choice, Found};
 /// it sews in the embroidery font its `font` names, set as its other parameters say (`REQ-VC-026`).
 pub const LETTERING: &str = "lettering";
 
-/// The parameter of the Lettering effect that names the font.
+/// The parameter of the Lettering effect that names a font by hand. Left empty, the font is the one of [`LISTED_FONT`].
 pub const FONT: &str = "font";
+
+/// The parameter of the Lettering effect whose value is a font chosen from its list. A record made before there was a list
+/// has none (`REQ-VC-040`).
+pub const LISTED_FONT: &str = "listed_font";
 
 /// The font a Lettering effect sews in when its `font` is left empty, by its folder's name: Ink/Stitch Small
 /// Font, the first font the plug-ins hold.
@@ -217,6 +221,12 @@ impl Fonts for BuiltIn {
 fn settings_of(folder: &Folder) -> Option<String> {
     let (_, bytes) = folder.files.iter().find(|(path, _)| *path == font::SETTINGS)?;
     font_name(bytes)
+}
+
+/// The font a Lettering effect asks for by its record's `params`: the one named by hand, or else the one chosen from the list.
+pub(crate) fn asked(params: &Value) -> String {
+    let named = |key: &str| params.get(key).and_then(crate::values::text).filter(|name| !name.trim().is_empty());
+    named(FONT).or_else(|| named(LISTED_FONT)).unwrap_or_default()
 }
 
 /// The `name` of the font whose `font.json` is `json`, if it has one: read alone, since reading the font

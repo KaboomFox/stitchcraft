@@ -1397,6 +1397,16 @@ allow = ["SC-I0901", "SC-I0912", "SC-W0906", "SC-I0908", "SC-I0904", "SC-I0909",
 alt = "The emblem digitized automatically. The navy square, the white disc and the red star sew as tatami fills, and the gold bars, narrow parts, as rows of a fill each, edge to edge. The white round the square is left out."
 
 [[shot]]
+id = "emblem-star-tip"
+kind = "stitch"
+fixture = "docs/fixtures/emblem.svg"
+auto = true
+allow = ["SC-I0901", "SC-I0912", "SC-W0906", "SC-I0908", "SC-I0904", "SC-I0909", "SC-I0504", "SC-W0913", "SC-I1119"]
+region = [-6, -20, 12, 7]
+scale = 40.0
+alt = "The top of the emblem's star close up, 12 mm across. The red star's tip lies on the white disc, whose rows run across, and a red line of stitches follows its 2 sides to the point. Above the disc's round edge the navy ground shows."
+
+[[shot]]
 id = "auto-rows"
 kind = "stitch"
 fixture = "docs/fixtures/rows-letters.svg"
@@ -2208,6 +2218,18 @@ steps = [
 menu = ["Effect", "Plug-ins"]
 dialog = "auto"
 alt = "The StitchCraft Auto dialog in VectorCraft. The settings of automatic digitizing's rules are in sections named Stitches by shape, from Stitch to Narrow parts as rows, Neighbours, from Overlap to Leave out the background, and Base layer. A section Preview comes last, with its drop-down at auto. Each row has a label with a field, a drop-down or a checkbox, and a button after a field or a drop-down opens the setting's help page. At the top right are the OK and Cancel buttons and VectorCraft's own Preview checkbox, checked."
+
+[[shot]]
+id = "vectorcraft-lettering-dialog"
+kind = "vectorcraft-ui"
+plugins = ["lettering"]
+steps = [
+  { cmd = "file.new", params = { width = 144, height = 144 } },
+  { cmd = "text.create", params = { x = 12, y = 80, text = "Anna", size = 36 } },
+]
+menu = ["Effect", "Plug-ins"]
+dialog = "lettering"
+alt = "The StitchCraft Lettering dialog in VectorCraft. Font is a drop-down at Ink/Stitch Small Font. Under it are Size at 100 percent, Align, Letter spacing, Word spacing and Line spacing at 0 mm, a checked box Sew lines back and forth, Sort colours, Trim and Widen columns, and last an empty field Another font. At the right are the OK and Cancel buttons and VectorCraft's own Preview checkbox, checked."
 
 [[shot]]
 id = "vectorcraft-stroke-dialog"

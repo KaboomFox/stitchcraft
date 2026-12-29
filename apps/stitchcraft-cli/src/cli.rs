@@ -46,6 +46,10 @@ pub enum Command {
     /// command line first.
     #[command(visible_alias = "export")]
     Plan(PlanArgs),
+    /// Show a design object by object: each one's stitches, jumps, thread, settings, place and problems, and whose
+    /// thread lies on the thickest spot. With --output it draws the stitches as they sew: the whole design, the objects
+    /// you name alone, or an area close up. It writes no machine file.
+    Objects(ObjectsArgs),
     /// Expand an automatic design: write it as the ordinary shapes automatic digitizing makes of it, each
     /// with its own StitchCraft effect, to edit one by one. A VectorCraft document keeps its traced shapes,
     /// hidden and locked, under a new group of the parts. An SVG file has the parts alone. The expanded
@@ -60,6 +64,9 @@ pub enum Command {
     Testsheet(TestsheetArgs),
     /// Read a machine file (PES, PEC or DST) and describe it: size, stitches, threads, stitch lengths.
     Inspect(InspectArgs),
+    /// Compare a design with an earlier one, or 2 machine files: what sews better now, what sews worse, and the problems
+    /// that are new or gone. With --output it draws both side by side.
+    Compare(CompareArgs),
     /// Draw a machine file (PES, PEC or DST) as a picture of what it will sew (PNG).
     Preview(PreviewArgs),
     /// Write a machine file (PES, PEC or DST) in another format.
@@ -233,6 +240,58 @@ pub struct PlanArgs {
     /// How a picture's subject is cut out first.
     #[command(flatten)]
     pub subject: SubjectArgs,
+}
+
+/// `stitch objects`.
+#[derive(Debug, Args)]
+pub struct ObjectsArgs {
+    /// The design: an SVG file or a VectorCraft document (.vectorcraft).
+    pub design: PathBuf,
+    /// Show this object alone, by its name, such as "Fill 3, Red", or by its element, such as vc:63. May be given several
+    /// times. By default every object is shown.
+    #[arg(long, value_name = "NAME")]
+    pub object: Vec<String>,
+    /// Show the objects that sew in an area, and draw that area alone: LEFT,TOP,WIDTH,HEIGHT in millimetres from the
+    /// hoop's centre, such as -10,-5,20,10.
+    #[arg(long, value_name = "AREA", value_parser = crate::commands::objects::region, allow_hyphen_values = true)]
+    pub region: Option<Region>,
+    /// Draw the stitches to this picture (PNG).
+    #[arg(long, short)]
+    pub output: Option<PathBuf>,
+    /// How the picture looks, as `stitch preview --style` has it.
+    #[arg(long, value_enum, default_value_t = PreviewStyle::Realistic)]
+    pub look: PreviewStyle,
+    /// Pixels per millimetre. By default as close as 1000 pixels show, and no less than 8.
+    #[arg(long)]
+    pub scale: Option<f32>,
+    /// The machine profile (see `stitch profiles`); by default the one a VectorCraft document keeps, or else the
+    /// reference machine.
+    #[arg(long, short)]
+    pub profile: Option<String>,
+    /// How the design is read.
+    #[command(flatten)]
+    pub reading: ReadingArgs,
+    /// How large the design is sewn, as `stitch plan --size` takes it.
+    #[arg(long, value_name = "MM", value_parser = Size::read)]
+    pub size: Option<Size>,
+    /// Turn the whole design in the hoop, as `stitch plan --turn` does.
+    #[arg(long, value_name = "DEGREES", value_parser = crate::resize::turn, allow_hyphen_values = true)]
+    pub turn: Option<Turn>,
+    /// The report.
+    #[command(flatten)]
+    pub report: ReportArgs,
+}
+
+/// An area in millimetres from the hoop's centre.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Region(pub stitchcraft_core::Rect);
+
+impl Region {
+    /// Whether `at` lies in it, its edges included.
+    pub fn holds(&self, at: stitchcraft_core::Point) -> bool {
+        let (min, max) = (self.0.min(), self.0.max());
+        (min.x()..=max.x()).contains(&at.x()) && (min.y()..=max.y()).contains(&at.y())
+    }
 }
 
 /// `stitch lettering`. The help of the options that set the text is the settings' own
@@ -765,6 +824,28 @@ pub struct InspectArgs {
     /// values each is judged by.
     #[arg(long, value_name = "OUT.json")]
     pub report: Option<PathBuf>,
+}
+
+/// `stitch compare`.
+#[derive(Debug, Args)]
+pub struct CompareArgs {
+    /// The earlier design, an SVG file or a VectorCraft document (.vectorcraft), or machine file (PES, PEC or DST).
+    pub before: PathBuf,
+    /// The changed one.
+    pub after: PathBuf,
+    /// Draw both to this picture (PNG), the earlier one on the left.
+    #[arg(long, short)]
+    pub output: Option<PathBuf>,
+    /// The machine both are judged for (see `stitch profiles`); by default the one the changed VectorCraft document
+    /// keeps, or else the reference machine.
+    #[arg(long, short)]
+    pub profile: Option<String>,
+    /// How the designs are read.
+    #[command(flatten)]
+    pub reading: ReadingArgs,
+    /// The report.
+    #[command(flatten)]
+    pub report: ReportArgs,
 }
 
 /// `stitch preview`.

@@ -166,6 +166,25 @@ fn req_vc_026_a_text_with_the_lettering_effect_sews_as_lettering_sets_it() {
 }
 
 #[test]
+fn req_vc_040_a_font_named_by_hand_wins_over_the_list_and_the_list_over_the_default() {
+    let shapes = |params: Value| {
+        let read = read(&document(json!([text(7, "ab", 0.0, 0.0, json!({}), params)])));
+        assert_eq!(said(&read.warnings), Vec::<String>::new());
+        read.design.elements().iter().map(|element| element.thread.color).collect::<Vec<_>>()
+    };
+    // The test font sews in the text's red, and the other in 2 colours of its own.
+    let (red, own) = (Rgb::new(255, 0, 0), Rgb::new(0, 0, 255));
+    assert_eq!(shapes(json!({"listed_font": "Test Font", "font": ""})), [red, red]);
+    assert_eq!(shapes(json!({"listed_font": "Test Font"})), [red, red]);
+    assert_eq!(shapes(json!({"font": "test"})), [red, red], "a document made before there was a list");
+    let bold = read(&document(json!([text(7, "ab", 0.0, 0.0, json!({}), json!({"listed_font": "Test Font", "font": "Two"}))])));
+    assert_eq!(bold.design.elements()[1].thread.color, own);
+    // Neither, and it is the default font, which these fonts are without.
+    let none = read(&document(json!([text(7, "ab", 0.0, 0.0, json!({}), json!({"listed_font": " ", "font": " "}))])));
+    assert!(none.warnings.iter().any(|said| said.message.contains("small_font")), "{:?}", none.warnings);
+}
+
+#[test]
 fn req_vc_026_a_text_sews_turned_as_its_baseline_and_in_its_font_s_colours() {
     // A quarter turn clockwise, at twice the size: the baseline runs down, and the scale isn't used.
     let turned = read(&document(json!([text(7, "a", 72.0, 0.0, json!({"xf": [0, 2, -2, 0, 72, 0]}), json!({"font": "test"}))])));
