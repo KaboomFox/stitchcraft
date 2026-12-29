@@ -356,10 +356,13 @@ fn req_auto_276_a_letter_sewn_as_a_line_keeps_nothing_of_its_fill() {
 
 #[test]
 fn req_auto_276_a_word_whose_letters_are_too_far_apart_to_join_sews_as_lines() {
-    // 2.8 mm from letter to letter, and a thread is led over 2.5.
-    let mut elements: Vec<Element> = (0..3).map(|k| stick(k, (3.2 * k as f64, 0.0), (0.4, 3.0), None)).collect();
-    assert_eq!(lines_of(&mut elements).0, [true; 3]);
-    assert!(elements.iter().all(|element| element.hints.start.is_none() && element.hints.end.is_none()));
+    // 2.8 mm from letter to letter, and a thread is led over 2.5: it jumps, from foot to foot.
+    let mut elements: Vec<Element> = (0..4).map(|k| stick(k, (3.2 * k as f64, 0.0), (0.4, 3.0), None)).collect();
+    assert_eq!(lines_of(&mut elements).0, [true; 4]);
+    for pair in elements.windows(2) {
+        let [from, to] = [pair[0].hints.end.unwrap(), pair[1].hints.start.unwrap()];
+        assert!(from.y() > 2.7 && to.y() > 2.7 && led([&pair[0], &pair[1]], [from, to]).is_none(), "{from:?} {to:?}");
+    }
 }
 
 #[test]

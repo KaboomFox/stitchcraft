@@ -62,6 +62,8 @@ What a user can do with this version, before its first release. The entries belo
   (`REQ-AUTO-275`).
 - M13.143: small letters drawn in 2 shades of a colour sew whole. An example is blue letters with a dark blue line round them. They take the
   shade that stands out most, and `SC-I0936` says so (`REQ-AUTO-277`, `auto_whole_letters`). Scraps of them were lost before.
+- M13.147: the threads between the letters of a word in a picture follow the line the word stands on, round a badge and across a word
+  space, in place of the lowest places on the page (`REQ-AUTO-279`).
 - M13.145: in a flat drawing, letters up to 5 mm high with a thin line round them sew without that line. It closed their openings
   (`REQ-AUTO-278`, [design](docs/src/design/image-to-embroidery.md#the-smallest-letters-sew-without-the-line-round-them)).
 - M13.139: eyes, noses and marks of a picture sew before the area round them where that hides loose thread
