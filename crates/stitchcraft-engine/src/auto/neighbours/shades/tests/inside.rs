@@ -130,10 +130,14 @@ fn a_line_goes_nearly_all_round_its_letter() {
             let line = [(x - 0.2, 0.0), (x, 0.0), (x, h), (x + 1.0, h), (x + 1.0, 0.0), (x + 1.2, 0.0), (x + 1.2, h + 0.2), (x - 0.2, h + 0.2)];
             [flat(&format!("{at}line"), DARK, &[line.into_iter().rev().collect()]), flat(&format!("{at}"), BLUE, &[rect((x, 0.0), (1.0, h))])]
         });
-        told(letters.collect())
+        // The ground lies along the open heads, and counts as no line.
+        let holes = (0..3).map(|at| hole(rect((2.0 * at as f64 - 0.2, 0.0), (1.4, h + 0.2))));
+        let rings: Vec<Ring> = std::iter::once(rect((-4.0, -4.0), (20.0, 11.0))).chain(holes).collect();
+        [told(letters.clone().collect()), told(std::iter::once(area("ground", GREY, &rings)).chain(letters).collect())]
     };
-    assert_eq!(open(3.0), "0 blue 300, 1 blue 300, 2 blue 300");
-    assert!(open(1.4).starts_with("0line dark 2"), "{}", open(1.4));
+    assert_eq!(open(3.0)[0], "0 blue 300, 1 blue 300, 2 blue 300");
+    assert!(open(3.0)[1].ends_with(", 0 blue 300, 1 blue 300, 2 blue 300"), "{:?}", open(3.0));
+    assert!(open(1.4).iter().all(|told| told.contains("0line dark 2")), "{:?}", open(1.4));
 }
 
 #[test]
