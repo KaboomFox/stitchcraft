@@ -611,7 +611,7 @@ A plug-in can't read files. The fonts that a VectorCraft document's texts sew in
 exporters (M14.4, `REQ-FONT-021`, [lettering in VectorCraft](vectorcraft-integration.md#lettering)).
 
 - **The build option.** The plug-in's build script reads `STITCHCRAFT_FONTS_DIR`, which names a folder
-  of fonts: a checkout of the font repository's `fonts` folder, or the corpus's `src`. For each font that
+  of fonts, the one `cargo xtask fonts` prints or another. For each font that
   `apps/stitchcraft-vc-plugin/built-in-fonts.txt` lists, it includes the font's `font.json`, its glyph
   files and its licence file from where they lie. A preview picture and a README are left out. Without the option no
   font is built in, and everything builds, tests and runs. A case that needs a font built in says it is
@@ -623,9 +623,9 @@ exporters (M14.4, `REQ-FONT-021`, [lettering in VectorCraft](vectorcraft-integra
   `font.json` is a font. A font is found by the same names there, so `stitch export` writes the file the
   exporter writes. The option `--fonts` and the user's data folder, which
   [ADR-0020](adr/0020-fonts-from-a-repository-of-their-own.md) plans, aren't built yet.
-- **Where CI finds them.** `fonts.toml` doesn't pin the font repository yet. Until it does, the jobs that
-  build the modules for the compatibility gate and for the browser demo take the fonts from the pinned
-  corpus of Ink/Stitch's fonts, whose files the font repository copies whole (`.github/actions/fonts`, `build-in`).
+- **Where every build finds them.** `fonts.toml` pins StitchCraft's font repository by a commit and the SHA-256 of its
+  archive. `cargo xtask fonts` fetches it, and the jobs that build the modules do so through `.github/actions/fonts`. The
+  fonts there are whole copies from Ink/Stitch's repository, so a build no longer needs that one to stay where it is.
 
 **Which fonts.** The browser demo publishes the modules, and a published exporter shares the fonts in it.
 So a font is listed only when its licence lets a copy be shared with the licence's text beside it and
@@ -1794,9 +1794,9 @@ coverage and stitches. TS-15 sews 3 ported fonts beside the fonts digitized by h
 ## Decisions for the owner
 
 - **The font repository and its licences, and the reader** (M14.1): decided. The owner accepted
-  [ADR-0020](adr/0020-fonts-from-a-repository-of-their-own.md) on 2026-11-08, as it was written. The owner creates
-  `KaboomFox/stitchcraft-fonts` before a step pins it, and reads the licence files of the 10 fonts the ADR
-  names before they join.
+  [ADR-0020](adr/0020-fonts-from-a-repository-of-their-own.md) on 2026-11-08, as it was written. The owner created
+  `KaboomFox/stitchcraft-fonts`, which holds 114 fonts since 2026-12-29. The 10 fonts whose licence files a person reads
+  first, by the ADR, and the 7 allowed for Ink/Stitch alone aren't in it.
 - **Spacing in millimetres of the text or of the font** (M14.2). `--letter-spacing 1` at a scale of 50
   percent adds 0.5 mm, as in Ink/Stitch, whose documents M14.4 reads. The recommendation, taken, is to
   keep Ink/Stitch's meaning. Millimetres as sewn are the other choice.
@@ -1824,10 +1824,8 @@ coverage and stitches. TS-15 sews 3 ported fonts beside the fonts digitized by h
   document then sews the same in every build and from `stitch`. With 2 fonts built in since M14.8 it is
   still a text field. A list is easier with many fonts, and
   needs the same fonts in every build that opens the document.
-- **Pinning the font repository** (M14.4). CI builds Small Font in from the corpus of Ink/Stitch's fonts
-  until `fonts.toml` pins `KaboomFox/stitchcraft-fonts`. The recommendation was to pin it before a second
-  font is built in. Barstitch Bold joined with M14.8 from the corpus, as the repository doesn't exist yet,
-  and the pin waits for the owner to create it.
+- **Pinning the font repository** (M14.4): done on 2026-12-29. The owner asked for the fonts in a repository of her own, so
+  that no build fails if Ink/Stitch's goes away. The glyph differential still reads Ink/Stitch's own.
 - **A bold text object sews in the bold font** (M14.8). A text object has no letters to measure. The
   decision taken is that its `font-weight`, or its VectorCraft style, chooses Barstitch Bold where it sews
   at the text's size, and that the typeface's name doesn't choose one. For a text with the Lettering effect,

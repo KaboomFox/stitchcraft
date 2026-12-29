@@ -17,7 +17,7 @@ on:
       - apps/stitchcraft-vc-plugin/**
       - Cargo.lock
       - compat/vectorcraft.toml
-      - conformance/inkstitch/fonts.toml
+      - fonts.toml
       - crates/**
       - rust-toolchain.toml
       - xtask/src/download.rs
@@ -29,7 +29,7 @@ on:
       - apps/stitchcraft-vc-plugin/built-in-fonts.txt
       - apps/stitchcraft-vc-plugin/Cargo.toml
       - compat/vectorcraft.toml
-      - conformance/inkstitch/fonts.toml
+      - fonts.toml
       - xtask/src/download.rs
 
 permissions:
@@ -57,7 +57,7 @@ jobs:
           rustup toolchain install --profile minimal
           rustup target add wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - name: Ink/Stitch's fonts, built into the plug-ins (pinned by SHA-256)
+      - name: The embroidery fonts, built into the plug-ins (pinned by SHA-256)
         uses: ./.github/actions/fonts
         with:
           build-in: "true"

@@ -233,6 +233,8 @@ enum Command {
         #[arg(long)]
         pictures: bool,
     },
+    /// Fetch StitchCraft's embroidery fonts, which fonts.toml pins, and print their folder
+    Fonts,
     /// Fetch Ink/Stitch's fonts at the pinned commit into the cache, check them, and list the fonts taken
     Corpus {
         /// Fetch M15's font files in their place: the Google fonts Ink/Stitch's fonts were made from and
@@ -382,6 +384,7 @@ fn run(command: Command) -> Result<(), String> {
         Command::Mutants { record, changed, dirs } => mutants::run(record, changed, &dirs),
         Command::Perf { record, pictures } => perf::run(record, pictures),
         Command::Likeness { record, pictures } => likeness::run(record, pictures),
+        Command::Fonts => corpus::run_own(),
         Command::Corpus { font_files: false, .. } => corpus::run(),
         Command::Corpus { font_files: true, sample: true, .. } => corpus::sample::run(),
         Command::Corpus { font_files: true, glyphs: false, .. } => corpus::files::run(),

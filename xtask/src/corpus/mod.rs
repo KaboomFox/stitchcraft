@@ -35,6 +35,8 @@ use crate::util;
 
 /// The fonts' repository, commit and archive SHA-256, relative to the repository root.
 pub const PIN: &str = "conformance/inkstitch/fonts.toml";
+/// StitchCraft's own fonts, pinned the same way: those built into the plug-ins (ADR-0020).
+pub const OWN: &str = "fonts.toml";
 /// The variable that names the cache, when the user's cache folder isn't where it should be.
 pub const CACHE: &str = "STITCHCRAFT_CORPUS";
 
@@ -50,28 +52,28 @@ pub struct Pin {
 }
 
 impl Pin {
-    /// The pin in `text`, [`PIN`]'s contents.
-    pub fn parse(text: &str) -> Result<Pin, String> {
-        let table: toml::Table = toml::from_str(text).map_err(|e| format!("{PIN}: {e}"))?;
-        let field = |key: &str| table.get(key).and_then(toml::Value::as_str).map(str::to_string).ok_or(format!("{PIN}: no `{key}`"));
+    /// The pin in `text`, the contents of the file `from`.
+    pub fn parse(from: &str, text: &str) -> Result<Pin, String> {
+        let table: toml::Table = toml::from_str(text).map_err(|e| format!("{from}: {e}"))?;
+        let field = |key: &str| table.get(key).and_then(toml::Value::as_str).map(str::to_string).ok_or(format!("{from}: no `{key}`"));
         let pin = Pin { repository: field("repository")?, commit: field("commit")?, sha256: field("sha256")? };
         let hex = |text: &str, len: usize| text.len() == len && text.chars().all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase());
         if !hex(&pin.commit, 40) {
-            return Err(format!("{PIN}: the commit `{}` is not 40 lower-case hexadecimal digits", pin.commit));
+            return Err(format!("{from}: the commit `{}` is not 40 lower-case hexadecimal digits", pin.commit));
         }
         if !hex(&pin.sha256, 64) {
-            return Err(format!("{PIN}: the sha256 `{}` is not 64 lower-case hexadecimal digits", pin.sha256));
+            return Err(format!("{from}: the sha256 `{}` is not 64 lower-case hexadecimal digits", pin.sha256));
         }
         let path = pin.repository.strip_prefix("https://github.com/").map(|path| path.split('/').collect::<Vec<_>>());
         if !path.is_some_and(|path| path.len() == 2 && path.iter().all(|part| !part.is_empty())) {
-            return Err(format!("{PIN}: the repository `{}` is not one on GitHub, https://github.com/OWNER/NAME", pin.repository));
+            return Err(format!("{from}: the repository `{}` is not one on GitHub, https://github.com/OWNER/NAME", pin.repository));
         }
         Ok(pin)
     }
 
-    /// The pin the repository holds.
-    pub fn load(root: &Path) -> Result<Pin, String> {
-        Pin::parse(&util::read(&root.join(PIN))?)
+    /// The pin that the file `from` of the repository holds.
+    pub fn load(root: &Path, from: &str) -> Result<Pin, String> {
+        Pin::parse(from, &util::read(&root.join(from))?)
     }
 
     /// The repository's name, the last part of its address.
@@ -111,9 +113,9 @@ fn cache_from(var: &dyn Fn(&str) -> Option<PathBuf>) -> Result<PathBuf, String> 
     base.map(|base| base.join("stitchcraft").join("corpus")).ok_or(format!("no cache folder for the corpus: set {CACHE}"))
 }
 
-/// The corpus unpacked in the cache, when it is there: `None` until `cargo xtask corpus` has fetched it.
-pub fn unpacked(root: &Path) -> Result<Option<PathBuf>, String> {
-    let pin = Pin::load(root)?;
+/// The fonts the file `from` pins, unpacked in the cache, when they are there: `None` until they have been fetched.
+pub fn unpacked(root: &Path, from: &str) -> Result<Option<PathBuf>, String> {
+    let pin = Pin::load(root, from)?;
     let dir = cache()?.join(pin.folder());
     Ok(dir.is_dir().then_some(dir))
 }
@@ -133,7 +135,7 @@ pub fn fetch(pin: &Pin, cache: &Path) -> Result<PathBuf, String> {
     }
     let got = sha256(&archive)?;
     if got != pin.sha256 {
-        return Err(format!("{}: its SHA-256 is {got}, and {PIN} gives {}", pin.url(), pin.sha256));
+        return Err(format!("{}: its SHA-256 is {got}, and its pin gives {}", pin.url(), pin.sha256));
     }
     // Unpacked beside the folder and moved into place whole, so that an unpacking cut short leaves nothing in
     // place.
@@ -152,6 +154,17 @@ pub fn fetch(pin: &Pin, cache: &Path) -> Result<PathBuf, String> {
     std::fs::rename(&inside, &dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     std::fs::remove_dir_all(&partial).map_err(|e| format!("{}: {e}", partial.display()))?;
     Ok(dir)
+}
+
+/// The folder of StitchCraft's own fonts, fetched when the cache doesn't hold them yet.
+pub fn own(root: &Path) -> Result<PathBuf, String> {
+    Ok(fetch(&Pin::load(root, OWN)?, &cache()?)?.join("fonts"))
+}
+
+/// `cargo xtask fonts`: fetches StitchCraft's own fonts where they aren't yet, and prints their folder.
+pub fn run_own() -> Result<(), String> {
+    println!("{}", own(&util::root())?.display());
+    Ok(())
 }
 
 /// The SHA-256 of `file`, by `sha256sum`. On Windows, GNU's `sha256sum` writes a backslash before the sum of
@@ -221,7 +234,7 @@ pub fn labels(bytes: &[u8]) -> Result<Vec<String>, String> {
 /// `cargo xtask corpus`: fetches the corpus where it isn't yet, and says what it holds.
 pub fn run() -> Result<(), String> {
     let root = util::root();
-    let pin = Pin::load(&root)?;
+    let pin = Pin::load(&root, PIN)?;
     let corpus = fetch(&pin, &cache()?)?;
     let fonts = fonts(&corpus)?;
     let (taken, left): (Vec<&Font>, Vec<&Font>) = fonts.iter().partition(|font| font.licence.taken());
@@ -252,17 +265,20 @@ mod tests {
 
     #[test]
     fn the_pin_names_the_archive_of_a_commit_and_its_sum() {
-        let pin = Pin::parse(PINNED).unwrap();
+        let pin = Pin::parse(PIN, PINNED).unwrap();
         assert_eq!(pin.url(), "https://github.com/inkstitch/embroidery-fonts/archive/c7e3a05c3d6f5c77b881c50f257851af9a8e9cb8.tar.gz");
         assert_eq!(pin.folder(), "embroidery-fonts-c7e3a05c3d6f5c77b881c50f257851af9a8e9cb8");
         assert_eq!(pin.short(), "c7e3a05");
+        // StitchCraft's own fonts are pinned the same way.
+        let own = Pin::load(&util::root(), OWN).unwrap();
+        assert_eq!(own.folder(), format!("stitchcraft-fonts-{}", own.commit));
         // The repository's own pin reads, and is the one the design counted.
-        assert_eq!(Pin::load(&util::root()).unwrap().short(), "c7e3a05");
+        assert_eq!(Pin::load(&util::root(), PIN).unwrap().short(), "c7e3a05");
     }
 
     #[test]
     fn a_pin_must_give_a_whole_commit_and_sum_of_a_repository_on_github() {
-        let with = |from: &str, to: &str| Pin::parse(&PINNED.replace(from, to));
+        let with = |from: &str, to: &str| Pin::parse(PIN, &PINNED.replace(from, to));
         assert_eq!(
             with("c7e3a05c3d6f5c77b881c50f257851af9a8e9cb8", "c7e3a05").unwrap_err(),
             format!("{PIN}: the commit `c7e3a05` is not 40 lower-case hexadecimal digits")
@@ -274,8 +290,8 @@ mod tests {
         assert_eq!(with("inkstitch/embroidery-fonts", "").unwrap_err(), not_on_github("https://github.com/"));
         assert_eq!(with("embroidery-fonts", "embroidery-fonts/").unwrap_err(), not_on_github("https://github.com/inkstitch/embroidery-fonts/"));
         assert_eq!(with("inkstitch/", "").unwrap_err(), not_on_github("https://github.com/embroidery-fonts"));
-        assert_eq!(Pin::parse("commit = \"x\"").unwrap_err(), format!("{PIN}: no `repository`"));
-        assert!(Pin::parse("commit = ").unwrap_err().starts_with(PIN));
+        assert_eq!(Pin::parse(PIN, "commit = \"x\"").unwrap_err(), format!("{PIN}: no `repository`"));
+        assert!(Pin::parse(PIN, "commit = ").unwrap_err().starts_with(PIN));
     }
 
     #[test]
@@ -307,7 +323,7 @@ mod tests {
     fn a_corpus_in_place_is_taken_as_it_is_and_its_fonts_listed_with_their_licences() {
         let cache = util::root().join("target/xtask-tests/corpus-fonts");
         let _ = std::fs::remove_dir_all(&cache);
-        let pin = Pin::parse(PINNED).unwrap();
+        let pin = Pin::parse(PIN, PINNED).unwrap();
         let src = cache.join(pin.folder()).join("src");
         for (font, licence, files) in [
             ("b_font", Some(("LICENSE", "licensed under the SIL Open Font License")), &["ltr.svg", "rtl.svg"][..]),

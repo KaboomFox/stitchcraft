@@ -67,7 +67,7 @@ jobs:
         if: matrix.group == 'test' || matrix.group == 'conformance'
         uses: ./.github/actions/oracle
       # In every group: a case that reads the fonts leaves itself out where they are missing.
-      - name: Ink/Stitch's fonts for REQ-FONT-008 (pinned by SHA-256)
+      - name: The embroidery fonts for REQ-FONT-008 (pinned by SHA-256)
         uses: ./.github/actions/fonts
       - name: Vale for `cargo xtask prose`, built from its tagged source (Go's checksum database checks it)
         if: matrix.group == 'docs'

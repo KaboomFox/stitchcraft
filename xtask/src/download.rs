@@ -31,7 +31,7 @@ pub fn run(out: &Path) -> Result<(), String> {
         return Err(format!("{} is there already", util::rel(out)));
     }
     let root = util::root();
-    let fonts = corpus::fetch(&corpus::Pin::load(&root)?, &corpus::cache()?)?.join("src");
+    let fonts = corpus::own(&root)?;
     let built = compat::build_modules(Some(&fonts))?;
     for name in named() {
         extension::copy(&built.join(format!("{name}.wasm")), &out.join(place(name)))?;
