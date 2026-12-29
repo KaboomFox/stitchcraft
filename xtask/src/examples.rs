@@ -80,7 +80,7 @@ fn output(example: &Example) -> String {
 }
 
 /// Builds the `stitch` binary and returns its path, as cargo reports it.
-fn binary(root: &Path) -> Result<PathBuf, String> {
+pub(crate) fn binary(root: &Path) -> Result<PathBuf, String> {
     let cargo = std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
     let output = Command::new(cargo)
         .args(["build", "--quiet", "--package", "stitchcraft-cli", "--bin", "stitch", "--message-format=json"])

@@ -164,6 +164,11 @@ impl Tool {
         Ok(Call { command: cli.command, picture, scratch })
     }
 
+    /// Whether the argument `name` names a file or a folder.
+    pub fn names_a_file(&self, name: &str) -> bool {
+        self.arguments.iter().any(|arg| arg.get_id() == name && is_path(arg))
+    }
+
     fn keeps_back(&self, name: &str) -> bool {
         self.kept_back.iter().any(|kept| kept == name)
     }

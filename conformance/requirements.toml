@@ -4001,6 +4001,24 @@ milestone = "M13"
 status = "active"
 
 [[req]]
+id = "REQ-CLI-062"
+area = "cli"
+level = "L1"
+statement = "With `--vectorcraft`, `stitch mcp` starts VectorCraft's own MCP server, the program `--vectorcraft-cli` names, and lists its tools after stitch's, but for one whose name stitch's list has. A call of one goes on as it came, and its result or its error comes back as it is. `headless` starts it without a window, held to the folders of `--read-root` and `--write-root`. `window` starts it for the window a person has open. The server doesn't start, and says why, when that program can't be started, serves no agent, or was asked for a window and none answers. When it stops later, a call of its tools says so, and stitch's own tools go on."
+rationale = "An agent that drew in VectorCraft and planned with stitch worked with 2 servers and carried a saved copy from one to the other (ADR-0023). Asked for a window, VectorCraft's server without one draws in a document the person doesn't see."
+milestone = "M17"
+status = "active"
+
+[[req]]
+id = "REQ-CLI-063"
+area = "cli"
+level = "L1"
+statement = "With `--vectorcraft`, the tool `see_open_design` plans a copy of the design open in VectorCraft as `stitch plan` plans a file, with the arguments of `plan` but for those that name a file. It answers what `plan` answers: what is printed, the report and the picture. It writes no file a person keeps, names no folder it worked in, and the document keeps its file, its name and its unsaved changes. A design VectorCraft gives no copy of is said, with VectorCraft's reason."
+rationale = "An agent looks after each change, and a look must not save over the person's design."
+milestone = "M17"
+status = "active"
+
+[[req]]
 id = "REQ-CLI-023"
 area = "cli"
 level = "L2"

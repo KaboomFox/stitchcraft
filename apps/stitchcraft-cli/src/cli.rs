@@ -114,6 +114,18 @@ pub struct McpArgs {
     /// VectorCraft's command line, which traces a picture; by default `vectorcraft-cli` on the PATH.
     #[arg(long, value_name = "PROGRAM")]
     pub vectorcraft_cli: Option<PathBuf>,
+    /// Give the agent VectorCraft's own tools too, and a tool that shows how the design open there sews.
+    #[arg(long, value_name = "WHERE")]
+    pub vectorcraft: Option<Beside>,
+}
+
+/// Where the VectorCraft runs whose tools `stitch mcp` passes on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
+pub enum Beside {
+    /// A VectorCraft without a window, which keeps to the same folders.
+    Headless,
+    /// The window a person has open. VectorCraft's own settings let agents in, and name the folders they may use.
+    Window,
 }
 
 /// `stitch describe`.

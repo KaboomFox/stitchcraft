@@ -51,6 +51,12 @@ pub const FINDINGS: &str = "findings.jsonl";
 /// The variable that names the job of `tests/shots.rs`: the `vectorcraft-ui` shots to take, as
 /// `cargo xtask shots --vectorcraft` writes them.
 pub const SHOTS: &str = "STITCHCRAFT_SHOTS";
+/// The variable that names `stitch`, for the test of its server beside an open window.
+pub const STITCH: &str = "STITCHCRAFT_STITCH";
+/// The file in a profile that says whether agents may use the window (VectorCraft's `docs/mcp.md`, Agents in the open window).
+const AGENTS: &str = "agents.json";
+/// The file VectorCraft writes beside it once the window takes an agent's calls.
+const AGENTS_WELCOME: &str = "agent-connection.json";
 /// VectorCraft's variable that names the folder it keeps its preferences and installed plug-ins in, a
 /// profile (its `docs/control-protocol.md`).
 pub const PROFILE: &str = "VECTORCRAFT_CONFIG_DIR";
@@ -93,36 +99,14 @@ impl Window {
     /// request only once a person has approved it in its window, and VectorCraft's command line, started
     /// with `--allow-plugin-grants`, installs it into a profile (`xtask/src/shots/vectorcraft.rs`).
     pub fn open_with(file: &Path, name: &str, profile: Option<&Path>) -> Result<Window, String> {
-        let app = std::env::var_os(APP).map(PathBuf::from).ok_or(format!("{APP} names no app: `cargo xtask compat window` sets it"))?;
-        let log = out()?.join(format!("{name}.log"));
-        let written = File::create(&log).map_err(|e| format!("{}: {e}", log.display()))?;
-        let also = written.try_clone().map_err(|e| format!("{}: {e}", log.display()))?;
         let port = free_port()?;
         let token = Token::new()?;
-        let mut command = Command::new(&app);
-        command.arg("--control").arg(port.to_string()).arg(file);
-        // A variable, not `--control-token-file`: a release from before 0.25 reads no such variable, and would
-        // take the option for a file to open.
-        command.env(control::TOKEN_FILE, token.file()).env_remove(control::TOKEN);
-        match profile {
-            // VectorCraft keeps no preferences while the other variable is set, whatever folder this one names.
-            Some(profile) => command.env(PROFILE, profile).env_remove(NO_PREFS),
-            None => command.env(NO_PREFS, "1"),
-        };
-        let child = command
-            // OpenGL, which Mesa draws in software (llvmpipe) wherever there is no GPU. The app would take
-            // Mesa's Vulkan renderer first where it is installed, and the pixels would depend on that.
-            .env("WGPU_BACKEND", "gl")
-            // The app asks GitHub for its releases as it starts, and once one newer than the pinned
-            // release is out, it offers the update in a dialog over the window, in some starts and not
-            // others. The check takes the proxy the environment names: one that nothing listens on fails
-            // it at once, and a check at start that fails says nothing.
-            .env("ALL_PROXY", "http://127.0.0.1:9")
-            .stdin(Stdio::null())
-            .stdout(also)
-            .stderr(written)
-            .spawn()
-            .map_err(|e| format!("{}: {e}", app.display()))?;
+        let (child, log) = started(name, profile, |command| {
+            command.arg("--control").arg(port.to_string()).arg(file);
+            // A variable, not `--control-token-file`: a release from before 0.25 reads no such variable, and would
+            // take the option for a file to open.
+            command.env(control::TOKEN_FILE, token.file()).env_remove(control::TOKEN);
+        })?;
         // From here on, dropping the window ends the app, on every way out.
         let mut window = Window { app: child, name: name.to_string(), log, channel: None, token };
         window.connect(port)?;
@@ -258,6 +242,81 @@ impl Drop for Window {
             }
             std::thread::sleep(POLL);
         }
+        let _ = self.app.kill();
+        let _ = self.app.wait();
+    }
+}
+
+/// The app started as `name`, its log in `<name>.log`, with its preferences in `profile` when there is one and with what
+/// `more` gives it: its process, and where the log is.
+fn started(name: &str, profile: Option<&Path>, more: impl FnOnce(&mut Command)) -> Result<(Child, PathBuf), String> {
+    let app = std::env::var_os(APP).map(PathBuf::from).ok_or(format!("{APP} names no app: `cargo xtask compat window` sets it"))?;
+    let log = out()?.join(format!("{name}.log"));
+    let written = File::create(&log).map_err(|e| format!("{}: {e}", log.display()))?;
+    let also = written.try_clone().map_err(|e| format!("{}: {e}", log.display()))?;
+    let mut command = Command::new(&app);
+    more(&mut command);
+    match profile {
+        // VectorCraft keeps no preferences while the other variable is set, whatever folder this one names.
+        Some(profile) => command.env(PROFILE, profile).env_remove(NO_PREFS),
+        None => command.env(NO_PREFS, "1"),
+    };
+    let child = command
+        // OpenGL, which Mesa draws in software (llvmpipe) wherever there is no GPU. The app would take
+        // Mesa's Vulkan renderer first where it is installed, and the pixels would depend on that.
+        .env("WGPU_BACKEND", "gl")
+        // The app asks GitHub for its releases as it starts, and once one newer than the pinned
+        // release is out, it offers the update in a dialog over the window, in some starts and not
+        // others. The check takes the proxy the environment names: one that nothing listens on fails
+        // it at once, and a check at start that fails says nothing.
+        .env("ALL_PROXY", "http://127.0.0.1:9")
+        .stdin(Stdio::null())
+        .stdout(also)
+        .stderr(written)
+        .spawn()
+        .map_err(|e| format!("{}: {e}", app.display()))?;
+    Ok((child, log))
+}
+
+/// A VectorCraft window that lets agents in, as a person's does who allows them in its Preferences. This run has no control
+/// channel of its own to it, since a window opened with one takes no agent.
+pub struct OpenToAgents {
+    app: Child,
+    profile: PathBuf,
+}
+
+impl OpenToAgents {
+    /// Starts the app with `file` open as `name`, with a new profile that allows agents and lets them use the run's folder
+    /// ([`out`]), and waits until its window takes their calls.
+    pub fn open(file: &Path, name: &str) -> Result<OpenToAgents, String> {
+        let (folder, profile) = (out()?, out()?.join(format!("{name}-profile")));
+        std::fs::create_dir_all(&profile).map_err(|e| format!("{}: {e}", profile.display()))?;
+        let allowed = json!({"connectAgents": true, "whenAppClosed": "error", "readRoot": folder, "writeRoot": folder});
+        std::fs::write(profile.join(AGENTS), allowed.to_string()).map_err(|e| format!("{AGENTS}: {e}"))?;
+        let (app, log) = started(name, Some(&profile), |command| {
+            command.arg(file);
+        })?;
+        let mut window = OpenToAgents { app, profile };
+        let since = Instant::now();
+        while !window.profile.join(AGENTS_WELCOME).is_file() {
+            let ended = window.app.try_wait().map_err(|e| e.to_string())?;
+            if ended.is_some() || since.elapsed() > START {
+                let said = std::fs::read_to_string(&log).unwrap_or_default();
+                return Err(format!("the window took no agent within {START:?} (the app ended: {ended:?}). It said:\n{said}"));
+            }
+            std::thread::sleep(POLL);
+        }
+        Ok(window)
+    }
+
+    /// The app's profile, by which VectorCraft's command line finds the window ([`PROFILE`]).
+    pub fn profile(&self) -> &Path {
+        &self.profile
+    }
+}
+
+impl Drop for OpenToAgents {
+    fn drop(&mut self) {
         let _ = self.app.kill();
         let _ = self.app.wait();
     }
