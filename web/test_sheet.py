@@ -92,11 +92,11 @@ class CommentTest(unittest.TestCase):
         self.assertIn('Main is ahead.', lines)
         self.assertTrue(all(len(line) <= 600 for line in lines) and len(lines) <= 60)
 
-    def test_the_browser_s_checks_are_said_with_the_middle_time_and_its_limit(self):
+    def test_the_browser_s_checks_are_said_with_the_first_time_and_its_limit(self):
         said = sheet.browser_lines(BROWSER)
         self.assertIn('byte for byte, of alpine-night, dog-on-turf-6.', said[0])
-        self.assertIn('Giving dog-on-turf-6 the Auto effect took 5.0 s (limit 60.0 s)', said[1])
-        self.assertIn('its PES export 0.7 s:', said[1])
+        self.assertIn('Giving dog-on-turf-6 the Auto effect took 9.0 s (limit 60.0 s)', said[1])
+        self.assertIn('its PES export 0.7 s, in Chromium', said[1])
         self.assertEqual(sheet.browser_lines(None), ['The browser\'s checks did not run.'])
 
     def test_an_export_the_editor_refused_is_said_and_not_counted_as_the_same(self):
@@ -106,7 +106,7 @@ class CommentTest(unittest.TestCase):
                                     'speed': {'design': 'dog', 'shapes': 97, 'limit_ms': {}, 'runs': runs}})
         self.assertIn('byte for byte, of alpine-night.', said[0])
         self.assertEqual(said[1], 'The editor did not export dog, so nothing was compared: plug-in exceeded its instruction budget.')
-        self.assertIn('took 4.0 s until the editor had drawn them, but for 3 it left undrawn, and its PES export was refused:', said[2])
+        self.assertIn('took 4.0 s until the editor had drawn them, but for 3 it left undrawn, and its PES export was refused, in Chromium', said[2])
 
     def test_the_panel_s_exports_are_said_with_their_times_and_each_that_differs_or_was_refused(self):
         made = lambda ms, **more: {'same': True, 'ms': ms, **more}

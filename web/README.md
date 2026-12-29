@@ -7,7 +7,7 @@ distribution, and the publishing in `docs/src/design/docs-pipeline.md`. The acce
 
 | File | What it does |
 |---|---|
-| `build.py` | builds the editor from the release `compat/vectorcraft.toml` records, and each plug-in module |
+| `build.py` | fetches the web editor of the release `compat/vectorcraft.toml` records, and builds each plug-in module |
 | `site.py` | puts a pull request's preview together: its book with the demo folder |
 | `start.mjs` | runs on the editor's page and chooses the loader: the app's own, or a preview's |
 | `boot.mjs`, `loader.mjs`, `starter.mjs` | install the plug-ins, open the plain drawing and show the panel whose button turns it into stitches |
@@ -19,11 +19,8 @@ distribution, and the publishing in `docs/src/design/docs-pipeline.md`. The acce
 
 ## Build and check
 
-The build needs Python 3.11 or newer, the Rust toolchain of `rust-toolchain.toml` with its
-`wasm32-unknown-unknown` target, and the versions of Trunk, wasm-bindgen and wasm-opt that
-`.github/actions/tools/action.yml` names, on the `PATH`. Trunk runs without the network and stops when
-one of them is missing. The built editor stays in `target/web/editor`, and a later build with the same
-release, compiler, tools and build script builds the plug-ins alone. From the repository's root:
+The build needs Python 3.11 or newer, and the Rust toolchain of `rust-toolchain.toml` with its
+`wasm32-unknown-unknown` target. From the repository's root:
 
 ```sh
 python3 web/build.py                      # target/web/app and target/web/demo
@@ -31,8 +28,8 @@ node --test web/*.test.mjs
 python3 -m unittest discover -s web -p 'test_*.py'
 ```
 
-The build clones VectorCraft under `target/`, or uses the checkout `VECTORCRAFT_DIR` names when it is at
-the recorded commit. It never changes VectorCraft's source. The editor's build takes most of an hour.
+The editor is the archive VectorCraft publishes with its release. The build stops when its SHA-256 isn't the
+recorded one, and keeps it in `target/web` for the next build.
 
 The browser checks need the site's layout, with the editor at `/app/`. Make the served folder new each
 time: `cp -a` into a folder that is already there copies beside the page, and the check then finds a

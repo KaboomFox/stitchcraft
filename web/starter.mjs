@@ -13,7 +13,7 @@ const OURS = '"plugin.dev.stitchcraft.';
 async function open(api, file, name, {onlyIfEmpty = false, fetchFile = fetch} = {}) {
   const empty = async () => {
     const ui = await api.uiInspect();
-    return ui.documents.length === 0 && !ui.ui?.dialog && !ui.opening?.length;
+    return ui.documents.length === 0 && !ui.dialogs?.length && !ui.opening?.length;
   };
   if (onlyIfEmpty && !await empty()) return false;
   const response = await fetchFile(new URL(`./templates/${file}${version}`, import.meta.url));
