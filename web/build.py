@@ -282,6 +282,12 @@ def checkout(folder):
     return tag, revision
 
 
+def compiler(folder):
+    """The Rust release the toolchain file in `folder` pins; `None` where there is no such file."""
+    pins = folder / 'rust-toolchain.toml'
+    return tomllib.loads(pins.read_text())['toolchain']['channel'] if pins.is_file() else None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--prepare', action='store_true', help='fetch the pinned editor source, and build nothing')
@@ -294,8 +300,7 @@ def main():
     if args.sizes:
         print('\n\n'.join(sizes(OUT / name) for name in ('app', 'demo')))
         return
-    # VectorCraft has no toolchain file: its build uses StitchCraft's pinned compiler.
-    os.environ['RUSTUP_TOOLCHAIN'] = tomllib.loads((ROOT / 'rust-toolchain.toml').read_text())['toolchain']['channel']
+    ours = os.environ['RUSTUP_TOOLCHAIN'] = compiler(ROOT)
     vectorcraft = Path(os.environ.get('VECTORCRAFT_DIR', ROOT / 'target/vectorcraft-web'))
     if args.prepare:
         checkout(vectorcraft)
@@ -311,9 +316,13 @@ def main():
     if not kept:
         checkout(vectorcraft)
         editor_tools(vectorcraft)
+        # VectorCraft builds with the compiler it pins, from 0.26, and refuses an older one. Before that it pinned none.
+        theirs = compiler(vectorcraft) or ours
+        run('rustup', 'toolchain', 'install', theirs, '--profile', 'minimal', '--target', 'wasm32-unknown-unknown')
+        env = {**os.environ, 'RUSTUP_TOOLCHAIN': theirs}
         # Trunk passes --offline on to Cargo, so the crates are fetched first.
-        run('cargo', 'fetch', '--locked', cwd=vectorcraft)
-        run('trunk', 'build', '--release', '--locked', '--offline', cwd=vectorcraft / 'apps/vectorcraft-web')
+        run('cargo', 'fetch', '--locked', cwd=vectorcraft, env=env)
+        run('trunk', 'build', '--release', '--locked', '--offline', cwd=vectorcraft / 'apps/vectorcraft-web', env=env)
         keep_editor(editor, key, vectorcraft / 'dist/web', vectorcraft, tag, revision)
     editor_done = time.monotonic()
     # Cargo says where it builds: inside a VectorCraft checkout that is not this folder's target/ (ADR-0011).

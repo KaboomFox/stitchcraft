@@ -1498,6 +1498,9 @@ wasm-bindgen's, and its `apps/vectorcraft-web/Trunk.toml` sets wasm-opt's, Binar
 `version_133` at v0.27.0. Before Trunk starts, `web/build.py` stops
 with an error that lists each version the workflow doesn't install.
 
+The editor is compiled with the Rust release its own `rust-toolchain.toml` pins, 1.100.0 at v0.27.0, which the script installs.
+Cargo refuses an older one there. The plug-ins are compiled with StitchCraft's.
+
 The editor is built once for each state of what it is built from. `web/build.py` keeps the built editor
 in `target/web/editor` under a key. The key is a SHA-256 of 4 things: the release as
 `compat/vectorcraft.toml` records it, `rust-toolchain.toml`, the versions of Trunk, wasm-bindgen and

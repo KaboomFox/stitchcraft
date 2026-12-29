@@ -118,6 +118,14 @@ class BuildTest(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, r"wasm-bindgen \['0.2.130'\] \(the workflow installs 0.2.129\)"):
                 build.editor_tools(editor, root)
 
+    def test_the_editor_builds_with_the_compiler_it_pins(self):
+        with tempfile.TemporaryDirectory() as temp:
+            editor = Path(temp)
+            self.assertIsNone(build.compiler(editor))
+            (editor / 'rust-toolchain.toml').write_text('[toolchain]\nchannel = "1.100.0"\ncomponents = ["clippy"]\n')
+            self.assertEqual(build.compiler(editor), '1.100.0')
+        self.assertRegex(build.compiler(build.ROOT), r'^1\.\d+\.\d+$')
+
     def test_a_checkout_the_cache_s_cleaning_emptied_is_cloned_again(self):
         _, tag, revision = build.pin()
         calls = []
