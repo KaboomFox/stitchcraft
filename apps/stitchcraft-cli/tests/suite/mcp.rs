@@ -363,6 +363,10 @@ mod vectorcraft {
         assert_eq!(answers[4]["error"]["code"], -32602);
         let heard = std::fs::read_to_string(dir.join("heard")).unwrap();
         assert!(heard.contains(r#""arguments":{"kind":"star"}"#), "{heard}");
+        // Each question has a number of its own, by which its answer is known.
+        let asked: Vec<Value> = heard.lines().filter_map(|line| serde_json::from_str(line).ok()).collect();
+        let numbers: Vec<u64> = asked.iter().filter(|asked| asked.get("method").is_some()).filter_map(|asked| asked["id"].as_u64()).collect();
+        assert!(numbers.len() > 4 && numbers.windows(2).all(|pair| pair[0] < pair[1]), "{numbers:?}");
         // Without a window it is held to the server's own folders.
         let folder = |name: &str| std::fs::canonicalize(dir.join(name)).unwrap().display().to_string();
         let started = format!("mcp --headless --automation-read-root {} --automation-write-root {}", folder("in"), folder("out"));
@@ -438,6 +442,9 @@ mod vectorcraft {
         // `true` ends at once and serves no one.
         let (status, why) = ended(Path::new("true"), "headless");
         let reason = why.split_once("serves no agent: ").map(|(_, reason)| reason.trim());
-        assert!(status == Some(3) && reason.is_some_and(|reason| !reason.is_empty()), "{status:?} {why}");
+        assert!(
+            status == Some(3) && reason.is_some_and(|reason| reason.starts_with("it has stopped") || reason.starts_with("it takes no message")),
+            "{status:?} {why}"
+        );
     }
 }
