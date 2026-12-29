@@ -75,3 +75,20 @@ impl Fonts for Written<'_> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::lettering::{BuiltIn, Folder};
+
+    #[test]
+    fn a_font_asked_for_whole_is_the_host_s_own_answer() {
+        // The folder holds no font, which the host's reader says. A name it doesn't have is none.
+        const FOLDERS: [Folder; 1] = [Folder { name: "bare", files: &[] }];
+        let mut host = BuiltIn::new(&FOLDERS);
+        let mut written = Written::of(&mut host, &[], &mut Budget::DEFAULT.meter()).unwrap();
+        let unread = written.font("bare", &Budget::DEFAULT).unwrap().unwrap_err();
+        assert_eq!(unread.code, stitchcraft_core::Code::FontUnreadable);
+        assert!(written.font("other", &Budget::DEFAULT).is_none());
+    }
+}
