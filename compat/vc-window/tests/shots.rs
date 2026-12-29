@@ -16,7 +16,7 @@
 //!    Then it runs the job's `commands`, for what a person does with clicks the tree doesn't reach, such as
 //!    opening the Layers panel's rows with their triangles (`ui.layersExpand`).
 //! 2. xa11y presses the menu bar's title and each row of the shot's menu path, as AT-SPI's press does for a
-//!    screen reader, then with a dialog the row of the family's effect, which the module's name begins.
+//!    screen reader, each until its own rows are open ([`open`]), then with a dialog the row of the family's effect, which the module's name begins.
 //! 3. The screenshot is cropped to the title and the rows that opened, with room for the menus' frames, or
 //!    to the dialog's window, which must fit in it, or for a panel to the dock column right of the canvas,
 //!    where the Window menu shows it at its default width, and written where the job says.
@@ -50,6 +50,9 @@ const SCROLL_BAR: &str = "scroll_bar";
 const FIND: Duration = Duration::from_secs(30);
 /// How often a wait looks again.
 const POLL: Duration = Duration::from_millis(100);
+/// How long a pressed row has to open its rows before it is pressed again. A second press on one that is open
+/// would close it, so this is far longer than a menu takes.
+const OPENS: Duration = Duration::from_secs(3);
 /// Room around the menus' rows for their frames and shadows, in pixels.
 const FRAME: i64 = 10;
 /// How deep a dialog's tree is walked and kept.
@@ -122,8 +125,7 @@ fn take(shot: &Value) -> Result<(), String> {
     let title = app.locator(&menu_title(title)).wait_attached(FIND).map_err(|e| format!("the menu {title}: {e}"))?;
     title.press().map_err(|e| format!("pressing {title:?}: {e}"))?;
     for label in rows {
-        let row = row(&app, label)?;
-        row.press().map_err(|e| format!("pressing {:?}: {e}", row.name))?;
+        open(&app, label)?;
     }
     let dialog = shot.get("dialog").filter(|dialog| !dialog.is_null());
     let panel = shot.get("panel").filter(|panel| !panel.is_null());
@@ -211,6 +213,28 @@ fn menus(app: &App, title: &Element, before: &BTreeSet<String>) -> Result<(Crop,
         }
         last = now;
         std::thread::sleep(POLL * 3);
+    }
+}
+
+/// Presses the open menu's row `label` until the rows it opens are in the tree. VectorCraft 0.27 scrolls a
+/// menu taller than its window, and a press on a row below the window's edge may only bring the row into view:
+/// its rows then never open, and the picture would show the menu without them.
+fn open(app: &App, label: &str) -> Result<(), String> {
+    let started = Instant::now();
+    loop {
+        let row = row(app, label)?;
+        let before = buttons(app)?.iter().map(identity).collect::<BTreeSet<_>>();
+        row.press().map_err(|e| format!("pressing {:?}: {e}", row.name))?;
+        let pressed = Instant::now();
+        while pressed.elapsed() < OPENS {
+            if buttons(app)?.iter().any(|button| !before.contains(&identity(button))) {
+                return Ok(());
+            }
+            std::thread::sleep(POLL);
+        }
+        if started.elapsed() > FIND {
+            return Err(format!("the row {label} opened no rows within {FIND:?}"));
+        }
     }
 }
 
