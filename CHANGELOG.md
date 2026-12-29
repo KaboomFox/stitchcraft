@@ -20,6 +20,8 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M13.144: a flat drawing with 2 yellows or 2 blacks that look the same in thread sews them in one, and needs a spool less.
+  `--keep-colour` with one of them keeps both (`REQ-CLI-058`).
 - M13.141: the plain paper round a photographed patch is left out when the patch fills the picture to its sides and the paper
   shows only in the corners (`REQ-CLI-047`).
 - M16.4: `stitch plan --size` sews a drawing at another size too, `--size hoop` as large as the hoop holds, and `--turn` turns the
@@ -48,6 +50,8 @@ What a user can do with this version, before its first release. The entries belo
 - M13.142: the letters of a picture's words up to 3.4 mm high sew as lines of thread along the middle of their strokes, and
   `SC-I0935` says so (`REQ-AUTO-276`, `auto_line_letters_mm`). The rows of taller small letters lean with slanted strokes
   (`REQ-AUTO-275`).
+- M13.143: small letters drawn in 2 shades of a colour sew whole. An example is blue letters with a dark blue line round them. They take the
+  shade that stands out most, and `SC-I0936` says so (`REQ-AUTO-277`, `auto_whole_letters`). Scraps of them were lost before.
 - M13.139: eyes, noses and marks of a picture sew before the area round them where that hides loose thread
   ([design](docs/src/design/image-to-embroidery.md#details-sewn-first), `REQ-AUTO-274`). `stitch plan` plans a picture both ways and
   keeps the plan that shows less, when each thread still shows where it did, and `SC-I0934` says so. Of 108 pictures 17 change.

@@ -718,6 +718,18 @@ word that lies on several colours keep their rows, as do the letters of a font f
 - **Ink/Stitch:** none; this is StitchCraft's own
 - **Experimental:** designs that use it may stitch differently in a later version
 
+### `auto_whole_letters`
+
+**Small letters in one shade.** Whether the small letters of a word drawn in 2 shades of a colour, a thin line of one round strokes of the other,
+sew whole in the shade that stands out most from the ground. Each shade is narrower than a thread, and scraps
+of the letters would be lost in the ground. A word has 3 such letters or more. Letters whose strokes are wider
+than 1.2 mm keep both shades. Off, each shade sews as it is drawn.
+
+- **Accepts:** true or false, in any case, or yes, y, t or 1 for true and no, n, f, 0 or off for false
+- **Default:** `true`
+- **Ink/Stitch:** none; this is StitchCraft's own
+- **Experimental:** designs that use it may stitch differently in a later version
+
 ### `auto_satin_frames`
 
 **Satin frames.** Whether a frame, the border round a patch or a badge, sews as a satin column along its middle, its corners mitred.

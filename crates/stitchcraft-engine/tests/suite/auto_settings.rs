@@ -157,6 +157,8 @@ fn req_auto_020_the_rules_settings_are_stitchcraft_s_own_and_no_stitch_type_read
         ("auto_open_letters", "true"),
         // And the smallest letters sewn as lines, up to 3.4 mm high (`REQ-AUTO-276`, M13.142).
         ("auto_line_letters_mm", "3.4"),
+        // And small letters drawn in 2 shades sewn in one, on by default (`REQ-AUTO-277`, M13.143).
+        ("auto_whole_letters", "true"),
         // And the frames of a picture sewn as satin, on by default (`REQ-AUTO-250`, M13.121).
         ("auto_satin_frames", "true"),
         // And the letters of a word joined at their foot, on by default (`REQ-AUTO-253`, `REQ-FONT-071`, M13.122).

@@ -369,6 +369,8 @@ struct Drawn {
     colours: Vec<Rgb>,
     /// Which of them each colour kept is.
     kept: Vec<Kept>,
+    /// Each colour that joined one of them it looks like, with that one ([`own::twins`]).
+    alike: Vec<Joined>,
     /// It as a PNG file with the false lines of its soft edges painted over ([`own::rims`]), when it has any.
     painted: Option<Vec<u8>>,
 }
@@ -402,13 +404,13 @@ fn photo(
             None => photo::is_rough(decoded)?.then_some(Looks::Rough),
         };
         let Some(photo) = photo else {
-            let Some((colours, kept)) = drawn_in(own, profile, tracing) else { return Ok(Photo::Drawing(None)) };
+            let Some((colours, kept, alike)) = drawn_in(own, profile, tracing) else { return Ok(Photo::Drawing(None)) };
             let stay: Vec<Rgb> = kept.iter().flat_map(|(_, is)| is.iter().copied()).collect();
             let painted = match photo::painted(decoded, &colours, &stay)? {
                 Some(rgba) => Some(Picture::new(width, height, rgba)?.png()?),
                 None => None,
             };
-            return Ok(Photo::Drawing(Some(Drawn { colours, kept, painted })));
+            return Ok(Photo::Drawing(Some(Drawn { colours, kept, alike, painted })));
         };
         looks = photo;
     }
@@ -567,7 +569,7 @@ fn not_read(why: &str) -> Diagnostic {
 fn drawn_traced(
     name: &str,
     bytes: &[u8],
-    Drawn { colours, kept, painted }: &Drawn,
+    Drawn { colours, kept, alike, painted }: &Drawn,
     profile: &MachineProfile,
     tracing: &Tracing<'_>,
     scratch: &Scratch,
@@ -579,20 +581,23 @@ fn drawn_traced(
     let read = stitchcraft_vectorcraft::read(&document, &Budget::DEFAULT)?;
     let has = |rgb: &Rgb| read.design.elements().iter().any(|element| element.thread.color == *rgb);
     let lacks = kept.iter().filter(|(_, colours)| !colours.iter().any(has)).map(|(given, _)| untraced(given.entry));
-    let said = std::iter::once(drawn(colours, profile)).chain(lacks).collect();
+    let said = std::iter::once(drawn(colours, alike, profile)).chain(lacks).collect();
     Ok((document, said))
 }
 
 /// A colour a person keeps, and the colours of the trace that are it.
 type Kept = (Given, Vec<Rgb>);
 
-/// The colours a drawing whose colours are `own` is traced in, as `tracing` asks, and which of them each colour kept is; or
-/// nothing when none is left.
+/// A drawn colour that joined one it looks like, and that one ([`own::twins`]).
+type Joined = [Rgb; 2];
+
+/// The colours a drawing whose colours are `own` is traced in, as `tracing` asks, which of them each colour kept is, and each
+/// colour that joined one it looks like ([`own::twins`]) with that one; or nothing when none is left.
 ///
 /// There are at most `--colours` of them, or else [`own::MOST`]. A colour kept is the drawn one it names, or else a colour
 /// of its own, and stays whatever the count. A colour left out is a drawn one, and its pixels take the nearest of the others.
 #[cfg_attr(not(feature = "cutout"), allow(dead_code))] // A build that reads no picture tells no drawing.
-fn drawn_in(mut own: Vec<Found>, profile: &MachineProfile, tracing: &Tracing<'_>) -> Option<(Vec<Rgb>, Vec<Kept>)> {
+fn drawn_in(mut own: Vec<Found>, profile: &MachineProfile, tracing: &Tracing<'_>) -> Option<(Vec<Rgb>, Vec<Kept>, Vec<Joined>)> {
     let [keep, drop] = &tracing.given;
     let palette = profile.palette.palette();
     // The drawn colours a person means: by a thread's name each that the thread is nearest to, or else the one like theirs.
@@ -620,13 +625,15 @@ fn drawn_in(mut own: Vec<Found>, profile: &MachineProfile, tracing: &Tracing<'_>
     }
     let most = tracing.colours.map_or(own::MOST, |most| usize::try_from(most).unwrap_or(usize::MAX));
     let stay: Vec<Rgb> = kept.iter().flat_map(|(_, is)| is.iter().copied()).collect();
+    let (own, alike) = own::twins::joined(own, &stay);
     let own = own::fewer(own, most.saturating_sub(more.len()), &stay);
     let colours: Vec<Rgb> = own.iter().map(|one| one.rgb).chain(more).collect();
-    (!own.is_empty()).then_some((colours, kept))
+    (!own.is_empty()).then_some((colours, kept, alike))
 }
 
-/// `SC-I1213`: the picture is a flat drawing in `colours`, with the machine's thread nearest each and how far off that is.
-fn drawn(colours: &[Rgb], profile: &MachineProfile) -> Diagnostic {
+/// `SC-I1213`: the picture is a flat drawing in `colours`, with the machine's thread nearest each and how far off that is, and
+/// the colours that joined one they look like, `alike`.
+fn drawn(colours: &[Rgb], alike: &[Joined], profile: &MachineProfile) -> Diagnostic {
     let palette = profile.palette.palette();
     let list: Vec<String> = colours
         .iter()
@@ -642,7 +649,9 @@ fn drawn(colours: &[Rgb], profile: &MachineProfile) -> Diagnostic {
     } else {
         format!("{} colours of its own, its background among them", colours.len())
     };
-    Diagnostic::new(Code::DrawingColours, format!("The picture is a flat drawing, so it was traced in {count}: {}.", list.join(", ")))
+    let joined: Vec<String> = alike.iter().map(|[one, other]| format!("{one} in {other}")).collect();
+    let joined = if joined.is_empty() { String::new() } else { format!(" Colours that look the same in thread sew in one: {}.", joined.join(", ")) };
+    Diagnostic::new(Code::DrawingColours, format!("The picture is a flat drawing, so it was traced in {count}: {}.{joined}", list.join(", ")))
     .with_fix(Fix::Hint(
         "Choose the spool nearest each colour. In brackets is the name the machine's screen may show, and how far off it is. Ask for fewer with --colours. \
          If the colour of a thin line is missing, name one of its pixels with --keep-colour X,Y."

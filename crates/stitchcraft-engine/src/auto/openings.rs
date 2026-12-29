@@ -65,7 +65,7 @@ const ALIKE: f64 = 2.5;
 
 /// A word has at least this many pieces. One or 2 alone are a dot, a mark or a scrap of a photo far more often than
 /// a word to read.
-const LETTERS: usize = 3;
+pub(super) const LETTERS: usize = 3;
 
 /// How much of the edges of a word's letters lies on one colour or on bare cloth, at the least. The pieces of a flat
 /// photo lie between several shapes, and turned they would change what is no word. Measured on 109 logos, their JPEG

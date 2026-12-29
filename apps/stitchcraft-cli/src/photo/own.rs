@@ -18,11 +18,14 @@
 //! **A thin line whose colour is itself a blend** of what lies round it and another colour of the drawing isn't found:
 //! its pixels can't be told from that colour's soft edge.
 //!
+//! **2 colours that look the same in thread** are then one ([`twins`]).
+//!
 //! Every loop over pixels charges the meter, and ties go to the first, so that a drawing gets the same colours on
 //! every platform.
 
 pub mod pieces;
 pub mod rims;
+pub mod twins;
 
 use std::collections::BTreeMap;
 

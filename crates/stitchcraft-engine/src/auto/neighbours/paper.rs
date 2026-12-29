@@ -72,7 +72,7 @@ const CORNER: f64 = 1.1716;
 /// The largest piece of the box that no shape covers, in square millimetres: a tracer leaves out the smallest shapes.
 const GAP: f64 = 1.0;
 
-/// A design without its paper ([the module](self)).
+/// A design without its paper ([the module](self)), or with its small letters whole ([`super::shades`]).
 pub(in crate::auto) struct Cleared {
     /// The design as it sews, when it differs.
     pub(in crate::auto) design: Option<Design>,
@@ -87,8 +87,13 @@ pub(in crate::auto) struct Cleared {
 
 impl Cleared {
     /// `design` as it is, with what is `said` of it.
-    fn untouched(design: &Design, said: Vec<Diagnostic>) -> Cleared {
+    pub(super) fn untouched(design: &Design, said: Vec<Diagnostic>) -> Cleared {
         Cleared { design: None, kept: (0..design.elements().len()).collect(), open: Vec::new(), said }
+    }
+
+    /// `design`, what is left of another: its shapes were at the places `kept` there.
+    pub(super) fn left(design: Design, kept: Vec<usize>, said: Vec<Diagnostic>) -> Cleared {
+        Cleared { design: Some(design), kept, open: Vec::new(), said }
     }
 
     /// What is known of each shape of the design, `all`, for the shapes left of it.

@@ -705,6 +705,57 @@ a heavy narrow face more often. Nothing of this has been sewn on cloth yet.
 ![The words HOT OATH in dark blue letters 2.8 mm high, sewn twice. Above, as rows, the strokes are thick, the hole of the A is closed and those of the Os are small. Below, the default: each letter is a line of thread along the middle of its strokes, and its openings show cloth., lines of thread, the default](../images/generated/auto-line-letters-2.png)
 <!-- /shot -->
 
+### Small letters drawn in 2 shades
+
+Since M13.143 the small letters of a word drawn in 2 shades of a colour sew whole in one thread (`REQ-AUTO-277`,
+`auto_whole_letters`, on by default). The code is `stitchcraft_engine::auto::neighbours::shades`.
+
+Many badges draw blue letters with a dark blue line round them. A trace gives such a letter as 2 colours, each narrower than a
+thread and broken into scraps. The scraps under 1 mm² merged into what they touch most, which was often the ground. A badge read "SULLLY"
+for "SUPPLY". What was left sewed twice, one shade on the other.
+
+**A letter** is made of parts that touch, each up to 0.8 mm wide on average and one of them up to 0.35 mm. These hold of it:
+
+- its shades are at least twice as far from the ground as from each other (CIEDE2000),
+- 80 % of what lies along it is its ground,
+- its strokes are up to 1.2 mm wide on average, so there is no room for 2 threads side by side,
+- its shorter side is up to 9 mm.
+
+**A word has 3 of them.** They stand near each other on one ground and have a shade in common. One alone is nearly always a detail of a
+drawing. The first try joined those as well. It changed 19 of 94 logos, patches and texts, and a dragon lost its black lines. Now 4 change.
+
+**The thread.** The word sews in the shade that stands out most from its ground. The other way, the shade with the most area, turned the
+black letters of a car maker grey. A letter of the word drawn in the other shade alone changes its thread too. Each letter stays a shape of its
+own, because the letters of one shape sew out of order. The slits that a trace leaves between 2 shades close. `SC-I0936` counts the letters.
+
+Measured on 2026-12-28 on 40 pages of words with a line round their letters, read by a program that recognizes text. The table gives the
+words read:
+
+| Capitals | before | since M13.143 |
+|---|---:|---:|
+| 3 mm, slanted and upright | 47 % and 35 % | 41 % and 34 % |
+| 4 mm | 33 % and 41 % | 68 % and 55 % |
+| 5 mm | 71 % and 73 % | 96 % and 81 % |
+| 6 mm | 88 % and 84 % | 88 % and 92 % |
+
+They sew in a third fewer stitches, with 992 jumps for 1,753. On 146 pictures, 48 of them photos, the threads
+change 791 times for 792. The photos sew as before.
+
+**What it doesn't do.** Words of 3 mm stay hard to read. Letters drawn in full on top of their darker outline, as in many SVG files, sew
+both, as before. Nothing of this has been sewn on cloth yet.
+
+A word in blue letters 4.3 mm high with a dark blue line round them, on grey paper that is left out:
+
+<!-- shot: auto-whole-letters -->
+**each shade as it is drawn, as before**
+
+![The word SUPPLY in blue letters 4.3 mm high with a thin dark blue line round them, sewn twice. Above, each shade on its own: the letters lie double in 2 blues. They are thick and ragged, with loose threads over them. Below, the default: one dark blue thread in thin even strokes, with open holes in both Ps., each shade as it is drawn, as before](../images/generated/auto-whole-letters-1.png)
+
+**whole in one shade, the default**
+
+![The word SUPPLY in blue letters 4.3 mm high with a thin dark blue line round them, sewn twice. Above, each shade on its own: the letters lie double in 2 blues. They are thick and ragged, with loose threads over them. Below, the default: one dark blue thread in thin even strokes, with open holes in both Ps., whole in one shade, the default](../images/generated/auto-whole-letters-2.png)
+<!-- /shot -->
+
 ### Frames sew as satin
 
 Since M13.121 the border round a patch or a badge sews as a satin column along its middle, where it is drawn as an
@@ -8038,7 +8089,32 @@ least joins the one nearest it: its pixels times the distance. A colour named to
 thread's name means each drawn colour it is the machine's nearest to. A colour as `#rrggbb` or a pixel means the
 drawn colour like it. When the drawing has none, the colour given is one more. So VectorCraft traces a drawing once.
 
-**What is said.** `SC-I1213` lists the colours, each with the machine's thread nearest it and how far off that is
+### Colours too alike for 2 spools
+
+M13.144 (`REQ-CLI-058`, `photo/own/twins.rs`). A drawing put together from several files often has 2 yellows or 2 blacks that
+nobody chose. Each was traced as a colour of its own, and asked for a spool more and often a stop more. Now 2 colours
+that look the same in thread are one before the drawing is traced. The commoner one stays.
+
+| 2 colours | Joined when less apart than (CIEDE2000) | Measured pairs |
+|---|---|---|
+| any | 4 | 2 yellows 0.7 and 1.0, 2 oranges and 2 pale blues 2.7, 2 navies 3.8 |
+| both near black, with a lightness of 15 or less and a chroma of 6 or less | 9 | 6.3, 7.7 and 8.0 |
+| a pale and a bright yellow, which stay 2 | | 7.1 |
+
+The distance is CIEDE2000. By HyAB, which the rest of this section uses, the 2 navies are more than 11 apart, as far as colours
+that anyone tells apart.
+
+A colour joins the nearest of those that stay, never one that has joined another. So a row of shades, each like the next, doesn't
+end up as one. A colour named with `--keep-colour` neither joins another nor takes one in, so naming one of the 2
+brings both back. `SC-I1213` names each colour that joined one.
+
+Measured on 2026-12-28 on 98 logos, patches and words, sewn 100 mm long. 7 of them have such a pair. All 98 together need 427 spools for
+436, and 387 thread changes for 396. In 2 of the 7 more of the drawing shows. A winged horse has the gold lines of its wing again,
+and an eagle its black outline. The other 91 machine files are the same to the byte. None of the 7 has been sewn on cloth.
+
+### What is said of a drawing's colours
+
+`SC-I1213` lists the colours, each with the machine's thread nearest it and how far off that is
 by CIEDE2000. The plan, its preview and its lists keep the drawn colour, as for a photo.
 
 **Measured** on 2026-12-25 on 109 logos, patches and words, 64 of them drawn by a program from a fixed seed with thin
