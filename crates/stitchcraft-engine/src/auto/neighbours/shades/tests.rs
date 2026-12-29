@@ -191,6 +191,16 @@ fn a_letter_is_at_most_9_mm_across() {
         left((0..3).flat_map(l).collect()).is_some()
     };
     assert_eq!([8.9, 9.1].map(of), [true, false]);
+    // One 12 mm long and 0.8 mm wide is as small as its shorter side, upright or level.
+    let long = |level: bool| {
+        let side = |at: usize, (name, rgb, from, wide): (&str, Rgb, f64, f64)| {
+            let across = 50.0 + 2.0 * at as f64 + from;
+            let ring = if level { rect((50.0, across), (12.0, wide)) } else { rect((across, 50.0), (wide, 12.0)) };
+            area(&format!("{at}{name}"), rgb, &[ring])
+        };
+        left((0..3).flat_map(|at| [side(at, ("a", DARK, 0.0, 0.3)), side(at, ("b", BLUE, 0.3, 0.5))]).collect()).is_some()
+    };
+    assert_eq!([false, true].map(long), [true, true]);
 }
 
 #[test]
