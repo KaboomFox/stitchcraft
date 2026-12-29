@@ -1766,3 +1766,99 @@ file = "apps/stitchcraft-cli/src/photo/own/twins.rs"
 mutant = "replace < with <= in alike"
 line = "(far < most).then_some(far)"
 why = "the distance of 2 colours of 8 bits a channel is a computed root, and none comes out as exactly 4 or 9"
+
+[[equivalent]]
+file = "apps/stitchcraft-cli/src/photo/patch/backdrop.rs"
+mutant = "replace < with <= in round"
+line = "let mut used: Vec<bool> = edge.iter().zip(&soft).map(|(edge, colour)| *edge && distance(*colour, middle) < NEAR).collect();"
+why = "the distance of 2 averaged colours is a computed root, and none comes out as exactly the bound"
+
+[[equivalent]]
+file = "apps/stitchcraft-cli/src/photo/patch/backdrop.rs"
+mutant = "replace < with <= in round"
+line = "let like = |at: usize| soft.get(at).zip(surface.get(at)).is_some_and(|(own, of)| hue(*own, *of) < LIKE[0] && (own[0] - of[0]).abs() < LIKE[1]);"
+why = "an averaged colour and the surface fitted to it differ by a computed number, and none comes out as exactly a bound"
+
+[[equivalent]]
+file = "apps/stitchcraft-cli/src/photo/patch/backdrop.rs"
+mutant = "replace += with -= in fitted"
+line = "*sum += by * part;"
+why = "every number of the equations changes its sign, and they have the same solution"
+
+[[equivalent]]
+file = "apps/stitchcraft-cli/src/photo/patch/backdrop.rs"
+mutant = "replace < with <= in solved"
+line = "if by.abs() < 1e-6 {"
+why = "the bound only tells a computed number from 0, and none comes out as exactly a millionth"
+
+[[equivalent]]
+file = "apps/stitchcraft-cli/src/photo/patch/flat.rs"
+mutant = "replace < with <= in relit"
+line = "let is_less = (*area, other) < (*theirs, own);"
+why = "the 2 are equal only for a thread and itself, which has no edge of its own beside it, so `is_lit` never holds"
+
+[[equivalent]]
+file = "apps/stitchcraft-cli/src/photo/patch/flat.rs"
+mutant = "replace > with >= in relit"
+line = "&& richness(colour(lit)) > richness(colour(*stays))"
+why = "2 colours of 8 bits a channel are as rich as each other only when they are the same, and either is then as good"
+
+[[equivalent]]
+file = "apps/stitchcraft-cli/src/photo/patch/smooth.rs"
+mutant = "replace += with -= in means"
+line = "*sum += weight * part;"
+why = "the sums and the weight they are divided by all change their signs"
+
+[[equivalent]]
+file = "apps/stitchcraft-cli/src/photo/patch/smooth.rs"
+mutant = "replace += with -= in steepness"
+line = "*slope += weight * (to - from) / 8.0;"
+why = "a slope is only squared after, so its sign says nothing"
+
+[[equivalent]]
+file = "apps/stitchcraft-cli/src/photo/patch/smooth.rs"
+mutant = "replace += with -= in boxed"
+line = "sum += value;"
+why = "each sum is made along the rows and then the columns, so its sign changes twice"
+
+[[equivalent]]
+file = "apps/stitchcraft-cli/src/photo/patch/threads.rs"
+mutant = "replace < with <= in missed"
+line = "if off < near.0 {"
+why = "when 2 colours are as near, neither is missed, whichever is the nearest"
+
+[[equivalent]]
+file = "apps/stitchcraft-cli/src/photo/patch/threads.rs"
+mutant = "replace + with * in is_blend"
+line = "others.iter().skip(first + 1).any(|to| {"
+why = "a colour is then paired with itself too, and its share of the way there is 0, which is no blend"
+
+[[equivalent]]
+file = "apps/stitchcraft-cli/src/photo/patch/threads.rs"
+mutant = "replace + with - in is_blend"
+line = "let share = dot(own, way) / (dot(way, way) + 1e-9);"
+why = "the billionth only keeps 0 from being divided by 0, and by either sign the share is 0"
+
+[[equivalent]]
+file = "apps/stitchcraft-cli/src/photo/patch/threads.rs"
+mutant = "replace > with >= in is_blend"
+line = "share > ENDS && share < 1.0 - ENDS && dot(off, off) < BLEND * BLEND"
+why = "the share is divided by a sum with a billionth in it, and none comes out as exactly a bound"
+
+[[equivalent]]
+file = "apps/stitchcraft-cli/src/photo/patch/threads.rs"
+mutant = "replace < with <= in is_blend"
+line = "share > ENDS && share < 1.0 - ENDS && dot(off, off) < BLEND * BLEND"
+why = "the share is divided by a sum with a billionth in it, and none comes out as exactly a bound; `req_cli_061_a_blend_lies_on_the_line_between_2_others` checks how far off the line"
+
+[[equivalent]]
+file = "apps/stitchcraft-cli/src/photo/patch/threads.rs"
+mutant = "replace < with <= in is_same"
+line = "ciede2000(lab(x), lab(y)) < ALIKE || (lights && turn(x, y, STRONG).is_some_and(|turn| turn < HUE))"
+why = "a distance by CIEDE2000 and an angle are computed by roots and arcs, and none comes out as exactly a bound"
+
+[[equivalent]]
+file = "apps/stitchcraft-cli/src/photo/patch/threads.rs"
+mutant = "replace < with <= in is_lit"
+line = "|| (shade && wide <= ALL_STRIPS && miss < SHADE && (LIGHTS[0]..1.0).contains(&by))"
+why = "a darker colour is missed by its change of light too, a computed number that never brings it to exactly the bound"

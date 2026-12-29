@@ -1830,6 +1830,12 @@ picture = "photo-on-paper"
 alt = "On the left, a photo of a yellow-green pear with a brown stem and a small red berry on light grey paper, with a faint shadow under the pear. In the middle, all of it laid flat in 8 colours. The paper is one light grey square. On it lie the pear in 4 greens, with a thin grey rim, and the berry in one red. On the right, the same laid flat without the paper, on blue fabric. The fabric shows round the pear and the berry up to their edges. There is no rim, the pear has a pale yellow highlight as well, and the berry has 2 reds."
 
 [[shot]]
+id = "photo-of-a-patch"
+kind = "picture"
+picture = "photo-of-a-patch"
+alt = "On the left, a photo of a round sewn patch on a cream table. A white peak stands on green ground before a navy sky with a gold sun, and the border is gold. Its threads are lighter and darker by turns, and it throws a soft shadow. In the middle, the photo laid flat as a photo. The table is a grey square, the border is striped in 2 golds, and thin dark lines run along the peak. On the right, the patch laid in the patch style, on blue fabric, larger, without the table. It has 4 flat colours: navy, gold, white and green."
+
+[[shot]]
 id = "photo-shared-thread"
 kind = "picture"
 fixture = "docs/fixtures/shared-thread.svg"

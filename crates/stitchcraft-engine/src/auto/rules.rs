@@ -233,7 +233,7 @@ pub struct Preset {
 }
 
 /// The presets. Each names values of the settings that lean the rules, and no rule of its own.
-pub const PRESETS: [Preset; 2] = [
+pub const PRESETS: [Preset; 3] = [
     Preset {
         name: "logo",
         help: "Flat art drawn in strokes, such as a logo, lettering or an ink drawing: more parts sew as satin columns, a part of \
@@ -257,6 +257,13 @@ pub const PRESETS: [Preset; 2] = [
             // The needle on the drawn edge: patches side by side have no edge of their own to keep.
             (EXTRA_WIDTH, "0.2"),
         ],
+    },
+    Preset {
+        name: "patch",
+        help: "A photo of a sewn patch: it is first laid flat in the few threads that explain it, light and shade apart, without what \
+               lies round the patch. Its letters and borders then sew as satin columns, as in the logo style, and so does a flat \
+               drawing of a patch.",
+        values: &[(PREFER, "satin"), (FILL_UNEVEN, "false")],
     },
 ];
 

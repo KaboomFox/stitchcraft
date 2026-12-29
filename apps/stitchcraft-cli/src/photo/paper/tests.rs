@@ -235,3 +235,21 @@ fn req_cli_049_a_picture_is_cut_out_of_its_paper_when_a_pixel_of_its_edge_is_see
     // Any side, and not inside.
     assert_eq!([2, 5, 9, 17, 6, 13].map(|at| cut(at, 0)), [true, true, true, true, false, false]);
 }
+
+#[test]
+fn req_cli_060_a_circle_grows_what_it_goes_round_and_drops_what_it_does_not_fit() {
+    let grid = Grid { width: 9, height: 7 };
+    let drawn =
+        |these: &[bool]| these.chunks(9).map(|row| row.iter().map(|one| if *one { '#' } else { '.' }).collect::<String>()).collect::<Vec<_>>();
+    let of = |rows: [&str; 7]| rows.concat().chars().map(|one| one == '#').collect::<Vec<bool>>();
+    let one = of([".........", ".........", ".........", "....#....", ".........", ".........", "........#"]);
+    assert_eq!(drawn(&grid.grown(&one, 0)), drawn(&one));
+    assert_eq!(drawn(&grid.grown(&one, 1)), [".........", ".........", "....#....", "...###...", "....#....", "........#", ".......##"]);
+    assert_eq!(drawn(&grid.grown(&one, 2)), [".........", "...###...", "..#####..", "..#####..", "..#######", "...######", "......###"]);
+    // 2 in a row, whose circles overlap.
+    let two = of(["#..#.....", ".........", ".........", ".........", ".........", ".........", "........."]);
+    assert_eq!(drawn(&grid.grown(&two, 2))[..3], ["######...", "######...", "#####...."].map(str::to_string));
+    // A bar 1 thick goes, but for its root, where a circle still fits, and a block 3 thick stays.
+    let both = of(["#########", "#########", "#########", "...#.....", "...#.....", "...#.....", "........."]);
+    assert_eq!(drawn(&grid.opened(&both, 1)), ["#########", "#########", "#########", "...#.....", ".........", ".........", "........."]);
+}

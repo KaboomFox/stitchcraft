@@ -237,6 +237,7 @@ VectorCraft reports the plug-in as failed.
 | Whether a picture is a drawing or a photo | `apps/stitchcraft-cli/src/photo/drawing.rs`, `own/pieces.rs`, `rough.rs` | the [photo that passes for a drawing](image-to-embroidery.md#a-photo-that-passes-for-a-drawing) section |
 | Noise taken off a picture, to see whether a drawing lies under it | `apps/stitchcraft-cli/src/photo/grain.rs` | [Grain in a drawing](image-to-embroidery.md#grain-in-a-drawing) |
 | The white paper round a thing in a photo | `apps/stitchcraft-cli/src/photo/paper.rs` | the [photo recognized without a style](image-to-embroidery.md#a-photo-recognized-without-a-style) section |
+| The few threads of a photographed patch, and the table round it | `apps/stitchcraft-cli/src/photo/patch.rs` and `patch/` | the [photo of a patch](image-to-embroidery.md#a-photo-of-a-patch) section |
 | A photo's colours and patches before VectorCraft traces it, and the areas that share a neighbour's thread after | `apps/stitchcraft-cli/src/photo/` | the [photo in its own colours](image-to-embroidery.md#a-photo-in-its-own-colours) section |
 | VectorCraft document reading | `stitchcraft-vectorcraft` | compatibility gate scenario |
 | How large a design or a text sews and which way round, for one run | `apps/stitchcraft-cli/src/resize.rs`, and `Design::scaled` in the engine | the how-to on [the hoop](../user/how-to/fit-the-hoop.md) |

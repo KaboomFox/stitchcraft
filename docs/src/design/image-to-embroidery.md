@@ -301,7 +301,8 @@ engine records where each column is refused: at a stroke's end, along a bend or 
   on every shape digitized automatically, unless the shape sets it.
 
 A style is a named set of values of these settings, and no rule of its own: `stitch plan --style logo` for
-flat art drawn in strokes, and `--style photo` for a traced photo. The photo style is the defaults but for
+flat art drawn in strokes, `--style photo` for a traced photo, and `--style patch` for a photo of a sewn patch, which has the logo
+style's values and is laid another way ([a photo of a patch](#a-photo-of-a-patch)). The photo style is the defaults but for
 4 values. It sews the lowest shape (`REQ-AUTO-221`, [Neighbours](#neighbours)). It fills every shape
 (`REQ-AUTO-222`, [The photo style fills every shape](#the-photo-style-fills-every-shape)), with no outline
 (`REQ-AUTO-224`), and orders each thread's shapes together
@@ -8723,6 +8724,59 @@ no other, both patches cropped to their rims, with 74 and 79 % of their edge pap
 `--keep-colour` or `--drop-colour` the models don't run, so a white thing on white can lose parts. On 1 of the 122 photos the second
 picture costs a dog the tan spots over its eyes, as it does with `--style photo`. The 24 things were cut out of photos by the same models that hold
 the subject here, so a white thing in a real photo may fare worse than the white dog did.
+
+## A photo of a patch
+
+M13.146 (`REQ-CLI-059` to `REQ-CLI-061`, `SC-I1218`, `SC-I1219`). A patch is sewn in 2 to 8 threads, and its photo shows each of them in light, in
+shade and in the shine of satin. Laid as [a photo](#a-photo-in-its-own-colours), those lights are colours of their own, so a patch of 2 threads sews in
+8, and each of its letters in ragged pieces of 3 of them. `stitch plan --style patch` tells the light from the thread, and lays the
+patch flat in its threads. VectorCraft then traces a flat drawing, which sews with the logo style's settings.
+
+<!-- shot: photo-of-a-patch -->
+![On the left, a photo of a round sewn patch on a cream table. A white peak stands on green ground before a navy sky with a gold sun, and the border is gold. Its threads are lighter and darker by turns, and it throws a soft shadow. In the middle, the photo laid flat as a photo. The table is a grey square, the border is striped in 2 golds, and thin dark lines run along the peak. On the right, the patch laid in the patch style, on blue fabric, larger, without the table. It has 4 flat colours: navy, gold, white and green.](../images/generated/photo-of-a-patch.png)
+<!-- /shot -->
+
+**The steps** (`apps/stitchcraft-cli/src/photo/patch/`):
+
+1. **The table goes** (`backdrop.rs`). A light, nearly grey colour round half of the picture's edge is a backdrop. A lamp lights it from one side, so
+   its colour is a smooth surface over the picture, fitted to what was found of it a few times over. The patch's soft shadow goes with it. It is
+   told by being grey without an edge, and by darkening towards the patch. The patch then fills the size asked for.
+2. **The texture goes** (`smooth.rs`). Each pixel takes the middle value of the 25 round it, and then twice the mean of those near it that look like it.
+   That spares the edges. A patch is laid 800 pixels along its longer side at every size, since its stitches are as fine as its photo.
+3. **The threads are found** (`threads.rs`). Thread in shade is the same colour with less light: its lightness and its strength fall together. So a place is measured
+   against a thread in the light that brings the 2 nearest. What is left over counts in full, a change of light a little, and the shine along
+   a strong hue by a quarter. 28 colours far apart are found first. The one that is missed least goes, again and again, until the next would
+   be missed.
+4. **It is laid** (`flat.rs`). How badly each thread explains a place is averaged over half a millimetre, along the picture's edges and not across them.
+   Then 2 threads that are one in other light are joined by how they lie: shade and shine run along a thread in strips. Patches of thread
+   under 0.8 mm² take the thread they touch.
+
+A picture that is [a flat drawing](#a-drawing-in-its-own-colours) by its pixels is traced as one in this style too, since a drawing has no light and shade. On
+20 drawn emblems the steps above lost white lines and small letters.
+
+**Measured** on 2026-12-29, 100 mm large, against the same photos without a style:
+
+| Photos | How many | Thread changes | At the most | Stitches, on average |
+|---|---|---|---|---|
+| that the bounds were chosen on | 58 | 8.7 → 3.7 | 11 → 7 | 36,250 → 21,602 |
+| of patches, never used for that | 16 | 9.1 → 5.8 | 12 → 15 | 30,530 → 22,569 |
+| the same 16, with what they led to | 16 | 9.1 → 5.2 | 12 → 9 | 30,530 → 21,912 |
+
+The 16 led to 2 changes. A drawing is traced as a drawing, and a patch that takes more than 9 thread changes is laid again more simply, as
+[a photo](#a-photo-in-its-own-colours) is. The 74 were looked at side by side on a screen. None has been sewn from.
+
+**Tried and dropped.** Counting only the places that are flat lost thin letters and small figures. Joining threads by their hue alone turned the
+dark brown letters of a gold badge gold, so neither may be far darker than the other. Joined threads take the richer of
+their 2 colours: the middle of both turned gold olive.
+
+**What it doesn't do.**
+
+- **A dark or speckled backdrop** stays, such as a jacket or a table of stone, and sews.
+- **A white border on white,** or a grey one as light as the table, can go with the table in part or whole.
+- **2 threads of nearly one hue** can be read as one, such as 2 blues. So can a colour that only a few tiny details have. `--keep-colour X,Y` keeps one.
+- **Words under about 3 mm** run together, as in every style.
+- **A small change of the picture can change the threads found.** On 2 of the 58 a small figure sewed or didn't by a few pixels more or less in the crop.
+- **It isn't chosen by itself.** `stitch` doesn't tell a photo of a patch from other photos.
 
 ## A picture in 6 threads
 
