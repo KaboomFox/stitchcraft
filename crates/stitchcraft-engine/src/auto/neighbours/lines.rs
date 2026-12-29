@@ -210,7 +210,7 @@ pub(in crate::auto) fn merged<'d>(
 }
 
 /// Whether an area with `rules` merges its thin lines: unless it turns that off, or names its stitch.
-fn merges(rules: &AutoParams) -> bool {
+pub(super) fn merges(rules: &AutoParams) -> bool {
     rules.auto_fill_uneven && rules.auto_stitch == "auto"
 }
 

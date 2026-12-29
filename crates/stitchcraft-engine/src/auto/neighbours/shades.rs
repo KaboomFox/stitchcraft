@@ -7,6 +7,10 @@
 //!
 //! **What is a letter.** Thin parts that touch, in shades nearer each other than the ground they lie on, one of them no wider than a
 //! thread covers. A detail of a drawing is all that as well. So a letter lies on its ground nearly all round, and stands in a word.
+//!
+//! The smallest letters with a line round them sew without it ([`inside`]).
+
+mod inside;
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -14,6 +18,7 @@ use stitchcraft_core::{Budget, Code, Diagnostic, Meter};
 use stitchcraft_plan::Rgb;
 use stitchcraft_plan::palette::color::{Lab, ciede2000};
 
+use super::lines::merges;
 use super::paper::Cleared;
 use super::specks::shared;
 use super::{Failed, TOUCHING, envelope, joined, near, parts_of};
@@ -49,6 +54,8 @@ struct Piece<'d> {
     bounds: Envelope,
     /// The mean width of its strokes, without end for a part that may not be a letter's.
     width: f64,
+    /// Whether its shape's thin parts merge into their neighbours (`super::lines`).
+    merges: bool,
 }
 
 /// A letter in 2 shades or more, whole.
@@ -58,6 +65,8 @@ struct Letter {
     whole: Vec<Polygon>,
     bounds: Envelope,
     ground: Rgb,
+    /// Whether its strokes are wider than [`STROKE`].
+    wide: bool,
 }
 
 /// The parts of a design's areas, and what lies along the thin ones.
@@ -83,13 +92,24 @@ pub(in crate::auto) fn whole(design: &Design, rules: &[Option<AutoParams>], budg
 /// [`whole`], with `meter`'s work; `None` where there is no such letter.
 fn found(design: &Design, rules: &[Option<AutoParams>], meter: &mut Meter) -> Result<Option<Cleared>, Failed> {
     let pieces = Pieces::of(design, rules, meter)?;
-    let words = pieces.words(pieces.letters(meter)?, meter)?;
     // The pieces that leave their shapes, what each shape gets, and those that change their thread.
     let mut gone: BTreeSet<usize> = BTreeSet::new();
     let mut gets: BTreeMap<usize, Vec<Polygon>> = BTreeMap::new();
     let mut dyed: BTreeMap<usize, usize> = BTreeMap::new();
-    let mut letters = 0;
-    for word in &words {
+    let (mut bare, mut letters) = (0, 0);
+    let mut others = Vec::new();
+    for word in pieces.words(pieces.letters(meter)?, meter)? {
+        let Some(lines) = pieces.lines(&word, &gone, meter)? else {
+            others.extend(word.into_iter().filter(|letter| !letter.wide));
+            continue;
+        };
+        bare += word.len();
+        if let Some((ground, parts)) = lines.ground {
+            gets.entry(ground).or_default().extend(parts);
+        }
+        gone.extend(lines.gone);
+    }
+    for word in &pieces.words(others, meter)? {
         let Some((home, others)) = pieces.shade(word) else { continue };
         let lone = pieces.lone(word, &others, &gone, meter)?;
         letters += word.len() + lone.len();
@@ -103,7 +123,7 @@ fn found(design: &Design, rules: &[Option<AutoParams>], meter: &mut Meter) -> Re
             gone.extend(own);
         }
     }
-    if letters == 0 {
+    if gone.is_empty() {
         return Ok(None);
     }
     for piece in gone.iter().filter_map(|at| pieces.all.get(*at)) {
@@ -126,22 +146,27 @@ fn found(design: &Design, rules: &[Option<AutoParams>], meter: &mut Meter) -> Re
     let (elements, kept): (Vec<Element>, Vec<usize>) = design.elements().iter().enumerate().filter_map(left).unzip();
     // The shapes left were a design's, so they are one.
     let Ok(design) = design.with_elements(elements) else { return Err(Failed::Unjoined) };
-    Ok(Some(Cleared::left(design, kept, vec![said(letters)])))
+    Ok(Some(Cleared::left(design, kept, said(bare, letters))))
 }
 
-/// `SC-I0936`: `letters` sew in one thread each.
-fn said(letters: usize) -> Diagnostic {
-    let message = format!(
+/// `SC-I0936`: `bare` letters sew without the line round them, and `letters` in one thread each.
+fn said(bare: usize, letters: usize) -> Vec<Diagnostic> {
+    let without = format!(
+        "{bare} small letters drawn with a thin line round them sew without it: the line is narrower than a thread, and would close the letters' openings."
+    );
+    let whole = format!(
         "{letters} small letters drawn in 2 shades of a colour sew in the one that stands out most: each shade is narrower than a thread, and parts of the letters would be lost."
     );
-    Diagnostic::new(Code::AutoLetterShades, message)
+    let said = [(bare, without), (letters, whole)].into_iter().filter(|(count, _)| *count > 0);
+    said.map(|(_, message)| Diagnostic::new(Code::AutoLetterShades, message)).collect()
 }
 
 /// The parts of `element`, the shape at the place `shape`; none when it is no area or its region can't be built.
-fn pieces_of<'d>(shape: usize, element: &'d Element, meter: &mut Meter) -> Result<Vec<Piece<'d>>, Failed> {
+fn pieces_of<'d>(shape: usize, element: &'d Element, rules: Option<&AutoParams>, meter: &mut Meter) -> Result<Vec<Piece<'d>>, Failed> {
     let Shape::Fill { path, rule, .. } = &element.shape else { return Ok(Vec::new()) };
     let Ok(parts) = parts_of(path, *rule, meter)? else { return Ok(Vec::new()) };
-    let piece = |part: Polygon| Piece { shape, element, bounds: Envelope::of(&part.outline), width: mean_width(&part), part };
+    let merges = rules.is_some_and(merges);
+    let piece = |part: Polygon| Piece { shape, element, bounds: Envelope::of(&part.outline), width: mean_width(&part), merges, part };
     Ok(parts.into_iter().map(piece).collect())
 }
 
@@ -161,6 +186,11 @@ fn paired(colours: impl Iterator<Item = Rgb>, design: &Design, meter: &mut Meter
         }
     }
     Ok(paired)
+}
+
+/// `parts` in one, grown and shrunk again: the slits that a trace leaves between 2 shades close.
+fn closed(parts: &[Polygon], meter: &mut Meter) -> Result<Vec<Polygon>, Failed> {
+    joined(ops::buffered(&joined(ops::buffered(parts, TOUCHING / 2.0, meter))?, -TOUCHING / 2.0, meter))
 }
 
 /// How far apart 2 colours look (CIEDE2000).
@@ -183,18 +213,18 @@ impl<'d> Pieces<'d> {
         let paired = paired(of(true).map(|(_, (element, _))| element.thread.color), design, meter)?;
         let may = |element: &Element| paired.contains(&element.thread.color);
         let mut all: Vec<Piece<'d>> = Vec::new();
-        for (shape, (element, _)) in of(true).filter(|(_, (element, _))| may(element)) {
-            all.extend(pieces_of(shape, element, meter)?);
+        for (shape, (element, rules)) in of(true).filter(|(_, (element, _))| may(element)) {
+            all.extend(pieces_of(shape, element, rules.as_ref(), meter)?);
         }
         if all.iter().filter(|piece| piece.width <= HAIR).count() < LETTERS {
             return Ok(none);
         }
         // What can't be a letter's is still what the letters lie on.
-        for (shape, (element, _)) in of(true).filter(|(_, (element, _))| !may(element)) {
-            all.extend(pieces_of(shape, element, meter)?);
+        for (shape, (element, rules)) in of(true).filter(|(_, (element, _))| !may(element)) {
+            all.extend(pieces_of(shape, element, rules.as_ref(), meter)?);
         }
-        for (shape, (element, _)) in of(false) {
-            all.extend(pieces_of(shape, element, meter)?.into_iter().map(|piece| Piece { width: f64::INFINITY, ..piece }));
+        for (shape, (element, rules)) in of(false) {
+            all.extend(pieces_of(shape, element, rules.as_ref(), meter)?.into_iter().map(|piece| Piece { width: f64::INFINITY, ..piece }));
         }
         all.sort_by_key(|piece| piece.shape);
         let mut beside: BTreeMap<usize, Vec<(usize, f64)>> = BTreeMap::new();
@@ -236,14 +266,15 @@ impl<'d> Pieces<'d> {
         most.map_or((CLOTH, 1.0), |(rgb, _)| (rgb, every.get(&rgb).map_or(0.0, |along| along / all)))
     }
 
-    /// Whether the pieces `a` and `b`, which touch, are 2 shades of one letter.
-    fn shades(&self, a: usize, b: usize) -> bool {
+    /// Whether the piece `b` is another shade of the letter that the pieces `letter` are of, one of which, `a`, it touches. The letter's own
+    /// hole may be too thin to be its ground, so it goes by all that lies along the letter.
+    fn shades(&self, a: usize, b: usize, letter: &[usize]) -> bool {
         let (Some(one), Some(other)) = (self.all.get(a), self.all.get(b)) else { return false };
         let (first, second) = (one.element.thread.color, other.element.thread.color);
         if other.width > THIN || first == second || one.element.params != other.element.params {
             return false;
         }
-        let (on, _) = self.ground(&[a, b]);
+        let (on, _) = self.ground(&[letter, &[b]].concat());
         off(first, on).min(off(second, on)) >= APART * off(first, second)
     }
 
@@ -261,7 +292,7 @@ impl<'d> Pieces<'d> {
                 looked += 1;
                 for (other, _) in self.beside.get(&here).into_iter().flatten() {
                     meter.charge(1)?;
-                    if !seen.contains(other) && self.shades(here, *other) {
+                    if !seen.contains(other) && self.shades(here, *other, &pieces) {
                         seen.insert(*other);
                         pieces.push(*other);
                     }
@@ -277,14 +308,14 @@ impl<'d> Pieces<'d> {
     /// The letter that `pieces` make, when they are as small as one and lie on one ground.
     fn letter(&self, pieces: Vec<usize>, meter: &mut Meter) -> Result<Option<Letter>, Failed> {
         let parts: Vec<Polygon> = pieces.iter().filter_map(|at| self.all.get(*at)).map(|piece| piece.part.clone()).collect();
-        // Grown and shrunk again, the slits that a trace leaves between 2 shades close. Left open, the letter was a bundle of thin
-        // lines, and merged into its ground.
-        let whole = joined(ops::buffered(&joined(ops::buffered(&parts, TOUCHING / 2.0, meter))?, -TOUCHING / 2.0, meter))?;
+        // Left open, the letter was a bundle of thin lines, and merged into its ground.
+        let whole = closed(&parts, meter)?;
         let Some(bounds) = envelope(&whole) else { return Ok(None) };
         let edges: f64 = whole.iter().map(|part| 2.0 * part.area() / mean_width(part)).sum();
         let small = (bounds.max_x - bounds.min_x).min(bounds.max_y - bounds.min_y) <= LARGEST;
         let (ground, share) = self.ground(&pieces);
-        Ok((small && share >= ALONE && 2.0 * ops::area_of(&whole) <= STROKE * edges).then_some(Letter { pieces, whole, bounds, ground }))
+        let wide = 2.0 * ops::area_of(&whole) > STROKE * edges;
+        Ok((small && share >= ALONE).then_some(Letter { pieces, whole, bounds, ground, wide }))
     }
 
     /// Whether the letters `a` and `b` stand in one word: near each other, on one ground, with a shade in common.
