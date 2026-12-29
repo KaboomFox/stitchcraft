@@ -11,9 +11,9 @@ use stitchcraft_core::Meter;
 use stitchcraft_plan::Rgb;
 
 use super::{Letter, Pieces, closed};
-use crate::auto::neighbours::Failed;
+use crate::auto::neighbours::{Failed, joined};
 use crate::auto::openings::tall;
-use crate::normalize::region::Polygon;
+use crate::normalize::region::{Polygon, ops};
 
 /// How high the tall letters of a word are at the most, their lines included, in millimetres.
 const TALLEST: f64 = 5.0;
@@ -23,6 +23,10 @@ const SHOWN: f64 = 0.28;
 const INSIDE: f64 = 0.25;
 /// The least share of its edges that the lines run along.
 const ENCLOSED: f64 = 0.85;
+/// How far from a stroke that stays a line lies at the most, in millimetres. What is farther off is a letter that would be lost.
+const REACH: f64 = 0.4;
+/// The largest part of the lines that may lie farther off, in square millimetres: a crumb of a trace, and no letter.
+const CRUMB: f64 = 0.1;
 
 /// The lines round the letters of a word, which leave them.
 pub(super) struct Lines {
@@ -49,7 +53,18 @@ impl Pieces<'_> {
         let own = word.iter().flat_map(|letter| &letter.pieces).copied();
         let mut lines: BTreeSet<usize> = own.filter(|at| self.rgb(*at) != Some(inside)).collect();
         let shades: BTreeSet<Rgb> = lines.iter().filter_map(|at| self.rgb(*at)).collect();
-        lines.extend(self.lone(word, &shades, gone, meter)?);
+        let stays = self.parts(word.iter().flat_map(|letter| &letter.pieces).filter(|at| self.rgb(**at) == Some(inside)));
+        let close = joined(ops::buffered(&stays, REACH, meter))?;
+        // The letters keep their lines where one of them would be lost, drawn in a line's shade alone or in another shade than `inside`.
+        if beyond(&self.parts(lines.iter()), &close, meter)? {
+            return Ok(None);
+        }
+        // Scraps of the lines near the word go too, and a letter in their shade stays.
+        for at in self.lone(word, &shades, gone, meter)? {
+            if !beyond(&self.parts(std::iter::once(&at)), &close, meter)? {
+                lines.insert(at);
+            }
+        }
         let beside = lines.iter().filter_map(|at| self.beside.get(at)).flatten().map(|(other, _)| *other);
         lines.extend(beside.filter(|at| self.rgb(*at) == Some(first.ground)).collect::<Vec<_>>());
         let on = || lines.iter().filter_map(|at| self.all.get(*at)).filter(|piece| piece.element.thread.color == first.ground);
@@ -59,12 +74,14 @@ impl Pieces<'_> {
         }
         let ground = match on().max_by(|a, b| a.part.area().total_cmp(&b.part.area())) {
             None => None,
-            Some(largest) => {
-                let parts: Vec<Polygon> = lines.iter().filter_map(|at| self.all.get(*at)).map(|piece| piece.part.clone()).collect();
-                Some((largest.shape, closed(&parts, meter)?))
-            }
+            Some(largest) => Some((largest.shape, closed(&self.parts(lines.iter()), meter)?)),
         };
         Ok(Some(Lines { gone: lines, ground }))
+    }
+
+    /// The parts at the places `at`.
+    fn parts<'a>(&self, at: impl Iterator<Item = &'a usize>) -> Vec<Polygon> {
+        at.filter_map(|at| self.all.get(*at)).map(|piece| piece.part.clone()).collect()
     }
 
     /// The shade inside the lines round the letters of `word`.
@@ -89,6 +106,14 @@ impl Pieces<'_> {
         let all: f64 = shades.values().map(|drawn| drawn.area).sum();
         let is_inside =
             |drawn: &Drawn| drawn.area >= INSIDE * all && 2.0 * drawn.area >= SHOWN * drawn.edges && drawn.enclosed >= ENCLOSED * drawn.edges;
-        shades.into_iter().filter(|(_, drawn)| is_inside(drawn)).max_by(|a, b| a.1.area.total_cmp(&b.1.area)).map(|(rgb, _)| rgb)
+        let mut inside = shades.iter().filter(|(_, drawn)| is_inside(drawn)).map(|(rgb, _)| *rgb);
+        // With 2 of them the letters of one would be taken for lines.
+        inside.next().filter(|_| inside.next().is_none())
     }
+}
+
+/// Whether `parts` reach farther than `close`, the ground near the strokes that stay: then they are no line round these, but a letter.
+fn beyond(parts: &[Polygon], close: &[Polygon], meter: &mut Meter) -> Result<bool, Failed> {
+    let far = joined(ops::difference(&closed(parts, meter)?, close, meter))?;
+    Ok(far.iter().any(|part| part.area() > CRUMB))
 }

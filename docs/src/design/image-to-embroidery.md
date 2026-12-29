@@ -769,7 +769,11 @@ The word is found as [the taller ones](#small-letters-drawn-in-2-shades) are. Th
 
 - the other shades lie along 85 % of its edges, so it is inside them,
 - it has a quarter of the letters' area,
-- it is 0.28 mm wide on average, the least that a thread shows.
+- it is 0.28 mm wide on average, the least that a thread shows,
+- the line lies within 0.4 mm of it.
+
+The last one keeps every letter. In a word with letters in 2 blues, the letters in the second blue were taken for lines at first, and
+"Roasted" sewed as "Raid". Now such a word sews whole with its line.
 
 Letters with thinner strokes sew whole with their line. So do all letters where thin parts
 [merge into their neighbours](#neighbours), as in a photo: there a letter without its line was lost in its ground. A ground
@@ -782,7 +786,7 @@ sizes near the one named. The second set has 12 other typefaces and was saved as
 |---|---:|---:|
 | 3 mm | 38 % and 38 % | 52 % and 72 % |
 | 3 mm, second set | 27 % and 32 % | 75 % and 73 % |
-| 4 mm | 64 % and 58 % | 67 % and 66 % |
+| 4 mm | 64 % and 58 % | 67 % and 68 % |
 | 4 mm, second set | 71 % and 68 % | 71 % and 68 % |
 | 5 mm | 92 % and 83 % | 92 % and 83 % |
 

@@ -160,9 +160,27 @@ fn both_ways_are_said_apart() {
 }
 
 #[test]
-fn a_scrap_of_line_near_the_word_goes_with_the_lines() {
-    let scrap = |elements: &mut Vec<Element>| elements.push(flat("scrap", DARK, &[rect((6.0, 0.0), (0.3, 3.0))]));
-    let mut elements = dark_lined(SIZE, 0.2);
-    scrap(&mut elements);
-    assert_eq!(told(elements), "0 blue 150, 1 blue 150, 2 blue 150");
+fn a_scrap_of_a_line_goes_and_a_letter_in_its_shade_stays() {
+    // The word's last letter ends at 4.5 mm and its line at 4.6.
+    let beside = |x: f64, w: f64| {
+        let mut elements = dark_lined(SIZE, 0.1);
+        elements.push(flat("bar", DARK, &[rect((x, 0.0), (w, 3.0))]));
+        told(elements)
+    };
+    assert_eq!(beside(4.7, 0.15), "0 blue 150, 1 blue 150, 2 blue 150");
+    // Up to 0.4 mm from the letter, and a crumb of 0.1 mm² farther.
+    assert_eq!(beside(4.7, 0.22), "0 blue 150, 1 blue 150, 2 blue 150");
+    assert_eq!(beside(4.7, 0.25), "0 blue 150, 1 blue 150, 2 blue 150, bar dark 75");
+    assert_eq!(beside(5.5, 0.3), "0 blue 150, 1 blue 150, 2 blue 150, bar dark 90");
+}
+
+#[test]
+fn a_word_keeps_its_lines_where_a_letter_would_go_with_them() {
+    let other = Rgb::new(42, 63, 159);
+    // The letters of `insides`, each in its own blue.
+    let word = |insides: &[Rgb]| told(insides.iter().enumerate().flat_map(|(at, inside)| lined(at, (*inside, DARK), SIZE, 0.15)).collect());
+    let dark = |count: usize| (0..count).map(|at| format!("{at}line dark 264")).collect::<Vec<_>>().join(", ");
+    assert_eq!(word(&[BLUE, BLUE, BLUE]), "0 blue 150, 1 blue 150, 2 blue 150");
+    assert_eq!(word(&[BLUE, other, BLUE]), dark(3));
+    assert_eq!(word(&[BLUE, other, BLUE, other]), dark(4));
 }
