@@ -43,6 +43,7 @@ use crate::generators::pull::PullParams;
 use crate::generators::satin::SatinParams;
 use crate::generators::tatami::{ONWARD, ROWS_ORDER};
 use crate::generators::{Approach, Layer, Neighbours};
+use crate::laid::Laid;
 use crate::moves::Routing;
 use crate::names::Names;
 use crate::stops;
@@ -62,6 +63,8 @@ pub struct PlanOutcome {
     /// The design's shapes, each automatic one without a name named, and each placed in the plan's sewing
     /// order (`REQ-AUTO-125`, [`crate::names`]); none when planning ran out of work before they were.
     pub names: Names,
+    /// Where the design lies in the hoop (`REQ-ASM-011`); none without a plan.
+    pub laid: Option<Laid>,
 }
 
 /// The stitch plan for `design`, sewn on the machine `profile` describes. Each element has `budget`'s
@@ -338,7 +341,7 @@ pub(crate) fn from_sewing(design: &Design, sewn: Sewing<'_>, profile: &MachinePr
             Err(said) => {
                 diagnostics.extend(said);
                 let names = named(design, (&elements, &base, &generated), profile, budget, &mut diagnostics);
-                return Planned { outcome: PlanOutcome { plan: None, diagnostics, names }, once: None, whole: None, thickest: None };
+                return Planned { outcome: PlanOutcome { plan: None, diagnostics, names, laid: None }, once: None, whole: None, thickest: None };
             }
         };
         // A top whose work ran out skips its element: its underlay is left out too, and its stitches come back.
@@ -410,6 +413,7 @@ pub(crate) fn from_sewing(design: &Design, sewn: Sewing<'_>, profile: &MachinePr
     diagnostics.extend(routing.and_then(|routing| routing.said(budget)));
     // The thickest spot of the plan, as the cap at the end of planning measures it.
     let mut thickest = None;
+    let mut laid = None;
     let plan = match finished {
         Ok(Some(Finalized { plan, diagnostics: said })) => {
             diagnostics.extend(said);
@@ -434,9 +438,10 @@ pub(crate) fn from_sewing(design: &Design, sewn: Sewing<'_>, profile: &MachinePr
             let fitted_pen = plan.as_ref().and_then(|plan| plan.stitches().next()).map(|stitch| stitch.at);
             let asked = check::asked(generated.iter().map(|(element, sewn)| (&element.id, sewn)));
             let plan = plan.and_then(|plan| after_finalize(plan, finish, profile, &asked, &mut diagnostics));
+            laid = pen.zip(fitted_pen).map(|(drawn, fitted)| Laid::new(drawn, fitted, design.settings.rotate_on_export));
             // Its thick spots are looked for where the design is drawn.
-            if let Some((spot, moved)) = thickest.as_mut().zip(pen.zip(fitted_pen)) {
-                again::drawn(&mut spot.over, moved, design.settings.rotate_on_export);
+            if let Some((spot, laid)) = thickest.as_mut().zip(laid) {
+                again::drawn(&mut spot.over, laid);
             }
             plan
         }
@@ -451,7 +456,8 @@ pub(crate) fn from_sewing(design: &Design, sewn: Sewing<'_>, profile: &MachinePr
         }
     };
     names.tell(&mut diagnostics);
-    Planned { outcome: PlanOutcome { plan, diagnostics, names }, once, whole: ordered, thickest }
+    let laid = laid.filter(|_| plan.is_some());
+    Planned { outcome: PlanOutcome { plan, diagnostics, names, laid }, once, whole: ordered, thickest }
 }
 
 /// `plan`, finalized, through the stages that come after finalize, `cap` (on an automatic design the

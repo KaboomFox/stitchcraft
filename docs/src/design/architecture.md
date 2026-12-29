@@ -164,7 +164,8 @@ diagnostics from `Code`, and the machines from the built-in profiles. The schema
 Every other command writes what it found with `--report` (`REQ-CLI-051`). `commands::report` writes what
 2 commands both say, such as a file, a plan's counts and a diagnostic, so both name it alike. It writes the report all or none
 with the command's other files, and alone when the design has errors.
-Beside a thread's colour code it gives the colour in words, which the simple app shows.
+`stitch objects` (`REQ-CLI-064`) plans a design as `stitch plan` does and keeps what a machine file loses: each stitch has the element it came
+from, and the names say which shape that is. Beside a thread's colour code the report gives the colour in words, which the simple app shows.
 
 `stitch mcp` is a third caller's way in, over the Model Context Protocol (`REQ-CLI-052` to `REQ-CLI-055`). Each tool
 but one is a command, made from the grammar, and a call is parsed as a command line is. The other, `folders`, lists the designs an

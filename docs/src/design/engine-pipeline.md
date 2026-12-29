@@ -428,6 +428,10 @@ box is the finished plan's, as in Ink/Stitch. A design's stop position adds a ju
 At the stop position the frame is clear of the needle for an appliqué or a check, and sewing resumes with a
 jump back. The plan's bounds take in that jump, and the hoop check measures them (`SC-E0701`).
 
+Planning also gives how it moved the design, as `PlanOutcome::laid` (`REQ-ASM-011`). A diagnostic's place is on the canvas, and
+`Laid::in_hoop` finds it among the stitches. `Laid::on_canvas` goes the other way. The plan again of a design that sews
+too thick looks for its thick spots by the same function.
+
 An SVG file gives both with Ink/Stitch's `origin` and `stop_position` commands, a VectorCraft document with
 objects named `stitch:origin` and `stitch:stop-position` (M8.8). Each is a point anywhere in the document.
 Ink/Stitch's command is where its symbol is placed, and a marker is at the middle of the box round its

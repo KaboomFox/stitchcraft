@@ -1389,6 +1389,16 @@ allow = ["SC-I0901", "SC-I0912", "SC-W0906", "SC-I0908", "SC-I0904", "SC-I0909",
 alt = "The emblem digitized automatically. The navy square, the white disc and the red star sew as tatami fills, and the gold bars, narrow parts, as rows of a fill each, edge to edge. The white round the square is left out."
 
 [[shot]]
+id = "emblem-star-tip"
+kind = "stitch"
+fixture = "docs/fixtures/emblem.svg"
+auto = true
+allow = ["SC-I0901", "SC-I0912", "SC-W0906", "SC-I0908", "SC-I0904", "SC-I0909", "SC-I0504", "SC-W0913", "SC-I1119"]
+region = [-6, -20, 12, 7]
+scale = 40.0
+alt = "The top of the emblem's star close up, 12 mm across. The red star's tip lies on the white disc, whose rows run across, and a red line of stitches follows its 2 sides to the point. Above the disc's round edge the navy ground shows."
+
+[[shot]]
 id = "auto-rows"
 kind = "stitch"
 fixture = "docs/fixtures/rows-letters.svg"

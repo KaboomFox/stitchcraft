@@ -325,12 +325,12 @@ pub fn threaded(elements: &[(Element, Vec<Colour>)], settings: DesignSettings) -
     }
     let mut meter = budget.meter();
     let Some(Assembled { plan, warnings, shortest }) = assemble(&generated, &settings, &mut meter).unwrap() else {
-        return PlanOutcome { plan: None, diagnostics, names: Names::default() };
+        return PlanOutcome { plan: None, diagnostics, names: Names::default(), laid: None };
     };
     diagnostics.extend(warnings);
     let Finalized { plan, diagnostics: finalized } = finalize(plan, REFERENCE, &settings, &shortest, &mut meter).unwrap();
     diagnostics.extend(finalized);
-    PlanOutcome { plan, diagnostics, names: Names::default() }
+    PlanOutcome { plan, diagnostics, names: Names::default(), laid: None }
 }
 
 /// The plan of one element sewn in 3 threads, red, green and blue, as a linear gradient fill of 3 stops is

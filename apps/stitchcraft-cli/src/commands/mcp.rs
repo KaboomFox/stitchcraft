@@ -57,13 +57,13 @@ const INVALID_PARAMS: i64 = -32602;
 /// What an agent is told of the server when it connects.
 const INSTRUCTIONS: &str = "StitchCraft plans machine embroidery. Plan a design with the plan tool: its answer has the machine file's size, \
      stitches and threads, everything said about the design, and a picture of how it sews. Look at the picture before you say the \
-     design is good. The folders tool lists the files there are and where you may write. The describe tool lists the embroidery parameters and the machines, and explain says what a diagnostic code means. \
+     design is good. To put a problem right, the objects tool shows which object it is of, and draws an object or an area close up. The folders tool lists the files there are and where you may write. The describe tool lists the embroidery parameters and the machines, and explain says what a diagnostic code means. \
      Give paths in full.";
 
 /// What it is told besides when it has VectorCraft's tools too.
 const WITH_VECTORCRAFT: &str = "You also have the tools of VectorCraft, a drawing program, to draw and change the design open in it. An \
      object's stitches are an effect on it, which command effect.apply gives it. The see_open_design tool shows how the open design sews: \
-     look after each change.";
+     look after each change. The see_open_objects tool shows it object by object.";
 
 /// The folders and the program a call may use.
 pub struct Reach {
@@ -171,7 +171,7 @@ fn answered(line: &[u8], tools: &[Tool], reach: &Reach, beside: &mut Option<Vect
         "tools/list" => {
             let mut listed: Vec<Value> = std::iter::once(folders::json()).chain(tools.iter().map(Tool::json)).collect();
             if let Some(vectorcraft) = beside {
-                listed.extend(plan(tools).map(vectorcraft::json));
+                listed.extend(vectorcraft::OPEN.iter().filter_map(|open| Some(vectorcraft::json(open, named(tools, open.through)?))));
                 // A tool of the same name would hide one of this server's.
                 let own: Vec<Value> = listed.iter().map(|tool| tool["name"].clone()).collect();
                 listed.extend(vectorcraft.tools().iter().filter(|tool| !own.contains(&tool["name"])).cloned());
@@ -185,12 +185,13 @@ fn answered(line: &[u8], tools: &[Tool], reach: &Reach, beside: &mut Option<Vect
                 return Some(success(id, &json!({ "content": [text(&listed.to_string())], "structuredContent": listed, "isError": false })));
             }
             let name = params["name"].as_str().unwrap_or_default();
-            if let Some(tool) = tools.iter().find(|tool| tool.name == name) {
+            if let Some(tool) = named(tools, name) {
                 return Some(success(id, &called(tool, &params["arguments"], reach)));
             }
-            match (beside, plan(tools)) {
-                (Some(vectorcraft), Some(plan)) if name == vectorcraft::NAME => {
-                    success(id, &vectorcraft.seen(plan, &params["arguments"]).unwrap_or_else(|Refused(why)| refused(&why)))
+            let open = vectorcraft::OPEN.iter().find(|open| open.name == name);
+            match (beside, open.and_then(|open| Some((open, named(tools, open.through)?)))) {
+                (Some(vectorcraft), Some((open, tool))) => {
+                    success(id, &vectorcraft.seen(open, tool, &params["arguments"]).unwrap_or_else(|Refused(why)| refused(&why)))
                 }
                 (Some(vectorcraft), _) if vectorcraft.has(name) => match vectorcraft.ask("tools/call", params) {
                     Ok(result) => success(id, &result),
@@ -206,9 +207,9 @@ fn answered(line: &[u8], tools: &[Tool], reach: &Reach, beside: &mut Option<Vect
     })
 }
 
-/// The tool that plans a design.
-fn plan(tools: &[Tool]) -> Option<&Tool> {
-    tools.iter().find(|tool| tool.name == "plan")
+/// The tool `name` of `tools`.
+fn named<'t>(tools: &'t [Tool], name: &str) -> Option<&'t Tool> {
+    tools.iter().find(|tool| tool.name == name)
 }
 
 /// The result of a call that isn't made, for the agent to read `why`.
