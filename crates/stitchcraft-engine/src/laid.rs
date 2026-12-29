@@ -54,12 +54,13 @@ mod tests {
 
     #[test]
     fn req_asm_011_a_place_on_the_canvas_is_found_in_the_hoop_and_back() {
-        // The design's point (30, 20) is 10 mm right of the hoop's centre, once it is turned a quarter to the right.
-        let laid = Laid::new(p(30.0, 20.0), p(10.0, 0.0), Turn::new(90.0).unwrap());
+        // The design's point (30, 20) is 10 mm right of the hoop's centre and 3 mm above it, once it is turned a quarter to the
+        // right.
+        let laid = Laid::new(p(30.0, 20.0), p(10.0, -3.0), Turn::new(90.0).unwrap());
         let near = |at: Point, to: Point| assert!(at.distance(to) < 1e-9, "{at:?} is not {to:?}");
         // 5 mm further right on the canvas is 5 mm further down in the hoop, whose y runs down.
-        near(laid.in_hoop(p(35.0, 20.0)).unwrap(), p(10.0, 5.0));
-        near(laid.on_canvas(p(10.0, 5.0)).unwrap(), p(35.0, 20.0));
+        near(laid.in_hoop(p(35.0, 20.0)).unwrap(), p(10.0, 2.0));
+        near(laid.on_canvas(p(10.0, 2.0)).unwrap(), p(35.0, 20.0));
         for at in [p(0.0, 0.0), p(-7.5, 31.25), p(30.0, 20.0)] {
             near(laid.on_canvas(laid.in_hoop(at).unwrap()).unwrap(), at);
         }
