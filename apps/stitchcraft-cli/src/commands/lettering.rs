@@ -21,7 +21,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::json;
 use stitchcraft_core::{Budget, Code, Diagnostic, Severity};
-use stitchcraft_engine::design::Path as Outline;
+use stitchcraft_engine::design::{Path as Outline, Turn};
 use stitchcraft_outlines::{Failed, Font as OutlineFont};
 use stitchcraft_plan::profiles;
 use stitchcraft_plan::{FormatId, MachineProfile};
@@ -33,7 +33,7 @@ use super::render_diagnostics;
 use super::report::{self, Report};
 use super::{Entries, Outcome, Status, asked_profile, describe_file, describe_plan, describe_threads, distinct, output_format};
 use crate::cli::LetteringArgs;
-use crate::{craft_fonts, files};
+use crate::{craft_fonts, files, resize};
 
 /// Runs `stitch lettering`.
 pub fn run(args: &LetteringArgs) -> Outcome {
@@ -87,7 +87,11 @@ pub fn run(args: &LetteringArgs) -> Outcome {
             let along = Along { path: path.clone(), position: args.text_position, vertical: args.vertical_text_position };
             lettering::set_along(&font, &text, &how, &along, &Budget::DEFAULT)
         }
-        None => lettering::set(&font, &text, &how, &Budget::DEFAULT),
+        None => fitted(args, profile, scale, |scale| {
+            let set = lettering::set(&font, &text, &Lettering { scale, ..how }, &Budget::DEFAULT)?;
+            Ok((set.scale, set))
+        })
+        .map(|(_, set)| set),
     };
     let set = match set {
         Ok(set) => set,
@@ -97,13 +101,18 @@ pub fn run(args: &LetteringArgs) -> Outcome {
         }
     };
     let size = scale_line(&font, set.scale);
+    let settings = &font.settings;
+    if settings.size > 0.0 {
+        report.say("height_mm", hundredths(settings.size * set.scale / 100.0));
+        report.say("heights_mm", json!([settings.min_scale, settings.max_scale].map(|scale| hundredths(scale * settings.size))));
+    }
     let path = args.path.as_ref().zip(along.as_ref()).map(|(file, (named, _))| format!("{named} of {}", file.display()));
     written(args, (set, said, false), (format, profile), (described(&font, &name), ("scale", size), path), report)
 }
 
 /// The text of `args` set in the font file `bytes`, called `name`, planned for `profile` and written in
 /// `format`, as [`run`] writes an embroidery font's.
-fn outlined(args: &LetteringArgs, name: &str, bytes: Vec<u8>, (format, profile): (FormatId, &MachineProfile), report: Report<'_>) -> Outcome {
+fn outlined(args: &LetteringArgs, name: &str, bytes: Vec<u8>, (format, profile): (FormatId, &MachineProfile), mut report: Report<'_>) -> Outcome {
     if let Some(given) = embroidery_only(args) {
         return Outcome::usage(format!("{given} belongs to an embroidery font's folder, and `{}` is a font file", args.font.display()));
     }
@@ -123,11 +132,34 @@ fn outlined(args: &LetteringArgs, name: &str, bytes: Vec<u8>, (format, profile):
     };
     let how = lettering_of(args);
     let text = args.text.replace("\\n", "\n");
-    let set = match glyphs::set(&font, name, &text, height, &how, &Budget::DEFAULT) {
+    let set = |height| glyphs::set(&font, name, &text, height, &how, &Budget::DEFAULT).map(|set| (height, set));
+    let (height, set) = match fitted(args, profile, height, set) {
         Ok(set) => set,
         Err(unset) => return report.refuse(String::new(), &[unset]),
     };
+    report.say("height_mm", hundredths(height));
     written(args, (set, Vec::new(), true), (format, profile), (name.to_string(), ("height", format!("{height:.1} mm, the capitals'")), None), report)
+}
+
+/// `mm` as the report has it, to hundredths of a millimetre.
+fn hundredths(mm: f64) -> serde_json::Value {
+    json!((mm * 100.0).round() / 100.0)
+}
+
+/// The text as `set` sets it at `size`, and with `--fit` again at the size at which the hoop holds it, when it is too large. `set` gives
+/// the size it set it at too, which a font may keep within its own range.
+fn fitted(
+    args: &LetteringArgs,
+    profile: &MachineProfile,
+    size: f64,
+    set: impl Fn(f64) -> Result<(f64, lettering::Set), Diagnostic>,
+) -> Result<(f64, lettering::Set), Diagnostic> {
+    let (size, text) = set(size)?;
+    let factor = args.fit.then(|| resize::shrunk(&text.design, profile, args.turn.unwrap_or(Turn::NONE))).flatten();
+    match factor {
+        Some(factor) => set(size * factor),
+        None => Ok((size, text)),
+    }
 }
 
 /// `design` with the rules' settings `set` (`--set`) on each of its elements digitized automatically, the last
@@ -158,10 +190,13 @@ fn written(
     mut report: Report<'_>,
 ) -> Outcome {
     said.extend(set.warnings.iter().cloned());
-    let design = match ruled(&set.design, &args.set) {
+    let mut design = match ruled(&set.design, &args.set) {
         Ok(design) => design,
         Err(refused) => return report.refuse(String::new(), &[refused]),
     };
+    if let Some(turn) = args.turn {
+        design.settings.rotate_on_export = turn;
+    }
     let sewn = sew_design(&design, said, profile, format, design_name(&args.output));
     let Sewn { mut diagnostics, plan: Some(plan), file: Some(machine_file), back: Some(back), .. } = sewn else {
         let said = if fold { per_glyph(sewn.diagnostics) } else { sewn.diagnostics };
