@@ -103,7 +103,7 @@ fn pin_of(text: &str, name: &str, sum: &str) -> Result<(Pin, toml::Table), Strin
     let field = |key: &str| table.get(key).and_then(toml::Value::as_str).map(str::to_string).ok_or(format!("{name}: no `{key}`"));
     let pin = Pin { repository: field("repository")?, commit: field("commit")?, sha256: sum.to_string() };
     let text = format!("repository = {:?}\ncommit = {:?}\nsha256 = {:?}\n", pin.repository, pin.commit, pin.sha256);
-    let pin = Pin::parse(&text).map_err(|e| e.replacen(super::PIN, name, 1))?;
+    let pin = Pin::parse(name, &text)?;
     Ok((pin, table))
 }
 

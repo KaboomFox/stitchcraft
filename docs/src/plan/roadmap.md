@@ -577,7 +577,7 @@ says what each program offers, and how well each one sews is for the blind compa
 
 | Step | Deliverable | Done when |
 |---|---|---|
-| M17.1 | The plug-ins to download, published by GitHub. A workflow builds the 13 modules with the embroidery fonts in them, tries them in VectorCraft and puts them on the project's releases page in one file, with the fonts' licences and a checksum. Up to now a person had to build each one. A build by the install page had no embroidery font, since the page didn't name `STITCHCRAFT_FONTS_DIR` | a person downloads one file and letters a text in VectorCraft, and no one ran a command to publish it |
+| M17.1 | The plug-ins to download. A workflow builds the 13 modules with the embroidery fonts in them and tries them in VectorCraft, packed in one file with the fonts' licences. It puts the file on the project's releases page when the owner asks: she decided on 2026-12-28 that it isn't public yet. Before, a person had to build each one, and a build by the install page had no embroidery font. Built: `cargo xtask download` and the `plugins` workflow | a person downloads one file and letters a text in VectorCraft without building anything |
 | M17.2 | One server for an agent. `stitch mcp` reaches the document open in VectorCraft and passes on VectorCraft's own tools. An agent now works with 2 servers and carries a saved copy from one to the other. It starts with a decision record, since the project uses only VectorCraft's documented commands | an agent draws a shape in the open window, gives it stitches and sees them as they will sew, through one server |
 | M17.3 | An agent sees a design object by object. One tool gives each object's name, settings, thread, stitches, cuts and problems, each problem with its place in millimetres. Another draws the real stitches of the whole design, one object or a region | an agent names the object behind a problem, and shows it close up |
 | M17.4 | An agent changes a design and knows whether it got better. One tool sets the stitches of one object or many in one undo step, and answers with the problems that are new. Another compares a plan with an earlier one, by the measures of `stitch inspect`. It follows M17.3, and M2.14 and M2.15 make its measures better | a change that makes a design sew worse is reported as worse, and one call takes it back |
@@ -590,8 +590,7 @@ says what each program offers, and how well each one sews is for the blind compa
 | M17.11 | A design checked before it sews. The playback of M2.12, the time a design takes, the length of each thread and the printed page of M16.12, from the command line and for an agent | a person knows how long a design sews before starting it |
 | M17.12 | One file for each name in a list. One command makes them from a design and a list, and reports the names that don't fit. `stitch mcp` serves it too, and M16.17 uses it | 5 names make 5 files, and a name too long for the hoop is reported |
 
-The order is the table's. M17.1 comes first, since nobody can use the rest without a download. Its first release needs the
-owner's word. The satin's values in M17.5 are confirmed by the next sew-out.
+The order is the table's. M17.1 is built, and is done once the owner has the workflow publish its first file. The satin's values in M17.5 are confirmed by the next sew-out.
 
 Left for later, with what the comparison found: a review of a design as an embroiderer gives it (M2.17 starts it), versions side by side,
 moving single stitches, test swatches, a base layer for towels from a selection, redwork, cutwork, couching and sending to a machine.

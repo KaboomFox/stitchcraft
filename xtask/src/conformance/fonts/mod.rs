@@ -212,7 +212,7 @@ struct Sewn {
 /// Runs the glyph differential with `options`: the fonts' verdicts go to `outcome`.
 pub fn run(root: &Path, options: &Options, outcome: &mut Outcome) {
     let Some(inkstitch) = Inkstitch::ready(root, outcome) else { return };
-    let corpus = match corpus::unpacked(root) {
+    let corpus = match corpus::unpacked(root, corpus::PIN) {
         Ok(Some(corpus)) => corpus,
         Ok(None) => {
             outcome.skipped = Some("Ink/Stitch's fonts are not fetched: run cargo xtask corpus".to_string());

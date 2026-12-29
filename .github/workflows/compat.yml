@@ -113,7 +113,7 @@ jobs:
         uses: ./.github/actions/vectorcraft-archive
       # The exporters hold Ink/Stitch Small Font, which the lettering scenario sews in, and `stitch` finds the
       # same font: both from the pinned corpus (docs/src/design/fonts.md, Fonts built into the plug-ins).
-      - name: Ink/Stitch's fonts, built into the exporters (pinned by SHA-256)
+      - name: The embroidery fonts, built into the exporters (pinned by SHA-256)
         if: steps.ref.outputs.ref != ''
         uses: ./.github/actions/fonts
         with:

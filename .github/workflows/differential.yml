@@ -60,6 +60,8 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - uses: ./.github/actions/inkstitch
       - uses: ./.github/actions/fonts
+        with:
+          corpus: "true"
       - run: cargo xtask conformance --differential
       - name: Keep the report
         if: always()
@@ -128,6 +130,8 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - uses: ./.github/actions/inkstitch
       - uses: ./.github/actions/fonts
+        with:
+          corpus: "true"
       - run: cargo xtask conformance --differential --filter inkstitch-fonts --every-glyph --shard ${{ matrix.part }}/6
       - name: Keep the report
         if: always()

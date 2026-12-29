@@ -27,6 +27,7 @@ mod design_map;
 mod deviations;
 mod docs;
 mod docs_audit;
+mod download;
 mod examples;
 mod extension;
 mod figures;
@@ -174,6 +175,11 @@ enum Command {
         #[arg(long)]
         record: bool,
     },
+    /// Build the VectorCraft plug-ins with their fonts, and write the folder that is packed into their download
+    Download {
+        /// The folder to write, which must not exist
+        out: PathBuf,
+    },
     /// Write the folder that is packed into the extension for Claude's desktop app
     Extension {
         /// The system it is for
@@ -227,6 +233,8 @@ enum Command {
         #[arg(long)]
         pictures: bool,
     },
+    /// Fetch StitchCraft's embroidery fonts, which fonts.toml pins, and print their folder
+    Fonts,
     /// Fetch Ink/Stitch's fonts at the pinned commit into the cache, check them, and list the fonts taken
     Corpus {
         /// Fetch M15's font files in their place: the Google fonts Ink/Stitch's fonts were made from and
@@ -370,11 +378,13 @@ fn run(command: Command) -> Result<(), String> {
         Command::Shots { check, vectorcraft } => shots::run(check, vectorcraft),
         Command::Api { check } => api::run(check),
         Command::Coverage { record } => coverage::run(record),
+        Command::Download { out } => download::run(&out),
         Command::Extension { platform, stitch, out } => extension::run(platform, &stitch, &out),
         Command::Installer { platform, stitch, app, out } => installer::run(platform, &stitch, &app, &out),
         Command::Mutants { record, changed, dirs } => mutants::run(record, changed, &dirs),
         Command::Perf { record, pictures } => perf::run(record, pictures),
         Command::Likeness { record, pictures } => likeness::run(record, pictures),
+        Command::Fonts => corpus::run_own(),
         Command::Corpus { font_files: false, .. } => corpus::run(),
         Command::Corpus { font_files: true, sample: true, .. } => corpus::sample::run(),
         Command::Corpus { font_files: true, glyphs: false, .. } => corpus::files::run(),

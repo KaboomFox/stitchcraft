@@ -236,7 +236,7 @@ fn prepare_contract(reference: &str) -> Result<(PathBuf, Option<toolchain::Pin>)
 }
 
 pub fn contract(reference: &str) -> Result<(), String> {
-    run_contract(&build_modules()?, reference)
+    run_contract(&build_modules(None)?, reference)
 }
 
 /// Level A with the modules in `modules`: the contract crate's tests against VectorCraft at `reference`.
@@ -259,7 +259,7 @@ fn run_contract(modules: &Path, reference: &str) -> Result<(), String> {
 /// `cargo xtask compat e2e`: Level B with the `vectorcraft-cli` at `cli`, or with the one in the archive of
 /// the release `reference`.
 pub fn e2e(reference: Option<&str>, cli: Option<&Path>) -> Result<(), String> {
-    let modules = build_modules()?;
+    let modules = build_modules(None)?;
     let (cli, _) = vectorcraft_cli(reference, cli)?;
     let level = run_e2e(&cli, &modules);
     if level.passed {
@@ -317,7 +317,7 @@ pub fn track(track: &str, reference: &str, cli: Option<&Path>) -> Result<(), Str
         return Err(format!("there is no track `{track}`: the tracks are {}", report::TRACKS.join(", ")));
     }
     let failed = |e: String| Level { passed: false, failures: vec![e] };
-    let modules = build_modules();
+    let modules = build_modules(None);
     let contract = match &modules {
         Ok(dir) => run_contract(dir, reference).map_or_else(failed, |()| Level { passed: true, failures: Vec::new() }),
         Err(e) => failed(e.clone()),
@@ -374,8 +374,9 @@ pub(crate) fn install(name: &str, path: &str) -> Value {
 }
 
 /// Builds each of the plug-in's modules for wasm32 into `target/compat/plugins/<name>.wasm`, and prints
-/// their sizes, which a CI run shows as a notice: the folder.
-pub(crate) fn build_modules() -> Result<PathBuf, String> {
+/// their sizes, which a CI run shows as a notice: the folder. The exporters hold the listed embroidery fonts from
+/// the folder `fonts`, or without it from the one the build option names, if it is set.
+pub(crate) fn build_modules(fonts: Option<&Path>) -> Result<PathBuf, String> {
     if !wasm::target_installed() {
         return Err(format!("the {} target is not installed: rustup target add {}", wasm::TARGET, wasm::TARGET));
     }
@@ -389,6 +390,9 @@ pub(crate) fn build_modules() -> Result<PathBuf, String> {
         cmd.args(["build", "-p", "stitchcraft-vc-plugin", "--release", "--locked", "--target", wasm::TARGET]);
         if name != "hello" {
             cmd.args(["--features", name]);
+        }
+        if let Some(fonts) = fonts {
+            cmd.env("STITCHCRAFT_FONTS_DIR", fonts);
         }
         util::run(cmd, &format!("cargo build the {name} plug-in for {}", wasm::TARGET))?;
         let module = out.join(format!("{name}.wasm"));
