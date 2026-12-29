@@ -78,7 +78,7 @@ impl VectorCraft {
         let mut server = VectorCraft { child, input: Some(input), output: BufReader::new(output), asked: 0, tools: Vec::new() };
         server.greet().map_err(|failed| format!("VectorCraft's command line, {}, serves no agent: {}", program.display(), failed.why()))?;
         if beside == Beside::Window && !server.has_a_window() {
-            return Err("VectorCraft has no window open that lets agents in. Open VectorCraft and allow agents in its settings, or use \
+            return Err("VectorCraft has no window open that lets agents in. Open VectorCraft, turn on Let AI agents use this window under Edit › Preferences › AI Integrations, or use \
                  `--vectorcraft headless`."
                 .to_string());
         }

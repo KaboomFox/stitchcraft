@@ -81,8 +81,8 @@ saving a file in between:
 
 - **`headless`** runs a VectorCraft without a window, which keeps to the same folders. It has no plug-ins, and the shapes sew by the rules of
   [automatic digitizing](embroider-a-vectorcraft-design.md).
-- **`window`** uses the VectorCraft you have open, and you watch the agent draw. Allow agents in VectorCraft first. Its own settings
-  say which folders they may use there. With no window open to agents, the server says so and doesn't start.
+- **`window`** uses the VectorCraft you have open, and you watch the agent draw. It needs VectorCraft 0.26 or later. Turn on
+  **Let AI agents use this window** under **Edit › Preferences › AI Integrations** first. The same page names the folders agents may use there. With no window open to agents, the server says so and doesn't start.
 
 The tool `see_open_design` answers with a picture of the open design's stitches, its threads and its problems. It
 doesn't save anything, and your design keeps its name and its unsaved changes.

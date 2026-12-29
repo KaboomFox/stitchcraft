@@ -11,7 +11,7 @@ An agent that draws and sews needed 2 MCP servers. `vectorcraft-cli mcp` draws, 
 saved the design under another name for each look, and planned that file. A person had to set up both servers with the same folders.
 Milestone M17 compared this with a program whose one server does both.
 
-What was checked on 2026-12-29, with VectorCraft 0.25.2:
+What was checked on 2026-12-29, with VectorCraft 0.25.2, and in an open window with 0.27.0:
 
 - Both servers speak revision 2025-06-18 of the protocol. VectorCraft's has 33 tools and `stitch`'s 14, and no name is in both.
 - `document.serialize` gives the document in its answer, in VectorCraft's own format, with its effects. The document keeps its file, its
@@ -37,7 +37,8 @@ What was checked on 2026-12-29, with VectorCraft 0.25.2:
 - A tool VectorCraft adds or renames reaches the agent without a release of StitchCraft.
 - If VectorCraft stops, its tools say so and `stitch`'s own go on. The agent's program starts the server again to have them back.
 - VectorCraft's prompts and resources aren't passed on. For them the agent's program connects to VectorCraft's server as well.
-- Release 0.25.2 lets an agent into its window only when it is started with `--control 7979` and a token. Newer ones have a switch in the ArtCraft Launcher.
+- An agent can use an open window from VectorCraft 0.26 on, once the person allows it in VectorCraft's Preferences. Release 0.25.2 needed the
+  app to be started with a port and a token.
 
 ## Alternatives considered
 
