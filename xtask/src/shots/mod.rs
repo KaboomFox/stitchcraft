@@ -36,7 +36,7 @@ use std::path::Path;
 
 use serde::Deserialize;
 use stitchcraft_cli::commands::plan::Source;
-use stitchcraft_core::Budget;
+use stitchcraft_core::{Budget, Point, Rect};
 use stitchcraft_engine::auto::rules::PRESETS;
 use stitchcraft_engine::design::{Design, Element, Path as Outline, Shape};
 use stitchcraft_engine::normalize::stroke;
@@ -127,6 +127,10 @@ pub struct Shot {
     /// which the reference machine doesn't cut. The alt text must say so ([`CUT_WORDS`]).
     #[serde(default)]
     pub cut_jumps: bool,
+    /// `stitch` shots: the part of the design drawn, LEFT, TOP, WIDTH and HEIGHT in millimetres from the hoop's centre, as
+    /// `stitch objects --region` takes it (`REQ-RND-007`). All of it when absent.
+    #[serde(default)]
+    pub region: Option<[f64; 4]>,
     /// `stitch` shots in the thickness style: whether a key is drawn under the picture (`REQ-RND-006`).
     #[serde(default)]
     pub key: bool,
@@ -336,8 +340,8 @@ fn foreign(shot: &Shot) -> Vec<String> {
     if !shot.sides.is_empty() {
         found.push("`sides` are a differential shot's".to_string());
     }
-    if (shot.guides || shot.cut_jumps || shot.key) && shot.kind != "stitch" {
-        found.push("`guides`, `cut_jumps` and `key` are a stitch shot's".to_string());
+    if (shot.guides || shot.cut_jumps || shot.key || shot.region.is_some()) && shot.kind != "stitch" {
+        found.push("`guides`, `cut_jumps`, `region` and `key` are a stitch shot's".to_string());
     }
     found
 }
@@ -419,9 +423,17 @@ fn scenes(root: &Path, shot: &Shot) -> Result<Vec<Scene>, String> {
                 }
             }
             scene.guides.clone_from(&guides);
-            Ok(scene)
+            framed(scene, shot.region)
         })
         .collect()
+}
+
+/// `scene` with only the part `region` names drawn, all of it without one.
+fn framed(scene: Scene, region: Option<[f64; 4]>) -> Result<Scene, String> {
+    let Some([left, top, width, height]) = region else { return Ok(scene) };
+    let corner = |x: f64, y: f64| Point::new(x, y).map_err(|e| format!("`region`: {e}"));
+    let area = Rect::around([corner(left, top)?, corner(left + width, top + height)?]).ok_or("`region` is no area")?;
+    scene.framed(area).map_err(|e| e.to_string())
 }
 
 /// The plan of a `stitch` shot's machine file, read as `stitch inspect` reads it, once for each image the
@@ -649,6 +661,7 @@ mod tests {
             style: Some("simple".to_string()),
             guides: false,
             cut_jumps: false,
+            region: None,
             key: false,
             fabric: None,
             scale: Some(2.0),
@@ -840,7 +853,7 @@ mod tests {
     #[test]
     fn the_drawing_options_are_a_stitch_shot_s() {
         let shot = |toml: &str| -> Shot { toml::from_str(&format!("id = \"probe\"\nalt = \"A probe\"\n{toml}")).unwrap() };
-        let refused = "`guides`, `cut_jumps` and `key` are a stitch shot's";
+        let refused = "`guides`, `cut_jumps`, `region` and `key` are a stitch shot's";
         for option in ["guides = true", "cut_jumps = true", "key = true"] {
             assert_eq!(foreign(&shot(&format!("kind = \"picture\"\npicture = \"pear\"\n{option}"))), [refused], "{option}");
             assert_eq!(foreign(&shot(&format!("kind = \"photo\"\n{option}"))), [refused], "{option}");

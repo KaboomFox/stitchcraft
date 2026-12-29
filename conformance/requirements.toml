@@ -349,6 +349,15 @@ rationale = "A heat map without a key can't be read: the reader has to find in t
 milestone = "M13"
 status = "active"
 
+[[req]]
+id = "REQ-RND-007"
+area = "render"
+level = "L2"
+statement = "A preview can show a part of a design (`Scene::framed`): a box in millimetres from the hoop's centre, with the margin a whole design has round it. The picture is as large as the box and the margin at its scale, and shows there what the picture of the whole design shows. A stitch that crosses its edge is cut there."
+rationale = "A problem in a stitch or 2 can't be seen in a picture of the whole hoop."
+milestone = "M17"
+status = "active"
+
 # ── Parameters ─────────────────────────────────────────────────────────────────────────────────────
 
 [[req]]
@@ -1759,6 +1768,15 @@ level = "L2"
 statement = "A design without `underlays_first` plans as it did before M10.15, word for word, and so does an element that sets it off, or that joins no run but for SC-I0506. Every golden file the suite compares stayed as it was, but TS-17C's, which sews the setting."
 rationale = "The setting is StitchCraft's own and off by default (ADR-0018): files that don't set it must sew as they did, in StitchCraft and in Ink/Stitch alike."
 milestone = "M10"
+status = "active"
+
+[[req]]
+id = "REQ-ASM-011"
+area = "plan/assembly"
+level = "L2"
+statement = "Planning says where the design lies in the hoop (`PlanOutcome::laid`): from it a place on the design's canvas is found in millimetres from the hoop's centre, and back, with the design's turn on export."
+rationale = "A plan's stitches are measured from the hoop's centre and a diagnostic's place is on the canvas, so neither could be shown beside the other."
+milestone = "M17"
 status = "active"
 
 # ── Finalize and check ─────────────────────────────────────────────────────────────────────────────
@@ -4013,8 +4031,26 @@ status = "active"
 id = "REQ-CLI-063"
 area = "cli"
 level = "L1"
-statement = "With `--vectorcraft`, the tool `see_open_design` plans a copy of the design open in VectorCraft as `stitch plan` plans a file, with the arguments of `plan` but for those that name a file. It answers what `plan` answers: what is printed, the report and the picture. It writes no file a person keeps, names no folder it worked in, and the document keeps its file, its name and its unsaved changes. A design VectorCraft gives no copy of is said, with VectorCraft's reason."
+statement = "With `--vectorcraft`, the tool `see_open_design` plans a copy of the design open in VectorCraft as `stitch plan` plans a file, with the arguments of `plan` but for those that name a file. It answers what `plan` answers: what is printed, the report and the picture. It writes no file a person keeps, names no folder it worked in, and the document keeps its file, its name and its unsaved changes. The tool `see_open_objects` does the same with `stitch objects`. A design VectorCraft gives no copy of is said, with VectorCraft's reason."
 rationale = "An agent looks after each change, and a look must not save over the person's design."
+milestone = "M17"
+status = "active"
+
+[[req]]
+id = "REQ-CLI-064"
+area = "cli"
+level = "L1"
+statement = "`stitch objects` plans a drawing as `stitch plan` does and lists its objects in their sewing order: each with its name, element, kind, threads, stitches, jumps, trims, longest stitch and the box round them, the settings of its parts that aren't the defaults, and what is said of it, warnings and errors under `problems` and the rest under `notes`, each with its hint and its place. Each stitch of the plan is of one object, and the base layer is an object of its own, without a name. Places are in millimetres from the hoop's centre, and `hoop` says where on the canvas that is. `thickest` gives the thickest spot and each object's thread there. A design with errors is listed too, with exit status 1 and no picture. A picture is refused, and the message says to trace it first."
+rationale = "Whoever puts a problem right works on one object, and a machine file keeps none. The thickest spot is of no one object, and the warning about it names at most 3 of them in a sentence."
+milestone = "M17"
+status = "active"
+
+[[req]]
+id = "REQ-CLI-065"
+area = "cli"
+level = "L1"
+statement = "`stitch objects --object` shows the objects it names alone, by a name or an element, and `--region`, LEFT,TOP,WIDTH,HEIGHT in millimetres from the hoop's centre, those that sew in an area. `--output` draws the stitches as they sew: the whole design, the named objects without any thread of the others or between them, or the area. Without `--scale` it is drawn as close as 1000 pixels show, from 8 to 50 pixels a millimetre. An object the design doesn't have is a usage error that names those it has, 20 at the most."
+rationale = "What is wrong with an object is seen close up, and what lies under another object is seen only without it."
 milestone = "M17"
 status = "active"
 

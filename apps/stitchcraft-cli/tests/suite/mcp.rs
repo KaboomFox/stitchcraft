@@ -133,6 +133,7 @@ fn req_cli_053_each_command_is_a_tool_with_its_own_arguments() {
         [
             "folders",
             "plan",
+            "objects",
             "expand",
             "lettering",
             "font_sample",
@@ -157,7 +158,7 @@ fn req_cli_053_each_command_is_a_tool_with_its_own_arguments() {
     let of = |name: &str| &plan["inputSchema"]["properties"][name];
     assert_eq!((&of("auto")["type"], &of("format")["enum"]), (&json!("boolean"), &json!(["pes", "dst"])));
     assert_eq!((&of("set")["type"], &of("design")["type"], &of("size")["type"]), (&json!("array"), &json!("string"), &json!(["string", "number"])));
-    assert!(of("design")["description"].is_string() && listed[7]["inputSchema"]["properties"]["scale"]["default"].is_string());
+    assert!(of("design")["description"].is_string() && listed[8]["inputSchema"]["properties"]["scale"]["default"].is_string());
     let read_only: Vec<&str> = (listed.as_array().unwrap().iter())
         .filter(|tool| tool["annotations"]["readOnlyHint"] == true)
         .map(|tool| tool["name"].as_str().unwrap())
@@ -356,7 +357,7 @@ mod vectorcraft {
         let (with, without) = (named(&answers[1]), named(&ask(&dir, &[("tools/list", json!({}))])[0]));
         // Stitch's own first, `plan` among them once, then the 3 that VectorCraft alone has.
         assert_eq!(with[..without.len()], without[..]);
-        assert_eq!(with[without.len()..], ["see_open_design", "draw_shape", "run_command", "ui_inspect"]);
+        assert_eq!(with[without.len()..], ["see_open_design", "see_open_objects", "draw_shape", "run_command", "ui_inspect"]);
         // A call goes on as it came, and its answer comes back as it is, an error of the protocol too.
         assert_eq!(answers[2]["result"], json!({ "content": [], "isError": false, "drawn": true }));
         assert_eq!(answers[3]["error"], json!({ "code": -32602, "message": "no such shape" }));
@@ -398,6 +399,26 @@ mod vectorcraft {
         assert!(own.contains_key("profile") && !own.contains_key("output") && !own.contains_key("preview") && own.len() < plan.len());
         // An open window has folders of its own.
         assert_eq!(std::fs::read_to_string(dir.join("heard")).unwrap().lines().next(), Some("mcp"));
+    }
+
+    #[test]
+    fn req_cli_063_the_open_design_is_shown_object_by_object() {
+        let dir = folders("open-objects");
+        let program = program(&dir, true, &copied());
+        let see = |arguments: Value| ("tools/call", json!({ "name": "see_open_objects", "arguments": arguments }));
+        let answers = beside(&dir, &program, "window", &[see(json!({ "auto": true })), see(json!({ "object": ["Moon"] }))]);
+        let seen = &answers[0]["result"];
+        assert_eq!(seen["isError"], false, "{}", said(seen));
+        let objects = seen["structuredContent"]["objects"].as_array().unwrap();
+        // The element ends in the object's id in VectorCraft, by which its tools take it.
+        assert!(
+            objects.iter().any(|object| object["element"].as_str().unwrap().starts_with("vc:") && object["stitches"].as_u64() > Some(100)),
+            "{seen}"
+        );
+        assert!(picture(seen).unwrap().starts_with(PNG) && !seen.to_string().contains("stitch-open"));
+        assert_eq!(std::fs::read_dir(dir.join("out")).unwrap().count(), 0);
+        let unknown = &answers[1]["result"];
+        assert!(unknown["isError"] == true && said(unknown).contains("no object `Moon`"), "{unknown}");
     }
 
     #[test]

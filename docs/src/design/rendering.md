@@ -103,6 +103,12 @@ are at most 4,096 pixels on a side (64 MiB of pixels); a larger request is refus
 message gives the largest scale that fits. Drawing charges the caller's work budget: one unit per element
 plus one per pixel of its length, so `SC-E0004` stops a pathological request instead of a long wait.
 
+### A part of a design
+
+`Scene::framed` draws a box of the design instead of all of it (`REQ-RND-007`), with the same margin round it. The scene
+keeps every hole. The canvas cuts a stitch that crosses the edge. The picture shows the same there as the whole
+design's. `stitch objects --region` uses it, and a docs shot with `region`.
+
 ## Determinism
 
 | Risk | Answer |

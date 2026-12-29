@@ -8,6 +8,7 @@ use stitchcraft_plan::{PlanBuilder, Provenance, Rgb, Role, Thread};
 
 use super::*;
 use crate::auto::thick::Thickest;
+use crate::design::Turn;
 use crate::design::{Hints, Path, Shape};
 use crate::generators::Approach;
 use crate::names::Names;
@@ -31,7 +32,8 @@ fn planned(name: &'static str, fills: f64, on: &[&str]) -> Planned {
     for element in ["a", "b", "c"] {
         builder.element(id(element)).unwrap();
     }
-    let outcome = PlanOutcome { plan: Some(builder.finish()), diagnostics: vec![Diagnostic::new(Code::AutoThick, name)], names: Names::default() };
+    let outcome =
+        PlanOutcome { plan: Some(builder.finish()), diagnostics: vec![Diagnostic::new(Code::AutoThick, name)], names: Names::default(), laid: None };
     Planned {
         outcome,
         once: None,
@@ -199,10 +201,10 @@ fn req_auto_244_a_spot_is_found_where_the_design_is_drawn() {
     // below the pen on the hoop lies 1 mm to its right as drawn.
     let at = |x: f64, y: f64| Point::new(x, y).unwrap();
     let mut spots = [at(-3.0, 5.0), at(-3.0, 4.0)];
-    drawn(&mut spots, (at(10.0, 20.0), at(-3.0, 4.0)), Turn::RIGHT);
+    drawn(&mut spots, Laid::new(at(10.0, 20.0), at(-3.0, 4.0), Turn::RIGHT));
     assert_eq!(spots, [at(11.0, 20.0), at(10.0, 20.0)]);
     let mut spots = [at(-1.0, 4.5)];
-    drawn(&mut spots, (at(10.0, 20.0), at(-3.0, 4.0)), Turn::NONE);
+    drawn(&mut spots, Laid::new(at(10.0, 20.0), at(-3.0, 4.0), Turn::NONE));
     assert_eq!(spots, [at(12.0, 20.5)]);
 }
 

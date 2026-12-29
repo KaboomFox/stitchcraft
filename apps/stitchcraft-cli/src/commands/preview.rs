@@ -17,12 +17,19 @@ use stitchcraft_render::Settings;
 
 use super::report::{self, Report};
 use super::{Outcome, Status, asked_profile, distinct, reader_warnings, render_diagnostics, unknown_colors};
-use crate::cli::PreviewArgs;
+use crate::cli::{PreviewArgs, PreviewStyle};
+
+/// How a picture in `style` at `scale` pixels a millimetre is drawn, or why it can't be.
+pub fn settings(style: PreviewStyle, scale: f32) -> Result<Settings, Outcome> {
+    let range = || Outcome::usage(format!("the scale must be from {} to {} pixels per millimetre", Settings::MIN_SCALE, Settings::MAX_SCALE));
+    Settings::new(style.into(), scale).ok_or_else(range)
+}
 
 /// Runs `stitch preview`.
 pub fn run(args: &PreviewArgs) -> Outcome {
-    let Some(settings) = Settings::new(args.style.into(), args.scale) else {
-        return Outcome::usage(format!("the scale must be from {} to {} pixels per millimetre", Settings::MIN_SCALE, Settings::MAX_SCALE));
+    let settings = match settings(args.style, args.scale) {
+        Ok(settings) => settings,
+        Err(outcome) => return outcome,
     };
     let profile = match asked_profile(args.profile.as_deref()) {
         Ok(asked) => asked.unwrap_or(profiles::REFERENCE),
@@ -75,7 +82,7 @@ mod tests {
     use stitchcraft_testkit::temp::TempDir;
 
     use super::*;
-    use crate::cli::{PreviewStyle, ReportArgs};
+    use crate::cli::ReportArgs;
 
     fn golden(name: &str) -> PathBuf {
         PathBuf::from(format!("{}/../../conformance/golden/{name}", env!("CARGO_MANIFEST_DIR")))
