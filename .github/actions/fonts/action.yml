@@ -18,7 +18,8 @@ inputs:
       then name the folder of fonts (docs/src/design/fonts.md, Fonts built into the plug-ins).
     default: "false"
   corpus:
-    description: '"true" to fetch Ink/Stitch's fonts too, for the differential.'
+    description: >-
+      "true" to fetch Ink/Stitch's fonts too, for the differential.
     default: "false"
 runs:
   using: composite
