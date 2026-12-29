@@ -249,6 +249,8 @@ mod tests {
         let mut json: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&report).unwrap()).unwrap();
         assert_eq!(json["file"]["path"], file.display().to_string());
         json["file"]["path"] = serde_json::json!("conformance/golden/plans/patch.pes");
+        // Of the hoops, the reference machine's alone: each machine added has more.
+        json["hoops"].as_array_mut().unwrap().retain(|hoop| hoop.as_str().unwrap().starts_with("brother-pe800-"));
         let snapshot = PathBuf::from(format!("{}/src/commands/inspect/report.json", env!("CARGO_MANIFEST_DIR")));
         if std::env::var_os("STITCHCRAFT_BLESS_INSPECT").is_some() {
             std::fs::write(&snapshot, serde_json::to_string_pretty(&json).unwrap() + "\n").unwrap();
