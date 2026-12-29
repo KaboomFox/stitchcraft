@@ -18,6 +18,7 @@ use crate::profile::{FormatId, MachineProfile, PaletteId, TrimSupport};
 pub(super) const PE800: MachineProfile = MachineProfile {
     id: "brother-pe800-5x7",
     name: "Brother PE800 with its 5 × 7 in hoop",
+    maker: "Brother",
     hoop: Size::new(Mm::from_tenths(1300), Mm::from_tenths(1800)),
     comfort: None,
     format: FormatId::PesV1,

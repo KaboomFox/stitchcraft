@@ -96,6 +96,8 @@ pub struct MachineProfile {
     pub id: &'static str,
     /// Human name, such as "Brother PE800 with its 5 × 7 in hoop", which messages put after "the".
     pub name: &'static str,
+    /// Who makes the machine, such as "Brother": the words its name starts with.
+    pub maker: &'static str,
     /// The sewing field of the hoop.
     pub hoop: Size,
     /// The area where the machine sews most accurately; larger designs get a warning.
@@ -120,6 +122,12 @@ impl MachineProfile {
     /// are what a plan may have (REQ-PLAN-006). The machine's own limits stay its own.
     pub fn writing(&self, format: FormatId) -> MachineProfile {
         MachineProfile { format, ..self.clone() }
+    }
+
+    /// The machine's name and its hoop's, as people say them: "Brother PE800" and "5 × 7 in" (REQ-PRF-005).
+    pub fn machine_and_hoop(&self) -> (&'static str, &'static str) {
+        let (machine, hoop) = self.name.split_once(" with its ").unwrap_or((self.name, ""));
+        (machine, hoop.trim_end_matches(" hoop"))
     }
 
     /// The problems with this profile's values, empty when it is valid (REQ-PRF-001).

@@ -278,6 +278,8 @@ pub struct Machine {
     pub id: String,
     /// Its name, such as "Brother PE800 with its 5 × 7 in hoop".
     pub name: String,
+    /// Who makes it.
+    pub maker: String,
     /// The hoop's field, in millimetres.
     pub hoop: [f32; 2],
     /// The extension of the files it reads.
@@ -294,6 +296,7 @@ impl Machine {
         Some(Machine {
             id: text("id")?.to_string(),
             name: text("name")?.to_string(),
+            maker: text("maker")?.to_string(),
             hoop: pair(profile.get("hoop_mm")?)?,
             extension: text("format")?.split(' ').next()?.to_ascii_lowercase(),
             trims: !text("trims")?.starts_with("none"),
@@ -527,9 +530,9 @@ mod tests {
 
     #[test]
     fn a_machine_is_read_with_its_hoop_and_file() {
-        let profile = json!({ "id": "a", "name": "A", "hoop_mm": [130.0, 180.0], "format": "PES v1", "trims": "none (cut jump threads by hand)" });
+        let profile = json!({ "id": "a", "name": "A", "maker": "B", "hoop_mm": [130.0, 180.0], "format": "PES v1", "trims": "none (cut jump threads by hand)" });
         let machine = Machine::read(&profile).unwrap();
-        assert_eq!((machine.hoop, machine.extension.as_str(), machine.trims), ([130.0, 180.0], "pes", false));
+        assert_eq!((machine.maker.as_str(), machine.hoop, machine.extension.as_str(), machine.trims), ("B", [130.0, 180.0], "pes", false));
     }
 
     #[test]
@@ -543,7 +546,15 @@ mod tests {
         assert!(first_error(&json!({})).is_none());
         let missing = Programs { stitch: "no/such/program".into(), vectorcraft: "no".into(), fonts: "no".into() };
         assert!(missing.machines().unwrap_err().details.contains("no/such/program"));
-        let machine = Machine { id: "a".into(), name: "A".into(), hoop: [1.0, 1.0], extension: "pes".into(), trims: true, spools: Vec::new() };
+        let machine = Machine {
+            id: "a".into(),
+            name: "A".into(),
+            maker: "A".into(),
+            hoop: [1.0, 1.0],
+            extension: "pes".into(),
+            trims: true,
+            spools: Vec::new(),
+        };
         let words = missing.sew(&Design::Words("Anna".into(), "a_font"), &machine, 0, None).unwrap_err();
         assert!(words.plain == UNLETTERED && words.details.contains("no/such/program"));
     }
