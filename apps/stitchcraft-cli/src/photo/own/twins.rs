@@ -5,7 +5,7 @@
 //! asks for a spool more and often a stop more, and on cloth the 2 look the same.
 //!
 //! **How alike.** By CIEDE2000, which follows the eye better than HyAB does between dark or strong colours: 2 navies 3.8
-//! apart by it are more than 11 apart by HyAB. 2 colours near black are alike from farther off ([`BLACKS`]).
+//! apart by it are more than 11 apart by HyAB. 2 colours near black are alike from farther off (`BLACKS`).
 //!
 //! The commonest colour of those alike stays. A colour joins one that stays, never one that has joined another, so a row of
 //! shades, each like the next, doesn't end up as one.

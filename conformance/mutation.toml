@@ -1742,3 +1742,9 @@ file = "crates/stitchcraft-engine/src/auto/openings/lines.rs"
 mutant = "replace > with >= in Lines::reach_out"
 line = "let Some(Nearest { far, edge, on, between }) = farthest.filter(|farthest| farthest.far > most) else { break };"
 why = "the bound is half a computed width and 0.05 mm, and a place of the edge lies exactly that far only by a rounding of the last digit"
+
+[[equivalent]]
+file = "apps/stitchcraft-cli/src/photo/own/twins.rs"
+mutant = "replace < with <= in alike"
+line = "(far < most).then_some(far)"
+why = "the distance of 2 colours of 8 bits a channel is a computed root, and none comes out as exactly 4 or 9"
