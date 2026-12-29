@@ -21,7 +21,7 @@ const NO_TOOLS: [&str; 2] = ["mcp", "bug-report"];
 const KEPT_BACK: [&str; 2] = ["report", "vectorcraft_cli"];
 /// The arguments that name a file or folder the command reads. Every other path is one it writes, so that a path nobody
 /// thought of here is held to the stricter folders.
-const READ: [&str; 5] = ["design", "file", "picture", "font", "path"];
+const READ: [&str; 7] = ["design", "file", "picture", "font", "path", "before", "after"];
 
 /// Why a call isn't made.
 #[derive(Debug)]
@@ -162,6 +162,11 @@ impl Tool {
         options.extend(places);
         let cli = Cli::try_parse_from(options).map_err(|error| Refused(error.render().to_string()))?;
         Ok(Call { command: cli.command, picture, scratch })
+    }
+
+    /// Whether the argument `name` names a file or a folder.
+    pub fn names_a_file(&self, name: &str) -> bool {
+        self.arguments.iter().any(|arg| arg.get_id() == name && is_path(arg))
     }
 
     fn keeps_back(&self, name: &str) -> bool {

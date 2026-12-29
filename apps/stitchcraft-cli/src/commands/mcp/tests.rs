@@ -8,7 +8,7 @@ fn reach(folder: &Path) -> Reach {
 /// What the server answers to `input`, one value for each line.
 fn answers(input: &[u8]) -> Vec<Value> {
     let mut out = Vec::new();
-    serve(&mut &*input, &mut out, &reach(Path::new("."))).unwrap();
+    serve(&mut &*input, &mut out, &reach(Path::new(".")), &mut None).unwrap();
     String::from_utf8(out).unwrap().lines().map(|line| serde_json::from_str(line).unwrap()).collect()
 }
 

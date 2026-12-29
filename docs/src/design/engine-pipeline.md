@@ -1,6 +1,6 @@
 # Engine pipeline
 
-<!-- implements: crates/stitchcraft-engine/src/normalize/mod.rs, crates/stitchcraft-engine/src/generate.rs, crates/stitchcraft-engine/src/generate/**, crates/stitchcraft-engine/src/generators/next.rs, crates/stitchcraft-engine/src/assemble.rs, crates/stitchcraft-engine/src/finalize.rs, crates/stitchcraft-engine/src/check.rs, crates/stitchcraft-engine/src/check/**, crates/stitchcraft-engine/src/thin.rs, crates/stitchcraft-engine/src/pipeline.rs, crates/stitchcraft-engine/src/underlays_first.rs, crates/stitchcraft-engine/src/underlays_first/**, apps/stitchcraft-cli/src/commands/plan.rs, apps/stitchcraft-cli/src/commands/plan/**, crates/stitchcraft-engine/src/pipeline/** -->
+<!-- implements: crates/stitchcraft-engine/src/normalize/mod.rs, crates/stitchcraft-engine/src/generate.rs, crates/stitchcraft-engine/src/generate/**, crates/stitchcraft-engine/src/generators/next.rs, crates/stitchcraft-engine/src/assemble.rs, crates/stitchcraft-engine/src/finalize.rs, crates/stitchcraft-engine/src/check.rs, crates/stitchcraft-engine/src/check/**, crates/stitchcraft-engine/src/thin.rs, crates/stitchcraft-engine/src/pipeline.rs, crates/stitchcraft-engine/src/laid.rs, crates/stitchcraft-engine/src/underlays_first.rs, crates/stitchcraft-engine/src/underlays_first/**, apps/stitchcraft-cli/src/commands/plan.rs, apps/stitchcraft-cli/src/commands/plan/**, crates/stitchcraft-engine/src/pipeline/** -->
 
 From a `Design` to a checked `StitchPlan`. Each stage is a module in `stitchcraft-engine` with its
 own tests; stages communicate only through the types in the [data model](data-model.md).
@@ -427,6 +427,10 @@ design's coordinates, and finalize moves it once it has left out the points the 
 box is the finished plan's, as in Ink/Stitch. A design's stop position adds a jump to it before each `Stop`.
 At the stop position the frame is clear of the needle for an appliqué or a check, and sewing resumes with a
 jump back. The plan's bounds take in that jump, and the hoop check measures them (`SC-E0701`).
+
+Planning also gives how it moved the design, as `PlanOutcome::laid` (`REQ-ASM-011`). A diagnostic's place is on the canvas, and
+`Laid::in_hoop` finds it among the stitches. `Laid::on_canvas` goes the other way. The plan again of a design that sews
+too thick looks for its thick spots by the same function.
 
 An SVG file gives both with Ink/Stitch's `origin` and `stop_position` commands, a VectorCraft document with
 objects named `stitch:origin` and `stitch:stop-position` (M8.8). Each is a point anywhere in the document.

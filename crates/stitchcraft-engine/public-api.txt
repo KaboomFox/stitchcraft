@@ -1272,8 +1272,14 @@ pub fn stitchcraft_engine::testsheets::TestSheet::uses_file_features(&self) -> b
 pub const stitchcraft_engine::testsheets::STITCH_LEN: f64
 pub static stitchcraft_engine::testsheets::SHEETS: &[stitchcraft_engine::testsheets::TestSheet]
 pub fn stitchcraft_engine::testsheets::find(&str) -> core::option::Option<&'static stitchcraft_engine::testsheets::TestSheet>
+pub struct stitchcraft_engine::Laid
+impl stitchcraft_engine::Laid
+pub fn stitchcraft_engine::Laid::in_hoop(&self, stitchcraft_core::units::Point) -> core::option::Option<stitchcraft_core::units::Point>
+pub fn stitchcraft_engine::Laid::on_canvas(&self, stitchcraft_core::units::Point) -> core::option::Option<stitchcraft_core::units::Point>
+pub const fn stitchcraft_engine::Laid::turn(&self) -> stitchcraft_engine::design::Turn
 pub struct stitchcraft_engine::PlanOutcome
 pub stitchcraft_engine::PlanOutcome::diagnostics: alloc::vec::Vec<stitchcraft_core::diag::Diagnostic>
+pub stitchcraft_engine::PlanOutcome::laid: core::option::Option<stitchcraft_engine::Laid>
 pub stitchcraft_engine::PlanOutcome::names: stitchcraft_engine::names::Names
 pub stitchcraft_engine::PlanOutcome::plan: core::option::Option<stitchcraft_plan::plan::StitchPlan>
 pub struct stitchcraft_engine::Stopped

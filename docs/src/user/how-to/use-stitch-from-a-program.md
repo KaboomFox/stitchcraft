@@ -70,5 +70,26 @@ Tell your agent's program to start the server with the folders it may use. Most 
   It reaches no file outside them. A file in the second is replaced when the agent gives its name again, so keep your own files out of it.
 - **`--vectorcraft-cli`** names VectorCraft's command line when it isn't on the `PATH`. Tracing a PNG or JPEG picture needs it.
 
+### Draw and sew through one server
+
+Add `--vectorcraft` and the agent has VectorCraft's own tools too. It can draw a shape, change it and see how it sews, without
+saving a file in between:
+
+```json
+"args": ["mcp", "--read-root", "/embroidery/designs", "--write-root", "/embroidery/sewn", "--vectorcraft", "headless"]
+```
+
+- **`headless`** runs a VectorCraft without a window, which keeps to the same folders. It has no plug-ins, and the shapes sew by the rules of
+  [automatic digitizing](embroider-a-vectorcraft-design.md).
+- **`window`** uses the VectorCraft you have open, and you watch the agent draw. It needs VectorCraft 0.26 or later. Turn on
+  **Let AI agents use this window** under **Edit › Preferences › AI Integrations** first. The same page names the folders agents may use there. With no window open to agents, the server says so and doesn't start.
+
+The tool `see_open_design` answers with a picture of the open design's stitches, its threads and its problems. It
+doesn't save anything, and your design keeps its name and its unsaved changes. The tool `see_open_objects` shows the same design
+[object by object](look-at-one-object.md).
+
+The tool `set_open_stitches` gives objects their stitches, or changes a setting of them. It answers whether the design sews better or
+worse for it, with a picture of [both](judge-a-file.md#compare-with-an-earlier-version). One undo takes the change back. It needs StitchCraft's plug-ins in that VectorCraft.
+
 The server doesn't use the network. What your agent's program does with a design is up to that program.
 Clients that speak only the protocol's revision of 2026-07-28 can't use it yet.

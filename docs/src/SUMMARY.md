@@ -32,6 +32,7 @@
     - [Keep small parts of a picture](user/how-to/keep-small-parts.md)
     - [Make the rows of a fill follow a form](user/how-to/guide-the-rows.md)
     - [Find a shape by its name](user/how-to/find-a-shape.md)
+    - [Look at one object of a design](user/how-to/look-at-one-object.md)
     - [Expand an automatic design](user/how-to/expand-an-automatic-design.md)
     - [Report a bug](user/how-to/report-a-bug.md)
   - [Stitch types](user/stitches/README.md)
@@ -143,6 +144,7 @@
     - [0020 Fonts from a repository of their own](design/adr/0020-fonts-from-a-repository-of-their-own.md)
     - [0021 Font files read by skrifa and harfrust](design/adr/0021-fonts-read-by-skrifa-and-harfrust.md)
     - [0022 A simple app around the command line](design/adr/0022-a-simple-app-around-the-command-line.md)
+    - [0023 One server for an agent](design/adr/0023-one-server-for-an-agent.md)
 
 # Plan
 

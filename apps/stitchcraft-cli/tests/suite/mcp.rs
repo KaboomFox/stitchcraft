@@ -26,8 +26,14 @@ fn folders(name: &str) -> TempDir {
 
 /// The server's answers to `requests`, each a method and its parameters, by their order.
 fn ask(dir: &TempDir, requests: &[(&str, Value)]) -> Vec<Value> {
+    ask_with(dir, &[], requests)
+}
+
+/// [`ask`], with the server started with `more` arguments.
+fn ask_with(dir: &TempDir, more: &[&str], requests: &[(&str, Value)]) -> Vec<Value> {
     let mut server = stitchcraft_testkit::reach::case(Command::new(env!("CARGO_BIN_EXE_stitch")))
         .args(["mcp", "--read-root", "in", "--write-root", "out"])
+        .args(more)
         .current_dir(dir)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -127,11 +133,13 @@ fn req_cli_053_each_command_is_a_tool_with_its_own_arguments() {
         [
             "folders",
             "plan",
+            "objects",
             "expand",
             "lettering",
             "font_sample",
             "testsheet",
             "inspect",
+            "compare",
             "preview",
             "convert",
             "profiles",
@@ -151,7 +159,7 @@ fn req_cli_053_each_command_is_a_tool_with_its_own_arguments() {
     let of = |name: &str| &plan["inputSchema"]["properties"][name];
     assert_eq!((&of("auto")["type"], &of("format")["enum"]), (&json!("boolean"), &json!(["pes", "dst"])));
     assert_eq!((&of("set")["type"], &of("design")["type"], &of("size")["type"]), (&json!("array"), &json!("string"), &json!(["string", "number"])));
-    assert!(of("design")["description"].is_string() && listed[7]["inputSchema"]["properties"]["scale"]["default"].is_string());
+    assert!(of("design")["description"].is_string() && listed[9]["inputSchema"]["properties"]["scale"]["default"].is_string());
     let read_only: Vec<&str> = (listed.as_array().unwrap().iter())
         .filter(|tool| tool["annotations"]["readOnlyHint"] == true)
         .map(|tool| tool["name"].as_str().unwrap())
@@ -262,4 +270,273 @@ fn req_cli_054_the_server_starts_only_with_folders_it_can_use() {
     assert_eq!(status(&["mcp", "--read-root", "in", "--write-root", "none"]), Some(3));
     assert_eq!(status(&["mcp", "--read-root", "private.pes", "--write-root", "out"]), Some(2));
     assert_eq!(status(&["mcp", "--read-root", "in", "--read-root", "out", "--write-root", "out"]), Some(0));
+}
+
+/// VectorCraft's server, played by a shell script: it writes what it is sent to `heard`, and answers by the method. Its
+/// open design is a red square, the fixture `square` of these cases, which a copy gives in VectorCraft's own format only.
+#[cfg(unix)]
+mod vectorcraft {
+    use std::os::unix::fs::PermissionsExt as _;
+    use std::path::PathBuf;
+
+    use super::*;
+
+    /// A document of one red square 100 points wide, in base64.
+    fn square() -> String {
+        let path = r#"{"subpaths":[{"closed":true,"anchors":[{"p":[0,0]},{"p":[100,0]},{"p":[100,100]},{"p":[0,100]}]}]}"#;
+        let paint = r#"{"kind":"fill","paint":{"type":"solid","color":{"model":"rgb","r":1,"g":0,"b":0}}}"#;
+        let object = format!(r#"{{"id":2,"appearance":{{"items":[{paint}]}},"kind":{{"type":"path","path":{path}}}}}"#);
+        let layer = format!(r#"{{"id":1,"kind":{{"type":"layer","children":[{object}]}}}}"#);
+        let document = format!(r#"{{"format":"vectorcraft","version":4,"document":{{"layers":[{layer}]}}}}"#);
+        stitchcraft_vectorcraft::base64(document.as_bytes())
+    }
+
+    /// The program, in `dir`. `window` is whether a window answers, and `copy` the text the copy's answer has.
+    fn program(dir: &TempDir, window: bool, copy: &str) -> PathBuf {
+        program_with(dir, window, copy, &json!([]))
+    }
+
+    /// [`program`], whose square has the live effects `effects`.
+    fn program_with(dir: &TempDir, window: bool, copy: &str, effects: &Value) -> PathBuf {
+        let tools = |names: &[&str]| names.iter().map(|name| json!({ "name": name, "inputSchema": {} })).collect::<Vec<_>>();
+        let text = |text: &str, error: bool| json!({ "content": [{ "type": "text", "text": text }], "isError": error });
+        // The first page of its tools has one named as a tool of `stitch` is.
+        let pages = [
+            json!({ "tools": tools(&["draw_shape", "plan"]), "nextCursor": "2" }),
+            json!({ "tools": tools(&["run_command", "ui_inspect"]), "nextCursor": "3" }),
+        ];
+        // After the last page it goes on naming a next one, each empty, which is to be asked for once.
+        let endless = json!({ "tools": [], "nextCursor": "3" });
+        let answers = [
+            ("*'\"initialize\"'*", json!({ "protocolVersion": "2025-11-25", "capabilities": {}, "serverInfo": {} })),
+            ("*'\"cursor\":\"3\"'*", endless),
+            ("*'\"cursor\"'*", pages[1].clone()),
+            ("*tools/list*", pages[0].clone()),
+            ("*ui_inspect*", text("the window", !window)),
+            ("*document.serialize*vectorcraft*", text(copy, copy.starts_with("no "))),
+            ("*effect.list*", text(&json!({ "applied": [{ "id": 2, "effects": effects, "items": [] }] }).to_string(), false)),
+            ("*effect.*not_taken*", text("not_taken is no number", true)),
+            ("*effect.*", text(&json!({ "ids": [2] }).to_string(), false)),
+        ];
+        let mut script = String::from("#!/bin/sh\necho \"$@\" > heard\nwhile IFS= read -r line; do\n  printf '%s\\n' \"$line\" >> heard\n");
+        script.push_str("  id=$(printf '%s' \"$line\" | sed 's/.*\"id\":\\([0-9]*\\).*/\\1/')\n  case \"$line\" in\n");
+        script.push_str("    *notifications*) ;;\n    *leave*) exit 0 ;;\n    *parting*) printf '{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"content\":[],\"parting\":true}}' \"$id\"; exit 0 ;;\n    *wrong*) printf '{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32602,\"message\":\"no such shape\"}}\\n' \"$id\" ;;\n");
+        for (at, (pattern, answer)) in answers.iter().enumerate() {
+            std::fs::write(dir.join(format!("answer-{at}")), answer.to_string()).unwrap();
+            // Before each answer it says something of its own and asks something, neither of which answers the call.
+            script.push_str(&format!(
+                "    {pattern}) echo '{{\"jsonrpc\":\"2.0\",\"method\":\"notifications/message\"}}'; echo '{{\"jsonrpc\":\"2.0\",\"id\":\"q\",\"method\":\"roots/list\"}}'; \
+                 printf '{{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":%s}}\\n' \"$id\" \"$(cat answer-{at})\" ;;\n"
+            ));
+        }
+        script.push_str("    *) printf '{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"content\":[],\"isError\":false,\"drawn\":true}}\\n' \"$id\" ;;\n  esac\ndone\nsleep 0.3\necho done > left\n");
+        let program = dir.join("vectorcraft-cli");
+        std::fs::write(&program, script).unwrap();
+        std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+        program
+    }
+
+    fn copied() -> String {
+        json!({ "dataBase64": square(), "warnings": [] }).to_string()
+    }
+
+    /// The server's answers with VectorCraft's program at `program`, running `mode`.
+    fn beside(dir: &TempDir, program: &Path, mode: &str, requests: &[(&str, Value)]) -> Vec<Value> {
+        ask_with(dir, &["--vectorcraft", mode, "--vectorcraft-cli", program.to_str().unwrap()], requests)
+    }
+
+    #[test]
+    fn req_cli_062_an_agent_has_vectorcrafts_tools_beside_its_own() {
+        let dir = folders("beside");
+        let program = program(&dir, false, &copied());
+        let drawn = json!({ "name": "draw_shape", "arguments": { "kind": "star" } });
+        let wrong = json!({ "name": "draw_shape", "arguments": { "kind": "wrong" } });
+        let requests = [
+            ("initialize", json!({})),
+            ("tools/list", json!({})),
+            ("tools/call", drawn),
+            ("tools/call", wrong),
+            ("tools/call", json!({ "name": "none" })),
+        ];
+        let answers = beside(&dir, &program, "headless", &requests);
+        assert!(answers[0]["result"]["instructions"].as_str().unwrap().contains("see_open_design"));
+        let named = |answer: &Value| {
+            answer["result"]["tools"].as_array().unwrap().iter().map(|tool| tool["name"].as_str().unwrap().to_string()).collect::<Vec<_>>()
+        };
+        let (with, without) = (named(&answers[1]), named(&ask(&dir, &[("tools/list", json!({}))])[0]));
+        // Stitch's own first, `plan` among them once, then the 3 that VectorCraft alone has.
+        assert_eq!(with[..without.len()], without[..]);
+        assert_eq!(with[without.len()..], ["see_open_design", "see_open_objects", "set_open_stitches", "draw_shape", "run_command", "ui_inspect"]);
+        // A call goes on as it came, and its answer comes back as it is, an error of the protocol too.
+        assert_eq!(answers[2]["result"], json!({ "content": [], "isError": false, "drawn": true }));
+        assert_eq!(answers[3]["error"], json!({ "code": -32602, "message": "no such shape" }));
+        assert_eq!(answers[4]["error"]["code"], -32602);
+        let heard = std::fs::read_to_string(dir.join("heard")).unwrap();
+        assert!(heard.contains(r#""arguments":{"kind":"star"}"#), "{heard}");
+        // It was told that there is no more to do, and was waited for.
+        assert!(dir.join("left").exists());
+        // Each question has a number of its own, by which its answer is known.
+        let asked: Vec<Value> = heard.lines().filter_map(|line| serde_json::from_str(line).ok()).collect();
+        let numbers: Vec<u64> = asked.iter().filter(|asked| asked.get("method").is_some()).filter_map(|asked| asked["id"].as_u64()).collect();
+        assert!(numbers.len() > 4 && numbers.windows(2).all(|pair| pair[0] < pair[1]), "{numbers:?}");
+        // Without a window it is held to the server's own folders.
+        let folder = |name: &str| std::fs::canonicalize(dir.join(name)).unwrap().display().to_string();
+        let started = format!("mcp --headless --automation-read-root {} --automation-write-root {}", folder("in"), folder("out"));
+        assert_eq!(heard.lines().next(), Some(started.as_str()));
+    }
+
+    #[test]
+    fn req_cli_063_the_open_design_is_seen_and_nothing_is_written() {
+        let dir = folders("open");
+        let program = program(&dir, true, &copied());
+        let see = |arguments: Value| ("tools/call", json!({ "name": "see_open_design", "arguments": arguments }));
+        let answers =
+            beside(&dir, &program, "window", &[("tools/list", json!({})), see(json!({ "auto": true })), see(json!({ "output": "out/a.pes" }))]);
+        let seen = &answers[1]["result"];
+        assert_eq!(seen["isError"], false, "{}", said(seen));
+        assert!(picture(seen).unwrap().starts_with(PNG) && seen["structuredContent"]["stitches"].as_u64().unwrap() > 100);
+        // The files it was planned in are gone, and aren't named by where they were.
+        assert_eq!(seen["structuredContent"]["design"], "open.vectorcraft");
+        assert!(said(seen).starts_with("open.vectorcraft\n") && !seen.to_string().contains("stitch-open"), "{seen}");
+        assert_eq!(std::fs::read_dir(dir.join("out")).unwrap().count(), 0);
+        // It takes what `plan` takes but its files.
+        let refused = &answers[2]["result"];
+        assert!(refused["isError"] == true && said(refused).contains("no argument `output`"), "{refused}");
+        let tools = answers[0]["result"]["tools"].as_array().unwrap();
+        let schema = |name: &str| &tools.iter().find(|tool| tool["name"] == name).unwrap()["inputSchema"];
+        let (own, plan) = (schema("see_open_design")["properties"].as_object().unwrap(), schema("plan")["properties"].as_object().unwrap());
+        assert!(own.contains_key("profile") && !own.contains_key("output") && !own.contains_key("preview") && own.len() < plan.len());
+        // An open window has folders of its own.
+        assert_eq!(std::fs::read_to_string(dir.join("heard")).unwrap().lines().next(), Some("mcp"));
+    }
+
+    #[test]
+    fn req_cli_063_the_open_design_is_shown_object_by_object() {
+        let dir = folders("open-objects");
+        let program = program(&dir, true, &copied());
+        let see = |arguments: Value| ("tools/call", json!({ "name": "see_open_objects", "arguments": arguments }));
+        let answers = beside(&dir, &program, "window", &[see(json!({ "auto": true })), see(json!({ "object": ["Moon"] }))]);
+        let seen = &answers[0]["result"];
+        assert_eq!(seen["isError"], false, "{}", said(seen));
+        let objects = seen["structuredContent"]["objects"].as_array().unwrap();
+        // The element ends in the object's id in VectorCraft, by which its tools take it.
+        assert!(
+            objects.iter().any(|object| object["element"].as_str().unwrap().starts_with("vc:") && object["stitches"].as_u64() > Some(100)),
+            "{seen}"
+        );
+        assert!(picture(seen).unwrap().starts_with(PNG) && !seen.to_string().contains("stitch-open"));
+        assert_eq!(std::fs::read_dir(dir.join("out")).unwrap().count(), 0);
+        let unknown = &answers[1]["result"];
+        assert!(unknown["isError"] == true && said(unknown).contains("no object `Moon`"), "{unknown}");
+    }
+
+    #[test]
+    fn req_cli_063_a_design_vectorcraft_gives_no_copy_of_is_said() {
+        for (copy, why) in
+            [("no document is open", "no document is open"), ("{}", "no copy of the design"), (r#"{"dataBase64":"!"}"#, "no copy of the design")]
+        {
+            let dir = folders("no-copy");
+            let program = program(&dir, true, copy);
+            let answers = beside(&dir, &program, "headless", &[("tools/call", json!({ "name": "see_open_design" }))]);
+            assert!(answers[0]["result"]["isError"] == true && said(&answers[0]["result"]).contains(why), "{:?}", answers[0]);
+        }
+    }
+
+    #[test]
+    fn req_cli_067_an_object_gets_its_stitches_in_one_command_and_the_answer_compares() {
+        let ours = |name: &str| json!({ "id": format!("plugin.dev.stitchcraft.{name}"), "params": {} });
+        let set = |arguments: Value| ("tools/call", json!({ "name": "set_open_stitches", "arguments": arguments }));
+        let asked = json!({ "objects": ["vc:2"], "effect": "fill", "settings": { "angle": 45 } });
+        // An object without an effect gets it. One that has it, after another program's, has its settings changed.
+        let cases = [
+            (json!([]), "effect.apply", json!({ "effect": "plugin.dev.stitchcraft.fill", "ids": [2], "item": null, "params": { "angle": 45 } })),
+            (
+                json!([{ "id": "stylize.dropShadow" }, ours("fill")]),
+                "effect.setParams",
+                json!({ "index": 1, "ids": [2], "item": null, "params": { "angle": 45 } }),
+            ),
+        ];
+        for (effects, command, params) in cases {
+            let dir = folders("set");
+            let program = program_with(&dir, true, &copied(), &effects);
+            let answer = beside(&dir, &program, "window", &[set(asked.clone())])[0]["result"].clone();
+            assert_eq!(answer["isError"], false, "{}", said(&answer));
+            // The design is what it was here, for the stand-in changes nothing.
+            assert!(answer["structuredContent"]["verdict"] == "same" && picture(&answer).unwrap().starts_with(PNG), "{answer}");
+            assert!(said(&answer).starts_with("before.vectorcraft → after.vectorcraft\n") && !answer.to_string().contains("stitch-open"));
+            let heard = std::fs::read_to_string(dir.join("heard")).unwrap();
+            let commands: Vec<Value> = heard
+                .lines()
+                .filter_map(|line| serde_json::from_str::<Value>(line).ok())
+                .map(|message| message["params"]["arguments"].clone())
+                .filter(|asked| asked["command"].as_str().is_some_and(|command| command.starts_with("effect.") && command != "effect.list"))
+                .collect();
+            assert_eq!(commands, [json!({ "command": command, "params": params })]);
+        }
+    }
+
+    #[test]
+    fn req_cli_067_what_would_take_2_undos_or_sew_twice_is_refused_and_so_is_what_vectorcraft_refuses() {
+        let other = json!([{ "id": "plugin.dev.stitchcraft.satin" }]);
+        let cases = [
+            (json!([]), json!({ "objects": ["Moon"], "effect": "fill" }), "no object `Moon`"),
+            (json!([]), json!({ "objects": [], "effect": "fill" }), "`objects` is to be a list"),
+            (json!([]), json!({ "objects": ["vc:2"], "effect": "glue" }), "one of auto, fill, satin, stroke"),
+            (json!([]), json!({ "objects": ["vc:2"], "effect": "fill", "settings": 3 }), "`settings` is to be an object"),
+            (json!([]), json!({ "objects": ["vc:2"], "effect": "fill", "colour": "red" }), "no argument `colour`"),
+            (
+                json!([]),
+                json!({ "objects": ["vc:2"], "effect": "fill", "settings": { "angle": "not_taken" } }),
+                "refused effect.apply: not_taken is no number",
+            ),
+            (json!([]), json!({ "objects": ["stitchcraft:base"], "effect": "fill" }), "The base layer"),
+            (other, json!({ "objects": ["vc:2"], "effect": "fill" }), "sews by another effect, plugin.dev.stitchcraft.satin"),
+        ];
+        for (effects, arguments, why) in cases {
+            let dir = folders("set-refused");
+            let program = program_with(&dir, true, &copied(), &effects);
+            let answer =
+                beside(&dir, &program, "window", &[("tools/call", json!({ "name": "set_open_stitches", "arguments": arguments }))])[0]["result"]
+                    .clone();
+            assert!(answer["isError"] == true && said(&answer).contains(why), "{why}: {answer}");
+        }
+    }
+
+    #[test]
+    fn req_cli_062_a_vectorcraft_that_stops_is_said_and_the_other_tools_go_on() {
+        let dir = folders("stops");
+        let program = program(&dir, true, "");
+        let leave = json!({ "name": "draw_shape", "arguments": { "kind": "leave" } });
+        let answers =
+            beside(&dir, &program, "headless", &[("tools/call", leave.clone()), ("tools/call", leave), ("tools/call", json!({ "name": "folders" }))]);
+        for answer in &answers[..2] {
+            assert!(answer["result"]["isError"] == true && said(&answer["result"]).contains("VectorCraft doesn't answer"), "{answer}");
+        }
+        assert_eq!(answers[2]["result"]["isError"], false);
+        // One whose last answer has no line's end has answered all the same.
+        let parting = json!({ "name": "draw_shape", "arguments": { "kind": "parting" } });
+        assert_eq!(beside(&dir, &program, "headless", &[("tools/call", parting)])[0]["result"]["parting"], true);
+    }
+
+    #[test]
+    fn req_cli_062_the_server_does_not_start_without_the_vectorcraft_it_was_asked_for() {
+        let dir = folders("no-window");
+        let ended = |program: &Path, mode: &str| {
+            let args = ["mcp", "--read-root", "in", "--write-root", "out", "--vectorcraft", mode, "--vectorcraft-cli"];
+            let mut command = stitchcraft_testkit::reach::case(Command::new(env!("CARGO_BIN_EXE_stitch")));
+            let output = command.args(args).arg(program).current_dir(&dir).stdin(Stdio::null()).output().unwrap();
+            (output.status.code(), String::from_utf8(output.stderr).unwrap())
+        };
+        let (status, why) = ended(&program(&dir, false, ""), "window");
+        assert!(status == Some(3) && why.contains("has no window open that lets agents in"), "{status:?} {why}");
+        let (status, why) = ended(&dir.join("nothing"), "headless");
+        assert!(status == Some(3) && why.contains("could not be started"), "{status:?} {why}");
+        // `true` ends at once and serves no one.
+        let (status, why) = ended(Path::new("true"), "headless");
+        let reason = why.split_once("serves no agent: ").map(|(_, reason)| reason.trim());
+        assert!(
+            status == Some(3) && reason.is_some_and(|reason| reason.starts_with("it has stopped") || reason.starts_with("it takes no message")),
+            "{status:?} {why}"
+        );
+    }
 }
