@@ -639,8 +639,15 @@ Options:
       --vectorcraft-cli <PROGRAM>
           VectorCraft's command line, which traces a picture; by default `vectorcraft-cli` on the PATH
 
+      --vectorcraft <WHERE>
+          Give the agent VectorCraft's own tools too, and a tool that shows how the design open there sews
+
+          Possible values:
+          - headless: A VectorCraft without a window, which keeps to the same folders
+          - window:   The window a person has open. VectorCraft's own settings let agents in, and name the folders they may use
+
   -h, --help
-          Print help
+          Print help (see a summary with '-h')
 ```
 
 ## stitch explain

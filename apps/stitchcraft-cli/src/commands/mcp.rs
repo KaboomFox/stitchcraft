@@ -33,8 +33,10 @@ use crate::files;
 
 pub mod folders;
 pub mod tools;
+pub mod vectorcraft;
 
 use tools::{Refused, Tool};
+use vectorcraft::{Failed, VectorCraft};
 
 /// The revisions of the protocol the server speaks, the newest first.
 const VERSIONS: [&str; 4] = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
@@ -57,6 +59,11 @@ const INSTRUCTIONS: &str = "StitchCraft plans machine embroidery. Plan a design 
      stitches and threads, everything said about the design, and a picture of how it sews. Look at the picture before you say the \
      design is good. The folders tool lists the files there are and where you may write. The describe tool lists the embroidery parameters and the machines, and explain says what a diagnostic code means. \
      Give paths in full.";
+
+/// What it is told besides when it has VectorCraft's tools too.
+const WITH_VECTORCRAFT: &str = "You also have the tools of VectorCraft, a drawing program, to draw and change the design open in it. An \
+     object's stitches are an effect on it, which command effect.apply gives it. The see_open_design tool shows how the open design sews: \
+     look after each change.";
 
 /// The folders and the program a call may use.
 pub struct Reach {
@@ -94,7 +101,11 @@ pub fn run(args: &McpArgs) -> Outcome {
         Ok(reach) => reach,
         Err(outcome) => return outcome,
     };
-    ended(serve(&mut std::io::stdin().lock(), &mut std::io::stdout().lock(), &reach))
+    let mut beside = match args.vectorcraft.map(|beside| VectorCraft::start(beside, &reach)).transpose() {
+        Ok(beside) => beside,
+        Err(why) => return Outcome { stdout: String::new(), stderr: format!("stitch: {why}\n"), status: Status::Io },
+    };
+    ended(serve(&mut std::io::stdin().lock(), &mut std::io::stdout().lock(), &reach, &mut beside))
 }
 
 /// How `stitch mcp` ends when the server has `served`: a client that closes its end of the pipe has only gone.
@@ -107,7 +118,8 @@ fn ended(served: std::io::Result<()>) -> Outcome {
 }
 
 /// Answers each message of `input` on `output`, one a line, until `input` ends.
-fn serve(input: &mut dyn BufRead, output: &mut dyn Write, reach: &Reach) -> std::io::Result<()> {
+/// `beside` is VectorCraft's server, when the agent has its tools too.
+fn serve(input: &mut dyn BufRead, output: &mut dyn Write, reach: &Reach, beside: &mut Option<VectorCraft>) -> std::io::Result<()> {
     let tools = tools::all();
     loop {
         let mut line = Vec::new();
@@ -123,7 +135,7 @@ fn serve(input: &mut dyn BufRead, output: &mut dyn Write, reach: &Reach) -> std:
         if line.iter().all(u8::is_ascii_whitespace) {
             continue;
         }
-        if let Some(answer) = answered(&line, &tools, reach) {
+        if let Some(answer) = answered(&line, &tools, reach, beside) {
             writeln!(output, "{answer}")?;
             output.flush()?;
         }
@@ -131,7 +143,7 @@ fn serve(input: &mut dyn BufRead, output: &mut dyn Write, reach: &Reach) -> std:
 }
 
 /// The answer to the message `line`, or none to a notification.
-fn answered(line: &[u8], tools: &[Tool], reach: &Reach) -> Option<Value> {
+fn answered(line: &[u8], tools: &[Tool], reach: &Reach, beside: &mut Option<VectorCraft>) -> Option<Value> {
     let Ok(message) = serde_json::from_slice::<Value>(line) else {
         return Some(failure(&Value::Null, PARSE_ERROR, "The message is no JSON."));
     };
@@ -151,25 +163,57 @@ fn answered(line: &[u8], tools: &[Tool], reach: &Reach) -> Option<Value> {
                     "protocolVersion": version,
                     "capabilities": { "tools": {} },
                     "serverInfo": { "name": "stitchcraft", "title": "StitchCraft", "version": env!("CARGO_PKG_VERSION") },
-                    "instructions": INSTRUCTIONS,
+                    "instructions": if beside.is_some() { format!("{INSTRUCTIONS} {WITH_VECTORCRAFT}") } else { INSTRUCTIONS.to_string() },
                 }),
             )
         }
         "ping" => success(id, &json!({})),
-        "tools/list" => success(id, &json!({ "tools": std::iter::once(folders::json()).chain(tools.iter().map(Tool::json)).collect::<Vec<_>>() })),
+        "tools/list" => {
+            let mut listed: Vec<Value> = std::iter::once(folders::json()).chain(tools.iter().map(Tool::json)).collect();
+            if let Some(vectorcraft) = beside {
+                listed.extend(plan(tools).map(vectorcraft::json));
+                // A tool of the same name would hide one of this server's.
+                let own: Vec<Value> = listed.iter().map(|tool| tool["name"].clone()).collect();
+                listed.extend(vectorcraft.tools().iter().filter(|tool| !own.contains(&tool["name"])).cloned());
+            }
+            success(id, &json!({ "tools": listed }))
+        }
         "tools/call" => {
             let params = &message["params"];
             if params["name"] == folders::NAME {
                 let listed = folders::listed(reach);
                 return Some(success(id, &json!({ "content": [text(&listed.to_string())], "structuredContent": listed, "isError": false })));
             }
-            match params["name"].as_str().and_then(|name| tools.iter().find(|tool| tool.name == name)) {
-                Some(tool) => success(id, &called(tool, &params["arguments"], reach)),
-                None => failure(id, INVALID_PARAMS, &format!("There is no tool {}.", params["name"])),
+            let name = params["name"].as_str().unwrap_or_default();
+            if let Some(tool) = tools.iter().find(|tool| tool.name == name) {
+                return Some(success(id, &called(tool, &params["arguments"], reach)));
+            }
+            match (beside, plan(tools)) {
+                (Some(vectorcraft), Some(plan)) if name == vectorcraft::NAME => {
+                    success(id, &vectorcraft.seen(plan, &params["arguments"]).unwrap_or_else(|Refused(why)| refused(&why)))
+                }
+                (Some(vectorcraft), _) if vectorcraft.has(name) => match vectorcraft.ask("tools/call", params) {
+                    Ok(result) => success(id, &result),
+                    Err(Failed::Answered(code, why)) => failure(id, code, &why),
+                    Err(Failed::Gone(why)) => {
+                        success(id, &refused(&format!("VectorCraft doesn't answer: {why}. Ask the person to connect StitchCraft again.")))
+                    }
+                },
+                _ => failure(id, INVALID_PARAMS, &format!("There is no tool {}.", params["name"])),
             }
         }
         other => failure(id, NO_METHOD, &format!("There is no method {}.", super::printable(other))),
     })
+}
+
+/// The tool that plans a design.
+fn plan(tools: &[Tool]) -> Option<&Tool> {
+    tools.iter().find(|tool| tool.name == "plan")
+}
+
+/// The result of a call that isn't made, for the agent to read `why`.
+fn refused(why: &str) -> Value {
+    json!({ "content": [text(why)], "isError": true })
 }
 
 /// The result of calling `tool` with `arguments`: what the command printed, its report and a picture. An error is a result too, so that the agent
@@ -177,7 +221,7 @@ fn answered(line: &[u8], tools: &[Tool], reach: &Reach) -> Option<Value> {
 fn called(tool: &Tool, arguments: &Value, reach: &Reach) -> Value {
     let call = match tool.call(arguments, reach) {
         Ok(call) => call,
-        Err(Refused(why)) => return json!({ "content": [text(&why)], "isError": true }),
+        Err(Refused(why)) => return refused(&why),
     };
     let outcome = super::bug_report::guarded(&call.command, || super::run(&call.command));
     // The line that names the report is of a file that goes with the call.

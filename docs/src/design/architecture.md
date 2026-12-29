@@ -170,7 +170,8 @@ Beside a thread's colour code it gives the colour in words, which the simple app
 but one is a command, made from the grammar, and a call is parsed as a command line is. The other, `folders`, lists the designs an
 agent may read. The server limits an agent,
 which may act on what a stranger wrote. It reads and writes only in the folders a person names, and it can't
-choose a program to run.
+choose a program to run. With `--vectorcraft` the server starts VectorCraft's own behind it and passes its tools on, so that an agent draws and
+sees the stitches through one server ([ADR-0023](adr/0023-one-server-for-an-agent.md)).
 
 ## Errors and diagnostics
 
