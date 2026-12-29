@@ -383,10 +383,10 @@ fn shape_names(document: &Path) -> Result<Vec<String>, String> {
     Ok(sewn.names.sewing_order().into_iter().filter_map(|shape| shape.name.clone()).collect())
 }
 
-/// The module of the live effect `name` names, whose dialog a shot can show: a stitch family's, or the Auto
-/// effect's.
+/// The module of the live effect `name` names, whose dialog a shot can show: a stitch family's, the Auto
+/// effect's or the Lettering effect's.
 fn live_effect(name: &str) -> Option<Module> {
-    Module::all().into_iter().find(|module| module.name() == name && matches!(module, Module::Family(_) | Module::Auto))
+    Module::all().into_iter().find(|module| module.name() == name && matches!(module, Module::Family(_) | Module::Auto | Module::Lettering))
 }
 
 /// The role in the accessibility tree of the control VectorCraft's dialog gives a parameter of the type

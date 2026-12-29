@@ -11,15 +11,16 @@
 //! stays as VectorCraft draws it, and the export sews it in the embroidery font, with a warning when it
 //! can't (`SC-W1111`).
 //!
-//! **Why a text field names the font.** A document keeps the font's name, and sews the same wherever it is
-//! exported: in a plug-in built with other fonts, or by `stitch export` with a folder of fonts. A list of
-//! the fonts built in would make the manifest differ from build to build, and VectorCraft checks a record's
-//! value against the manifest of the plug-in installed.
+//! **Why a list and a text field name the font** (`REQ-VC-040`). A person chooses from the list without knowing how a font is
+//! called. The list is the same in every build (`LISTED`), whichever fonts are built in, because VectorCraft checks a record's
+//! value against the manifest of the plug-in installed. The text field takes a font that isn't listed, for `stitch export` with a
+//! folder of fonts. It wins over the list, so that a document made when there was only the field sews as it did. Either way the
+//! document keeps the font's name, and sews the same wherever it is exported.
 
 use stitchcraft_svg::lettering::{
     BACK_AND_FORTH, COLOR_SORT, LETTER_SPACING, LINE_HEIGHT, SCALE, SETTINGS, Setting, TEXT_ALIGN, TRIM, WIDEN_PERCENT, WIDEST, WORD_SPACING,
 };
-use stitchcraft_vectorcraft::lettering::{DEFAULT_FONT, FONT};
+use stitchcraft_vectorcraft::lettering::{FONT, LISTED_FONT};
 
 use crate::dialog::own;
 use crate::effect::RunError;
@@ -30,6 +31,22 @@ const PAGE: &str = "user/how-to/letter-in-vectorcraft.html";
 
 /// The most characters a font's name holds in the dialog.
 const MAX_FONT_CHARS: usize = 128;
+
+/// The fonts the dialog lists, by the names their `font.json` gives them: those of `built-in-fonts.txt`, in its order. The first is the
+/// default font. A name that is on the list never leaves it, because VectorCraft refuses a record whose choice isn't there.
+const LISTED: [&str; 11] = [
+    "Ink/Stitch Small Font",
+    "Barstitch Bold",
+    "Barstitch regular",
+    "Pacificlo",
+    "Pacificlo tiny",
+    "Allegria 55",
+    "Auberge Small",
+    "Excalibur KOR",
+    "Roaring Twenties KOR",
+    "Venezia",
+    "Initials Medium",
+];
 
 /// The settings of lettering the dialog shows, in its order, each with its row's label, and for a number
 /// its unit and the range the dialog takes. The 2 that place a text along a path are not among them: a text
@@ -46,16 +63,15 @@ const ROWS: [(Setting, &str, &str, f64, f64); 9] = [
     (WIDEN_PERCENT, "Widen columns", "%", 0.0, WIDEST),
 ];
 
-/// The effect's dialog: the font, then lettering's settings by Ink/Stitch's names, each with lettering's
+/// The effect's dialog: the font from the list, lettering's settings by Ink/Stitch's names, and the font by name. Each setting has lettering's
 /// own default and help ([`SETTINGS`]). A setting takes a number, a toggle or one of its values, as its
 /// `takes` says.
 pub(crate) fn options() -> Vec<(&'static str, Param)> {
-    let font = format!(
-        "The embroidery font the text sews in, by its name or its folder's. Left empty, it is `{DEFAULT_FONT}`, Ink/Stitch Small Font. The \
-         text keeps its own look in VectorCraft, and the export sews it in this font. The exporters hold the fonts they were built with, and \
-         an export names them when it doesn't find this one."
-    );
-    let mut rows = vec![(FONT, own(Schema::Text { default: "", max_length: MAX_FONT_CHARS }, "Font", &font, PAGE))];
+    let listed = "The embroidery font the text sews in. The text keeps its own look in VectorCraft, and the export sews it in this font. The \
+                  help page shows each font sewn, and the sizes it sews at.";
+    let other = "An embroidery font that isn't in the list, by its name or its folder's. Leave it empty to use the list: a font named here is \
+                 used in its place. The exporters hold the fonts they were built with, and an export names them when it doesn't find this one.";
+    let mut rows = vec![(LISTED_FONT, own(Schema::Choice { options: LISTED.to_vec(), default: LISTED[0] }, "Font", listed, PAGE))];
     for (setting, label, unit, min, max) in ROWS {
         debug_assert!(SETTINGS.contains(&setting));
         let schema = match setting.takes {
@@ -67,6 +83,8 @@ pub(crate) fn options() -> Vec<(&'static str, Param)> {
         param.ui.unit = Some(unit).filter(|unit| !unit.is_empty());
         rows.push((setting.name, param));
     }
+    // Last, because few need it.
+    rows.push((FONT, own(Schema::Text { default: "", max_length: MAX_FONT_CHARS }, "Another font", other, PAGE)));
     rows
 }
 
@@ -89,11 +107,23 @@ mod tests {
         let names: Vec<&str> = rows.iter().map(|(name, _)| *name).collect();
         assert_eq!(
             names,
-            ["font", "scale", "text_align", "letter_spacing", "word_spacing", "line_height", "back_and_forth", "color_sort", "trim", "widen_percent"]
+            [
+                "listed_font",
+                "scale",
+                "text_align",
+                "letter_spacing",
+                "word_spacing",
+                "line_height",
+                "back_and_forth",
+                "color_sort",
+                "trim",
+                "widen_percent",
+                "font"
+            ]
         );
         // Each default, given to lettering by its name, leaves lettering's defaults as they are.
         let mut how = Lettering::default();
-        for (name, param) in rows.iter().skip(1) {
+        for (name, param) in rows.iter().filter(|(name, _)| ![LISTED_FONT, FONT].contains(name)) {
             let value = stitchcraft_vectorcraft::param_text(&param.schema.default_value()).unwrap();
             assert!(how.take(name, &value), "{name}: {value}");
             assert!(param.ui.help.as_ref().is_some_and(|help| !help.is_empty()), "{name}");
@@ -104,7 +134,7 @@ mod tests {
             match &param.schema {
                 Schema::Choice { options, default } => {
                     assert!(options.contains(default), "{name}");
-                    assert!(options.iter().all(|option| Lettering::default().take(name, option)), "{name}");
+                    assert!(*name == LISTED_FONT || options.iter().all(|option| Lettering::default().take(name, option)), "{name}");
                 }
                 Schema::Number { min, max, default } => {
                     assert!(min < default && default < max || *default == 0.0 && *min <= 0.0 && *max > 0.0, "{name}");
@@ -118,10 +148,24 @@ mod tests {
         let toggles: Vec<&str> = rows.iter().filter(|(_, param)| matches!(param.schema, Schema::Bool { .. })).map(|(name, _)| *name).collect();
         assert_eq!(toggles, ["back_and_forth"]);
         let units: Vec<Option<&str>> = rows.iter().map(|(_, param)| param.ui.unit).collect();
-        assert_eq!(units, [None, Some("%"), None, Some("mm"), Some("mm"), Some("mm"), None, None, None, Some("%")]);
+        assert_eq!(units, [None, Some("%"), None, Some("mm"), Some("mm"), Some("mm"), None, None, None, Some("%"), None]);
         // Trims stay off unless asked for, for a machine that cuts no thread.
         let trim = rows.iter().find(|(name, _)| *name == "trim").unwrap();
         assert_eq!(trim.1.schema.default_value(), json!("off"));
+    }
+
+    #[test]
+    fn req_vc_040_the_list_holds_each_font_that_may_be_built_in_by_its_own_name() {
+        use stitchcraft_vectorcraft::lettering::{DEFAULT_FONT, font_name, is_named};
+
+        let folders: Vec<&str> =
+            include_str!("../built-in-fonts.txt").lines().map(str::trim).filter(|line| !line.is_empty() && !line.starts_with('#')).collect();
+        assert_eq!((LISTED.len(), folders[0]), (folders.len(), DEFAULT_FONT));
+        // Built without fonts there is none to compare, and CI builds with them.
+        for (font, listed) in crate::fonts::FONTS.iter().zip(LISTED) {
+            let settings = font.files.iter().find(|(path, _)| *path == stitchcraft_svg::font::SETTINGS).unwrap().1;
+            assert!(is_named(listed, "", font_name(settings).as_deref()), "{listed} isn't the name of {}", font.name);
+        }
     }
 
     #[test]

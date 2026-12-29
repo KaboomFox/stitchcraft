@@ -1014,9 +1014,23 @@ there all the same with a knot at each end, and it is too short for anybody to c
 Now the words that keep their level rows are too, when they lie on one colour or on bare cloth as those do. In them,
 letters nearer than 0.6 mm sew on where they come nearest: their own thread hides the join.
 
+**Along the line they stand in** (M13.147, `REQ-AUTO-279`, `auto/openings/joins.rs`). At first the foot was the lowest place on the
+page. That is right for a level word alone. On a badge most words run round an edge, and of 2 letters that stand on their side
+the lowest places are the side of one and the middle of the other. So the thread went through the middle of those words. Now the
+letters that sew one after the other in a line are a run, and where one runs aslant, down is square to the way it takes at each 2
+letters. Which side that is is told once for the whole run: a word that goes to the right has its foot on its right. A word up
+the side of a badge has no such side by itself, and it gets the one of the words it goes on in.
+
+**Across a word space** the thread jumps from foot to foot too, up to 9.9 mm, as between the letters of a font file. The 2
+letters have to stand beside each other in a line of 3 or more, and be alike in height. Without that the rule moved the threads
+between the highlights of a letter, 2 drips and some stars, and laid them over bare cloth.
+
+Measured on 2026-12-29 on 94 logos, patches and texts, 42 change. They have as many stitches and jumps as before. Judged blind at
+the 76 places that change most, 46 are better, 24 alike and 6 worse. **What gets worse:** a word drawn upside down is joined
+along its letters' heads, since the rule knows which way a word runs and not which way it reads.
+
 **What it doesn't reach.** The dot of an `i` in a picture is a shape of its own, sewn between 2 letters where it lies
-nearest, but for the [dots that are kept](#thin-letters-and-the-dots-of-letters). The jump across a word space stays where the letters come nearest. The letters of a font file have a rule for
-both.
+nearest, but for the [dots that are kept](#thin-letters-and-the-dots-of-letters). The letters of a font file have a rule for it.
 
 Measured on 2026-12-26, every jump drawn as the thread it leaves:
 

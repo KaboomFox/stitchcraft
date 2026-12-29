@@ -32,8 +32,9 @@ use crate::cli::McpArgs;
 use crate::files;
 
 pub mod folders;
+pub mod set;
 pub mod tools;
-pub mod vectorcraft;
+mod vectorcraft;
 
 use tools::{Refused, Tool};
 use vectorcraft::{Failed, VectorCraft};
@@ -63,7 +64,7 @@ const INSTRUCTIONS: &str = "StitchCraft plans machine embroidery. Plan a design 
 /// What it is told besides when it has VectorCraft's tools too.
 const WITH_VECTORCRAFT: &str = "You also have the tools of VectorCraft, a drawing program, to draw and change the design open in it. An \
      object's stitches are an effect on it, which command effect.apply gives it. The see_open_design tool shows how the open design sews: \
-     look after each change. The see_open_objects tool shows it object by object.";
+     look after each change. The see_open_objects tool shows it object by object. The set_open_stitches tool changes how objects sew and says whether the design is better or worse for it.";
 
 /// The folders and the program a call may use.
 pub struct Reach {
@@ -172,6 +173,7 @@ fn answered(line: &[u8], tools: &[Tool], reach: &Reach, beside: &mut Option<Vect
             let mut listed: Vec<Value> = std::iter::once(folders::json()).chain(tools.iter().map(Tool::json)).collect();
             if let Some(vectorcraft) = beside {
                 listed.extend(vectorcraft::OPEN.iter().filter_map(|open| Some(vectorcraft::json(open, named(tools, open.through)?))));
+                listed.push(set::json());
                 // A tool of the same name would hide one of this server's.
                 let own: Vec<Value> = listed.iter().map(|tool| tool["name"].clone()).collect();
                 listed.extend(vectorcraft.tools().iter().filter(|tool| !own.contains(&tool["name"])).cloned());
@@ -187,6 +189,12 @@ fn answered(line: &[u8], tools: &[Tool], reach: &Reach, beside: &mut Option<Vect
             let name = params["name"].as_str().unwrap_or_default();
             if let Some(tool) = named(tools, name) {
                 return Some(success(id, &called(tool, &params["arguments"], reach)));
+            }
+            if let (set::NAME, Some(vectorcraft), Some(objects), Some(compare)) =
+                (name, beside.as_mut(), named(tools, "objects"), named(tools, "compare"))
+            {
+                let set = set::set(vectorcraft, &set::Through { objects, compare }, &params["arguments"]);
+                return Some(success(id, &set.unwrap_or_else(|Refused(why)| refused(&why))));
             }
             let open = vectorcraft::OPEN.iter().find(|open| open.name == name);
             match (beside, open.and_then(|open| Some((open, named(tools, open.through)?)))) {

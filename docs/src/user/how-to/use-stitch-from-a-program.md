@@ -88,5 +88,8 @@ The tool `see_open_design` answers with a picture of the open design's stitches,
 doesn't save anything, and your design keeps its name and its unsaved changes. The tool `see_open_objects` shows the same design
 [object by object](look-at-one-object.md).
 
+The tool `set_open_stitches` gives objects their stitches, or changes a setting of them. It answers whether the design sews better or
+worse for it, with a picture of [both](judge-a-file.md#compare-with-an-earlier-version). One undo takes the change back. It needs StitchCraft's plug-ins in that VectorCraft.
+
 The server doesn't use the network. What your agent's program does with a design is up to that program.
 Clients that speak only the protocol's revision of 2026-07-28 can't use it yet.

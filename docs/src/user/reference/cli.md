@@ -23,6 +23,7 @@ Commands:
   font        Tools for fonts: a font's sample sheets
   testsheet   Write a machine-checkpoint test sheet (docs/src/plan/machine-testing.md)
   inspect     Read a machine file (PES, PEC or DST) and describe it: size, stitches, threads, stitch lengths
+  compare     Compare a design with an earlier one, or 2 machine files: what sews better now, what sews worse, and the problems that are new or gone. With --output it draws both side by side
   preview     Draw a machine file (PES, PEC or DST) as a picture of what it will sew (PNG)
   convert     Write a machine file (PES, PEC or DST) in another format
   profiles    List the built-in machine profiles
@@ -539,6 +540,58 @@ Options:
 
       --report <OUT.json>
           Also write what was found as JSON: the counts, lengths, moves, thickness and hoops, and the values each is judged by
+
+  -h, --help
+          Print help
+```
+
+## stitch compare
+
+```text
+Compare a design with an earlier one, or 2 machine files: what sews better now, what sews worse, and the problems that are new or gone. With --output it draws both side by side
+
+Usage: stitch compare [OPTIONS] <BEFORE> <AFTER>
+
+Arguments:
+  <BEFORE>
+          The earlier design, an SVG file or a VectorCraft document (.vectorcraft), or machine file (PES, PEC or DST)
+
+  <AFTER>
+          The changed one
+
+Options:
+  -o, --output <OUTPUT>
+          Draw both to this picture (PNG), the earlier one on the left
+
+  -p, --profile <PROFILE>
+          The machine both are judged for (see `stitch profiles`); by default the one the changed VectorCraft document keeps, or else the reference machine
+
+      --auto
+          Digitize automatically the shapes of an SVG file that have no settings: StitchCraft chooses the stitches of each by its width (docs/src/design/image-to-embroidery.md). A shape with settings is left to them. A VectorCraft document is digitized so without it
+
+      --no-auto
+          Sew the shapes of a VectorCraft document that have no settings as drawn: every area a fill and every line a running stitch, in paint order. Without it they are digitized automatically, as --auto digitizes them. An SVG file sews so without a switch
+
+      --sort-colours
+          Sew the shapes with settings in the order StitchCraft chooses too, as --auto sews the shapes it digitizes: shapes that overlap keep their paint order, and each thread then sews as long as it can, the nearest shape next (docs/src/design/image-to-embroidery.md)
+
+      --style <STYLE>
+          The style of automatic digitizing: a named set of its rules' settings, set on every shape digitized automatically that doesn't set them itself. `logo` suits flat art drawn in strokes, and `photo` a traced photo (docs/src/user/reference/auto-rules.md)
+
+      --set <KEY=VALUE>
+          Set a setting of automatic digitizing's rules, as KEY=VALUE, on every shape digitized automatically that doesn't set it itself, such as auto_min_slenderness=4. A setting given here goes before the style's (docs/src/user/reference/params/auto.md)
+
+      --text <AREA:TEXT>
+          Sew the traced letters inside an area as lettering in an embroidery font, as tall as they are: the area's LEFT,TOP,WIDTH,HEIGHT in percent of the box round the design's shapes, which is a traced picture's own box, then a colon and the text, such as 10,40,80,20:MATCH. A font is named after the text in double quotes, as "MATCH" font=NAME, and is found in the folder STITCHCRAFT_FONTS names (docs/src/user/how-to/letter-a-picture.md). May be given several times
+
+      --keep <AREA>
+          Keep the parts of the design inside an area from merging into their neighbours: each part of a shape digitized automatically that lies wholly inside it sews by its width, where it would merge as a speck or a thin line. The area is LEFT,TOP,WIDTH,HEIGHT in percent of the box round the design's shapes, such as 62,18,6,5 round an eye (docs/src/user/how-to/keep-small-parts.md). May be given several times
+
+      --guide <POINTS>
+          Draw a guide over the design: each filled part of a shape digitized automatically that it crosses sews as a guided fill whose rows follow it. The guide is 2 points or more, X,Y,X,Y… in percent of the box round the design's shapes, joined by straight lines, such as 20,80,45,50,60,20 along a leaf (docs/src/user/how-to/guide-the-rows.md). May be given several times
+
+      --report <OUT.json>
+          Also write what the command found, and what was said about it, as JSON. When the design or the file has errors, the report says why, and nothing else is written
 
   -h, --help
           Print help
