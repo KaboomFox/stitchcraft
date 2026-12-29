@@ -741,19 +741,71 @@ words read:
 They sew in a third fewer stitches, with 992 jumps for 1,753. On 146 pictures, 48 of them photos, the threads
 change 791 times for 792. The photos sew as before.
 
-**What it doesn't do.** Words of 3 mm stay hard to read. Letters drawn in full on top of their darker outline, as in many SVG files, sew
+**What it doesn't do.** Words of 3 mm stay hard to read this way, so they [sew without the line](#the-smallest-letters-sew-without-the-line-round-them). Letters drawn in full on top of their darker outline, as in many SVG files, sew
 both, as before. Nothing of this has been sewn on cloth yet.
 
-A word in blue letters 4.3 mm high with a dark blue line round them, on grey paper that is left out:
+A word in blue letters 5.4 mm high with a dark blue line round them, on grey paper that is left out:
 
 <!-- shot: auto-whole-letters -->
 **each shade as it is drawn, as before**
 
-![The word SUPPLY in blue letters 4.3 mm high with a thin dark blue line round them, sewn twice. Above, each shade on its own: the letters lie double in 2 blues. They are thick and ragged, with loose threads over them. Below, the default: one dark blue thread in thin even strokes, with open holes in both Ps., each shade as it is drawn, as before](../images/generated/auto-whole-letters-1.png)
+![The word SUPPLY in blue letters 5.4 mm high with a thin dark blue line round them, sewn twice. Above, each shade on its own: the letters lie double in 2 blues. They are thick and ragged, with loose threads over them. Below, the default: one dark blue thread in thin even strokes, with open holes in both Ps., each shade as it is drawn, as before](../images/generated/auto-whole-letters-1.png)
 
 **whole in one shade, the default**
 
-![The word SUPPLY in blue letters 4.3 mm high with a thin dark blue line round them, sewn twice. Above, each shade on its own: the letters lie double in 2 blues. They are thick and ragged, with loose threads over them. Below, the default: one dark blue thread in thin even strokes, with open holes in both Ps., whole in one shade, the default](../images/generated/auto-whole-letters-2.png)
+![The word SUPPLY in blue letters 5.4 mm high with a thin dark blue line round them, sewn twice. Above, each shade on its own: the letters lie double in 2 blues. They are thick and ragged, with loose threads over them. Below, the default: one dark blue thread in thin even strokes, with open holes in both Ps., whole in one shade, the default](../images/generated/auto-whole-letters-2.png)
+<!-- /shot -->
+
+### The smallest letters sew without the line round them
+
+Since M13.145 a word whose letters are up to 5 mm high with the line round them sews without that line (`REQ-AUTO-278`, also under
+`auto_whole_letters`). The code is `stitchcraft_engine::auto::neighbours::shades::inside`.
+
+A thread is about 0.4 mm wide. A line 0.2 mm wide round a letter 3 mm high closes the top of an `e` and the gap to the next letter.
+Sewn whole with its line, the word "Roasted" was one bar. What is inside the line is the letter as it was drawn, so that sews
+alone, in its own colour. The line goes to the ground.
+
+The word is found as [the taller ones](#small-letters-drawn-in-2-shades) are. These hold of the shade inside the line:
+
+- the other shades lie along 85 % of its edges, so it is inside them,
+- it has a quarter of the letters' area,
+- it is 0.28 mm wide on average, the least that a thread shows,
+- the line lies within 0.4 mm of it.
+
+The last one keeps every letter. In a word with letters in 2 blues, the letters in the second blue were taken for lines at first, and
+"Roasted" sewed as "Raid". Now such a word sews whole with its line.
+
+Letters with thinner strokes sew whole with their line. So do all letters where thin parts
+[merge into their neighbours](#neighbours), as in a photo: there a letter without its line was lost in its ground. A ground
+that a person set stays as it is, and the letters on it keep their line.
+
+Measured on 2026-12-28 on pages of words with a line round their letters, read by a program that recognizes text. Each page was sewn at 5
+sizes near the one named. The second set has 12 other typefaces and was saved as JPEG. The table gives the words read:
+
+| Capitals | before, slanted and upright | since M13.145 |
+|---|---:|---:|
+| 3 mm | 38 % and 38 % | 52 % and 72 % |
+| 3 mm, second set | 27 % and 32 % | 75 % and 73 % |
+| 4 mm | 64 % and 58 % | 67 % and 68 % |
+| 4 mm, second set | 71 % and 68 % | 71 % and 68 % |
+| 5 mm | 92 % and 83 % | 92 % and 83 % |
+
+The upright pages of 3 mm take 34,394 stitches for 44,172. Of 165 logos, patches, texts, photos and pets no file
+changes. So the gain is shown on made pages alone, and not yet on a picture that someone drew.
+
+**What it doesn't do.** Thin slanted serif letters of 3 mm stay hard to read: inside the line they are thinner than a thread shows.
+Nothing of this has been sewn on cloth yet.
+
+A word in blue letters 2.9 mm high with a dark blue line round them that runs from letter to letter, on grey paper that is left out:
+
+<!-- shot: auto-lined-letters -->
+**each shade as it is drawn**
+
+![The word Roasted in blue letters 2.9 mm high with a thin dark blue line round them, sewn twice. Above, each shade on its own: the letters are thick, run into each other and have closed holes. Below, the default: one blue line of thread for each letter, with cloth in the holes of the o and the d., each shade as it is drawn](../images/generated/auto-lined-letters-1.png)
+
+**without the line round the letters, the default**
+
+![The word Roasted in blue letters 2.9 mm high with a thin dark blue line round them, sewn twice. Above, each shade on its own: the letters are thick, run into each other and have closed holes. Below, the default: one blue line of thread for each letter, with cloth in the holes of the o and the d., without the line round the letters, the default](../images/generated/auto-lined-letters-2.png)
 <!-- /shot -->
 
 ### Frames sew as satin
