@@ -10,11 +10,11 @@ use super::*;
 use crate::cli::{Cli, Command};
 
 /// A red square with a yellow disc over its corner, and a column set by hand, 14 mm wide: wider than the machine sews a
-/// stitch, which is said of it with a place.
+/// stitch, which is said of it with a place. The thread is cut after the disc.
 const DESIGN: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
   xmlns:inkstitch="http://inkstitch.org/namespace" width="80mm" height="60mm" viewBox="0 0 80 60">
   <rect id="a" inkscape:label="Back" x="5" y="5" width="20" height="20" fill="#c00000"/>
-  <circle id="b" inkscape:label="Sun" cx="25" cy="25" r="6" fill="#f0c000"/>
+  <circle id="b" inkscape:label="Sun" cx="25" cy="25" r="6" fill="#f0c000" inkstitch:trim_after="true"/>
   <path id="c" inkscape:label="Wide" d="M45 10 V40 M59 10 V40" fill="none" stroke="#204080" stroke-width="0.3" inkstitch:satin_column="true" inkstitch:zigzag_spacing_mm="0.5" inkstitch:e_stitch="false" inkstitch:center_walk_underlay_position="50.0"/>
 </svg>"##;
 
@@ -52,6 +52,7 @@ fn req_cli_064_every_stitch_of_the_plan_is_of_one_object() {
     let stats = sewn.plan.unwrap().stats();
     let sum = |key: &str| report["objects"].as_array().unwrap().iter().map(|object| object[key].as_u64().unwrap()).sum::<u64>();
     assert_eq!((sum("stitches"), sum("jumps"), sum("trims")), (stats.stitches as u64, stats.jumps as u64, stats.trims as u64));
+    assert!(object(&report, "Sun")["trims"] == 1 && stats.trims == 1, "{report}");
     let (back, wide) = (object(&report, "Back"), object(&report, "Wide"));
     assert_eq!((&back["element"], &back["kind"], &back["threads"][0]["color"]), (&json!("svg:a"), &json!("fill"), &json!("#c00000")));
     assert!(back["parts"][0]["automatic"] == true && back["parts"][0]["settings"] == json!({}));
@@ -60,6 +61,30 @@ fn req_cli_064_every_stitch_of_the_plan_is_of_one_object() {
     assert!(wide["parts"][0]["settings"].get("center_walk_underlay_position").is_none(), "{wide}");
     // The base layer is under them all, and of none.
     assert!(report["objects"].as_array().unwrap().iter().any(|object| object["kind"] == BASE && object["name"].is_null()));
+}
+
+#[test]
+fn req_cli_064_problems_are_counted_apart_from_notes_and_the_designs_own_are_told_once() {
+    let dir = TempDir::new("objects-problems");
+    let (outcome, report) = objects(&dir, &[]);
+    // The square has a note and no problem, so the column alone counts any.
+    let (wide, back) = (object(&report, "Wide"), object(&report, "Back"));
+    let count = wide["problems"].as_array().unwrap().len();
+    assert!(count > 1 && !back["notes"].as_array().unwrap().is_empty() && back["problems"] == json!([]), "{report}");
+    let counted: Vec<&str> = outcome.stdout.lines().filter(|line| line.ends_with(" problem") || line.ends_with(" problems")).collect();
+    assert_eq!(counted, [format!("      {count} problems")]);
+    // One of a thing is told as one.
+    assert!(outcome.stdout.contains(" stitches, 1 jump, 1 trim, ") && !outcome.stdout.contains(" 1 jumps"), "{}", outcome.stdout);
+    let of_the_design = |report: &Value| report["problems"].as_array().unwrap().iter().map(|said| said["code"].clone()).collect::<Vec<_>>();
+    assert_eq!(of_the_design(&report), ["SC-W0802"]);
+    // How the whole design was read is said of the whole alone. What is wrong with it concerns every object.
+    assert!(outcome.stderr.contains("SC-I0901"), "{}", outcome.stderr);
+    for part in [["--object", "Sun"], ["--region", "-13,-4,4,4"]] {
+        let part = [part.join("=")];
+        let (outcome, report) = objects(&dir, &[&part[0]]);
+        assert!(outcome.stderr.contains("SC-W0802") && !outcome.stderr.contains("SC-I0901"), "{part:?}: {}", outcome.stderr);
+        assert_eq!(of_the_design(&report), ["SC-W0802"], "{part:?}");
+    }
 }
 
 #[test]
@@ -84,6 +109,9 @@ fn req_cli_064_the_thickest_spot_names_whose_thread_lies_there() {
     let there: Vec<&str> = thickest["objects"].as_array().unwrap().iter().filter_map(|object| object["name"].as_str()).collect();
     assert!(there.contains(&"Back") && there.contains(&"Sun") && !there.contains(&"Wide"), "{thickest}");
     assert!(within(&thickest["at_mm"], &object(&report, "Sun")["box_mm"]) && outcome.stdout.contains("  thickest  "));
+    // Their thread is all there is, each rounded to a tenth.
+    let of_all: f64 = thickest["objects"].as_array().unwrap().iter().map(|object| object["fills"].as_f64().unwrap()).sum();
+    assert!((of_all - thickest["fills"].as_f64().unwrap()).abs() < 0.25, "{thickest}");
 }
 
 #[test]
@@ -96,10 +124,36 @@ fn req_cli_065_an_object_is_shown_by_its_name_or_its_element_and_an_unknown_one_
     }
     let (outcome, _) = objects(&dir, &["--object", "Moon"]);
     assert!(
-        outcome.status == Status::Usage && outcome.stderr.contains("no object `Moon`") && outcome.stderr.contains("\"Sun\" (svg:b)"),
+        outcome.status == Status::Usage
+            && outcome.stderr.contains("no object `Moon`")
+            && outcome.stderr.contains("\"Sun\" (svg:b)")
+            && !outcome.stderr.contains(" more"),
         "{}",
         outcome.stderr
     );
+}
+
+#[test]
+fn req_cli_065_a_picture_of_an_object_has_its_stitches_alone_and_a_whole_design_fits() {
+    let dir = TempDir::new("objects-picture");
+    let picture = dir.join("picture.png");
+    let size = |options: &[&str]| {
+        let (outcome, report) = objects(&dir, &[&["--output", picture.to_str().unwrap()], options].concat());
+        let line = outcome.stdout.lines().find(|line| line.starts_with("  picture")).unwrap();
+        let size: Vec<f64> = line.rsplit('(').next().unwrap().split(' ').filter_map(|word| word.parse().ok()).collect();
+        (size, report)
+    };
+    // The disc and the base layer, which is of no shape, are each as large as what they sew, with 2 mm round it.
+    for asked in ["Sun", "stitchcraft:base"] {
+        let (size, report) = size(&["--scale", "10", "--object", asked]);
+        let sewn = &report["objects"][0]["box_mm"];
+        for (axis, pixels) in size.iter().enumerate() {
+            let side = sewn["max"][axis].as_f64().unwrap() - sewn["min"][axis].as_f64().unwrap();
+            assert!((pixels / 10.0 - side - 4.0).abs() < 1.0, "{asked}: {pixels} pixels for {side} mm");
+        }
+    }
+    // Without a scale, the longer side is drawn at about 1,000 pixels.
+    assert!((900.0..1150.0).contains(&size(&[]).0[0]), "{:?}", size(&[]).0);
 }
 
 #[test]
@@ -162,8 +216,10 @@ fn req_cli_064_what_it_cannot_show_is_said_and_nothing_is_written() {
 fn req_cli_065_an_area_is_read_in_millimetres_from_the_hoops_centre() {
     let read = region("-10, -5,20,10").unwrap();
     assert_eq!((pair(read.0.min()), pair(read.0.max())), ([-10.0, -5.0], [10.0, 5.0]));
+    // What rounds to nothing is written without a sign.
+    assert_eq!(json!(pair(Point::new(-0.01, -0.01).unwrap())).to_string(), "[0.0,0.0]");
     assert!(read.holds(Point::new(10.0, -5.0).unwrap()) && !read.holds(Point::new(10.1, 0.0).unwrap()));
-    for wrong in ["", "1,2,3", "1,2,3,4,5", "1,2,0,4", "1,2,3,-4", "1,2,3,inf", "a,b,c,d"] {
+    for wrong in ["", "1,2,3", "1,2,3,4,5", "1,2,0,4", "1,2,3,0", "1,2,3,-4", "1,2,3,inf", "a,b,c,d"] {
         assert!(region(wrong).is_err(), "{wrong}");
     }
 }
