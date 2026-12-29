@@ -65,7 +65,7 @@ jobs:
           tools: trunk,wasm-bindgen,wasm-opt,mdbook
       # The exporters hold the fonts of apps/stitchcraft-vc-plugin/built-in-fonts.txt, and the site carries each
       # font's licence beside them (docs/src/design/fonts.md, Fonts built into the plug-ins).
-      - name: Ink/Stitch's fonts, built into the exporters (pinned by SHA-256)
+      - name: The embroidery fonts, built into the exporters (pinned by SHA-256)
         uses: ./.github/actions/fonts
         with:
           build-in: "true"

@@ -217,18 +217,15 @@ mod tests {
         assert_eq!(MODULE, Module::Hello);
     }
 
-    /// The install page's build loop builds every module but *hello*, and its table names each module's
-    /// file and the name VectorCraft shows (a docs review found Lettering missing from both).
+    /// The install page's table names each module's file but *hello*'s, and the name VectorCraft shows (a docs review found
+    /// Lettering missing from it). `cargo xtask download` builds them all by the registry, and the page says how many.
     #[test]
-    fn the_install_page_builds_every_module() {
+    fn the_install_page_names_every_module() {
         let page = include_str!("../../../docs/src/user/install.md");
-        let built: Vec<&str> = page.lines().find_map(|line| line.strip_prefix("for m in ")).unwrap().trim_end_matches("; do").split(' ').collect();
-        let mut modules: Vec<&str> = Module::all().into_iter().filter(|module| *module != Module::Hello).map(Module::name).collect();
-        let mut sorted = built.clone();
-        sorted.sort_unstable();
-        modules.sort_unstable();
-        assert_eq!(sorted, modules, "the loop builds {built:?}");
-        for module in Module::all().into_iter().filter(|module| *module != Module::Hello) {
+        let modules = || Module::all().into_iter().filter(|module| *module != Module::Hello);
+        let said = format!("builds the {} modules", modules().count());
+        assert!(page.contains(&said), "the page doesn't say that one command {said}");
+        for module in modules() {
             let file = format!("`stitchcraft-{}.wasm`", module.name());
             let row = page.lines().find(|line| line.starts_with('|') && line.contains(&file));
             assert!(row.is_some(), "no table row names {file}");

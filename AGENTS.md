@@ -98,6 +98,8 @@ cargo xtask likeness               # sew 24 drawings and compare the thread with
 cargo xtask likeness --record      # tighten the records to today's numbers; it never raises one
 cargo xtask cleanroom              # no GPL licence text or pasted Python source anywhere, docs included
 cargo xtask compat join [--nested] DIR  # make this folder, copied into a VectorCraft checkout, part of its build
+cargo xtask download DIR           # the VectorCraft plug-ins with their fonts, as they are packed for download
+cargo xtask fonts                  # fetch the embroidery fonts that fonts.toml pins, and print their folder
 cargo xtask unsafe-audit           # unsafe only in the ABI shim, always with SAFETY comments
 cargo xtask filesize               # warn above 800 lines, fail above 1,500
 cargo xtask wasm                   # library crates build for wasm32-unknown-unknown

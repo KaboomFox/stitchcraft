@@ -1,0 +1,7 @@
+# StitchCraft's embroidery fonts, those built into the plug-ins (docs/src/design/fonts.md): the repository, the commit,
+# and the SHA-256 of the archive GitHub makes of it. `cargo xtask fonts` fetches the archive into a cache outside this repository,
+# checks the sum and unpacks it there. No font file is ever committed here. Move it on with the date of the commit.
+repository = "https://github.com/KaboomFox/stitchcraft-fonts"
+commit = "2414368cfefd02a645893e3173cf61c6b3638936"
+date = "2026-12-29"
+sha256 = "f6040bb1384f7967ede62b12af9b8bd131ff407e899b8273572d80504e15de78"
