@@ -42,6 +42,19 @@ SCRIPTS = ('boot.mjs', 'loader.mjs', 'starter.mjs', 'exports.mjs', 'engine.mjs',
 TITLE = 'StitchCraft in VectorCraft'
 # GitHub refuses a push that holds a file of 100 MB or more, so the publisher could never publish one.
 LARGEST_FILE = 100 * 1000 * 1000
+# What the packed editor's name ends in. Not `.gz`, for which a server may name a content encoding, and the browser
+# would then unpack the file before the page does.
+PACKED = '.packed'
+# How Trunk's page starts the editor, with the address of its module.
+START = re.compile(r"await init\(\{ module_or_path: '\./([\w-]+_bg\.wasm)' \}\)")
+# The page's own way to the module: it unpacks the file as it arrives, and the browser compiles it as it is unpacked.
+UNPACK = """const unpacked = async (address) => {
+  const packed = await fetch(address);
+  if (!packed.ok) throw new Error(`${address}: HTTP ${packed.status}`);
+  const module = packed.body.pipeThrough(new DecompressionStream('gzip'));
+  return new Response(module, {headers: {'Content-Type': 'application/wasm'}});
+};
+"""
 # The fonts built into the exporters when STITCHCRAFT_FONTS_DIR names a folder of fonts for their build.
 FONTS = ROOT / 'apps/stitchcraft-vc-plugin/built-in-fonts.txt'
 # The files whose every byte the built editor depends on, besides VectorCraft's source at the pinned commit:
@@ -152,6 +165,26 @@ def page(html, start_version):
     return html
 
 
+def pack(folder):
+    """Pack the editor's module in `folder` and have the page there unpack it, since GitHub refuses the module as it is
+    (`LARGEST_FILE`). Without a module that the page starts, it fails."""
+    index = folder / 'index.html'
+    html = index.read_text()
+    started = START.findall(html)
+    if len(started) != 1:
+        raise ValueError(f'The editor\'s page must start one module, and starts {started}')
+    module = folder / started[0]
+    # No time of its own in the packed file, so that one module always gives the same bytes.
+    (folder / (module.name + PACKED)).write_bytes(gzip.compress(module.read_bytes(), 9, mtime=0))
+    module.unlink()
+    # Trunk has the browser fetch the module ahead of the script, by its name and checksum. Both have changed.
+    html = re.sub(rf'<link rel="preload" href="\./{re.escape(module.name)}"[^>]*>', '', html)
+    html = START.sub(lambda _: f"await init({{ module_or_path: unpacked('./{module.name}{PACKED}') }})", html)
+    if html.count('import init') != 1:
+        raise ValueError('The editor\'s page must import the module\'s start once')
+    index.write_text(html.replace('import init', UNPACK + 'import init'))
+
+
 def fonts(folder, listed=FONTS):
     """The embroidery fonts built into the exporters, each with its licence file: those the plug-in's list
     names, in `folder`, the one STITCHCRAFT_FONTS_DIR names for the build. Without a folder none is built in."""
@@ -198,6 +231,7 @@ def app(out, editor, demo_folder, vectorcraft):
     shutil.rmtree(out, ignore_errors=True)
     shutil.copytree(editor, out)
     (out / '.trunk-lock').unlink(missing_ok=True)
+    pack(out)
     shutil.copytree(demo_folder, out, dirs_exist_ok=True)
     shutil.copyfile(WEB / 'start.mjs', out / 'start.mjs')
     start_version = hashlib.sha256((WEB / 'start.mjs').read_bytes()).hexdigest()[:16]

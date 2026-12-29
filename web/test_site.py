@@ -1,5 +1,6 @@
 """Why this file exists: a preview must hold its book and its own plug-ins, and never the editor, whose size
 is why it is published once (web/site.py). A pin that drifts from the gate's is caught here too."""
+import gzip
 import importlib.util
 from pathlib import Path
 import subprocess
@@ -19,6 +20,16 @@ def load(name):
 
 
 site, build = load('site'), load('build')
+
+
+# The editor's page as far as the build reads it, as Trunk 0.22.1 writes it.
+EDITOR = """<html><head><title>VectorCraft</title>
+<script type="module">
+import init, * as bindings from './editor.js';
+const wasm = await init({ module_or_path: './editor_bg.wasm' });
+</script>
+<link rel="modulepreload" href="./editor.js" crossorigin="anonymous"><link rel="preload" href="./editor_bg.wasm" crossorigin="anonymous" as="fetch" type="application/wasm"></head>
+<body></body></html>"""
 
 
 class SiteTest(unittest.TestCase):
@@ -166,14 +177,22 @@ class BuildTest(unittest.TestCase):
             editor, vectorcraft, app = root / 'editor', root / 'vectorcraft', root / 'app'
             editor.mkdir()
             vectorcraft.mkdir()
-            (editor / 'index.html').write_text('<title>VectorCraft</title><body></body>')
+            (editor / 'index.html').write_text(EDITOR)
             (editor / 'editor_bg.wasm').write_bytes(b'editor')
             (editor / '.trunk-lock').write_text('')
             for name in ('LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE'):
                 (vectorcraft / name).write_text(f'VectorCraft {name}')
             build.app(app, editor, out, vectorcraft)
             self.assertFalse((app / '.trunk-lock').exists())
-            self.assertEqual((app / 'editor_bg.wasm').read_bytes(), b'editor')
+            # The module is published packed, and the page unpacks it.
+            self.assertFalse((app / 'editor_bg.wasm').exists())
+            self.assertEqual(gzip.decompress((app / 'editor_bg.wasm.packed').read_bytes()), b'editor')
+            html = (app / 'index.html').read_text()
+            self.assertIn("await init({ module_or_path: unpacked('./editor_bg.wasm.packed') })", html)
+            self.assertLess(html.index('const unpacked'), html.index('import init'))
+            # The browser is told to fetch neither the module by its old name nor less than the page's other files.
+            self.assertNotIn('editor_bg.wasm"', html)
+            self.assertIn('href="./editor.js"', html)
             self.assertEqual((app / 'plugins.json').read_text(), (out / 'plugins.json').read_text())
             self.assertEqual((app / 'VectorCraft-NOTICE.txt').read_text(), 'VectorCraft NOTICE')
             self.assertTrue((app / 'StitchCraft-NOTICE.txt').is_file())
@@ -181,6 +200,17 @@ class BuildTest(unittest.TestCase):
             self.assertTrue((app / 'start.mjs').is_file())
             table = build.sizes(app)
             self.assertIn('| **all files** |', table)
+
+    def test_a_page_that_starts_no_module_or_two_is_not_packed(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            (folder / 'editor_bg.wasm').write_bytes(b'editor')
+            start = "await init({ module_or_path: './editor_bg.wasm' });"
+            for html in ('<body></body>', EDITOR.replace(start, start * 2)):
+                (folder / 'index.html').write_text(html)
+                with self.assertRaisesRegex(ValueError, 'must start one module'):
+                    build.pack(folder)
+                self.assertTrue((folder / 'editor_bg.wasm').is_file())
 
     def test_a_font_built_into_the_exporters_is_published_with_its_licence(self):
         with tempfile.TemporaryDirectory() as folder:

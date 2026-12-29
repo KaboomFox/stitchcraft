@@ -93,15 +93,15 @@ try {
     await vectorcraft.execute('select.all', {});
     await vectorcraft.execute('effect.dialog', {effect: 'plugin.dev.stitchcraft.auto', index: 0, item: null});
   });
-  const effect = await page.evaluate(() => vectorcraft.uiInspect());
-  assert.equal(effect.ui?.dialog?.kind, 'effect', 'actual StitchCraft Auto dialog is open');
+  // The open dialogs, the one on top last.
+  const dialog = () => page.evaluate(async () => JSON.stringify((await vectorcraft.uiInspect()).dialogs.at(-1) ?? null));
+  assert.match(await dialog(), /StitchCraft Auto/, 'actual StitchCraft Auto dialog is open');
   await page.screenshot({path: join(screenshots, 'stitch-settings.png')});
   await page.evaluate(async () => {
     await vectorcraft.request('ui.dialog.cancel');
     await vectorcraft.execute('plugin.dialog', {id: 'dev.stitchcraft.settings'});
   });
-  const settings = await page.evaluate(() => vectorcraft.uiInspect());
-  assert.equal(settings.ui?.dialog?.kind, 'plugin', 'actual Design Settings dialog is open');
+  assert.match(await dialog(), /StitchCraft Design Settings/, 'actual Design Settings dialog is open');
   await page.evaluate(() => vectorcraft.request('ui.dialog.cancel'));
   await page.getByRole('button', {name: 'Open the finished example', exact: true}).click();
   await page.waitForFunction(async () => (await vectorcraft.uiInspect()).documents.length === 2);

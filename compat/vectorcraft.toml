@@ -15,9 +15,8 @@ linux-x86_64-sha256 = "1d1beaa36fb701c503a2b4973bd9d9a402f355779b6b688e3755a8483
 # `docInspect`, from 0.24), and a newer one otherwise. It is older only while `held` says why
 # (`web/test_site.py`), and the pull request that ends the reason removes `held` and names the stable release.
 [web]
-tag = "v0.24.1"
-revision = "f4922aa7ac99a4f6d56fc68a83a44945207ec610"
-held = "Built for the web, VectorCraft 0.25.2's editor is 195,583,738 bytes, and GitHub refuses a file of 100 MB or more."
+tag = "v0.27.0"
+revision = "afcec8a0331eda50a9f2fd5063b6bf8b846bb099"
 
 [tracks.prerelease]
 # None newer than stable (VectorCraft's release workflow supports SemVer pre-releases such as 0.8.0-rc.1).
