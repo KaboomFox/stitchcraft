@@ -182,9 +182,6 @@ releases: `bin/vectorcraft` from the Linux x86_64 archive of the stable release 
 `compat/vectorcraft.toml` pins, checked against the SHA-256 recorded there. The probe's tests run in a
 desktop of their own, with an X server (Xvfb) and a D-Bus session that nothing else uses:
 
-One of its tests is of the agent's server. `stitch mcp --vectorcraft window` draws a shape in the open window and looks at how the design sews
-([ADR-0023](adr/0023-one-server-for-an-agent.md)). It checks that a look leaves the open document as it was.
-
 - Mesa draws the window in software, through OpenGL (`WGPU_BACKEND=gl`), with its OpenGL renderer,
   llvmpipe. Left to choose, the app would take Mesa's Vulkan renderer wherever that one is installed, and
   the pixels would depend on the runner.
@@ -198,6 +195,9 @@ One of its tests is of the agent's server. `stitch mcp --vectorcraft window` dra
   layer, builds the tree only then. The flag stays in the session's memory (`GSETTINGS_BACKEND=memory`).
   Through GSettings it would reach the person's own settings, and GNOME would start a screen reader at
   their next login.
+
+One of its tests is of the agent's server. `stitch mcp --vectorcraft window` draws a shape in the open window and looks at how the design sews
+([ADR-0023](adr/0023-one-server-for-an-agent.md)). It checks that a look leaves the open document as it was.
 
 The compat workflow's `window` job runs the command daily, and on pull requests that touch the plug-in,
 the command line, `compat/`, the tooling or a manifest. It keeps the screenshots, the trees and the app's logs.
