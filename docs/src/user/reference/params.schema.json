@@ -837,6 +837,18 @@
         "stability": "experimental"
       }
     },
+    "auto_whole_letters": {
+      "default": true,
+      "description": "Whether the small letters of a word drawn in 2 shades of a colour, a thin line of one round strokes of the other, sew whole in the shade that stands out most from the ground. Each shade is narrower than a thread, and scraps of the letters would be lost in the ground. A word has 3 such letters or more. Letters whose strokes are wider than 1.2 mm keep both shades. Off, each shade sews as it is drawn.",
+      "title": "Small letters in one shade",
+      "type": "boolean",
+      "x-stitchcraft": {
+        "automatic": true,
+        "group": "Advanced",
+        "origin": "stitchcraft",
+        "stability": "experimental"
+      }
+    },
     "avoid_self_crossing": {
       "default": false,
       "description": "With inner to outer, the rings run the other way at every other level, so that the steps from one ring to the next don't cross. Off, only the middles run the other way.",
@@ -4048,6 +4060,7 @@
           "auto_mitred_corners",
           "auto_open_letters",
           "auto_line_letters_mm",
+          "auto_whole_letters",
           "auto_satin_frames",
           "auto_join_letters",
           "auto_keep_letters",

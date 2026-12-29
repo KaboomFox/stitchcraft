@@ -1696,6 +1696,30 @@ line = "if level <= MORE * all {"
 why = "a word that goes on from here is asked the same with its turned rows, by `fewer`, and fewer than no ends lie on a narrow opening: the answer is the same after more work"
 
 [[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/neighbours/shades.rs"
+mutant = "replace > with >= in Pieces<'d>::of"
+line = "if along > TOUCHING {"
+why = "a stretch along a neighbour is a sum of computed lengths, and equals the tolerance only by a rounding of the last digit"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/neighbours/shades.rs"
+mutant = "replace += with -= in Pieces<'d>::ground"
+line = "*every.entry(next.element.thread.color).or_default() += along;"
+why = "every length and their sum change their sign together, so each colour's share of the sum, the one thing read, is the same"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/neighbours/shades.rs"
+mutant = "replace > with >= in Pieces<'d>::ground"
+line = "if next.width > THIN {"
+why = "a mean width is an area over a length of edges, and equals the bound only by a rounding of the last digit: `a_shade_and_a_letter_are_as_thin_as_their_bounds` checks both sides"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/neighbours/shades.rs"
+mutant = "replace > with >= in Pieces<'d>::shades"
+line = "if other.width > THIN || first == second || one.element.params != other.element.params {"
+why = "a mean width is an area over a length of edges, and equals the bound only by a rounding of the last digit: `a_shade_and_a_letter_are_as_thin_as_their_bounds` checks both sides"
+
+[[equivalent]]
 file = "crates/stitchcraft-engine/src/auto/openings/leans.rs"
 mutant = "replace > with >= in stem"
 line = "if sum[0] > best[0] + super::SAME {"

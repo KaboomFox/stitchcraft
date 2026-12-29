@@ -454,6 +454,14 @@ macro_rules! auto_codes {
         /// Nothing needs doing. Letters from 4 mm on read better still, so make the design larger where you can. To have every
         /// letter filled, set `auto_line_letters_mm` to 0, and to have taller ones sew as lines, set it higher.
         AutoLetterLines = "SC-I0935", Info, "Small letters sewn as lines";
+
+        /// The letters of a small word are drawn in 2 shades of a colour, such as blue with a thin dark blue line round it.
+        /// Each shade is narrower than a thread, so the letters sew whole in the shade that stands out most from the ground.
+        /// It also says so when finding such letters needed more than the work budget: then each shade sews as it is drawn.
+        ///
+        /// Nothing needs doing. To see both shades, make the design larger. To sew each shade as it is drawn, set
+        /// `auto_whole_letters` to `false`.
+        AutoLetterShades = "SC-I0936", Info, "Small letters sewn in one shade";
         } }
     };
 }
