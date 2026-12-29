@@ -2,6 +2,7 @@
 //! profile reference page and `stitch profiles` are generated from that list.
 
 mod brother;
+mod makers;
 
 pub use brother::{BROTHER_PE800_4X4, BROTHER_PE800_5X7, BROTHER_PE800_SMALL};
 
@@ -12,7 +13,23 @@ use crate::profile::MachineProfile;
 pub static REFERENCE: &MachineProfile = &BROTHER_PE800_5X7;
 
 /// Every built-in profile, in documentation order: the reference first.
-pub static BUILTIN: &[&MachineProfile] = &[&BROTHER_PE800_5X7, &BROTHER_PE800_4X4, &BROTHER_PE800_SMALL];
+pub static BUILTIN: &[&MachineProfile] = &ALL;
+
+/// How many profiles the reference machine has, one for each of its hoops.
+const REFERENCE_HOOPS: usize = 3;
+
+/// [`BUILTIN`]: the reference machine's, and then the other makers' machines.
+static ALL: [&MachineProfile; REFERENCE_HOOPS + makers::MAKERS.len()] = {
+    let mut all = [&BROTHER_PE800_5X7; REFERENCE_HOOPS + makers::MAKERS.len()];
+    all[1] = &BROTHER_PE800_4X4;
+    all[2] = &BROTHER_PE800_SMALL;
+    let mut at = 0;
+    while at < makers::MAKERS.len() {
+        all[REFERENCE_HOOPS + at] = &makers::MAKERS[at];
+        at += 1;
+    }
+    all
+};
 
 /// The built-in profile with id `id`.
 pub fn find(id: &str) -> Option<&'static MachineProfile> {

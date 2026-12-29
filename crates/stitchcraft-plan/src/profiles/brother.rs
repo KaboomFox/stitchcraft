@@ -15,7 +15,7 @@ use stitchcraft_core::{Mm, Size};
 use crate::profile::{FormatId, MachineProfile, PaletteId, TrimSupport};
 
 /// The PE800 with its 5 × 7 in hoop, which the other hoops' profiles start from.
-const PE800: MachineProfile = MachineProfile {
+pub(super) const PE800: MachineProfile = MachineProfile {
     id: "brother-pe800-5x7",
     name: "Brother PE800 with its 5 × 7 in hoop",
     hoop: Size::new(Mm::from_tenths(1300), Mm::from_tenths(1800)),
