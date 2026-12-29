@@ -25,7 +25,7 @@
 use std::cmp::Reverse;
 use std::collections::BTreeMap;
 
-use stitchcraft_core::{Budget, Code, Diagnostic, Exhausted, Meter};
+use stitchcraft_core::{Budget, Code, Diagnostic, Exhausted, Meter, Point};
 use stitchcraft_plan::Rgb;
 
 use super::neighbours::{Flattened, across};
@@ -33,9 +33,9 @@ use super::openings::{WIDEST, mean_width};
 use super::{AutoParams, Digitized, glyph, parts_of};
 use crate::design::{Element, Shape};
 use crate::generators::tatami::ANGLE;
-use crate::generators::tatami::rows::{Grid, Segment, rows};
+use crate::generators::tatami::rows::{Grid, axes, rows};
+use crate::normalize::region::Polygon;
 use crate::normalize::region::geom::Envelope;
-use crate::normalize::region::{Polygon, SAME};
 
 /// The least angle between the rows of 2 areas that touch, and between any area's and the base layer's, in degrees.
 pub const APART: f64 = 30.0;
@@ -124,14 +124,18 @@ fn found(layers: &Flattened<'_>, rules: &[Option<AutoParams>], base: f64, meter:
         let clear = |angle: f64| near.iter().map(|&other| between(angle, other)).fold(APART, f64::min);
         let crossing = || ANGLES.into_iter().filter(|&angle| between(angle, base) >= APART);
         let farthest = crossing().map(clear).fold(0.0, f64::max);
-        let mut best: Option<(usize, f64)> = None;
+        let mut best: Option<(f64, f64)> = None;
         for angle in crossing().filter(|&angle| clear(angle) >= farthest) {
-            let mut breaks = 0;
+            let mut breaks = 0.0;
             for part in group.iter().filter_map(|index| areas.get(index)).flat_map(|area| &area.parts) {
                 breaks += broken(part, angle, meter)?;
             }
             if best.is_none_or(|(fewest, _)| breaks < fewest) {
                 best = Some((breaks, angle));
+            }
+            // No later angle breaks fewer rows than none.
+            if breaks == 0.0 {
+                break;
             }
         }
         if let Some((_, angle)) = best {
@@ -187,17 +191,21 @@ fn touching(areas: &mut BTreeMap<usize, Area>, meter: &mut Meter) -> Result<BTre
             }
         }
     }
-    let at = |x: usize, y: usize| if x < wide { grid.get(y * wide + x).copied().flatten() } else { None };
+    let lines: Vec<&[Option<usize>]> = grid.chunks(wide).collect();
     let mut sides: BTreeMap<(usize, usize), usize> = BTreeMap::new();
-    for y in 0..high {
-        for x in 0..wide {
-            let Some(here) = at(x, y) else { continue };
-            if let Some(area) = areas.get_mut(&here) {
-                area.cells += 1;
+    for (y, line) in lines.iter().enumerate() {
+        for run in line.chunk_by(|a, b| a == b) {
+            if let Some(area) = run.first().copied().flatten().and_then(|here| areas.get_mut(&here)) {
+                area.cells += run.len();
             }
-            // 2 cells over too: a hairline between 2 areas doesn't part them.
-            for there in [at(x + 1, y), at(x, y + 1), at(x + 2, y), at(x, y + 2)].into_iter().flatten().filter(|&there| there != here) {
-                *sides.entry((here.min(there), here.max(there))).or_default() += 1;
+        }
+        // 2 cells over too: a hairline between 2 areas doesn't part them.
+        for over in [1, 2] {
+            let below = lines.get(y + over).into_iter().flat_map(|below| line.iter().zip(*below));
+            for (here, there) in line.iter().zip(line.iter().skip(over)).chain(below).filter(|(here, there)| here != there) {
+                if let (Some(here), Some(there)) = (here, there) {
+                    *sides.entry((*here.min(there), *here.max(there))).or_default() += 1;
+                }
             }
         }
     }
@@ -221,11 +229,24 @@ fn whole(cells: f64) -> usize {
     cells.floor().max(0.0) as usize
 }
 
-/// How often rows at `angle` across `part` break. A row that only touches the outline is cut there and has no gap.
-fn broken(part: &Polygon, angle: f64, meter: &mut Meter) -> Result<usize, Exhausted> {
-    let laid = rows(part, &Grid { angle, spacing: ROW, end_spacing: None }, meter)?;
-    let gap = |pair: &[Segment]| matches!(pair, [a, b] if a.end.distance(b.start) > SAME);
-    Ok(laid.iter().map(|row| row.segments.windows(2).filter(|pair| gap(pair)).count()).sum())
+/// How often rows at `angle` across `part` break, all told: the gaps between the pieces of each row.
+///
+/// The rows aren't laid. An edge crosses as many of them as lie between its ends, and a ring closes, so that the edges cross
+/// each row twice for every piece it has. The pieces less one for each row are the gaps.
+fn broken(part: &Polygon, angle: f64, meter: &mut Meter) -> Result<f64, Exhausted> {
+    let (_, (x, y)) = axes(angle);
+    let row = |p: &Point| ((p.x() * x + p.y() * y) / ROW).ceil();
+    let (mut crossed, mut low, mut high) = (0.0, f64::INFINITY, f64::NEG_INFINITY);
+    for ring in part.rings() {
+        meter.charge(u64::try_from(ring.len()).unwrap_or(u64::MAX))?;
+        for edge in ring.windows(2) {
+            let [from, to] = edge else { continue };
+            let (from, to) = (row(from), row(to));
+            crossed += (to - from).abs();
+            (low, high) = (low.min(from), high.max(from));
+        }
+    }
+    Ok(crossed / 2.0 - (high - low))
 }
 
 /// Whether the strokes of `part` are wider on average than a small letter's.

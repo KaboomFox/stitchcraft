@@ -118,10 +118,35 @@ fn a_row_breaks_at_each_gap() {
     // A square 10 mm a side with a hole 5 mm high, 10 level rows, and 4 mm wide, 8 upright ones.
     let holed = Polygon { holes: vec![rect((3.25, 2.25), (4.0, 5.0)).outline], ..rect((0.0, 0.0), (10.0, 10.0)) };
     let mut meter = Budget::DEFAULT.meter();
-    assert_eq!(broken(&holed, 0.0, &mut meter), Ok(10));
-    assert_eq!(broken(&holed, 90.0, &mut meter), Ok(8));
-    // A row along the hole's edge is cut at its corners, and doesn't break there.
+    assert_eq!(broken(&holed, 0.0, &mut meter), Ok(10.0));
+    assert_eq!(broken(&holed, 90.0, &mut meter), Ok(8.0));
+    // Of 2 rows along a hole's edges one breaks: at 2 to 6.5 mm, and not at 7.
     let on = Polygon { holes: vec![rect((3.0, 2.0), (4.0, 5.0)).outline], ..rect((0.0, 0.0), (10.0, 10.0)) };
-    assert_eq!(broken(&on, 0.0, &mut meter), Ok(9));
-    assert_eq!(broken(&rect((0.0, 0.0), (10.0, 10.0)), 45.0, &mut meter), Ok(0));
+    assert_eq!(broken(&on, 0.0, &mut meter), Ok(10.0));
+    assert_eq!(broken(&rect((0.0, 0.0), (10.0, 10.0)), 45.0, &mut meter), Ok(0.0));
+    // A slot 6 mm along the way of rows at 45° and 1 mm across it: those cross it twice, and those square to them 12 times.
+    let (_, (x, y)) = axes(45.0);
+    let at = |along: f64, across: f64| Point::new(5.0 + along * y - across * x, 5.0 - along * x - across * y).unwrap();
+    let slot =
+        Polygon { holes: vec![vec![at(-3.0, -0.5), at(3.0, -0.5), at(3.0, 0.5), at(-3.0, 0.5), at(-3.0, -0.5)]], ..rect((0.0, 0.0), (10.0, 10.0)) };
+    assert_eq!([45.0, 135.0].map(|angle| broken(&slot, angle, &mut meter)), [Ok(2.0), Ok(12.0)]);
+    // A comb whose 2 gaps are 3.25 mm deep: 6 level rows cross both, and upright ones break nowhere.
+    let p = |(x, y): (f64, f64)| Point::new(x, y).unwrap();
+    let comb = [
+        (0.1, 0.1),
+        (5.1, 0.1),
+        (5.1, 5.35),
+        (4.1, 5.35),
+        (4.1, 2.1),
+        (3.1, 2.1),
+        (3.1, 5.35),
+        (2.1, 5.35),
+        (2.1, 2.1),
+        (1.1, 2.1),
+        (1.1, 5.35),
+        (0.1, 5.35),
+        (0.1, 0.1),
+    ];
+    let comb = Polygon { outline: comb.map(p).to_vec(), holes: Vec::new() };
+    assert_eq!([0.0, 90.0].map(|angle| broken(&comb, angle, &mut meter)), [Ok(12.0), Ok(0.0)]);
 }
