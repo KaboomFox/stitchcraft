@@ -10,29 +10,52 @@ use std::process::Command;
 
 use serde_json::Value;
 
-/// The 2 programs the app runs.
+/// The 2 programs the app runs, and the fonts it sews words in.
 #[derive(Clone, Debug)]
 pub struct Programs {
     /// `stitch`.
     pub stitch: PathBuf,
     /// VectorCraft's command line, which traces a picture.
     pub vectorcraft: PathBuf,
+    /// The folder of the embroidery fonts, a folder for each.
+    pub fonts: PathBuf,
+}
+
+/// What is sewn.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Design {
+    /// A picture or a drawing.
+    File(PathBuf),
+    /// Words, and the lettering's folder in [`Programs::fonts`].
+    Words(String, &'static str),
+}
+
+/// The letterings a person chooses from: the font's folder, and what the app calls it.
+pub fn letterings() -> impl Iterator<Item = (&'static str, &'static str)> {
+    include_str!("../letterings.txt").lines().filter(|line| !line.starts_with('#')).filter_map(|line| line.split_once(' '))
 }
 
 impl Programs {
     /// The programs beside the app, or the ones `STITCHCRAFT_STITCH` and `STITCHCRAFT_VECTORCRAFT` name, for whoever works on the app.
+    /// `STITCHCRAFT_FONTS` names the folder of fonts, as it does for `stitch`.
     pub fn find() -> Self {
         let beside = std::env::current_exe().ok().and_then(|app| app.parent().map(Path::to_path_buf)).unwrap_or_default();
         let named = |variable: &str, name: &str| {
             std::env::var_os(variable).map_or_else(|| beside.join(format!("{name}{}", std::env::consts::EXE_SUFFIX)), PathBuf::from)
         };
-        Programs { stitch: named("STITCHCRAFT_STITCH", "stitch"), vectorcraft: named("STITCHCRAFT_VECTORCRAFT", "vectorcraft-cli") }
+        // On macOS nothing but programs may lie beside a program (xtask/src/installer.rs).
+        let packed = beside.join(if cfg!(target_os = "macos") { "../Resources/fonts" } else { "fonts" });
+        Programs {
+            stitch: named("STITCHCRAFT_STITCH", "stitch"),
+            vectorcraft: named("STITCHCRAFT_VECTORCRAFT", "vectorcraft-cli"),
+            fonts: std::env::var_os("STITCHCRAFT_FONTS").map_or(packed, PathBuf::from),
+        }
     }
 
-    /// Runs `stitch` with `words` and gives the report it writes to `report`.
-    fn run(&self, words: &[&OsStr], report: &Path) -> Result<Value, Trouble> {
+    /// Runs the command `name` of `stitch` with `words` and gives the report it writes to `report`.
+    fn run(&self, name: &str, words: &[&OsStr], report: &Path) -> Result<Value, Trouble> {
         let mut command = Command::new(&self.stitch);
-        command.args(words).arg("--report").arg(report);
+        command.arg(name).arg("--report").arg(report).args(words);
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt as _;
@@ -52,13 +75,42 @@ impl Programs {
     /// The machines `stitch` knows.
     pub fn machines(&self) -> Result<Vec<Machine>, Trouble> {
         let folder = folder()?;
-        let report = self.run(&[OsStr::new("profiles")], &folder.path().join("machines.json"))?;
+        let report = self.run("profiles", &[], &folder.path().join("machines.json"))?;
         Ok(items(&report, "profiles").iter().filter_map(Machine::read).collect())
     }
 
-    /// `design` planned for `machine` and turned `turn` degrees, `size` millimetres on its longer side. Without a size a picture is as
-    /// large as the hoop holds, and a drawing as large as it is drawn. A design that doesn't fit is made as large as the hoop holds.
-    pub fn sew(&self, design: &Path, machine: &Machine, turn: u16, size: Option<f32>) -> Result<Sewn, Trouble> {
+    /// `design` planned for `machine` and turned `turn` degrees. `size` is the longer side of a file's design, or the height of words'
+    /// capitals, in millimetres. Without a size a picture is as large as the hoop holds, a drawing as large as it is drawn, and
+    /// words as large as their font is made for. What doesn't fit is made as large as the hoop holds.
+    pub fn sew(&self, design: &Design, machine: &Machine, turn: u16, size: Option<f32>) -> Result<Sewn, Trouble> {
+        match design {
+            Design::File(design) => self.sew_file(design, machine, turn, size),
+            Design::Words(text, font) => match self.letter(text, font, machine, turn, size) {
+                // Words too long at the smallest their font sews at may still lie along the hoop.
+                Err(trouble) if trouble.is_too_large() => self.letter(text, font, machine, (turn + 90) % 360, size),
+                sewn => sewn,
+            },
+        }
+        .map_err(|trouble| match design {
+            Design::Words(..) if trouble.is_too_large() => Trouble { plain: TOO_LONG, ..trouble },
+            Design::Words(..) if trouble.plain == UNOPENED => Trouble { plain: UNLETTERED, ..trouble },
+            _ => trouble,
+        })
+    }
+
+    /// `text` set in the font `font`, its capitals `height` millimetres tall, or as tall as the hoop holds.
+    fn letter(&self, text: &str, font: &str, machine: &Machine, turn: u16, height: Option<f32>) -> Result<Sewn, Trouble> {
+        let (font, height) = (self.fonts.join(font), height.map(|height| format!("{height:.2}")));
+        let mut words = [OsStr::new("--font"), font.as_os_str(), OsStr::new("--fit")].to_vec();
+        if let Some(height) = &height {
+            words.extend([OsStr::new("--height"), OsStr::new(height)]);
+        }
+        // What a person typed isn't an option, whatever it starts with.
+        self.write("lettering", machine, turn, &words, &[OsStr::new("--"), OsStr::new(text)])
+    }
+
+    /// The design in the file `design`, as [`Programs::sew`] says.
+    fn sew_file(&self, design: &Path, machine: &Machine, turn: u16, size: Option<f32>) -> Result<Sewn, Trouble> {
         let asked = size.map(|size| format!("{size:.1}"));
         let sewn = match self.plan(design, machine, turn, asked.as_deref()) {
             Err(trouble) if trouble.is_too_large() => self.plan(design, machine, turn, Some("hoop")).map(|sewn| (sewn, None)),
@@ -70,24 +122,33 @@ impl Programs {
 
     /// `design` planned once, with `size` as `--size` takes it.
     fn plan(&self, design: &Path, machine: &Machine, turn: u16, size: Option<&str>) -> Result<Sewn, Trouble> {
-        let folder = folder()?;
-        let (file, picture) = (folder.path().join(format!("design.{}", machine.extension)), folder.path().join("design.png"));
-        let turn = turn.to_string();
-        let mut words = [OsStr::new("plan"), design.as_os_str(), OsStr::new("--profile"), OsStr::new(&machine.id), OsStr::new("--auto")].to_vec();
-        words.extend([OsStr::new("--output"), file.as_os_str(), OsStr::new("--preview"), picture.as_os_str()]);
+        let mut words = [design.as_os_str(), OsStr::new("--auto")].to_vec();
         if is_picture(design) {
             words.extend([OsStr::new("--vectorcraft-cli"), self.vectorcraft.as_os_str()]);
         }
         if let Some(size) = size {
             words.extend([OsStr::new("--size"), OsStr::new(size)]);
         }
+        self.write("plan", machine, turn, &words, &[])
+    }
+
+    /// What the command `name` of `stitch` makes for `machine`, turned `turn` degrees, told `first` and, after everything else, `last`.
+    fn write(&self, name: &str, machine: &Machine, turn: u16, first: &[&OsStr], last: &[&OsStr]) -> Result<Sewn, Trouble> {
+        let folder = folder()?;
+        let (file, picture) = (folder.path().join(format!("design.{}", machine.extension)), folder.path().join("design.png"));
+        let degrees = turn.to_string();
+        let mut words = first.to_vec();
+        words.extend([OsStr::new("--profile"), OsStr::new(&machine.id)]);
+        words.extend([OsStr::new("--output"), file.as_os_str(), OsStr::new("--preview"), picture.as_os_str()]);
         // A design that isn't turned here keeps the turn it asks for itself.
-        if turn != "0" {
-            words.extend([OsStr::new("--turn"), OsStr::new(&turn)]);
+        if turn != 0 {
+            words.extend([OsStr::new("--turn"), OsStr::new(&degrees)]);
         }
-        let report = self.run(&words, &folder.path().join("report.json"))?;
+        words.extend(last);
+        let report = self.run(name, &words, &folder.path().join("report.json"))?;
         let read = |path: &Path| std::fs::read(path).map_err(|error| Trouble::of("", &error.to_string()));
-        Sewn::read(&report, read(&file)?, &read(&picture)?).ok_or_else(|| Trouble::of("", "the report lacks something"))
+        let sewn = Sewn::read(&report, read(&file)?, &read(&picture)?).ok_or_else(|| Trouble::of("", "the report lacks something"))?;
+        Ok(Sewn { turn, ..sewn })
     }
 }
 
@@ -139,6 +200,17 @@ pub struct Thread {
     pub words: String,
 }
 
+/// The letters of words as they sew.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Letters {
+    /// How tall the capitals are, in millimetres.
+    pub height: f32,
+    /// The least and the greatest height their font sews at.
+    pub heights: [f32; 2],
+    /// Whether something typed isn't in the font.
+    pub lacking: bool,
+}
+
 /// A design as it sews.
 #[derive(Clone, Debug)]
 pub struct Sewn {
@@ -150,6 +222,10 @@ pub struct Sewn {
     pub size: [f32; 2],
     /// The longer side of all of it, with a border that isn't sewn: what `--size` is given. Not known of a picture that fills the hoop.
     pub whole: Option<f32>,
+    /// How far it was turned to the right, in degrees.
+    pub turn: u16,
+    /// Of words, how tall their letters are.
+    pub letters: Option<Letters>,
     /// How many stitches it has.
     pub stitches: u64,
     /// How many threads are left to cut by hand on a machine that cuts none.
@@ -171,6 +247,12 @@ impl Sewn {
             file,
             picture: Picture::read(picture)?,
             size: pair(report.get("size_mm")?)?,
+            turn: 0,
+            letters: number_of(report, "height_mm").zip(report.get("heights_mm").and_then(pair)).map(|(height, heights)| Letters {
+                height,
+                heights,
+                lacking: items(report, "diagnostics").iter().any(|said| said.get("code").and_then(Value::as_str) == Some(NO_GLYPH)),
+            }),
             whole: report.get("drawn_mm").and_then(pair).map(|[across, down]| across.max(down)),
             stitches: number("stitches")?,
             trims: number("trims")?,
@@ -189,6 +271,15 @@ pub struct Picture {
 }
 
 impl Picture {
+    /// The picture of a design turned a quarter to the right, turned back, so that its words can be read.
+    pub fn turned_back(&self) -> Picture {
+        let ([across, down], pixels) = (self.size, self.rgba.as_chunks::<4>().0);
+        // The first row of the design before it was turned is the last column of what it is now.
+        let places = (0..across).rev().flat_map(|x| (0..down).map(move |y| y * across + x));
+        let rgba = places.flat_map(|place| pixels.get(place).copied().unwrap_or_default()).collect();
+        Picture { size: [down, across], rgba }
+    }
+
     /// The PNG `bytes`, as `stitch` writes it: 8 bits a channel, with or without alpha.
     fn read(bytes: &[u8]) -> Option<Picture> {
         let mut reader = png::Decoder::new(std::io::Cursor::new(bytes)).read_info().ok()?;
@@ -206,6 +297,14 @@ impl Picture {
 
 /// `stitch`'s code for a design that doesn't fit the hoop.
 const TOO_LARGE: &str = "SC-E0701";
+/// Its code for characters a font lacks.
+const NO_GLYPH: &str = "SC-W1107";
+/// What is said of a file that can't be sewn, for whatever reason.
+const UNOPENED: &str = "StitchCraft couldn't open this one. Try another picture, or save this one again as a PNG or JPEG file.";
+/// What is said of words that can't be sewn.
+const UNLETTERED: &str = "StitchCraft couldn't sew these words in these letters. Go back and choose other letters.";
+/// What is said of words too long for the hoop.
+const TOO_LONG: &str = "These words are too long for your hoop in these letters. Go back and choose Tiny, or put the words on more lines.";
 
 /// Why something didn't work.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -218,7 +317,7 @@ pub struct Trouble {
 
 impl Trouble {
     /// Whether the design doesn't fit the hoop.
-    fn is_too_large(&self) -> bool {
+    pub fn is_too_large(&self) -> bool {
         self.details.starts_with(TOO_LARGE)
     }
 
@@ -228,7 +327,7 @@ impl Trouble {
             TOO_LARGE => "This design is too big for your hoop. Choose a bigger hoop.",
             "SC-E0815" => "A part of StitchCraft is missing, so pictures can't be opened. Please install StitchCraft again.",
             "SC-E0816" => "StitchCraft couldn't turn this picture into shapes. Try another picture: large, clear shapes work best.",
-            _ => "StitchCraft couldn't open this one. Try another picture, or save this one again as a PNG or JPEG file.",
+            _ => UNOPENED,
         };
         Trouble { plain, details: details.to_string() }
     }
@@ -244,6 +343,11 @@ fn first_error(report: &Value) -> Option<Trouble> {
 /// The list under `key`, empty when there is none.
 fn items<'a>(value: &'a Value, key: &str) -> &'a [Value] {
     value.get(key).and_then(Value::as_array).map_or(&[], Vec::as_slice)
+}
+
+/// The number under `key`.
+fn number_of(value: &Value, key: &str) -> Option<f32> {
+    value.get(key).and_then(Value::as_f64).map(|number| number as f32)
 }
 
 /// 2 numbers.
@@ -280,6 +384,13 @@ mod tests {
         assert_eq!((sewn.size, sewn.stitches, sewn.trims, &sewn.file[..]), ([60.4, 50.0], 5794, 2, &[7][..]));
         assert_eq!(sewn.threads, [Thread { rgb: [0x1f, 0x3a, 0x6e], words: "dark blue".to_string() }]);
         assert_eq!((sewn.picture.size, &sewn.picture.rgba[..]), ([1, 1], &[1, 2, 3, 255][..]));
+        assert_eq!(sewn.letters, None);
+        // A report of words has their height, and says when the font lacks something typed.
+        (report["height_mm"], report["heights_mm"]) = (json!(17), json!([13.6, 23.8]));
+        let letters = Letters { height: 17.0, heights: [13.6, 23.8], lacking: false };
+        assert_eq!(Sewn::read(&report, vec![7], &png).unwrap().letters, Some(letters));
+        report["diagnostics"] = json!([{ "severity": "warning", "code": "SC-W1107", "message": "no glyph" }]);
+        assert_eq!(Sewn::read(&report, vec![7], &png).unwrap().letters, Some(Letters { lacking: true, ..letters }));
         report["size_mm"] = json!([1]);
         assert!(Sewn::read(&report, vec![7], &png).is_none());
     }
@@ -300,8 +411,26 @@ mod tests {
         let trouble = first_error(&report).unwrap();
         assert!(trouble.plain.contains("too big for your hoop") && trouble.details == "SC-E0701: The design is 200 mm wide.");
         assert!(first_error(&json!({})).is_none());
-        let missing = Programs { stitch: "no/such/program".into(), vectorcraft: "no".into() };
+        let missing = Programs { stitch: "no/such/program".into(), vectorcraft: "no".into(), fonts: "no".into() };
         assert!(missing.machines().unwrap_err().details.contains("no/such/program"));
+        let machine = Machine { id: "a".into(), name: "A".into(), hoop: [1.0, 1.0], extension: "pes".into(), trims: true };
+        let words = missing.sew(&Design::Words("Anna".into(), "a_font"), &machine, 0, None).unwrap_err();
+        assert!(words.plain == UNLETTERED && words.details.contains("no/such/program"));
+    }
+
+    #[test]
+    fn there_are_letterings_to_choose_from_each_with_a_name() {
+        let names: Vec<_> = letterings().collect();
+        assert!(names.len() > 5 && names.iter().all(|(font, name)| !font.is_empty() && !name.contains(' ')), "{names:?}");
+        assert!(TOO_LONG.contains(names.last().unwrap().1), "the smallest letters are the ones advised");
+    }
+
+    #[test]
+    fn a_turned_picture_is_turned_back() {
+        let picture = |size, pixels: &[u8]| Picture { size, rgba: pixels.iter().flat_map(|pixel| [*pixel; 4]).collect() };
+        // 1 2 3 over 4 5 6, turned to the right, is 4 1, 5 2, 6 3.
+        let back = picture([2, 3], &[4, 1, 5, 2, 6, 3]).turned_back();
+        assert_eq!((back.size, back.rgba), ([3, 2], picture([3, 2], &[1, 2, 3, 4, 5, 6]).rgba));
     }
 
     #[test]
