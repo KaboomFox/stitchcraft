@@ -12,7 +12,7 @@
 //!
 //! - sews its rows upright, in sections (`generators::tatami::sew::sections`): the route over upright rows crosses rows
 //!   already sewn, which made a turned letter thicker than a level one;
-//! - goes on to the next letter at the foot of both, or at their head (`super::feet`), sewn on as [`led`] says: a thread that
+//! - goes on to the next letter at the foot of both, or at their head ([`joins`]), sewn on as [`led`] says: a thread that
 //!   crosses at half their height looks like a line struck through the word.
 //!
 //! A letter whose strokes lean, in italics or on a curve, turns to its strokes' angle ([`leans`], `REQ-AUTO-275`). And the
@@ -22,6 +22,7 @@
 //! what they sew, so this comes last. A font file's glyphs are left alone: each is digitized by itself, and the letters
 //! of one word would turn one by one.
 
+mod joins;
 mod leans;
 mod lines;
 
@@ -132,7 +133,7 @@ pub(super) fn opened(elements: &mut [Element], made: &BTreeSet<ElementId>, base:
             (false, true) if word.len() >= LETTERS => LEVEL_ROWS,
             (false, _) => continue,
         };
-        let joins = joins(word, reach, budget);
+        let joins = joins::joins(word, reach, farther, budget);
         // What lies round a word is looked at last, and only where that decides something: it is the most work here, and most
         // words of a photo are scraps that neither turn nor stand as 2 letters do that are joined.
         if !(turns.is_some() || small || !joins.is_empty()) || !alone(word, &parts, meter).unwrap_or(false) {
@@ -195,18 +196,6 @@ fn run(element: &mut Element, path: Path) {
     }
     element.params.set(LENGTH, lines::STITCH);
     element.params.set(TOLERANCE, lines::STRAY);
-}
-
-/// The places by which each letter of `word` that another of it follows is joined to that one, as `reach` allows, by the place
-/// of its element in the order they sew. Each pair has `budget`'s work, and one that needs more isn't joined.
-fn joins(word: &[&Part], reach: Reach, budget: &Budget) -> BTreeMap<usize, [Point; 2]> {
-    let mut letters: BTreeMap<usize, Vec<&Polygon>> = BTreeMap::new();
-    for part in word {
-        letters.entry(part.at).or_default().push(&part.area);
-    }
-    let pairs = letters.iter().filter_map(|(&at, letter)| Some((at, letter, letters.get(&(at + 1))?)));
-    let join = |(at, a, b): (usize, &Vec<&Polygon>, &Vec<&Polygon>)| Some((at, feet::join(a, b, reach, &|p| p.y(), &mut budget.meter()).ok()??));
-    pairs.filter_map(join).collect()
 }
 
 /// Whether `element` may be a letter that turns: one sewn as rows ([`rowed`]) whose shape has `auto_open_letters` on.

@@ -129,6 +129,16 @@ fn the_window_s_job_names_the_dialog_s_row_and_its_parameters_from_the_manifest(
     assert_eq!(entry["window"], json!([1440, 3400]), "a dialog's picture is taken in a taller window");
     assert_eq!(entry["menu"], json!(["Effect", "Plug-ins"]));
     assert_eq!(entry["plugins"], json!([{ "path": Path::new("/modules").join("fill.wasm").to_string_lossy() }]));
+    // The Lettering effect's dialog is no stitch family's, and shows every row.
+    let lettering = shot(UI, "plugins = [\"lettering\"]\nmenu = [\"Effect\", \"Plug-ins\"]\ndialog = \"lettering\"");
+    assert_eq!(problems(&lettering), Vec::<String>::new());
+    let entry = job(&lettering, Path::new("/d"), Path::new("/m"), Path::new("/p"), None).unwrap();
+    let rows = entry["dialog"]["params"].as_array().unwrap();
+    assert_eq!(
+        (entry["dialog"]["row"].as_str(), rows.len()),
+        (Some("StitchCraft Lettering"), stitchcraft_vc_plugin::manifest::lettering().params.len())
+    );
+    assert_eq!((&rows[0], &rows[rows.len() - 1]), (&json!(["Font", "combo_box"]), &json!(["Another font", "text_field"])));
     // A menu's picture has no dialog, and the window keeps its size.
     let menu = shot(UI, "plugins = [\"fill\"]\nmenu = [\"Effect\", \"Plug-ins\"]");
     let entry = job(&menu, Path::new("/d"), Path::new("/m"), Path::new("/p"), None).unwrap();

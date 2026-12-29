@@ -139,6 +139,7 @@ fn req_cli_053_each_command_is_a_tool_with_its_own_arguments() {
             "font_sample",
             "testsheet",
             "inspect",
+            "compare",
             "preview",
             "convert",
             "profiles",
@@ -158,7 +159,7 @@ fn req_cli_053_each_command_is_a_tool_with_its_own_arguments() {
     let of = |name: &str| &plan["inputSchema"]["properties"][name];
     assert_eq!((&of("auto")["type"], &of("format")["enum"]), (&json!("boolean"), &json!(["pes", "dst"])));
     assert_eq!((&of("set")["type"], &of("design")["type"], &of("size")["type"]), (&json!("array"), &json!("string"), &json!(["string", "number"])));
-    assert!(of("design")["description"].is_string() && listed[8]["inputSchema"]["properties"]["scale"]["default"].is_string());
+    assert!(of("design")["description"].is_string() && listed[9]["inputSchema"]["properties"]["scale"]["default"].is_string());
     let read_only: Vec<&str> = (listed.as_array().unwrap().iter())
         .filter(|tool| tool["annotations"]["readOnlyHint"] == true)
         .map(|tool| tool["name"].as_str().unwrap())
@@ -292,6 +293,11 @@ mod vectorcraft {
 
     /// The program, in `dir`. `window` is whether a window answers, and `copy` the text the copy's answer has.
     fn program(dir: &TempDir, window: bool, copy: &str) -> PathBuf {
+        program_with(dir, window, copy, &json!([]))
+    }
+
+    /// [`program`], whose square has the live effects `effects`.
+    fn program_with(dir: &TempDir, window: bool, copy: &str, effects: &Value) -> PathBuf {
         let tools = |names: &[&str]| names.iter().map(|name| json!({ "name": name, "inputSchema": {} })).collect::<Vec<_>>();
         let text = |text: &str, error: bool| json!({ "content": [{ "type": "text", "text": text }], "isError": error });
         // The first page of its tools has one named as a tool of `stitch` is.
@@ -308,6 +314,9 @@ mod vectorcraft {
             ("*tools/list*", pages[0].clone()),
             ("*ui_inspect*", text("the window", !window)),
             ("*document.serialize*vectorcraft*", text(copy, copy.starts_with("no "))),
+            ("*effect.list*", text(&json!({ "applied": [{ "id": 2, "effects": effects, "items": [] }] }).to_string(), false)),
+            ("*effect.*not_taken*", text("not_taken is no number", true)),
+            ("*effect.*", text(&json!({ "ids": [2] }).to_string(), false)),
         ];
         let mut script = String::from("#!/bin/sh\necho \"$@\" > heard\nwhile IFS= read -r line; do\n  printf '%s\\n' \"$line\" >> heard\n");
         script.push_str("  id=$(printf '%s' \"$line\" | sed 's/.*\"id\":\\([0-9]*\\).*/\\1/')\n  case \"$line\" in\n");
@@ -357,7 +366,7 @@ mod vectorcraft {
         let (with, without) = (named(&answers[1]), named(&ask(&dir, &[("tools/list", json!({}))])[0]));
         // Stitch's own first, `plan` among them once, then the 3 that VectorCraft alone has.
         assert_eq!(with[..without.len()], without[..]);
-        assert_eq!(with[without.len()..], ["see_open_design", "see_open_objects", "draw_shape", "run_command", "ui_inspect"]);
+        assert_eq!(with[without.len()..], ["see_open_design", "see_open_objects", "set_open_stitches", "draw_shape", "run_command", "ui_inspect"]);
         // A call goes on as it came, and its answer comes back as it is, an error of the protocol too.
         assert_eq!(answers[2]["result"], json!({ "content": [], "isError": false, "drawn": true }));
         assert_eq!(answers[3]["error"], json!({ "code": -32602, "message": "no such shape" }));
@@ -430,6 +439,67 @@ mod vectorcraft {
             let program = program(&dir, true, copy);
             let answers = beside(&dir, &program, "headless", &[("tools/call", json!({ "name": "see_open_design" }))]);
             assert!(answers[0]["result"]["isError"] == true && said(&answers[0]["result"]).contains(why), "{:?}", answers[0]);
+        }
+    }
+
+    #[test]
+    fn req_cli_067_an_object_gets_its_stitches_in_one_command_and_the_answer_compares() {
+        let ours = |name: &str| json!({ "id": format!("plugin.dev.stitchcraft.{name}"), "params": {} });
+        let set = |arguments: Value| ("tools/call", json!({ "name": "set_open_stitches", "arguments": arguments }));
+        let asked = json!({ "objects": ["vc:2"], "effect": "fill", "settings": { "angle": 45 } });
+        // An object without an effect gets it. One that has it, after another program's, has its settings changed.
+        let cases = [
+            (json!([]), "effect.apply", json!({ "effect": "plugin.dev.stitchcraft.fill", "ids": [2], "item": null, "params": { "angle": 45 } })),
+            (
+                json!([{ "id": "stylize.dropShadow" }, ours("fill")]),
+                "effect.setParams",
+                json!({ "index": 1, "ids": [2], "item": null, "params": { "angle": 45 } }),
+            ),
+        ];
+        for (effects, command, params) in cases {
+            let dir = folders("set");
+            let program = program_with(&dir, true, &copied(), &effects);
+            let answer = beside(&dir, &program, "window", &[set(asked.clone())])[0]["result"].clone();
+            assert_eq!(answer["isError"], false, "{}", said(&answer));
+            // The design is what it was here, for the stand-in changes nothing.
+            assert!(answer["structuredContent"]["verdict"] == "same" && picture(&answer).unwrap().starts_with(PNG), "{answer}");
+            assert!(said(&answer).starts_with("before.vectorcraft → after.vectorcraft\n") && !answer.to_string().contains("stitch-open"));
+            let heard = std::fs::read_to_string(dir.join("heard")).unwrap();
+            let commands: Vec<Value> = heard
+                .lines()
+                .filter_map(|line| serde_json::from_str::<Value>(line).ok())
+                .map(|message| message["params"]["arguments"].clone())
+                .filter(|asked| asked["command"].as_str().is_some_and(|command| command.starts_with("effect.") && command != "effect.list"))
+                .collect();
+            assert_eq!(commands, [json!({ "command": command, "params": params })]);
+        }
+    }
+
+    #[test]
+    fn req_cli_067_what_would_take_2_undos_or_sew_twice_is_refused_and_so_is_what_vectorcraft_refuses() {
+        let other = json!([{ "id": "plugin.dev.stitchcraft.satin" }]);
+        let cases = [
+            (json!([]), json!({ "objects": ["Moon"], "effect": "fill" }), "no object `Moon`"),
+            (json!([]), json!({ "objects": [], "effect": "fill" }), "`objects` is to be a list"),
+            (json!([]), json!({ "objects": ["vc:2"], "effect": "glue" }), "one of auto, fill, satin, stroke"),
+            (json!([]), json!({ "objects": ["vc:2"], "effect": "fill", "settings": 3 }), "`settings` is to be an object"),
+            (json!([]), json!({ "objects": ["vc:2"], "effect": "fill", "colour": "red" }), "no argument `colour`"),
+            (
+                json!([]),
+                json!({ "objects": ["vc:2"], "effect": "fill", "settings": { "angle": "not_taken" } }),
+                "refused effect.apply: not_taken is no number",
+            ),
+            (json!([]), json!({ "objects": ["stitchcraft:base"], "effect": "fill" }), "The base layer"),
+            (json!([]), json!({ "objects": ["vc:2", "stitchcraft:base"], "effect": "fill" }), "The base layer"),
+            (other, json!({ "objects": ["vc:2"], "effect": "fill" }), "sews by another effect, plugin.dev.stitchcraft.satin"),
+        ];
+        for (effects, arguments, why) in cases {
+            let dir = folders("set-refused");
+            let program = program_with(&dir, true, &copied(), &effects);
+            let answer =
+                beside(&dir, &program, "window", &[("tools/call", json!({ "name": "set_open_stitches", "arguments": arguments }))])[0]["result"]
+                    .clone();
+            assert!(answer["isError"] == true && said(&answer).contains(why), "{why}: {answer}");
         }
     }
 

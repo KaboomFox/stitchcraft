@@ -62,6 +62,9 @@ pub enum Command {
     Testsheet(TestsheetArgs),
     /// Read a machine file (PES, PEC or DST) and describe it: size, stitches, threads, stitch lengths.
     Inspect(InspectArgs),
+    /// Compare a design with an earlier one, or 2 machine files: what sews better now, what sews worse, and the problems
+    /// that are new or gone. With --output it draws both side by side.
+    Compare(CompareArgs),
     /// Draw a machine file (PES, PEC or DST) as a picture of what it will sew (PNG).
     Preview(PreviewArgs),
     /// Write a machine file (PES, PEC or DST) in another format.
@@ -815,6 +818,28 @@ pub struct InspectArgs {
     /// values each is judged by.
     #[arg(long, value_name = "OUT.json")]
     pub report: Option<PathBuf>,
+}
+
+/// `stitch compare`.
+#[derive(Debug, Args)]
+pub struct CompareArgs {
+    /// The earlier design, an SVG file or a VectorCraft document (.vectorcraft), or machine file (PES, PEC or DST).
+    pub before: PathBuf,
+    /// The changed one.
+    pub after: PathBuf,
+    /// Draw both to this picture (PNG), the earlier one on the left.
+    #[arg(long, short)]
+    pub output: Option<PathBuf>,
+    /// The machine both are judged for (see `stitch profiles`); by default the one the changed VectorCraft document
+    /// keeps, or else the reference machine.
+    #[arg(long, short)]
+    pub profile: Option<String>,
+    /// How the designs are read.
+    #[command(flatten)]
+    pub reading: ReadingArgs,
+    /// The report.
+    #[command(flatten)]
+    pub report: ReportArgs,
 }
 
 /// `stitch preview`.

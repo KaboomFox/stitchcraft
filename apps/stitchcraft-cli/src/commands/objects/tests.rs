@@ -226,3 +226,15 @@ fn req_cli_065_an_area_is_read_in_millimetres_from_the_hoops_centre() {
         assert!(region(wrong).is_err(), "{wrong}");
     }
 }
+
+#[test]
+fn req_cli_064_a_setting_is_a_default_by_the_stitches_it_is_for() {
+    // A fill's longest stitch is 4 mm by default, and a column's is left out, which a length of 0 is too.
+    let default = |value: &str, kind: Kind| is_default("max_stitch_length_mm", value, family(kind.label()));
+    assert!(default("4", Kind::Fill) && default("4.0", Kind::Fill) && !default("4", Kind::Column));
+    assert!(default("0", Kind::Column) && default("", Kind::Column) && !default("0", Kind::Fill));
+    assert!(is_default("fill_method", " Auto_Fill", Family::Fill) || is_default("fill_method", "tatami_fill", Family::Fill));
+    assert!(!is_default("no_such_setting", "", Family::Fill));
+    // A 0 is what is left out for a length alone, not for a word.
+    assert!(!is_default("fill_method", "0", Family::Fill));
+}

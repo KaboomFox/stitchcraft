@@ -1306,12 +1306,12 @@ With the effect the text is still a text object. Retyping it changes what sews, 
 and opens its dialog, and the exporter finds the record on the object it belongs to.
 
 **The dialog** is generated from lettering's own settings (`stitchcraft_svg::lettering::SETTINGS`), each
-with its default and help, by Ink/Stitch's names. It has 10 rows, which fit VectorCraft's dialog without
+with its default and help, by Ink/Stitch's names. It has 11 rows, which fit VectorCraft's dialog without
 sections:
 
 | Row | Setting | Default |
 |---|---|---|
-| Font | `font`, a text | empty, which is `small_font` |
+| Font | `listed_font`, one of the 11 fonts listed for the plug-ins | Ink/Stitch Small Font |
 | Size | `scale`, in percent of the font's size | 100 |
 | Align | `text_align` | `left` |
 | Letter, word and line spacing | `letter_spacing`, `word_spacing`, `line_height`, in millimetres | 0 |
@@ -1319,15 +1319,18 @@ sections:
 | Sort colours | `color_sort` | `off` |
 | Trim | `trim` | `off`, for a machine that cuts no thread |
 | Widen columns | `widen_percent`, StitchCraft's own, in percent from 0 to 50 | 0 |
+| Another font | `font`, a text | empty, which leaves the list's |
 
 The 2 settings that place a text along a path are left out, since a text object sews at its own place.
 
-**The font is a text field,** where a list of the fonts built in was the other choice. A font is named by its folder, as
-Ink/Stitch finds it, or by the `name` of its `font.json`, in any case. A list would make the effect's
-manifest differ between a build with fonts and one without, and VectorCraft checks a record's value
-against the manifest installed. A document would then lose its font in a plug-in built with other fonts.
-A name also reads the same from the command line. The dialog's help names the default font, and an
-export that doesn't find a font names those it has.
+**The font is chosen from a list** since M17.10 (`REQ-VC-040`). Before, a person typed its name. A list of the fonts built in would
+make the effect's manifest differ between a build with fonts and one without, and VectorCraft checks a record's choice against the
+manifest installed. The list is the same in every build, whichever fonts are in it, and none is ever taken off. Its choices
+are the names in each `font.json`, which the reader finds a font by.
+
+The text field stays, under Another font, for a font that isn't listed. A font is named there by its folder, as
+Ink/Stitch finds it, or by its name, in any case. A document made before there was a list has its font there,
+and what is typed there is used in place of the list's font. When an export doesn't find a font, it names those it has.
 
 #### Text without the Lettering effect
 

@@ -2,6 +2,7 @@
 //! so the commands are tested without capturing the terminal.
 
 pub mod bug_report;
+pub mod compare;
 pub mod convert;
 pub mod cutout;
 pub mod describe;
@@ -42,6 +43,7 @@ pub fn run(command: &Command) -> Outcome {
         Command::Font(args) => font::run(args),
         Command::Testsheet(args) => testsheet::run(args),
         Command::Inspect(args) => inspect::run(args),
+        Command::Compare(args) => compare::run(args),
         Command::Preview(args) => preview::run(args),
         Command::Convert(args) => convert::run(args),
         Command::Profiles(report) => profiles::run(report),
