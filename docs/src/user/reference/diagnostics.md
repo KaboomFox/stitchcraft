@@ -156,6 +156,7 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-I0934`](#sc-i0934) | Info | Details sewn first |
 | [`SC-I0935`](#sc-i0935) | Info | Small letters sewn as lines |
 | [`SC-I0936`](#sc-i0936) | Info | Small letters sewn in one shade |
+| [`SC-I0937`](#sc-i0937) | Info | Fills not turned apart |
 | [`SC-E1001`](#sc-e1001) | Error | Nothing to route |
 | [`SC-I1002`](#sc-i1002) | Info | Element left out of the route |
 | [`SC-W1003`](#sc-w1003) | Warning | Piece of a routed satin column may sew otherwise |
@@ -2161,6 +2162,16 @@ It also says so when finding such letters needed more than the work budget: then
 
 Nothing needs doing. To see both shades, make the design larger. To sew each shade as it is drawn, set
 `auto_whole_letters` to `false`.
+
+## SC-I0937
+
+**Info** — Fills not turned apart
+
+Areas that touch sew their rows at angles 30° or more apart. Finding those angles needed more work than the
+budget allows, so every fill sews at the angle its shape sets, level unless `auto_fill_angle` says otherwise.
+
+Nothing needs doing: the design sews as it would with `auto_turn_fills` off. A picture traced in fewer colours
+has fewer shapes and needs less work.
 
 ## SC-E1001
 

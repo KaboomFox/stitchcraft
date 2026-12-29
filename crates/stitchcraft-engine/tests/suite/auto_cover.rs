@@ -11,7 +11,7 @@ use stitchcraft_core::{Budget, Code, Diagnostic, Point};
 use stitchcraft_engine::auto;
 use stitchcraft_engine::design::{Design, DesignSettings, Element};
 use stitchcraft_plan::{Role, SewnStitch, StitchPlan, Thread};
-use stitchcraft_testkit::designs::{BLUE, PAST_THE_RAILS, RED, automatic, fill, in_place, rules, unbased};
+use stitchcraft_testkit::designs::{BLUE, PAST_THE_RAILS, RED, automatic, fill, in_place, level, rules, unbased};
 use stitchcraft_testkit::fabric::{self, BARE, GAP};
 use stitchcraft_testkit::pictures::{self, Trace};
 
@@ -119,7 +119,7 @@ fn patched((wide, tall): (f64, f64), based: bool) -> (Design, StitchPlan, Vec<St
     let nose = || rect("nose", (12.0, 2.0), (8.0, 8.0), &black);
     let drawn = vec![with(rect("blaze", (0.0, 0.0), (12.0, 12.0), &white), &across), nose(), rect("patch", (5.0, 5.0), (wide, tall), &RED)];
     let made = |elements: Vec<Element>| {
-        let elements: Vec<Element> = elements.into_iter().map(automatic).collect();
+        let elements: Vec<Element> = elements.into_iter().map(|element| level(automatic(element))).collect();
         Design::new(if based { elements } else { unbased(elements) }, DesignSettings::default()).unwrap()
     };
     let outcome = in_place(&made(vec![holed, nose()]));

@@ -1404,7 +1404,7 @@ auto = true
 allow = ["SC-I0901", "SC-I0912", "SC-W0906", "SC-I0908", "SC-I0904", "SC-I0909", "SC-I0504", "SC-W0913", "SC-I1119"]
 region = [-6, -20, 12, 7]
 scale = 40.0
-alt = "The top of the emblem's star close up, 12 mm across. The red star's tip lies on the white disc, whose rows run across, and a red line of stitches follows its 2 sides to the point. Above the disc's round edge the navy ground shows."
+alt = "The top of the emblem's star close up, 12 mm across. The red star's tip lies on the white disc. The rows of the 2 slant apart, and a red line of stitches follows its 2 sides to the point. Above the disc's round edge the navy ground shows."
 
 [[shot]]
 id = "auto-rows"
@@ -1566,6 +1566,20 @@ alt = "The word Roasted in blue letters 2.9 mm high with a thin dark blue line r
 panels = [
   { caption = "each shade as it is drawn", params = { auto_fill_uneven = "false", auto_whole_letters = "false" } },
   { caption = "without the line round the letters, the default", params = { auto_fill_uneven = "false" } },
+]
+
+[[shot]]
+id = "auto-touching-fills"
+kind = "stitch"
+fixture = "docs/fixtures/touching-fills.svg"
+auto = true
+scale = 9.0
+style = "realistic"
+allow = ["SC-I0908", "SC-W0307", "SC-I0901", "SC-I0912", "SC-I0904", "SC-I0909", "SC-I0923", "SC-I0504", "SC-I0931", "SC-I1119"]
+alt = "A shield whose halves are 2 blues close to each other, with a gold chevron over both and a white disc. On the left every fill has level rows, as before M13.149, and the blues look much alike. On the right, the default: the left half is level and the right half slants. The chevron and the disc slant the other way. Each area stands apart."
+panels = [
+  { caption = "level rows, as before", params = { auto_turn_fills = "false" } },
+  { caption = "areas that touch apart, the default" },
 ]
 
 [[shot]]

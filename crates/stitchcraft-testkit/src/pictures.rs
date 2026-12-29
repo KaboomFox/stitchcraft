@@ -21,7 +21,7 @@ pub use stitchcraft_engine::testsheets::pictures::{Picture, Trace};
 use stitchcraft_engine::testsheets::{find, pictures};
 use stitchcraft_plan::{Rgb, StitchPlan, Thread};
 
-use crate::designs::{BLUE, RED, automatic, columns, fill, in_place, outlined, p};
+use crate::designs::{BLUE, RED, automatic, columns, fill, in_place, level, outlined, p};
 
 /// A gold thread.
 pub const GOLD: Thread = Thread::new(Rgb::new(230, 180, 30));
@@ -32,11 +32,11 @@ pub fn all() -> Vec<Picture> {
 }
 
 /// 3 stripes side by side, 15 mm wide and 40 mm tall, red, blue and gold: 2 straight edges, upright, which
-/// the rows of a tatami fill, level by default, end on.
+/// level rows end on: none is turned from its neighbour (`auto_turn_fills` off).
 pub fn stripes() -> Picture {
     let stripe = |id: &str, x: f64, thread: &Thread| {
         let ring = [(x, 0.0), (x + 15.0, 0.0), (x + 15.0, 40.0), (x, 40.0)];
-        outlined(fill(id, &[&ring], thread, &[]))
+        level(outlined(fill(id, &[&ring], thread, &[])))
     };
     Picture {
         name: "stripes".into(),

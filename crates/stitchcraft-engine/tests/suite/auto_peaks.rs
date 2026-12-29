@@ -119,7 +119,7 @@ const ABOVE: [(&str, f64); 9] = [
     ("button-stacked", 3.28),
     ("lettered-patch", 3.85),
     ("ts-13a", 3.99),
-    ("ts-13c", 3.94),
+    ("ts-13c", 3.67),
     ("ts-13d", 3.7),
     ("ts-13e", 3.29),
 ];

@@ -5141,6 +5141,24 @@ milestone = "M13"
 status = "active"
 
 [[req]]
+id = "REQ-AUTO-280"
+area = "auto"
+level = "L2"
+statement = "With `auto_turn_fills` on, as by default, the rows of 2 areas digitized automatically that touch along a millimetre or more lie 30° or more apart. The areas are given their angles in turn, the largest first. Of 12 angles 15° apart, an area takes the one whose rows, 0.5 mm apart, have the fewest gaps in it, and of those with as many the first in the order 0, 45, 135, 30, 150, 60, 120, 15, 165, 90, 75 and 105. Only angles 30° or more from those given to the areas it touches are asked, or where there is none, those farthest from the nearest of them. Areas of one colour share an angle when the largest of the larger areas they touch is the same, or when none has a larger one. A part whose strokes are 3 mm wide or less on average, a line and a glyph of a font file aren't turned. An area whose `auto_fill_angle` isn't 0, or whose `auto_turn_fills` is off, keeps its angle, and the areas it touches are turned from it. Where the parts with wider strokes make up less than 40 % of the area of all the fills digitized automatically, no area is turned. The photo style turns `auto_turn_fills` off. When finding the angles needs more work than the budget, no area is turned, and `SC-I0937` says so once."
+rationale = "Light falls alike on level rows, so 2 areas of like colour side by side ran into each other, and all fills pulled the cloth one way. Measured 2026-12-29 (M13.149) at 100 mm on 99 logos, words and patches and 102 photos, all looked at. Every fill at 45° takes 17,637 stitches a drawing for 16,953 and 36.8 jumps for 33.7, closes the holes of small letters and roughens thin lines. Each area apart, with nothing shared or kept, takes 36.5 jumps and turns the letters of a word each its own way. By this rule 51 of the drawings change, with 16,935 stitches and the jumps, stops and thickness they had. A photo's many patches looked restless. Without the limit of 40 % the 4 traced dogs, at 16 to 32 %, sewed 3 fills or more on 132 mm² for 117, and 2 stitches of 2 mm crossed a neighbour."
+milestone = "M13"
+status = "active"
+
+[[req]]
+id = "REQ-AUTO-281"
+area = "auto"
+level = "L2"
+statement = "Every angle that REQ-AUTO-280 gives an area is 30° or more from the rows of the base layer. The base layer isn't turned: its rows stay across the lowest automatic shape's `auto_fill_angle`."
+rationale = "One base layer lies under all the fills, its rows upright by default. Fills with upright rows sank between them and came out ribbed (seen 2026-12-29 in the pictures of M13.149's experiment)."
+milestone = "M13"
+status = "active"
+
+[[req]]
 id = "REQ-AUTO-247"
 area = "auto"
 level = "L2"
@@ -5243,7 +5261,7 @@ status = "active"
 id = "REQ-AUTO-036"
 area = "auto"
 level = "L2"
-statement = "Each automatic shape that sews says SC-I0912, with its id: the rule each of its parts sewed by, by the rule's word in the table, and the measures that decided it, which are a speck's area, a line's or a stroke's width, the width and the reach of a part with arms, and for any other part whose centre lines were measured its width, its slenderness, how much its width varies and how many lines it has. A shape of more than 3 parts gives the measures of the first 3 and counts the rest by rule. A shape's `auto_stitch` names its stitch: `run` sews every part as a running stitch along its centre lines and a stroke along its path, `satin` sews each part no wider than the widest satin column as satin columns though it is compact or uneven, and `fill` fills the shape whole, its holes closed under what fills them, and a stroke as the area it paints. A part that can't sew as asked goes by the table: a speck, a part without a centre line, and for `satin` a part or a stroke too narrow or too wide for a column. `auto_fill_angle` is the `angle` of every fill made of the shape, and is left unset at the tatami fill's own default."
+statement = "Each automatic shape that sews says SC-I0912, with its id: the rule each of its parts sewed by, by the rule's word in the table, and the measures that decided it, which are a speck's area, a line's or a stroke's width, the width and the reach of a part with arms, and for any other part whose centre lines were measured its width, its slenderness, how much its width varies and how many lines it has. A shape of more than 3 parts gives the measures of the first 3 and counts the rest by rule. A shape's `auto_stitch` names its stitch: `run` sews every part as a running stitch along its centre lines and a stroke along its path, `satin` sews each part no wider than the widest satin column as satin columns though it is compact or uneven, and `fill` fills the shape whole, its holes closed under what fills them, and a stroke as the area it paints. A part that can't sew as asked goes by the table: a speck, a part without a centre line, and for `satin` a part or a stroke too narrow or too wide for a column. `auto_fill_angle` is the `angle` of every fill made of the shape. At the tatami fill's own default it is left unset, but where REQ-AUTO-280 turns the fill."
 rationale = "A person who sees a shape sew as a fill, or as columns, wants to know why, and which setting changes it. The notice names the rule and its numbers, and the shape's own setting overrides it."
 milestone = "M13"
 status = "active"
