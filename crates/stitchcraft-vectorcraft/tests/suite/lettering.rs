@@ -373,9 +373,10 @@ fn req_vc_026_a_text_charges_the_budget_for_its_characters_its_elements_and_the_
     let mut bare = lettered("a");
     bare["appearance"]["effects"] = json!([]);
     let without = least_work(&clipped(bare));
-    // Measured: the effect's record and its parameter, the text and its character, the letter's element with its
-    // 2 points, and the clip's 5 for the element. A charge that changes changes the count.
-    assert_eq!(least_work(&clipped(lettered("a"))) - without, 13);
-    // A second letter costs its character 1, its element 1 and its 2 points, and the clip's 5 again.
-    assert_eq!(least_work(&clipped(lettered("ab"))) - without, 22);
+    // Measured: the effect's record and its parameter, the text and its character, which is gathered for the font
+    // too, the letter's element with its 2 points, and the clip's 5 for the element. A charge that changes changes
+    // the count.
+    assert_eq!(least_work(&clipped(lettered("a"))) - without, 14);
+    // A second letter costs its character 1 and 1 to gather, its element 1 and its 2 points, and the clip's 5 again.
+    assert_eq!(least_work(&clipped(lettered("ab"))) - without, 24);
 }

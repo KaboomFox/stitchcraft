@@ -349,6 +349,46 @@ impl Fonts for Unmetered {
     }
 }
 
+/// The test fonts, with the texts each reading is asked for: a font asked for whole is asked for with no text.
+struct Asked(BuiltIn, Vec<Option<String>>);
+
+impl Fonts for Asked {
+    fn names(&self) -> Vec<String> {
+        self.0.names()
+    }
+
+    fn font(&mut self, name: &str, budget: &Budget) -> Option<Result<Rc<Font>, Diagnostic>> {
+        self.1.push(None);
+        self.0.font(name, budget)
+    }
+
+    fn font_for(&mut self, name: &str, text: &str, budget: &Budget) -> Option<Result<Rc<Font>, Diagnostic>> {
+        self.1.push(Some(text.to_string()));
+        self.0.font_for(name, text, budget)
+    }
+}
+
+#[test]
+fn req_font_023_lettered_texts_have_their_font_read_once_for_what_they_all_need() {
+    let lettered = |id: u64, written: &str, font: &str| {
+        let mut object = text(id, written, 72.0, 144.0, json!({}), &["lettering"]);
+        object["appearance"]["effects"][0]["params"]["font"] = json!(font);
+        object
+    };
+    let bytes = document(json!([
+        lettered(7, "a", "small_font"),
+        group(3, &[], json!({}), json!([lettered(8, "b", "small_font")])),
+        lettered(9, "a", "other")
+    ]));
+    let mut asked = Asked(fonts(), Vec::new());
+    let read = read_in(&bytes, &Budget::DEFAULT, Reading::default(), &mut asked).unwrap();
+    assert_eq!(read.design.elements().len(), 2, "{:?}", said(&read.warnings));
+    // No reading is of the whole font. The first is for the 2 texts in it, though the second lies in a group, and
+    // not for the text in the other font, so that the second text has nothing left to read.
+    let readings: Vec<BTreeSet<char>> = asked.1.iter().map(|asked| asked.as_ref().unwrap().chars().filter(|c| *c != '\n').collect()).collect();
+    assert_eq!(readings, [BTreeSet::from(['a', 'b']), BTreeSet::from(['b']), BTreeSet::from(['a'])]);
+}
+
 #[test]
 fn req_vc_029_reading_a_text_is_bounded() {
     let clipping = json!({"id": 4, "appearance": {"items": []}, "kind": {"type": "path", "clipping": true,
