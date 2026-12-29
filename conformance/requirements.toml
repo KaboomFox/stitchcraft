@@ -1125,6 +1125,15 @@ milestone = "M16"
 status = "active"
 
 [[req]]
+id = "REQ-FONT-073"
+area = "fonts"
+level = "L2"
+statement = "The shapes of an embroidery font's glyphs that are drawn dashed or see-through sew without gaps and in full colour, as REQ-SVG-025 has any shape with settings sew, and SC-W0802 doesn't name them. A text says once, as SC-I1105, how many the glyphs it uses have, each glyph counted once however often it is set. A text whose glyphs have none says nothing of it."
+rationale = "Ink/Stitch's fonts draw the runs between their satin columns dashed, 300 to 1,200 of them in each of 10 of the 11 fonts built into the plug-ins. The name Anna, set at 40 % of each font's size, said 191 warnings in the 11 of them, and 100 were about shapes the person who set it can't change."
+milestone = "M17"
+status = "active"
+
+[[req]]
 id = "REQ-SVG-009"
 area = "svg"
 level = "L2"

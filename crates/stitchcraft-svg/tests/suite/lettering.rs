@@ -429,6 +429,29 @@ fn req_font_013_auto_satin_keeps_the_order_the_columns_are_drawn_in() {
     assert_eq!(columns, ["0-right", "0-left"]);
 }
 
+#[test]
+fn req_font_073_shapes_drawn_dashed_or_see_through_are_said_once_for_a_text() {
+    // `d` is drawn dashed, `s` see-through, and `x` both, in 2 shapes of which one is plain.
+    let line = |id: &str, y: f64, style: &str| format!(r#"<path id="{id}" d="M 0,{y} H 4" style="fill:none;stroke:#000000;{style}"/>"#);
+    let layers = [
+        layer("d", &line("pd", 60.0, "stroke-dasharray:2,2")),
+        layer("s", &line("ps", 60.0, "stroke-opacity:0.5")),
+        layer("x", &[line("px", 60.0, "stroke-dasharray:2,2;stroke-opacity:0.5"), line("plain", 64.0, "")].concat()),
+        stroke("a", "pa", 1.0, 4.0),
+    ];
+    let font = font_of(&json(""), "ltr.svg", &layers.concat());
+    let about = |text: &str| -> Vec<(String, String)> {
+        let set = set(&font, text, &Lettering::default());
+        let said = set.warnings.iter().filter(|said| said.message.contains("drawn dashed") || said.message.contains("see-through"));
+        said.map(|said| (said.code.to_string(), said.message.clone())).collect()
+    };
+    assert_eq!(about("aa"), []);
+    let all = about("adsxxd");
+    assert_eq!(all.len(), 1, "{all:?}");
+    assert!(all[0].0 == "SC-I1105" && all[0].1.contains(" 3 shapes of these letters are drawn"), "{all:?}");
+    assert!(about("d")[0].1.contains(" 1 shape of these letters is drawn"));
+}
+
 /// A font of satin columns: `s` a column, `m` a fill and a column after it, and `a` a stroke.
 fn satin_font(auto_satin: bool) -> Font {
     let fill = r#"<path id="fill" d="M 0,60 L 1,60 L 1,70 Z" style="fill:#ff0000;stroke:none"/>"#;

@@ -254,6 +254,9 @@ The text becomes a design, which every host plans as it plans any other. Its ele
 `Lettered::Set`, and the passes of automatic digitizing that place lettering mark theirs
 `Lettered::Digitized` ([the cap and lettering](image-to-embroidery.md#the-cap-and-lettering)).
 
+Ink/Stitch's fonts draw the runs between their columns dashed, to tell them from the columns. The reader names each such shape of a
+file a person drew (`SC-W0802`). Of a font's glyphs it counts them, and the text says the count once, as `SC-I1105` (`REQ-FONT-073`).
+
 `--fit` (`REQ-FONT-072`, M16.5) sets a text a second time when the hoop doesn't hold it, at the scale at which it does. The text's drawn
 lines are measured, as for `--size hoop`, because planning refuses a text that is too large before it has a size to measure. A font's
 letters change in proportion to the scale, and one more setting is enough. The font keeps the scale in its range, and a text too long

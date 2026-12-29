@@ -2283,6 +2283,9 @@ The message says which. Nothing needs doing when the font sews as wanted. Otherw
 delete or rename the glyph drawn twice, add the baseline guide, or set `default_variant` to a
 direction the font has.
 
+A text set in the font says it too, once, when the font draws shapes of its letters dashed or see-through. Fonts
+draw the runs between their columns so, and thread sews them without gaps and in full colour.
+
 ## SC-W1106
 
 **Warning** — Scale outside the font's range
