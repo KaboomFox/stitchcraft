@@ -223,7 +223,7 @@ fn make(root: &Path, shots: &[&Shot], check_only: bool, findings: &mut Findings)
     }
     let pins = compat::load_pins()?;
     let fetched = release::fetch(compat::pinned_tag(&pins, "stable"), release::Kind::Linux)?;
-    let modules = compat::build_modules()?;
+    let modules = compat::build_modules(None)?;
     let out = root.join(OUT);
     if out.exists() {
         std::fs::remove_dir_all(&out).map_err(|e| format!("{OUT}: {e}"))?;

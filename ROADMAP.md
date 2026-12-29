@@ -5,8 +5,9 @@ This file says where the project stands. Every step, with what it does and when 
 
 ## Where we are (2026-12-22)
 
-StitchCraft has no release yet. You build it from source, or try it in the
-[browser demo](https://kaboomfox.github.io/stitchcraft/dev/browser-demo.html).
+The plug-ins for VectorCraft are a
+[download](https://kaboomfox.github.io/stitchcraft/dev/user/install.html#the-vectorcraft-plug-ins). You build the `stitch`
+command from source, or try StitchCraft in the [browser demo](https://kaboomfox.github.io/stitchcraft/dev/browser-demo.html).
 
 **What works today**
 
@@ -37,7 +38,7 @@ StitchCraft has no release yet. You build it from source, or try it in the
 - Thread lists other than one. Threads are matched to the Brother palette that PES files use.
 - Proof on fabric. The defaults come from Ink/Stitch and from measured plans. MC-1 has shown how the
   reference machine cuts its threads, and the other questions wait for sew-outs.
-- Packaged downloads.
+- A download of the `stitch` command.
 
 ## Milestones
 
@@ -60,7 +61,7 @@ The order is the order of work. MC is a machine checkpoint, a set of test sheets
 | M14 | Lettering in embroidery fonts, and text in pictures | 🟡 | Text in a line, along a path, in VectorCraft and in place of traced letters | Text in pictures found without a marker (M14.6), bold letters under 12.5 mm (M14.9), the sheet TS-14 | MC-9 |
 | M15 | Lettering from TrueType and OpenType fonts | 🟡 | Text in a font file, sample sheets, small letters as rows, moves routed inside a letter | Dots, script fonts, text on a path, the heights a font sews at, use in VectorCraft (M15.5, M15.9 to M15.14) | MC-10 |
 | M16 | A simple app for people who don't get on well with computers | 🟡 | The app, with an installer for macOS and one for Windows | Certificates for the installers, 3 people trying the app | none |
-| M17 | By hand and by agent in VectorCraft, next to what other programs offer | ⚪ | Nothing yet | A download published by GitHub, one server for an agent with tools for the open design, and 10 more steps | none |
+| M17 | By hand and by agent in VectorCraft, next to what other programs offer | 🟡 | The plug-ins packed for download, not public yet | One server for an agent, with tools for the open design, and 8 more steps | none |
 | M11 | EXP, JEF, VP3, XXX and U01 files, thread catalogues | ⚪ | Nothing yet | All of it | none |
 | M12 | Release 1.0: performance, docs audit, translations, packages | ⚪ | Nothing yet | All of it | MC-7 |
 | M9 | Plug-in features proposed to VectorCraft | ⚪ | Nothing yet | Comes last, after 1.0 | none |

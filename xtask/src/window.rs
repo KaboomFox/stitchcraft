@@ -36,11 +36,12 @@ use crate::util;
 /// The probe's crate.
 const PROBE: &str = "compat/vc-window";
 /// The probe's names for what this tells it, as its `src/lib.rs` declares them: the variables that name
-/// the app (its `APP`), the folder it records into (`OUT`) and the shots' job (`SHOTS`), and its file of
+/// the app (its `APP`), the folder it records into (`OUT`), the shots' job (`SHOTS`) and `stitch` (`STITCH`), and its file of
 /// records in that folder (`FINDINGS`). Its workspace is its own, so a test checks the two agree.
 const APP_VAR: &str = "STITCHCRAFT_VECTORCRAFT_APP";
 const OUT_VAR: &str = "STITCHCRAFT_WINDOW_OUT";
 const SHOTS_VAR: &str = "STITCHCRAFT_SHOTS";
+const STITCH_VAR: &str = "STITCHCRAFT_STITCH";
 const FINDINGS: &str = "findings.jsonl";
 /// Where the tests record: screenshots, the tree, the app's logs and the findings.
 const OUT: &str = "target/compat/window";
@@ -98,7 +99,7 @@ fn run_with(app: Option<&Path>, path: Option<&OsStr>) -> Result<(), String> {
         None => released()?,
     };
     let out = util::root().join(OUT);
-    let ran = in_desktop(&app, &out, &[], None);
+    let ran = in_desktop(&app, &out, &[], Asked::Checks { stitch: &crate::examples::binary(&util::root())? });
     let errors = show(&out, std::env::var_os("GITHUB_ACTIONS").is_some())?;
     match ran {
         Ok(()) => {
@@ -114,7 +115,7 @@ fn run_with(app: Option<&Path>, path: Option<&OsStr>) -> Result<(), String> {
 /// `out`: what the shots recorded as errors. Their notices are shown, as annotations in GitHub Actions.
 pub(crate) fn shots(app: &Path, job: &Path, out: &Path) -> Result<Vec<String>, String> {
     ready()?;
-    let ran = in_desktop(app, out, &["--test", "shots"], Some(job));
+    let ran = in_desktop(app, out, &["--test", "shots"], Asked::Shots { job });
     let errors = show(out, std::env::var_os("GITHUB_ACTIONS").is_some())?;
     match ran {
         Err(e) if errors.is_empty() => Err(e),
@@ -122,10 +123,19 @@ pub(crate) fn shots(app: &Path, job: &Path, out: &Path) -> Result<Vec<String>, S
     }
 }
 
+/// What the probe is run for.
+#[derive(Clone, Copy)]
+enum Asked<'a> {
+    /// Its checks, one of which runs `stitch`.
+    Checks { stitch: &'a Path },
+    /// The shots the file `job` lists.
+    Shots { job: &'a Path },
+}
+
 /// Runs the probe's tests, or those `tests` picks, with the app `app` in a private desktop, recording into
-/// `out`, which starts empty, and with `job` as the shots to take. The caller has checked that the desktop
+/// `out`, which starts empty, for what is `asked`. The caller has checked that the desktop
 /// can be made ([`ready`]).
-fn in_desktop(app: &Path, out: &Path, tests: &[&str], job: Option<&Path>) -> Result<(), String> {
+fn in_desktop(app: &Path, out: &Path, tests: &[&str], asked: Asked) -> Result<(), String> {
     let root = util::root();
     if out.exists() {
         std::fs::remove_dir_all(out).map_err(|e| format!("{}: {e}", util::rel(out)))?;
@@ -154,9 +164,10 @@ fn in_desktop(app: &Path, out: &Path, tests: &[&str], job: Option<&Path>) -> Res
         .env(OUT_VAR, out)
         // One build directory for the compatibility crates, inside the cached `target/`.
         .env("CARGO_TARGET_DIR", root.join("target/compat-build"));
-    if let Some(job) = job {
-        cmd.env(SHOTS_VAR, job);
-    }
+    match asked {
+        Asked::Checks { stitch } => cmd.env(STITCH_VAR, stitch),
+        Asked::Shots { job } => cmd.env(SHOTS_VAR, job),
+    };
     util::run(cmd, "VectorCraft's window")
 }
 
@@ -238,7 +249,9 @@ mod tests {
         let probe = util::read(&util::root().join(PROBE).join("src/lib.rs")).unwrap();
         // The profile's variable is VectorCraft's, which the shots' job and the probe both name.
         let profile = compat::scenario::PROFILE;
-        for (name, value) in [("APP", APP_VAR), ("OUT", OUT_VAR), ("SHOTS", SHOTS_VAR), ("FINDINGS", FINDINGS), ("PROFILE", profile)] {
+        for (name, value) in
+            [("APP", APP_VAR), ("OUT", OUT_VAR), ("SHOTS", SHOTS_VAR), ("STITCH", STITCH_VAR), ("FINDINGS", FINDINGS), ("PROFILE", profile)]
+        {
             assert!(probe.contains(&format!("pub const {name}: &str = \"{value}\";")), "the probe's {name} is not {value}");
         }
     }

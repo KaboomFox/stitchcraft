@@ -66,7 +66,7 @@ checks it against the standard.
 3. **Pinned** by `fonts.toml` at this repository's root, by its commit and the SHA-256 of GitHub's archive
    of the commit, as `conformance/inkstitch/fonts.toml` pins the corpus. A new xtask command, `fonts`,
    fetches the archive into the cache, checks its sum and unpacks it there, with the corpus's code. Moving
-   the pin is a pull request, whose CI reads every font of the new commit.
+   the pin is a pull request. Done on 2026-12-29.
 4. **`stitch` finds a font** by its folder's name or by its `name` (M14.2). It looks in each folder that
    `--fonts` names, then in `STITCHCRAFT_FONTS`, then in `stitchcraft/fonts` in the user's data folder. The
    folders where Ink/Stitch keeps a user's fonts come last. Each release publishes the pinned repository's

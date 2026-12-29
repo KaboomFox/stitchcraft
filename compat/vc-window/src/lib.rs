@@ -51,6 +51,10 @@ pub const FINDINGS: &str = "findings.jsonl";
 /// The variable that names the job of `tests/shots.rs`: the `vectorcraft-ui` shots to take, as
 /// `cargo xtask shots --vectorcraft` writes them.
 pub const SHOTS: &str = "STITCHCRAFT_SHOTS";
+/// The variable that names `stitch`, for the test of its server beside an open window.
+pub const STITCH: &str = "STITCHCRAFT_STITCH";
+/// The port VectorCraft's own server looks for an open window at (`vectorcraft-cli mcp --help`, 0.25.2).
+pub const AGENTS_PORT: u16 = 7979;
 /// VectorCraft's variable that names the folder it keeps its preferences and installed plug-ins in, a
 /// profile (its `docs/control-protocol.md`).
 pub const PROFILE: &str = "VECTORCRAFT_CONFIG_DIR";
@@ -93,11 +97,15 @@ impl Window {
     /// request only once a person has approved it in its window, and VectorCraft's command line, started
     /// with `--allow-plugin-grants`, installs it into a profile (`xtask/src/shots/vectorcraft.rs`).
     pub fn open_with(file: &Path, name: &str, profile: Option<&Path>) -> Result<Window, String> {
+        Window::open_at(free_port()?, file, name, profile)
+    }
+
+    /// [`Window::open_with`], with the app's control channel at `port`.
+    pub fn open_at(port: u16, file: &Path, name: &str, profile: Option<&Path>) -> Result<Window, String> {
         let app = std::env::var_os(APP).map(PathBuf::from).ok_or(format!("{APP} names no app: `cargo xtask compat window` sets it"))?;
         let log = out()?.join(format!("{name}.log"));
         let written = File::create(&log).map_err(|e| format!("{}: {e}", log.display()))?;
         let also = written.try_clone().map_err(|e| format!("{}: {e}", log.display()))?;
-        let port = free_port()?;
         let token = Token::new()?;
         let mut command = Command::new(&app);
         command.arg("--control").arg(port.to_string()).arg(file);
@@ -128,6 +136,11 @@ impl Window {
         window.connect(port)?;
         window.until("the file to open", |inspect| inspect.get("documents").and_then(Value::as_array).is_some_and(|d| !d.is_empty()))?;
         Ok(window)
+    }
+
+    /// The file with the app's control token, for another program that is to speak to the window.
+    pub fn token_file(&self) -> &Path {
+        self.token.file()
     }
 
     /// The app's process id, by which xa11y finds it.

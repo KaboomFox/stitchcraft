@@ -3,10 +3,13 @@
 // They time a screenshot and keep the tree's dump: the harness's own exemption (`src/lib.rs`).
 #![allow(clippy::disallowed_methods, clippy::disallowed_types)]
 
+use std::io::{BufRead as _, BufReader, Write as _};
+use std::path::PathBuf;
+use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::time::{Duration, Instant};
 
-use serde_json::Value;
-use stitchcraft_vc_window::{Difference, MENU_ROWS, Pixels, Window, changes, fixture, menu_title, out, record};
+use serde_json::{Value, json};
+use stitchcraft_vc_window::{AGENTS_PORT, APP, Difference, MENU_ROWS, Pixels, STITCH, Window, changes, control, fixture, menu_title, out, record};
 use xa11y::{App, AppExt, Element};
 
 /// The drawing the window opens: the SVG tutorial's badge, a red star inside a blue ring.
@@ -148,6 +151,85 @@ fn xa11y_chooses_a_menu_item_in_the_window() {
             outlines.name, view.bounds, preview.name
         );
         record(test, "notice", "accessibility tree", &found)
+    });
+}
+
+/// `stitch mcp` beside the open window, spoken to a line at a time as an agent's program does.
+struct Agent {
+    stitch: Child,
+    input: ChildStdin,
+    output: BufReader<ChildStdout>,
+    asked: u64,
+}
+
+impl Agent {
+    /// Starts it for the window `window`, with VectorCraft's command line from the same release.
+    fn beside(window: &Window) -> Result<Agent, String> {
+        let named = |variable: &str| {
+            std::env::var_os(variable).map(PathBuf::from).ok_or(format!("{variable} is not set: `cargo xtask compat window` sets it"))
+        };
+        let (stitch, folder) = (named(STITCH)?, out()?);
+        let mut started = Command::new(&stitch)
+            .arg("mcp")
+            .args(["--read-root".as_ref(), folder.as_os_str(), "--write-root".as_ref(), folder.as_os_str()])
+            .args(["--vectorcraft", "window", "--vectorcraft-cli"])
+            .arg(named(APP)?.with_file_name("vectorcraft-cli"))
+            .env(control::TOKEN_FILE, window.token_file())
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .map_err(|e| format!("{}: {e}", stitch.display()))?;
+        let (input, output) = (started.stdin.take().ok_or("no input")?, started.stdout.take().ok_or("no output")?);
+        Ok(Agent { stitch: started, input, output: BufReader::new(output), asked: 0 })
+    }
+
+    /// The result of calling the tool `name`.
+    fn call(&mut self, name: &str, arguments: Value) -> Result<Value, String> {
+        self.asked += 1;
+        let call = json!({"jsonrpc": "2.0", "id": self.asked, "method": "tools/call", "params": {"name": name, "arguments": arguments}});
+        writeln!(self.input, "{call}").map_err(|e| format!("{name}: `stitch mcp` takes no call ({e}): it says why above"))?;
+        let mut line = String::new();
+        self.output.read_line(&mut line).map_err(|e| e.to_string())?;
+        let mut answer: Value = serde_json::from_str(&line).map_err(|e| format!("{name}: {e}: {line:?}"))?;
+        let result = answer["result"].take();
+        if result["isError"] == false { Ok(result) } else { Err(format!("{name}: {line}")) }
+    }
+}
+
+impl Drop for Agent {
+    fn drop(&mut self) {
+        // It ends by itself when its input does, which comes after this.
+        let _ = self.stitch.kill();
+        let _ = self.stitch.wait();
+    }
+}
+
+#[test]
+fn an_agent_draws_in_the_open_window_and_sees_it_sewn() {
+    let test = "an agent beside the window";
+    checked(test, || {
+        let mut window = Window::open_at(AGENTS_PORT, &fixture(BADGE)?, "agent", None)?;
+        let documents = |inspect: &Value| inspect["documents"].clone();
+        let before = documents(&window.inspect()?);
+        let mut agent = Agent::beside(&window)?;
+        let sewn = |seen: &Value| seen["structuredContent"]["stitches"].as_u64().ok_or(format!("no stitches: {seen}"));
+        let first = sewn(&agent.call("see_open_design", json!({"auto": true}))?)?;
+        // Looking leaves the person's document as it was: its name, its file and that nothing in it is unsaved.
+        let looked = documents(&window.inspect()?);
+        if looked != before {
+            return Err(format!("the look changed the open documents from {before} to {looked}"));
+        }
+        // A shape the agent draws is in the window, and the next look has its stitches.
+        agent.call("run_command", json!({"command": "shape.rectangle", "params": {"x": 10, "y": 10, "width": 40, "height": 40}}))?;
+        agent.call("run_command", json!({"command": "paint.setFill", "params": {"color": "#1f4e9c"}}))?;
+        let seen = agent.call("see_open_design", json!({"auto": true}))?;
+        let second = sewn(&seen)?;
+        let pictured = seen["content"].as_array().is_some_and(|content| content.iter().any(|one| one["type"] == "image"));
+        window.screenshot("agent")?;
+        if second <= first || !pictured {
+            return Err(format!("the badge sews in {first} stitches and with the shape in {second}, with a picture: {pictured}"));
+        }
+        record(test, "notice", "one server", &format!("the badge sewed in {first} stitches, and with the agent's shape in {second}"))
     });
 }
 
