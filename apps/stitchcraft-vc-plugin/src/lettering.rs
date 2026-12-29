@@ -12,7 +12,7 @@
 //! can't (`SC-W1111`).
 //!
 //! **Why a list and a text field name the font** (`REQ-VC-040`). A person chooses from the list without knowing how a font is
-//! called. The list is the same in every build ([`LISTED`]), whichever fonts are built in, because VectorCraft checks a record's
+//! called. The list is the same in every build (`LISTED`), whichever fonts are built in, because VectorCraft checks a record's
 //! value against the manifest of the plug-in installed. The text field takes a font that isn't listed, for `stitch export` with a
 //! folder of fonts. It wins over the list, so that a document made when there was only the field sews as it did. Either way the
 //! document keeps the font's name, and sews the same wherever it is exported.
