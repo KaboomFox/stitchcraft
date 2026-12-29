@@ -49,20 +49,22 @@ mod tests {
     }
 
     #[test]
-    fn req_font_022_the_fonts_held_are_those_listed_with_the_weight_and_the_heights_each_measures() {
+    fn req_font_022_the_fonts_held_are_the_first_listed_with_the_weight_and_the_heights_each_measures() {
         use stitchcraft_svg::lettering::pictures::weight;
         use stitchcraft_vectorcraft::lettering::HELD;
 
-        // The list the build reads and the table a font is chosen by name the same fonts, in one order.
+        // The table a font is chosen by names the first fonts of the list the build reads, in its order. Those after
+        // them sew only what names them.
         let listed: Vec<&str> =
             include_str!("../built-in-fonts.txt").lines().map(str::trim).filter(|line| !line.is_empty() && !line.starts_with('#')).collect();
-        assert_eq!(HELD.iter().map(|held| held.folder).collect::<Vec<_>>(), listed);
+        let held: Vec<&str> = HELD.iter().map(|held| held.folder).collect();
+        assert!(listed.starts_with(&held) && listed.len() > held.len(), "{held:?} of {listed:?}");
         if FONTS.is_empty() {
             assert!(built_in().choices().is_empty());
             eprintln!("skipped: no font is built in (STITCHCRAFT_FONTS_DIR is not set)");
             return;
         }
-        assert_eq!(built_in().choices().iter().map(|choice| choice.font.as_str()).collect::<Vec<_>>(), listed);
+        assert_eq!(built_in().choices().iter().map(|choice| choice.font.as_str()).collect::<Vec<_>>(), held);
         for (folder, held) in FONTS.iter().zip(HELD) {
             let font = font::read(folder.name, folder.files, &Budget::DEFAULT).unwrap();
             let measured = weight::of_font(&font, &Budget::DEFAULT).unwrap().unwrap();

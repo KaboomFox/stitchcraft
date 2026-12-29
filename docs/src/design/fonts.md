@@ -629,24 +629,43 @@ exporters (M14.4, `REQ-FONT-021`, [lettering in VectorCraft](vectorcraft-integra
 
 **Which fonts.** The browser demo publishes the modules, and a published exporter shares the fonts in it.
 So a font is listed only when its licence lets a copy be shared with the licence's text beside it and
-asks for nothing more: the SIL Open Font License, and CC0 or the public domain. 2 fonts are listed
+asks for nothing more: the SIL Open Font License, and CC0 or the public domain. 11 fonts are listed
 (`REQ-FONT-022`):
 
 | Font | Folder | Licence | Its files | What it adds to each exporter, as stored | Compressed with gzip |
 |---|---|---|---|---|---|
 | Ink/Stitch Small Font, copyright 2017 Lex Neva | `small_font` | SIL Open Font License 1.1 | `font.json`, `ltr.svg`, `rtl.svg`, `LICENSE` | 829,061 bytes | 78,486 bytes |
 | Barstitch Bold, copyright 2017 The Barlow Project Authors | `barstitch_bold` | SIL Open Font License 1.1 | `font.json`, `ltr.svg`, `LICENSE` | 1,432,433 bytes | 175,882 bytes |
+| Barstitch Regular, copyright 2017 The Barlow Project Authors | `barstitch_regular` | SIL Open Font License 1.1 | `font.json`, `ltr.svg`, `LICENSE` | 1,678,064 bytes | 196,141 bytes |
+| Pacificlo, copyright 2021 Claudette Venneugues-Aminot and 2018 The Pacifico Project Authors | `pacificlo` | SIL Open Font License 1.1 | `font.json`, `ltr.svg`, `LICENSE` | 728,128 bytes | 119,145 bytes |
+| Pacificlo Tiny, copyright as Pacificlo | `pacificlo_tiny` | SIL Open Font License 1.1 | `font.json`, `ltr.svg`, `LICENSE` | 798,070 bytes | 121,073 bytes |
+| Allegria 55, copyright 2012 Typesenses | `allegria55` | SIL Open Font License 1.1 | `font.json`, `ltr.svg`, `LICENSE` | 1,230,671 bytes | 257,980 bytes |
+| Auberge Small, copyright 2022 Marie-Françoise Bris and 2012 Brian J. Bonislawsky and Jim Lyles | `auberge_small` | SIL Open Font License 1.1 | `font.json`, `ltr.svg`, `LICENSE` | 1,510,734 bytes | 224,385 bytes |
+| Excalibur KOR, by Corinne Renaud | `excalibur_KOR` | public domain | `font.json`, `ltr.svg`, `LICENSE` | 1,653,381 bytes | 274,790 bytes |
+| Roaring Twenties KOR, copyright 2011 Sorkin Type Co | `roaring_twenties_KOR` | SIL Open Font License 1.1 | `font.json`, `ltr.svg`, `LICENSE` | 1,089,182 bytes | 152,012 bytes |
+| Venezia, copyright 2011 The Andada Pro Project Authors | `venezia` | SIL Open Font License 1.1 | `font.json`, `ltr.svg`, `LICENSE` | 3,732,603 bytes | 507,664 bytes |
+| Initials Medium, copyright 2014 gluk | `initials_medium` | SIL Open Font License 1.1 | `font.json`, `ltr.svg`, `LICENSE` | 961,584 bytes | 166,209 bytes |
 
 Small Font is the default font: 5.08 mm tall at 100 percent, sewn from 70 to 300 percent, with glyphs for both
 directions. Its lines sew back and forth. Barstitch Bold is the bold font (M14.8): block letters with
 strokes half again as wide for their height, 23 mm at 100 percent and sewn from 50 to 130 percent, with
 157 glyphs for one direction. A third of its bytes are the kerning pairs of its `font.json`. A text
-marker without a font name is set in the one of the 2 that is nearest in weight to the letters it replaces
+marker without a font name is set in the one of these 2 that is nearest in weight to the letters it replaces
 ([the font chosen by the letters' weight](image-to-embroidery.md#the-font-chosen-by-the-letters-weight)).
 The glyph files are text, which a web server sends
 compressed. With the font, and with the SVG reader and lettering that read it, the demo's PES exporter
 grew from 3.5 to 5.4 MB as stored, and from 1.2 to 1.7 MB as sent. Barstitch Bold made it 7,027,008 bytes
 as stored, from 5,581,963, and 1,901,059 bytes as sent, from 1,713,566 (CI's web build of 2026-11-16).
+
+**The other 9** (M17.13) sew only what names them. `lettering::HELD` holds the first 2 alone, so a font added for its looks
+never changes what a design made before it sews. The 9 were chosen from the 102 fonts whose licence allows it, for
+kinds of lettering the first 2 don't have. Each was sewn from VectorCraft and looked at. With all 11, the PES exporter is
+22,813,931 bytes as stored and 4,704,778 compressed, from 9,413,977 and 2,668,017 with 2. VectorCraft installs a module
+of up to 32 MiB, which leaves room for a few more.
+
+Montecarlo was chosen first and then left out. Its glyph file has no guide labelled `baseline`, and its letters sew 30 mm
+below where a text is placed. Ink/Stitch puts them there too, by the [reader's rule](#the-reader). One other font of the 102, `inkstitch_masego`, lacks the
+guide too.
 
 **What was checked,** on 16 November 2026, for Small Font at `c7e3a05`:
 
@@ -685,7 +704,13 @@ and a text uses a few glyphs of a hundred or more. So:
   `font.json` is looked for only when no folder is so named. Barstitch Bold's `font.json` is 517 KB.
 - `stitch` reads its fonts the same way, so it says of a document what an exporter says.
 
-The glyph file itself is still read whole as XML, once for each direction, to find the glyphs in it. A
+A document's reader gathers the texts of all its Lettering effects before it reads an object
+(`document::written`). The first text that names a font then has it read for all that name it, so that a page of
+names doesn't have a glyph file read once for each.
+
+The glyph file itself is still read whole as XML, once for each direction, to find the glyphs in it. A glyph cut
+out of it keeps the file's definitions, but leaves out an SVG `<font>` among them. Inkscape keeps the typeface there that the
+glyphs were drawn from. It never sews, and 71 of 104 glyph files have one. A
 font that no text names isn't read at all. [The counts](#what-reading-a-font-costs) are below.
 
 **CC BY and CC BY-SA fonts** are left to the owner. Either licence requires a credit where a person who
@@ -710,6 +735,19 @@ its `font.json`, whose kerning table is long: it is read once, when the font is.
 in, an export of one word ran 2,013 M of the 10,002 M instructions VectorCraft allows, as it did with Small Font
 alone (2.01 G, M14.4), and one of 4 lines of 2 words ran 2,449 M. The second font costs an export nothing until a
 text is set in it.
+
+**The Lettering effect** read the whole font until M17.13, though this page said that it asked with its text. The words
+`Hi there`, exported by VectorCraft 0.25.2 on 2026-12-29, took this long, with VectorCraft's start in it:
+
+| Font | Before | After |
+|---|---|---|
+| Small Font | 1.1 s | 0.5 s |
+| Barstitch Regular | 4.4 s | 0.9 s |
+| Auberge Small | 5.0 s | 0.7 s |
+| Venezia | refused after 6.4 s | 2.1 s |
+
+Venezia's export ran past the instructions VectorCraft allows. Most of what it still costs is its `font.json`, 2.5 MB with
+103,003 kerning pairs.
 
 ## Fonts ported by other programs
 
@@ -1821,7 +1859,7 @@ coverage and stitches. TS-15 sews 3 ported fonts beside the fonts digitized by h
   widened ([bold letters under the bold font's heights](image-to-embroidery.md#bold-letters-under-the-bold-fonts-heights)).
 - **The font's name typed, or chosen from a list** (M14.4). The Lettering effect's dialog takes the font's
   name as text. The recommendation, taken, was to keep the text field while one font was built in, since a
-  document then sews the same in every build and from `stitch`. With 2 fonts built in since M14.8 it is
+  document then sews the same in every build and from `stitch`. With 11 fonts built in since M17.13 it is
   still a text field. A list is easier with many fonts, and
   needs the same fonts in every build that opens the document.
 - **Pinning the font repository** (M14.4): done on 2026-12-29. The owner asked for the fonts in a repository of her own, so
