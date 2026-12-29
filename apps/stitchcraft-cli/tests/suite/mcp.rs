@@ -320,7 +320,7 @@ mod vectorcraft {
                  printf '{{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":%s}}\\n' \"$id\" \"$(cat answer-{at})\" ;;\n"
             ));
         }
-        script.push_str("    *) printf '{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"content\":[],\"isError\":false,\"drawn\":true}}\\n' \"$id\" ;;\n  esac\ndone\n");
+        script.push_str("    *) printf '{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"content\":[],\"isError\":false,\"drawn\":true}}\\n' \"$id\" ;;\n  esac\ndone\nsleep 0.3\necho done > left\n");
         let program = dir.join("vectorcraft-cli");
         std::fs::write(&program, script).unwrap();
         std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
@@ -364,6 +364,8 @@ mod vectorcraft {
         assert_eq!(answers[4]["error"]["code"], -32602);
         let heard = std::fs::read_to_string(dir.join("heard")).unwrap();
         assert!(heard.contains(r#""arguments":{"kind":"star"}"#), "{heard}");
+        // It was told that there is no more to do, and was waited for.
+        assert!(dir.join("left").exists());
         // Each question has a number of its own, by which its answer is known.
         let asked: Vec<Value> = heard.lines().filter_map(|line| serde_json::from_str(line).ok()).collect();
         let numbers: Vec<u64> = asked.iter().filter(|asked| asked.get("method").is_some()).filter_map(|asked| asked["id"].as_u64()).collect();

@@ -37,7 +37,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use stitchcraft_core::units::MM_PER_SVG_PX;
 use stitchcraft_core::{Budget, Code, Diagnostic, Fix, Meter};
-use stitchcraft_engine::design::{Design, Reading};
+use stitchcraft_engine::design::Design;
 use unicode_normalization::UnicodeNormalization;
 
 pub use glyphs::{Cut, PREFIX, each_glyph};
@@ -158,8 +158,10 @@ pub struct Glyph {
     /// Its elements: its glyph file with its group shown and the rest of the drawing left out, read by the
     /// SVG reader, in millimetres on the file's page.
     pub design: Design,
-    /// What the SVG reader said of its design.
+    /// What the SVG reader said of its design, but of its shapes drawn dashed or see-through, which are only counted.
     pub warnings: Vec<Diagnostic>,
+    /// How many of its shapes are drawn dashed or see-through, which thread isn't.
+    pub(crate) unlike: usize,
     /// Its box's left edge, in millimetres on the page: where lettering puts the glyph's origin across.
     pub left: f64,
     /// Its box's width, in millimetres.
@@ -425,7 +427,7 @@ fn read_glyph_file(
             }
         };
         let design = glyphs::cut(&text, group, meter).map_err(|_| exhausted(budget, "the font"))?;
-        let svg = document::read_text(&design, budget, meter, Reading::default())
+        let (svg, unlike) = document::read_glyph(&design, budget, meter)
             .map_err(|d| if d.code == Code::BudgetExhausted { exhausted(budget, "the font") } else { refused(d) })?;
         let glyph = Glyph {
             name: name.clone(),
@@ -433,6 +435,7 @@ fn read_glyph_file(
             file: path.to_string(),
             design: svg.design,
             warnings: svg.warnings,
+            unlike,
             left,
             width: right - left,
             baseline,
