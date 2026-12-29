@@ -15,8 +15,7 @@ use stitchcraft_svg::lettering::pictures::Choice;
 
 use super::exhausted;
 use crate::effect_name;
-use crate::lettering::{FONT, Fonts, LETTERING};
-use crate::values::text;
+use crate::lettering::{Fonts, LETTERING, asked};
 use crate::wire::Node;
 
 /// The fonts of a host, with what the document writes in each.
@@ -40,8 +39,7 @@ impl<'f> Written<'f> {
             nodes.extend(&kind.children);
             let mut effects = node.appearance.effects.iter().filter(|effect| effect.visible);
             let Some(effect) = effects.find(|effect| effect_name(&effect.id) == Some(LETTERING)) else { continue };
-            let named = effect.params.get(FONT).and_then(text).unwrap_or_default();
-            let written = texts.entry(named).or_default();
+            let written = texts.entry(asked(&effect.params)).or_default();
             for run in kind.runs.get().into_iter().flatten() {
                 meter.charge(run.text.len() as u64).map_err(|_| exhausted())?;
                 written.push_str(&run.text);

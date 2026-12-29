@@ -44,6 +44,7 @@ Each guide solves one problem.
   neighbours, with a mark
 - [Make the rows of a fill follow a form](guide-the-rows.md), such as fur or a petal, with a line drawn
   over the picture
+- [Look at one object of a design](look-at-one-object.md), its stitches and problems, or an area close up
 - [Find a shape by its name](find-a-shape.md) in VectorCraft's Layers panel, the notices and the report
 - [Expand an automatic design](expand-an-automatic-design.md) into shapes you edit one by one
   (`stitch expand`)

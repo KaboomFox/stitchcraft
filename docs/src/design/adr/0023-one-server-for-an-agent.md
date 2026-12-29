@@ -28,7 +28,8 @@ What was checked on 2026-12-29, with VectorCraft 0.25.2, and in an open window w
 2. **A person says which VectorCraft.** `headless` is one without a window, held to the folders of `stitch mcp`. `window` is the one open on the
    screen, which has folders and a switch for agents of its own. When no window answers, the server doesn't start, because VectorCraft
    would otherwise draw in a document nobody sees.
-3. **`see_open_design` shows how the open design sews.** The server plans a copy of it as `stitch plan` plans a file. No file is left behind.
+3. **`see_open_design` shows how the open design sews.** The server plans a copy of it as `stitch plan` plans a file. No file is left behind. `see_open_objects`, from M17.3, shows it object by object, by `stitch objects`. `set_open_stitches`, from M17.4, changes how objects
+   sew by one command of VectorCraft's, and answers what `stitch compare` says of the copies before and after.
 4. **Without `--vectorcraft` nothing changes.** 34 more tools cost an agent attention, and whoever plans finished files has no use for them.
 
 ## Consequences

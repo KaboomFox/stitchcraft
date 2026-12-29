@@ -91,3 +91,17 @@ run = ["stitch export patch.vectorcraft -o patch.pes --preview patch.png"]
 id = "convert-junk-report"
 files = ["docs/fixtures/badge.svg"]
 run = ["stitch convert badge.svg -o badge.dst --report badge.json"]
+
+[[example]]
+id = "objects-emblem"
+files = ["docs/fixtures/emblem.svg"]
+run = ["stitch objects emblem.svg --auto --region=-6,-20,12,7 -o tip.png"]
+
+[[example]]
+id = "compare-emblem"
+files = ["docs/fixtures/emblem.svg"]
+setup = [
+  "stitch plan emblem.svg -o before.pes",
+  "stitch plan emblem.svg --auto -o after.pes",
+]
+run = ["stitch compare before.pes after.pes -o both.png"]

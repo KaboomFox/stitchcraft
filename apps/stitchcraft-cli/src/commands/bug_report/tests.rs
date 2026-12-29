@@ -218,6 +218,7 @@ fn req_cli_002_a_bug_found_while_planning_writes_a_bundle() {
         file: None,
         back: None,
         names: Names::default(),
+        laid: None,
         counted: Counted::default(),
         drawn: None,
     };
@@ -229,6 +230,7 @@ fn req_cli_002_a_bug_found_while_planning_writes_a_bundle() {
             file: None,
             back: None,
             names: Names::default(),
+            laid: None,
             counted: Counted::default(),
             drawn: None
         }

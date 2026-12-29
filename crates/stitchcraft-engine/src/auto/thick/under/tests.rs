@@ -33,7 +33,7 @@ fn zigzag(apart: f64, threads: &[Rgb]) -> StitchPlan {
 
 /// `plan` as planning gives it back.
 fn outcome(plan: StitchPlan) -> PlanOutcome {
-    PlanOutcome { plan: Some(plan), diagnostics: vec![Diagnostic::new(Code::AutoThick, "thick")], names: Names::default() }
+    PlanOutcome { plan: Some(plan), diagnostics: vec![Diagnostic::new(Code::AutoThick, "thick")], names: Names::default(), laid: None }
 }
 
 /// The strict plan `made` gives back, or a panic when it is planned again without one. Every case plans

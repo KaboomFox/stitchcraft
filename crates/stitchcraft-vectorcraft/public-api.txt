@@ -80,6 +80,7 @@ pub const stitchcraft_vectorcraft::lettering::DEFAULT_FONT: &str
 pub const stitchcraft_vectorcraft::lettering::FONT: &str
 pub const stitchcraft_vectorcraft::lettering::HELD: [stitchcraft_vectorcraft::lettering::Held; 2]
 pub const stitchcraft_vectorcraft::lettering::LETTERING: &str
+pub const stitchcraft_vectorcraft::lettering::LISTED_FONT: &str
 pub trait stitchcraft_vectorcraft::lettering::Fonts
 pub fn stitchcraft_vectorcraft::lettering::Fonts::choices(&self) -> alloc::vec::Vec<stitchcraft_svg::lettering::pictures::Choice>
 pub fn stitchcraft_vectorcraft::lettering::Fonts::font(&mut self, &str, &stitchcraft_core::budget::Budget) -> core::option::Option<core::result::Result<alloc::rc::Rc<stitchcraft_svg::font::Font>, stitchcraft_core::diag::Diagnostic>>

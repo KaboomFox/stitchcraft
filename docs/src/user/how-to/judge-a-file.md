@@ -37,7 +37,22 @@ Each line says which profile or setting it is judged by.
 | ![The patch of the conformance suite, read back from its PES file. As read, it sews a red rectangle, a blue band, a green wave line and 2 gold squares joined by a jump thread. As a heat map, most of it is grey, under 2 fills of thread. A yellow diagonal, 2 fills or more, crosses the left gold square, and yellow specks mark the lock stitches. No spot is orange, 4 fills., the stitches as read](../../images/generated/inspect-patch-1.png) | ![The patch of the conformance suite, read back from its PES file. As read, it sews a red rectangle, a blue band, a green wave line and 2 gold squares joined by a jump thread. As a heat map, most of it is grey, under 2 fills of thread. A yellow diagonal, 2 fills or more, crosses the left gold square, and yellow specks mark the lock stitches. No spot is orange, 4 fills., how thick they sew](../../images/generated/inspect-patch-2.png) |
 <!-- /shot -->
 
-## Compare 2 files
+## Compare with an earlier version
+
+`stitch compare` tells what a change did. Give it the earlier design and the changed one, or their machine files. Here is an
+emblem sewn as it is drawn, against the same one digitized with `--auto`:
+
+```console
+{{#include ../reference/generated/compare-emblem.txt}}
+```
+
+Each measure is `better`, `worse` or `same`. The number of stitches and the size are only `different`, for
+more of them is neither. For 2 designs it also lists the warnings that are new or gone. The verdict is `mixed`
+when some of it is better and some worse.
+
+No measure tells whether the design looks as it should. Look at the picture `-o` draws, with the earlier one on the left.
+
+## Compare 2 files by their numbers
 
 `--report OUT.json` writes the same facts as JSON, for a script or a test. The counts, `size_mm`, `threads`
 and `file` have the names `stitch plan --report` gives them, so a design's plan report and the report of

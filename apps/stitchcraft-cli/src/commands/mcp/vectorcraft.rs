@@ -9,9 +9,9 @@
 //! holds the agent to them itself. An open window has folders of its own, which the person sets in VectorCraft, where
 //! the person also lets agents in or doesn't.
 //!
-//! **The open design** ([`NAME`]). `document.serialize` gives the document in its answer, and leaves the document's file,
+//! **The open design** ([`OPEN`]). `document.serialize` gives the document in its answer, and leaves the document's file,
 //! name and unsaved changes as they are. `file.saveCopy` does so too without a window. In a window it opens a dialog that asks the
-//! person for a file. The copy is planned as `stitch plan` plans a file, in a folder of its own that
+//! person for a file. The copy goes through a command of `stitch` as a file does, in a folder of its own that
 //! goes when the answer does.
 
 use std::io::{BufRead, BufReader, Read as _, Write as _};
@@ -26,14 +26,42 @@ use crate::cli::Beside;
 use crate::files::Scratch;
 use crate::trace::PROGRAM;
 
-/// The name of the tool that shows how the open design sews.
-pub const NAME: &str = "see_open_design";
+/// A tool that looks at the design open in VectorCraft, through a command that reads a design file.
+pub struct Open {
+    /// Its name.
+    pub name: &'static str,
+    /// The tool it calls with a copy of the design.
+    pub through: &'static str,
+    /// The name of the file that tool writes, whose picture goes with the answer.
+    output: &'static str,
+    about: &'static str,
+}
+
+/// The tools that look at the open design.
+pub const OPEN: [Open; 2] = [
+    Open {
+        name: "see_open_design",
+        through: "plan",
+        output: "open.pes",
+        about: "Show how the design open in VectorCraft sews now: a picture of its stitches, its size, stitches and threads, and what \
+            is wrong with it, shape by shape. It writes no file and changes nothing in VectorCraft. Call it after each change to see what the \
+            change did. To write the machine file, save the design and call plan, or export it from VectorCraft.",
+    },
+    Open {
+        name: "see_open_objects",
+        through: "objects",
+        output: "open.png",
+        about: "Show the design open in VectorCraft object by object: each one's stitches, jumps, thread, settings, place and problems, and \
+            whose thread lies on the thickest spot. Name objects to see them alone, or an area to see it close up. An object's element, such \
+            as vc:63, ends in its id in VectorCraft. It writes no file and changes nothing in VectorCraft.",
+    },
+];
 /// The longest answer read, in bytes (256 MiB): a document's copy comes in one.
 const LONGEST: u64 = 268_435_456;
-/// The arguments of `plan` that aren't asked for: the server names the files itself.
+/// The arguments that aren't asked for: the server names the files itself.
 const FILES: [&str; 2] = ["design", "output"];
-/// The names the copy and its machine file have while they are planned.
-const COPY: [&str; 2] = ["open.vectorcraft", "open.pes"];
+/// The name the copy has.
+const COPY: &str = "open.vectorcraft";
 
 /// VectorCraft's server, started and greeted.
 pub struct VectorCraft {
@@ -153,37 +181,53 @@ impl VectorCraft {
     }
 
     /// A copy of the open document, in VectorCraft's own format, or why there is none.
-    fn copy(&mut self) -> Result<Vec<u8>, String> {
+    pub(super) fn copy(&mut self) -> Result<Vec<u8>, String> {
         // The format is named, so that a drawing opened from an SVG file comes with its effects too.
-        let copied = json!({ "name": "run_command", "arguments": { "command": "document.serialize", "params": { "format": "vectorcraft" } } });
-        let answer = self.ask("tools/call", &copied).map_err(|failed| format!("VectorCraft gave no copy of the design: {}.", failed.why()))?;
-        let said = answer["content"][0]["text"].as_str().unwrap_or_default();
-        if answer["isError"] == true {
-            return Err(format!("VectorCraft gave no copy of the design: {said}"));
-        }
-        let saved: Value = serde_json::from_str(said).unwrap_or_default();
+        let saved = self
+            .run("document.serialize", &json!({ "format": "vectorcraft" }))
+            .map_err(|why| format!("VectorCraft gave no copy of the design: {why}"))?;
         saved["dataBase64"].as_str().and_then(decoded).ok_or_else(|| "VectorCraft's answer holds no copy of the design.".to_string())
     }
 
-    /// How the open design sews: what `plan`, the tool of `stitch plan`, answers of a copy of it, with `arguments`.
-    pub fn seen(&mut self, plan: &Tool, arguments: &Value) -> Result<Value, Refused> {
+    /// What `open` shows of the open design: what `tool`, the one it goes through, answers of a copy of it, with `arguments`.
+    pub fn seen(&mut self, open: &Open, tool: &Tool, arguments: &Value) -> Result<Value, Refused> {
         if let Some(file) = FILES.iter().find(|file| arguments.get(file).is_some()) {
-            return Err(Refused(format!("{NAME} has no argument `{file}`.")));
+            return Err(Refused(format!("{} has no argument `{file}`.", open.name)));
         }
         let copy = self.copy().map_err(Refused)?;
-        let unwritten = |error: std::io::Error| Refused(format!("The copy of the design can't be written: {error}"));
-        let scratch = Scratch::beside(&std::env::temp_dir().join("stitch-open")).map_err(unwritten)?;
-        let folder = std::fs::canonicalize(scratch.path()).map_err(unwritten)?;
-        let [design, output] = COPY.map(|name| folder.join(name));
-        std::fs::write(&design, copy).map_err(unwritten)?;
-        let mut given = arguments.as_object().cloned().unwrap_or_default();
-        given.insert("design".to_string(), json!(design));
-        given.insert("output".to_string(), json!(output));
-        let own = Reach { read: vec![folder.clone()], write: vec![folder.clone()], vectorcraft_cli: None };
-        let mut answer = super::called(plan, &Value::Object(given), &own);
-        unnamed(&mut answer, &folder);
-        Ok(answer)
+        through(tool, &[("design", &copy)], open.output, &arguments.as_object().cloned().unwrap_or_default())
     }
+
+    /// What VectorCraft's `command` gives with `params`, or why it gave nothing.
+    pub fn run(&mut self, command: &str, params: &Value) -> Result<Value, String> {
+        let asked = json!({ "name": "run_command", "arguments": { "command": command, "params": params } });
+        let answer = self.ask("tools/call", &asked).map_err(|failed| super::set::unanswered(command, &failed))?;
+        let said = answer["content"][0]["text"].as_str().unwrap_or_default();
+        if answer["isError"] == true {
+            return Err(format!("VectorCraft refused {command}: {said}"));
+        }
+        serde_json::from_str(said).map_err(|_| format!("VectorCraft's answer to {command} is no JSON."))
+    }
+}
+
+/// What `tool` answers with `arguments` of the designs `designs`, each a copy of the open one by the argument it is given as. The
+/// copies and the file it writes, `output`, are in a folder of their own that goes when the answer does.
+pub(super) fn through(tool: &Tool, designs: &[(&str, &[u8])], output: &str, arguments: &Map<String, Value>) -> Result<Value, Refused> {
+    let unwritten = |error: std::io::Error| Refused(format!("The copy of the design can't be written: {error}"));
+    let scratch = Scratch::beside(&std::env::temp_dir().join("stitch-open")).map_err(unwritten)?;
+    let folder = std::fs::canonicalize(scratch.path()).map_err(unwritten)?;
+    let mut given = arguments.clone();
+    for (name, copy) in designs {
+        // One design keeps the name it has always had in the answer, and 2 are told apart.
+        let file = folder.join(if designs.len() == 1 { COPY.to_string() } else { format!("{name}.vectorcraft") });
+        std::fs::write(&file, copy).map_err(unwritten)?;
+        given.insert((*name).to_string(), json!(file));
+    }
+    given.insert("output".to_string(), json!(folder.join(output)));
+    let own = Reach { read: vec![folder.clone()], write: vec![folder.clone()], vectorcraft_cli: None };
+    let mut answer = super::called(tool, &Value::Object(given), &own);
+    unnamed(&mut answer, &folder);
+    Ok(answer)
 }
 
 /// The next line of `output`, with its end when it has one. A line longer than `longest` bytes isn't read on.
@@ -216,20 +260,18 @@ impl Failed {
     }
 }
 
-/// The tool that shows how the open design sews, as `tools/list` gives it: `plan` without the files it takes.
-pub fn json(plan: &Tool) -> Value {
-    let mut schema = plan.json()["inputSchema"].take();
+/// `open` as `tools/list` gives it: `tool`, the one it goes through, without the files that takes.
+pub fn json(open: &Open, tool: &Tool) -> Value {
+    let mut schema = tool.json()["inputSchema"].take();
     if let Some(properties) = schema["properties"].as_object_mut() {
         // A path among the others would name a file for the agent to write.
-        let kept: Map<String, Value> = std::mem::take(properties).into_iter().filter(|(name, _)| !plan.names_a_file(name)).collect();
+        let kept: Map<String, Value> = std::mem::take(properties).into_iter().filter(|(name, _)| !tool.names_a_file(name)).collect();
         *properties = kept;
     }
     schema["required"] = json!([]);
     json!({
-        "name": NAME,
-        "description": "Show how the design open in VectorCraft sews now: a picture of its stitches, its size, stitches and threads, and what \
-            is wrong with it, shape by shape. It writes no file and changes nothing in VectorCraft. Call it after each change to see what the \
-            change did. To write the machine file, save the design and call plan, or export it from VectorCraft.",
+        "name": open.name,
+        "description": open.about,
         "inputSchema": schema,
         "annotations": { "readOnlyHint": true, "openWorldHint": false },
     })
