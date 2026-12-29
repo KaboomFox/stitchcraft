@@ -932,6 +932,8 @@ pub enum Format {
     Pes,
     /// Tajima DST.
     Dst,
+    /// Janome JEF.
+    Jef,
 }
 
 impl From<Format> for FormatId {
@@ -939,6 +941,7 @@ impl From<Format> for FormatId {
         match format {
             Format::Pes => FormatId::PesV1,
             Format::Dst => FormatId::Dst,
+            Format::Jef => FormatId::Jef,
         }
     }
 }

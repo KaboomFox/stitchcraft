@@ -95,7 +95,7 @@ pub enum Module {
 }
 
 /// What this build of the module is, by its features: the first of `fill`, `satin`, `stroke`, `auto`, `pes`,
-/// `dst`, `settings`, `stroke-to-satin`, `testsheet`, `route-satins`, `route-runs`, `tartan` and `lettering`,
+/// `dst`, `jef`, `settings`, `stroke-to-satin`, `testsheet`, `route-satins`, `route-runs`, `tartan` and `lettering`,
 /// or *hello* without any.
 pub const MODULE: Module = if cfg!(feature = "fill") {
     Module::Family(Family::Fill)
@@ -109,6 +109,8 @@ pub const MODULE: Module = if cfg!(feature = "fill") {
     Module::Exporter(FormatId::PesV1)
 } else if cfg!(feature = "dst") {
     Module::Exporter(FormatId::Dst)
+} else if cfg!(feature = "jef") {
+    Module::Exporter(FormatId::Jef)
 } else if cfg!(feature = "settings") {
     Module::Settings
 } else if cfg!(feature = "stroke-to-satin") {

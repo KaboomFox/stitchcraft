@@ -1,4 +1,4 @@
-//! Machine embroidery formats (layer L2): PES (PEC) for Brother and DST for everything else.
+//! Machine embroidery formats (layer L2): PES (PEC) for Brother, JEF for Janome and DST for everything else.
 //!
 //! Writing a plan has two halves. Lowering (the `lower` module) does what every format needs — quantize each
 //! position once, turn positions into moves, spell out colour changes and the end, check commands —
@@ -8,7 +8,7 @@
 //! the machine do that the plan does not say comes with the file ([`Encoded::notes`]): DST's machines
 //! cut the thread before long jumps.
 //!
-//! Reading goes the other way: [`decode()`] recognises PES, PEC and DST by their first bytes, and each reader
+//! Reading goes the other way: [`decode()`] recognises PES, PEC and DST by their first bytes and JEF by its header, and each reader
 //! treats the file as possibly damaged or hostile — every offset and length checked, records capped,
 //! failures typed ([`DecodeError`]), never a panic. Design: `docs/src/design/formats.md`.
 #![forbid(unsafe_code)]
@@ -17,6 +17,7 @@
 pub mod decode;
 pub mod dst;
 pub mod error;
+pub mod jef;
 pub mod label;
 pub mod pes;
 pub mod quantize;
@@ -38,7 +39,7 @@ pub struct Encoded {
     pub notes: Vec<Diagnostic>,
 }
 
-/// Reads a machine file, recognising PES, PEC and DST by their first bytes.
+/// Reads a machine file, recognising PES, PEC and DST by their first bytes, and JEF by its header.
 pub fn decode(bytes: &[u8]) -> Result<Decoded, DecodeError> {
     decode_up_to(bytes, decode::MAX_RECORDS)
 }
@@ -49,6 +50,8 @@ fn decode_up_to(bytes: &[u8], max: usize) -> Result<Decoded, DecodeError> {
         pes::decode_up_to(bytes, max)
     } else if bytes.starts_with(b"LA:") {
         dst::decode_up_to(bytes, max)
+    } else if jef::is_jef(bytes) {
+        jef::decode_up_to(bytes, max)
     } else {
         Err(DecodeError::UnknownFormat)
     }
@@ -59,6 +62,7 @@ pub fn encode(plan: &StitchPlan, format: FormatId, name: &str) -> Result<Encoded
     match format {
         FormatId::PesV1 => pes::encode(plan, name),
         FormatId::Dst => dst::encode(plan, name),
+        FormatId::Jef => jef::encode(plan),
     }
 }
 

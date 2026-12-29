@@ -8,7 +8,7 @@
 use stitchcraft_core::units::up_to_tenth;
 use stitchcraft_core::{Code, Diagnostic, Edit, Fix, Mm, Rect, Size};
 
-use crate::palette::{BROTHER_PEC, Palette};
+use crate::palette::{BROTHER_PEC, JANOME, Palette};
 
 /// The machine-file formats StitchCraft writes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -17,17 +17,20 @@ pub enum FormatId {
     PesV1,
     /// Tajima DST.
     Dst,
+    /// Janome JEF.
+    Jef,
 }
 
 impl FormatId {
     /// Every format, in documentation order.
-    pub const ALL: &'static [FormatId] = &[FormatId::PesV1, FormatId::Dst];
+    pub const ALL: &'static [FormatId] = &[FormatId::PesV1, FormatId::Dst, FormatId::Jef];
 
     /// The name people know it by.
     pub const fn name(self) -> &'static str {
         match self {
             FormatId::PesV1 => "PES v1",
             FormatId::Dst => "DST",
+            FormatId::Jef => "JEF",
         }
     }
 
@@ -36,6 +39,7 @@ impl FormatId {
         match self {
             FormatId::PesV1 => "pes",
             FormatId::Dst => "dst",
+            FormatId::Jef => "jef",
         }
     }
 
@@ -49,15 +53,18 @@ impl FormatId {
         match self {
             FormatId::PesV1 => Some(PaletteId::BrotherPec),
             FormatId::Dst => None,
+            FormatId::Jef => Some(PaletteId::Janome),
         }
     }
 
     /// The most colour changes (stops included) the format can record. PES stores the number of colour
-    /// entries minus one in a single byte (255); DST's header has a three-digit `CO:` field (999).
+    /// entries minus one in a single byte (255); DST's header has a three-digit `CO:` field (999). JEF's count is 4
+    /// bytes long, and no source says how many its machines take, so 99 it is, more than a person threads.
     pub const fn max_color_changes(self) -> usize {
         match self {
             FormatId::PesV1 => 255,
             FormatId::Dst => 999,
+            FormatId::Jef => 99,
         }
     }
 }
@@ -78,6 +85,8 @@ pub enum TrimSupport {
 pub enum PaletteId {
     /// The 64 Brother PEC colours.
     BrotherPec,
+    /// The 78 Janome colours.
+    Janome,
 }
 
 impl PaletteId {
@@ -85,6 +94,7 @@ impl PaletteId {
     pub const fn palette(self) -> &'static Palette {
         match self {
             PaletteId::BrotherPec => &BROTHER_PEC,
+            PaletteId::Janome => &JANOME,
         }
     }
 }

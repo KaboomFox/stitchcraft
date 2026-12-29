@@ -493,6 +493,10 @@ pub fn exporter(format: FormatId) -> Manifest {
             "DST embroidery (StitchCraft)",
             "Writes the document as a Tajima DST file, sewn as its StitchCraft effects say, as `stitch export` writes it.",
         ),
+        FormatId::Jef => (
+            "JEF embroidery (StitchCraft)",
+            "Writes the document as a Janome JEF file, sewn as its StitchCraft effects say, as `stitch export` writes it.",
+        ),
     };
     Manifest {
         id: plugin_id(format.extension()),
