@@ -8,6 +8,9 @@
 //! system, `StitchCraft.app`, and what isn't a program goes into its `Resources`, because the system's signatures allow nothing else
 //! beside a program. For Windows it is the folder as it is installed, and `app/packaging/windows.iss` says how.
 //!
+//! **The fonts.** The app sews a name in the letterings `app/letterings.txt` names. Their fonts are fetched as the plug-ins' are
+//! ([`corpus::own`]), and each goes with its licence.
+//!
 //! **What isn't written twice.** VectorCraft's program, the licences and the icon are the extension's (`extension.rs`).
 //!
 //! **Why a folder and not the file.** Each system has its own tool for the file. `.github/workflows/installer.yml` runs it there,
@@ -18,10 +21,12 @@ use std::path::{Path, PathBuf};
 use tiny_skia::{Pixmap, PremultipliedColorU8};
 
 use crate::extension::{self, CLI, Platform, Program};
-use crate::util;
+use crate::{corpus, download, util};
 
 /// The app, a workspace of its own.
 const APP: Program = ("app", "stitchcraft-app");
+/// The app's list of letterings: a font's folder and the name the app gives it on a line.
+const LETTERINGS: &str = "app/letterings.txt";
 /// The app's name for a person, which is also its program's.
 const NAME: &str = "StitchCraft";
 /// By which macOS knows the app, and where it keeps what the app remembers. It never changes.
@@ -47,6 +52,10 @@ pub fn run(platform: Platform, stitch: &Path, app: &Path, out: &Path) -> Result<
     let vectorcraft = extension::vectorcraft(platform, &licences.join("vectorcraft"))?;
     std::fs::rename(&vectorcraft, named("vectorcraft-cli")).map_err(|e| format!("{}: {e}", util::rel(&vectorcraft)))?;
     extension::licences(&licences, &[CLI, APP])?;
+    let fonts = corpus::own(&util::root())?;
+    for font in letterings()? {
+        copy_font(&fonts.join(&font), &rest.join("fonts").join(&font))?;
+    }
     let icon = Pixmap::decode_png(&extension::icon()?).map_err(|e| format!("the icon: {e}"))?;
     match platform {
         Platform::Macos => {
@@ -56,6 +65,31 @@ pub fn run(platform: Platform, stitch: &Path, app: &Path, out: &Path) -> Result<
         Platform::Windows => extension::write(&rest.join("icon.ico"), &ico(&icon)?)?,
     }
     println!("installer: {} is ready to pack", util::rel(out));
+    Ok(())
+}
+
+/// The fonts of the app's letterings. One that isn't among those that may be shared is refused.
+fn letterings() -> Result<Vec<String>, String> {
+    let read = |list: &str| util::read(&util::root().join(list));
+    let (letterings, shared) = (read(LETTERINGS)?, read(download::FONTS)?);
+    let shared = download::listed(&shared);
+    let font = |line: &str| {
+        let font = line.split(' ').next().unwrap_or_default();
+        if shared.contains(&font) { Ok(font.to_string()) } else { Err(format!("{LETTERINGS}: `{font}` isn't in {}", download::FONTS)) }
+    };
+    download::listed(&letterings).into_iter().map(font).collect()
+}
+
+/// Copies the font in the folder `from` to the folder `to`, with its licence. A font without one can't be shared.
+fn copy_font(from: &Path, to: &Path) -> Result<(), String> {
+    let files = util::every_file(from);
+    if !files.iter().any(|file| corpus::is_licence(file)) {
+        return Err(format!("the font in {} has no licence file, so no installer can hold it", from.display()));
+    }
+    for file in files {
+        let inside = file.strip_prefix(from).map_err(|e| format!("{}: {e}", file.display()))?;
+        extension::copy(&file, &to.join(inside))?;
+    }
     Ok(())
 }
 
@@ -151,6 +185,22 @@ mod tests {
         let mut square = Pixmap::new(600, 600).unwrap();
         square.fill(tiny_skia::Color::from_rgba8(200, 100, 50, 128));
         square
+    }
+
+    #[test]
+    fn the_app_s_letterings_are_fonts_that_may_be_shared() {
+        assert!(letterings().unwrap().contains(&"pacificlo".to_string()));
+    }
+
+    #[test]
+    fn a_font_goes_whole_with_its_licence_or_not_at_all() {
+        let dir = stitchcraft_testkit::temp::TempDir::new("installer-font");
+        let (from, to) = (dir.join("font"), dir.join("packed"));
+        extension::write(&from.join("ltr/A.svg"), b"a").unwrap();
+        assert!(copy_font(&from, &to).unwrap_err().contains("no licence file"));
+        extension::write(&from.join("LICENSE"), b"free").unwrap();
+        copy_font(&from, &to).unwrap();
+        assert_eq!((std::fs::read(to.join("ltr/A.svg")).unwrap(), std::fs::read(to.join("LICENSE")).unwrap()), (b"a".to_vec(), b"free".to_vec()));
     }
 
     #[test]

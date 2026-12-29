@@ -25,7 +25,8 @@ save it for the machine. VectorCraft asks too much of them, and so does a comman
 ## Consequences
 
 - One more thing to build, sign and test on macOS and Windows. The packing is shared with the extension's (`cargo xtask extension`).
-- The app offers only things the command line does. A drawing's size and a design's turn wait for options of `stitch plan`.
+- The app offers only things the command line does. A drawing's size and a design's turn came with M16.4's options of
+  `stitch plan`, and a name with M16.5's of `stitch lettering`.
 - It lists only the machines that have a profile, so for now the Brother PE800 and its 3 hoops.
 
 ## Alternatives considered

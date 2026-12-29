@@ -1116,6 +1116,15 @@ milestone = "M13"
 status = "active"
 
 [[req]]
+id = "REQ-FONT-072"
+area = "fonts"
+level = "L2"
+statement = "`--fit` of `stitch lettering` sets a text that is larger than the profile's hoop smaller, as large as `--size hoop` of `stitch plan` makes a drawing (REQ-CLI-056) but no smaller than the font sews at, and a text that fits keeps its size. A text too large at the font's smallest gets SC-E0701, as without it. `--turn` turns the text in the hoop as REQ-CLI-057 turns a design, and `--fit` fits it as it lies turned. Both work for an embroidery font and for a font file, and `--fit` is refused with `--path`. The report says the height the text is set at as `height_mm`, and the heights an embroidery font sews at as `heights_mm`, the least and the greatest."
+rationale = "A person who types a name doesn't know how tall it may be for the hoop. The simple app (M16.5) sets one in several fonts at once, and a long name lies along the hoop."
+milestone = "M16"
+status = "active"
+
+[[req]]
 id = "REQ-FONT-073"
 area = "fonts"
 level = "L2"

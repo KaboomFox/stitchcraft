@@ -253,6 +253,12 @@ Options:
       --height <MM>
           The height of the text in millimetres, in place of --scale: the scale is the height over the font's size, the height of its reference capital. A font file needs it: the height of its capitals, as the font states it
 
+      --fit
+          Set a text that is too large for the machine's hoop smaller, as large as the hoop holds but no smaller than the font sews at. A text that fits keeps its size
+
+      --turn <DEGREES>
+          Turn the text in the hoop, for a machine that doesn't: 90 to the right, -90 to the left, 180, or 0 for none. With --fit it is fitted into the hoop as it lies turned
+
       --face <N>
           Which font of a collection file (.ttc or .otc) the text is set in, from 0. A font file of one font has only 0
           
