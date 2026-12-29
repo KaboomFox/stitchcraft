@@ -1099,12 +1099,13 @@ fn req_auto_160_a_kept_colour_traces_the_picture_twice() {
     assert!(calls.is_empty());
 }
 
-/// A flat drawing in 5 colours as a PNG file: on white a dark brown stripe and one 8 levels lighter, a teal one and a small
+/// A flat drawing in 5 colours as a PNG file: on white a dark brown stripe and a lighter one, as near it as 2 browns that
+/// are told apart in thread, 5.9 by CIEDE2000 (`REQ-CLI-058`), a teal one and a small
 /// blue one.
 fn stripes() -> Vec<u8> {
     let stripe = |y: u32| match y {
         10..30 => [59, 34, 24],
-        30..45 => [67, 40, 30],
+        30..45 => [80, 48, 31],
         50..65 => [20, 79, 75],
         70..75 => [37, 99, 235],
         _ => [255; 3],
@@ -1128,7 +1129,7 @@ fn req_cli_038_a_flat_drawing_is_placed_as_it_is_and_traced_in_exactly_its_own_c
         let [call] = &calls[..] else { panic!("traced once: {}", calls.len()) };
         let (library, placed, trace) = given(call);
         // The one with the most flat pixels first.
-        let drawn = [" 59  34  24\tdark brown", "255 255 255\twhite", " 20  79  75\tdark blue green", " 67  40  30\tdark brown", " 37  99 235\tblue"];
+        let drawn = [" 59  34  24\tdark brown", "255 255 255\twhite", " 20  79  75\tdark blue green", " 80  48  31\tdark brown", " 37  99 235\tblue"];
         assert_eq!((library, trace["colors"].as_u64()), (names(&drawn), Some(5)));
         assert_eq!(placed, stripes());
     }
@@ -1144,11 +1145,11 @@ fn req_cli_040_a_drawing_s_colours_are_as_many_as_asked_and_the_named_ones_stay_
     }
     let dir = TempDir::new("picture-own-named");
     std::fs::write(dir.join("stripes.png"), stripes()).unwrap();
-    let (white, brown, light, teal, blue) = ("255 255 255", " 59  34  24", " 67  40  30", " 20  79  75", " 37  99 235");
+    let (white, brown, light, teal, blue) = ("255 255 255", " 59  34  24", " 80  48  31", " 20  79  75", " 37  99 235");
     for (options, traced) in [
         (&["--colours", "4"][..], &[brown, white, teal, blue][..]),
         // The colour given is the drawn one like it, and a pixel's is its own. The other brown then joins the kept one.
-        (&["--colours", "4", "--keep-colour", "#44281e"], &[white, teal, light, blue]),
+        (&["--colours", "4", "--keep-colour", "#51301f"], &[white, teal, light, blue]),
         (&["--colours", "3", "--keep-colour", "40,72"], &[brown, white, blue]),
         // A thread's name is each drawn colour it is the nearest to.
         (&["--drop-colour", "Dark Brown"], &[white, teal, blue]),
@@ -1166,7 +1167,7 @@ fn req_cli_040_a_drawing_s_colours_are_as_many_as_asked_and_the_named_ones_stay_
         assert_eq!((&library[..], trace["colors"].as_u64()), (traced, u64::try_from(traced.len()).ok()), "{options:?}");
     }
     // With every colour left out, it is traced in the machine's threads without those.
-    let out: Vec<&str> = ["#ffffff", "#3b2218", "#43281e", "#144f4b", "#2563eb"].into_iter().flat_map(|colour| ["--drop-colour", colour]).collect();
+    let out: Vec<&str> = ["#ffffff", "#3b2218", "#50301f", "#144f4b", "#2563eb"].into_iter().flat_map(|colour| ["--drop-colour", colour]).collect();
     let (_, calls) = stitch_calls(dir.path(), &[&["plan", "stripes.png", "-o", "a.pes"][..], &out].concat(), None, &[]);
     assert!(traced_in(&calls[0]).0.len() > 50);
 }
