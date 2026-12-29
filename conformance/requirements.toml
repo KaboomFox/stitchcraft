@@ -4037,6 +4037,24 @@ milestone = "M17"
 status = "active"
 
 [[req]]
+id = "REQ-CLI-066"
+area = "cli"
+level = "L1"
+statement = "`stitch compare` judges a design, or a machine file, against an earlier one on one machine: the one asked for, or the one the later design is for. Better is less area too thick, a thinner thickest spot where either is over the limit, fewer moves without sewing, fewer thread changes and stops, and fewer stitches too short or too long for the machine. A change of 1 mm² or less, and of the 0.5 fills or less that a file read back may differ by, is the same. The number of stitches and the size are given and judge nothing. A warning or an error the earlier design hasn't is new, and one the later hasn't is gone, told by its code and its element. The verdict is `better`, `worse`, `mixed` or `same`. When either doesn't sew, only what is said of them counts. `--output` draws both at one scale, the earlier on the left."
+rationale = "Whoever changes a setting wants to know what that did, and a design that no longer sews has no thread to cut."
+milestone = "M17"
+status = "active"
+
+[[req]]
+id = "REQ-CLI-067"
+area = "cli"
+level = "L1"
+statement = "With `--vectorcraft`, the tool `set_open_stitches` gives the objects it names in the open design a StitchCraft effect with the settings it is given, and answers what `stitch compare` says of the design before and after. It runs one command of VectorCraft's, so that one undo takes the call back: the effect is applied to objects without a StitchCraft effect, and changed in objects that have it. It changes nothing, and says why, for objects that would take 2 commands, that sew by another StitchCraft effect, or that the design doesn't have, and when VectorCraft refuses the command."
+rationale = "An agent had to know which command an object needs, and a second effect applied to an object sews over the first."
+milestone = "M17"
+status = "active"
+
+[[req]]
 id = "REQ-CLI-023"
 area = "cli"
 level = "L2"

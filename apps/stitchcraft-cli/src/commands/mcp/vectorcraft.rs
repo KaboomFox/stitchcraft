@@ -188,15 +188,11 @@ impl VectorCraft {
     }
 
     /// A copy of the open document, in VectorCraft's own format, or why there is none.
-    fn copy(&mut self) -> Result<Vec<u8>, String> {
+    pub(super) fn copy(&mut self) -> Result<Vec<u8>, String> {
         // The format is named, so that a drawing opened from an SVG file comes with its effects too.
-        let copied = json!({ "name": "run_command", "arguments": { "command": "document.serialize", "params": { "format": "vectorcraft" } } });
-        let answer = self.ask("tools/call", &copied).map_err(|failed| format!("VectorCraft gave no copy of the design: {}.", failed.why()))?;
-        let said = answer["content"][0]["text"].as_str().unwrap_or_default();
-        if answer["isError"] == true {
-            return Err(format!("VectorCraft gave no copy of the design: {said}"));
-        }
-        let saved: Value = serde_json::from_str(said).unwrap_or_default();
+        let saved = self
+            .run("document.serialize", &json!({ "format": "vectorcraft" }))
+            .map_err(|why| format!("VectorCraft gave no copy of the design: {why}"))?;
         saved["dataBase64"].as_str().and_then(decoded).ok_or_else(|| "VectorCraft's answer holds no copy of the design.".to_string())
     }
 
@@ -206,19 +202,39 @@ impl VectorCraft {
             return Err(Refused(format!("{} has no argument `{file}`.", open.name)));
         }
         let copy = self.copy().map_err(Refused)?;
-        let unwritten = |error: std::io::Error| Refused(format!("The copy of the design can't be written: {error}"));
-        let scratch = Scratch::beside(&std::env::temp_dir().join("stitch-open")).map_err(unwritten)?;
-        let folder = std::fs::canonicalize(scratch.path()).map_err(unwritten)?;
-        let [design, output] = [COPY, open.output].map(|name| folder.join(name));
-        std::fs::write(&design, copy).map_err(unwritten)?;
-        let mut given = arguments.as_object().cloned().unwrap_or_default();
-        given.insert("design".to_string(), json!(design));
-        given.insert("output".to_string(), json!(output));
-        let own = Reach { read: vec![folder.clone()], write: vec![folder.clone()], vectorcraft_cli: None };
-        let mut answer = super::called(tool, &Value::Object(given), &own);
-        unnamed(&mut answer, &folder);
-        Ok(answer)
+        through(tool, &[("design", &copy)], open.output, &arguments.as_object().cloned().unwrap_or_default())
     }
+
+    /// What VectorCraft's `command` gives with `params`, or why it gave nothing.
+    pub fn run(&mut self, command: &str, params: &Value) -> Result<Value, String> {
+        let asked = json!({ "name": "run_command", "arguments": { "command": command, "params": params } });
+        let answer = self.ask("tools/call", &asked).map_err(|failed| super::set::unanswered(command, &failed))?;
+        let said = answer["content"][0]["text"].as_str().unwrap_or_default();
+        if answer["isError"] == true {
+            return Err(format!("VectorCraft refused {command}: {said}"));
+        }
+        serde_json::from_str(said).map_err(|_| format!("VectorCraft's answer to {command} is no JSON."))
+    }
+}
+
+/// What `tool` answers with `arguments` of the designs `designs`, each a copy of the open one by the argument it is given as. The
+/// copies and the file it writes, `output`, are in a folder of their own that goes when the answer does.
+pub(super) fn through(tool: &Tool, designs: &[(&str, &[u8])], output: &str, arguments: &Map<String, Value>) -> Result<Value, Refused> {
+    let unwritten = |error: std::io::Error| Refused(format!("The copy of the design can't be written: {error}"));
+    let scratch = Scratch::beside(&std::env::temp_dir().join("stitch-open")).map_err(unwritten)?;
+    let folder = std::fs::canonicalize(scratch.path()).map_err(unwritten)?;
+    let mut given = arguments.clone();
+    for (name, copy) in designs {
+        // One design keeps the name it has always had in the answer, and 2 are told apart.
+        let file = folder.join(if designs.len() == 1 { COPY.to_string() } else { format!("{name}.vectorcraft") });
+        std::fs::write(&file, copy).map_err(unwritten)?;
+        given.insert((*name).to_string(), json!(file));
+    }
+    given.insert("output".to_string(), json!(folder.join(output)));
+    let own = Reach { read: vec![folder.clone()], write: vec![folder.clone()], vectorcraft_cli: None };
+    let mut answer = super::called(tool, &Value::Object(given), &own);
+    unnamed(&mut answer, &folder);
+    Ok(answer)
 }
 
 impl Drop for VectorCraft {

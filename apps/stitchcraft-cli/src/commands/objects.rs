@@ -24,8 +24,9 @@ use serde_json::{Map, Value, json};
 use stitchcraft_core::{Budget, Code, Diagnostic, Exhausted, Meter, Point, Rect, Severity};
 use stitchcraft_engine::Laid;
 use stitchcraft_engine::design::Design;
-use stitchcraft_engine::names::Names;
+use stitchcraft_engine::names::{Kind, Names};
 use stitchcraft_engine::registry::PARAMETERS;
+use stitchcraft_params::Family;
 use stitchcraft_plan::thickness::{Measure, Thickness};
 use stitchcraft_plan::{ColorBlock, MachineProfile, StitchKind, StitchPlan, Thread};
 use stitchcraft_render::{Image, Scene, Settings};
@@ -231,9 +232,9 @@ fn gathered(design: &Design, plan: &StitchPlan, names: &Names, said: &[Diagnosti
     }
     for element in design.elements() {
         meter.charge(1)?;
-        let own = element.params.iter().filter(|(key, value)| !is_default(key, value));
-        let settings = own.map(|(key, value)| (key.to_string(), json!(value))).collect();
         if let Some(object) = of_shape(element.id.as_str()).and_then(|at| objects.get_mut(at)) {
+            let own = element.params.iter().filter(|(key, value)| !is_default(key, value, family(object.kind)));
+            let settings = own.map(|(key, value)| (key.to_string(), json!(value))).collect();
             object.settings.push((element.id.to_string(), element.automatic, settings));
         }
     }
@@ -274,15 +275,28 @@ fn gathered(design: &Design, plan: &StitchPlan, names: &Names, said: &[Diagnosti
     Ok(objects)
 }
 
-/// Whether `value` is what the setting `key` has when a design doesn't set it, whatever stitches the element sews. VectorCraft stores
+/// Whether `value` is what the setting `key` has in an object that sews as `family` when a design doesn't set it. VectorCraft stores
 /// every setting of an effect, and the few that were changed are what tells an object from another.
-fn is_default(key: &str, value: &str) -> bool {
-    let spec = PARAMETERS.iter().flat_map(|group| group.specs).find(|spec| spec.key == key);
-    // A setting whose default depends on the stitches is shown.
-    spec.filter(|spec| spec.family_defaults.is_empty()).is_some_and(|spec| match (spec.default.parse::<f64>(), value.trim().parse::<f64>()) {
+fn is_default(key: &str, value: &str, family: Family) -> bool {
+    let Some(spec) = PARAMETERS.iter().flat_map(|group| group.specs).find(|spec| spec.key == key) else { return false };
+    let (default, value) = (spec.in_family(family).default, value.trim());
+    match (default.parse::<f64>(), value.parse::<f64>()) {
         (Ok(default), Ok(value)) => default == value,
-        _ => spec.default.eq_ignore_ascii_case(value.trim()),
-    })
+        // A length that may be left out is, at 0.
+        (Err(_), Ok(value)) if default.is_empty() => value == 0.0,
+        _ => default.eq_ignore_ascii_case(value),
+    }
+}
+
+/// The stitch family of an object of `kind`; a fill's for one that sews nothing.
+fn family(kind: &str) -> Family {
+    if kind == Kind::Column.label() {
+        Family::Satin
+    } else if kind == Kind::Line.label() {
+        Family::Stroke
+    } else {
+        Family::Fill
+    }
 }
 
 /// Which of `objects` the element `id` is of.
