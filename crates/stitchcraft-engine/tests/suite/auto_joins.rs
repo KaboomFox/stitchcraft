@@ -5,7 +5,7 @@
 // Test code may unwrap, panic and index (clippy.toml allows it in tests).
 #![allow(clippy::unwrap_used, clippy::panic, clippy::indexing_slicing)]
 
-use stitchcraft_core::{Budget, Point};
+use stitchcraft_core::{Budget, Point, math};
 use stitchcraft_engine::auto::{digitized, expand};
 use stitchcraft_engine::design::{Design, DesignSettings, Element};
 use stitchcraft_plan::profiles::REFERENCE;
@@ -69,9 +69,10 @@ fn req_auto_253_a_word_that_keeps_its_rows_is_joined_at_its_foot() {
 }
 
 #[test]
-fn req_auto_253_letters_farther_apart_or_touching_are_told_nothing() {
-    let told = |gap: f64| joins(word("HHH", gap, &[])).iter().filter(|join| join.is_some()).count();
-    assert_eq!((told(2.45), told(2.55)), (2, 0));
+fn req_auto_253_letters_farther_apart_or_touching_are_not_sewn_on() {
+    // How many jumps fewer than with the setting off.
+    let sewn = |gap: f64| jumps(word("HHH", gap, OFF)) - jumps(word("HHH", gap, &[]));
+    assert_eq!((sewn(2.45), sewn(2.55)), (2, 0));
     // The slots of a heavy E are narrow and lie, so its word doesn't turn, and its letters' own thread hides a join of half a
     // millimetre.
     let slots = |gap: f64| -> Vec<Element> {
@@ -91,13 +92,51 @@ fn req_auto_253_a_word_that_turned_is_joined_as_far_and_however_near() {
     };
     let told = |gap: f64, params: &[(&str, &str)]| {
         assert_eq!(turned(pairs(gap, params)), 4);
-        joins(pairs(gap, params)).iter().map(Option::is_some).collect::<Vec<_>>()
+        joins(pairs(gap, params)).iter().map(|join| join.is_some_and(|[from, to]| from.distance(to) <= 2.5)).collect::<Vec<_>>()
     };
     assert_eq!((told(2.4, &[]), told(2.6, &[])), (vec![true; 3], vec![true, false, true]));
     assert_eq!((told(1.4, OFF), told(1.6, OFF)), (vec![true; 3], vec![true, false, true]));
     // The stem of a T stands 2 mm from an H 0.7 mm beside its bar: they are joined at the foot, and off, at the head.
     let feet = |params: &[(&str, &str)]| joins(word("HTH", 0.7, params)).iter().map(|join| join.unwrap()[0].y() > 5.0).collect::<Vec<_>>();
     assert_eq!((turned(word("HTH", 0.7, &[])), feet(&[]), feet(OFF)), (3, vec![true; 2], vec![false; 2]));
+}
+
+/// [`word`] turned by `turn` degrees round the origin.
+fn aslant(letters: &str, gap: f64, turn: f64, params: &[(&str, &str)]) -> Vec<Element> {
+    let (sin, cos) = math::sin_cos(turn.to_radians());
+    let place = |(at, name): (usize, char)| {
+        let points = letter(name, 6.0, 1.0).into_iter().map(|(x, y)| (x + at as f64 * (3.6 + gap), y));
+        shape(&format!("{name}{at}"), points.map(|(x, y)| (x * cos - y * sin, x * sin + y * cos)).collect(), (0.0, 0.0), &BLUE, params)
+    };
+    letters.chars().enumerate().map(place).collect()
+}
+
+#[test]
+fn req_auto_279_a_word_that_runs_aslant_is_joined_at_its_own_foot() {
+    for turn in [-80.0, -50.0, -20.0, 20.0, 50.0, 80.0] {
+        let (sin, cos) = math::sin_cos(f64::to_radians(turn));
+        let found = joins(aslant("HHHH", 1.6, turn, &[]));
+        assert_eq!(found.len(), 3);
+        for p in found.into_iter().flat_map(|join| join.unwrap()) {
+            // How far below the head of its letter, 6 mm high.
+            let low = p.y() * cos - p.x() * sin;
+            assert!(low > 5.7, "{turn}: {p:?} lies {low} mm below the head");
+        }
+    }
+}
+
+#[test]
+fn req_auto_279_the_thread_jumps_a_word_space_from_foot_to_foot() {
+    // 4 mm lie between an H and the bar of a T, and 5.3 between their feet.
+    let feet = |params: &[(&str, &str)]| {
+        let plan: StitchPlan = planned(word("HTHT", 4.0, params)).plan.unwrap();
+        let stitches: Vec<_> = plan.blocks.iter().flat_map(|block| &block.stitches).collect();
+        let long = stitches.windows(2).filter(|pair| pair[1].kind == StitchKind::Jump && pair[0].at.distance(pair[1].at) > 3.0);
+        long.map(|pair| pair[0].at.y() > 5.0 && pair[1].at.y() > 5.0).collect::<Vec<_>>()
+    };
+    assert_eq!((feet(&[]), feet(OFF)), (vec![true; 3], vec![false; 3]));
+    // The setting off, nothing is told.
+    assert!(joins(word("HTHT", 4.0, OFF)).iter().all(Option::is_none));
 }
 
 #[test]

@@ -125,6 +125,21 @@ pub(super) fn join(
     Ok(if let Met::At(places) = met(a, b, reach, level, meter)? { Some(places) } else { None })
 }
 
+/// [`join`], or where the letters lie too far apart for that the places of a jump ([`across`]).
+pub(super) fn join_or_jump(
+    a: &[&Polygon],
+    b: &[&Polygon],
+    reach: Reach,
+    level: &dyn Fn(Point) -> f64,
+    meter: &mut Meter,
+) -> Result<Option<[Point; 2]>, Exhausted> {
+    match met(a, b, reach, level, meter)? {
+        Met::At(places) => Ok(Some(places)),
+        Met::Touching => Ok(None),
+        Met::Apart => across(a, b, level, meter),
+    }
+}
+
 /// [`join`], which also says why there are no places.
 fn met(a: &[&Polygon], b: &[&Polygon], reach: Reach, level: &dyn Fn(Point) -> f64, meter: &mut Meter) -> Result<Met, Exhausted> {
     let ((head_a, foot_a), (head_b, foot_b)) = (ends(a, level), ends(b, level));
