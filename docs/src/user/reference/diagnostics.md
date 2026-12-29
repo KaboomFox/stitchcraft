@@ -213,6 +213,8 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-I1215`](#sc-i1215) | Info | Photo has no subject to favour |
 | [`SC-I1216`](#sc-i1216) | Info | Picture taken for a photo |
 | [`SC-I1217`](#sc-i1217) | Info | Photo's plain white ground left out |
+| [`SC-I1218`](#sc-i1218) | Info | Patch laid in its threads |
+| [`SC-I1219`](#sc-i1219) | Info | What lies round a patch left out |
 
 ## SC-E0004
 
@@ -2868,7 +2870,7 @@ Nothing to do for a photo of a place, which has no subject. If yours has one, cr
 The picture was given without a style and `stitch` took it for a photo, so it is laid and planned as with
 `--style photo`: every shape is filled, its largest area is sewn too, and it is planned again where it sews thick.
 
-If it is a logo, give `--style logo`.
+If it is a logo, give `--style logo`. If it is a photo of a sewn patch, `--style patch` sews it in the patch's own few threads.
 
 ## SC-I1217
 
@@ -2881,3 +2883,24 @@ the paper isn't sewn, nor its soft shadows. All the colours are picked from the 
 Paper that the thing encloses sews. A white thing can lose parts to the paper: look at the preview.
 
 To sew the paper too, give `--style photo`. If it is a logo, give `--style logo`.
+
+## SC-I1218
+
+**Info** — Patch laid in its threads
+
+With `--style patch` a picture is read as a patch that was sewn: light, shade and the shine of satin are told from its
+threads, and it is laid flat in those. The message lists them, the one that covers most first. A photo of a patch
+has many more colours than the patch has threads.
+
+2 threads of nearly one hue can be read as one, and so can a colour that only a few tiny details have. Name a pixel of
+what is missing with `--keep-colour X,Y`. Ask for fewer threads with `--colours`.
+
+## SC-I1219
+
+**Info** — What lies round a patch left out
+
+With `--style patch` what lies round the patch isn't sewn: a light, nearly grey backdrop that reaches the picture's edge, and
+the patch's soft shadow on it. The patch then fills the size asked for.
+
+A white border on a white backdrop can go with it: look at the preview. Crop the picture to the patch, or
+give `--style logo`.

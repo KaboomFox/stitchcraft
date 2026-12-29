@@ -215,6 +215,8 @@ pub enum Told {
     Photo,
     /// A drawing, when its flat pixels are one's, however many pieces it falls into.
     Drawing,
+    /// A photo of a sewn patch ([`crate::photo::patch`]), unless it is a flat drawing by its pixels: that has no light and shade.
+    Patch,
 }
 
 /// How a picture is traced, as `--vectorcraft-cli`, `--size`, `--colours`, `--fewer-points` and
@@ -303,10 +305,16 @@ pub fn picture(
 ) -> Result<(Vec<u8>, Vec<Diagnostic>), Diagnostic> {
     let mut said = match photo(bytes, profile, tracing, (before, models))? {
         Photo::Laid { png, colours, per_mm, looks, on_paper } => {
-            let (document, mut said) = photo_traced(name, (&png, &colours, looks), profile, tracing, scratch)?;
+            let laid = photo_laid(&colours, looks);
+            let (document, mut said) = photo_traced(name, (&png, &colours, laid), profile, tracing, scratch)?;
             said.extend(tracing.told.is_none().then(|| photo_styled(on_paper)));
             said.extend(laid_coarser(per_mm));
             said.extend(subject_favoured(before));
+            return Ok((document, said));
+        }
+        Photo::Patch { png, colours, cut } => {
+            let (document, mut said) = photo_traced(name, (&png, &colours, patch_laid(&colours)), profile, tracing, scratch)?;
+            said.extend(cut.then(patch_cut));
             return Ok((document, said));
         }
         Photo::Drawing(Some(drawn)) => return drawn_traced(name, bytes, &drawn, profile, tracing, scratch),
@@ -342,6 +350,8 @@ enum Photo {
     /// A photo, laid flat in colours picked from it: a PNG file, its colours, how many of its pixels are a millimetre, and
     /// what its pixels look like, and whether it is of a thing on plain white paper.
     Laid { png: Vec<u8>, colours: Vec<Rgb>, per_mm: f64, looks: Looks, on_paper: bool },
+    /// A patch, laid flat in its threads: a PNG file, its colours, and whether something lay round it, which is left out.
+    Patch { png: Vec<u8>, colours: Vec<Rgb>, cut: bool },
     /// A flat drawing, to trace in its own colours; or in the machine's threads, when none of its colours is left.
     Drawing(Option<Drawn>),
     /// It couldn't be read, so it is traced as it is, and why (`SC-W1209`).
@@ -395,13 +405,14 @@ fn photo(
     let decoded = photo::Pixels { width: pixels(width), height: pixels(height), rgba: picture.rgba() };
     let colours = tracing.colours.unwrap_or(photo::COLOURS);
     let longer = longer_side(tracing.size, profile, [width, height]);
+    let side = |pixels: usize| u32::try_from(pixels).unwrap_or(u32::MAX);
     let mut looks = if photo::is_drawing(decoded)? { Looks::Drawing } else { Looks::Photo };
     if looks == Looks::Drawing && tracing.told != Some(Told::Photo) {
         let Some(own) = photo::own_colours(decoded) else { return Ok(Photo::NotRead(not_read("finding them needs more work than the budget has."))) };
         let photo = match tracing.told {
-            Some(_) => None,
-            None if photo::is_in_pieces(decoded, &own)? => Some(Looks::Pieces),
-            None => photo::is_rough(decoded)?.then_some(Looks::Rough),
+            Some(Told::Photo | Told::Drawing) => None,
+            Some(Told::Patch) | None if photo::is_in_pieces(decoded, &own)? => Some(Looks::Pieces),
+            Some(Told::Patch) | None => photo::is_rough(decoded)?.then_some(Looks::Rough),
         };
         let Some(photo) = photo else {
             let Some((colours, kept, alike)) = drawn_in(own, profile, tracing) else { return Ok(Photo::Drawing(None)) };
@@ -415,13 +426,17 @@ fn photo(
         looks = photo;
     }
     let named = tracing.named(profile);
+    if tracing.told == Some(Told::Patch) {
+        let asked = photo::patch::Asked { longer, most: colours, named: named.as_ref(), laying: tracing.laying };
+        let Some(photo::patch::Patch { laid, cut }) = photo::patch::laid(decoded, asked)? else { return Ok(Photo::Drawing(None)) };
+        return Ok(Photo::Patch { png: Picture::new(side(laid.width), side(laid.height), laid.rgba)?.png()?, colours: laid.colours, cut });
+    }
     if let Some(models) = models.filter(|_| tracing.told != Some(Told::Drawing) && named.is_none() && before.is_new()) {
         before.told_subject(crate::subject::mask(&picture, models).map_err(|said| said.message));
     }
     before.paper_out = tracing.told.is_none();
     let laid = photo::laid(decoded, longer, colours, named.as_ref(), (tracing.laying, before))?;
     let Some(photo::Laid { width, height, rgba, colours, per_mm, on_paper }) = laid else { return Ok(Photo::Drawing(None)) };
-    let side = |pixels: usize| u32::try_from(pixels).unwrap_or(u32::MAX);
     Ok(Photo::Laid { png: Picture::new(side(width), side(height), rgba)?.png()?, colours, per_mm, looks, on_paper })
 }
 
@@ -449,11 +464,11 @@ fn longer_side(size: Option<Mm>, profile: &MachineProfile, pixels: [u32; 2]) -> 
     })
 }
 
-/// The photo laid flat, a PNG file and its colours, traced in exactly those, with `SC-I1208`, which says what it
-/// `looks` like, and what was said of the threads kept.
+/// The photo or patch laid flat, a PNG file and its colours, traced in exactly those, with what is said of it, `laid`, and of the
+/// threads kept.
 fn photo_traced(
     name: &str,
-    (png, colours, looks): (&[u8], &[Rgb], Looks),
+    (png, colours, laid): (&[u8], &[Rgb], Diagnostic),
     profile: &MachineProfile,
     tracing: &Tracing<'_>,
     scratch: &Scratch,
@@ -464,14 +479,13 @@ fn photo_traced(
     let document = traced(tracing.program, name, &steps, scratch)?;
     let traced_in = used(&document, &tracing.kept)?;
     let untraced = tracing.kept.iter().filter(|entry| !held(&traced_in, entry)).map(|entry| untraced(entry));
-    let said = std::iter::once(photo_laid(colours, looks)).chain(untraced).collect();
+    let said = std::iter::once(laid).chain(untraced).collect();
     Ok((document, said))
 }
 
 /// `SC-I1208`: the picture is a photo, laid in `colours`, or `looks` like a flat drawing and is laid as one, and why.
 fn photo_laid(colours: &[Rgb], looks: Looks) -> Diagnostic {
     let (count, them) = if colours.len() == 1 { ("1 colour".to_string(), "it") } else { (format!("{} colours", colours.len()), "them") };
-    let list: Vec<String> = colours.iter().map(|colour| format!("{} {colour}", words(*colour))).collect();
     let (what, unless) = match looks {
         Looks::Photo => ("The picture is a photo".to_string(), ""),
         Looks::Drawing => (
@@ -490,10 +504,31 @@ fn photo_laid(colours: &[Rgb], looks: Looks) -> Diagnostic {
             " If it is a logo, give --style logo.",
         ),
     };
-    Diagnostic::new(Code::PhotoLaid, format!("{what}, so it was laid flat in {count} picked for it, and traced in {them}: {}.", list.join(", ")))
+    Diagnostic::new(Code::PhotoLaid, format!("{what}, so it was laid flat in {count} picked for it, and traced in {them}: {}.", listed(colours)))
         .with_fix(Fix::Hint(format!(
             "Choose the spool nearest each colour, not the name on the machine's screen. Ask for more or fewer with --colours.{unless}"
         )))
+}
+
+/// `colours`, each in words and as it is written.
+fn listed(colours: &[Rgb]) -> String {
+    colours.iter().map(|colour| format!("{} {colour}", words(*colour))).collect::<Vec<_>>().join(", ")
+}
+
+/// `SC-I1218`: the picture was laid as a patch, in `colours`.
+fn patch_laid(colours: &[Rgb]) -> Diagnostic {
+    let threads = if colours.len() == 1 { "1 thread".to_string() } else { format!("{} threads", colours.len()) };
+    let message = format!("The picture was read as a patch sewn in {threads}, and laid flat in them: {}.", listed(colours));
+    Diagnostic::new(Code::PatchLaid, message).with_fix(Fix::Hint(
+        "Choose the spool nearest each colour. If 2 threads were read as one, keep the one missing with --keep-colour X,Y. Ask for fewer with --colours."
+            .to_string(),
+    ))
+}
+
+/// `SC-I1219`: what lay round the patch isn't sewn.
+fn patch_cut() -> Diagnostic {
+    Diagnostic::new(Code::PatchCutOut, "What lies round the patch was left out, and the patch fills the size asked for.")
+        .with_fix(Fix::Hint("If a part of the patch went with it, crop the picture to the patch, or give --style logo.".to_string()))
 }
 
 /// What is said of a picture taken for a photo without a style: `SC-I1217` when it lies `on_paper`, which is left out, and
@@ -509,7 +544,7 @@ fn photo_styled(on_paper: bool) -> Diagnostic {
         (
             Code::PhotoStyled,
             "No style was given, and the picture was taken for a photo, so it is planned in the photo style.",
-            "If the picture is a logo, give --style logo.",
+            "If the picture is a logo, give --style logo. If it is a photo of a sewn patch, give --style patch.",
         )
     };
     Diagnostic::new(code, message).with_fix(Fix::Hint(hint.to_string()))

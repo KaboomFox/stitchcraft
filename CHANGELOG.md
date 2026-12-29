@@ -22,6 +22,9 @@ What a user can do with this version, before its first release. The entries belo
 ### Added
 - M17.10, its list of fonts: the dialog of StitchCraft Lettering has the 11 fonts to choose from. **Another font** takes a name, as
   **Font** did, and a document made before sews as it did (`REQ-VC-040`).
+- M13.146: `stitch plan --style patch` sews a photo of a sewn patch in the few threads the patch was sewn in. It tells light and shade
+  from thread and leaves out the table round the patch ([how](docs/src/user/how-to/sew-a-photo.md#a-photo-of-a-patch), `REQ-CLI-059`,
+  `REQ-CLI-060`, `REQ-CLI-061`).
 - M16.5: the simple app sews a name. A person types it, sees it sewn in 8 letterings at once and presses one. `stitch lettering` has
   `--fit`, which makes a text too large for the hoop smaller, and `--turn` (`REQ-FONT-072`), and its report says the letters' height
   and the heights the font sews at. The app's installers bring the fonts.

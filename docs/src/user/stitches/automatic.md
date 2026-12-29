@@ -899,7 +899,8 @@ of `stitch plan --report`). The settings that change the choice come in 3 tiers:
 
 A style is a named set of these settings. `stitch plan --style logo` suits flat art drawn in strokes: it
 merges no thin line and fills no uneven part whole. With `--set auto_narrow_rows=false` its strokes sew as satin. `--style photo` suits a traced
-photo. It fills every shape. It also sews a white or light grey lowest shape, which the defaults leave out as paper. The
+photo. It fills every shape. It also sews a white or light grey lowest shape, which the defaults leave out as paper. `--style patch` suits
+[a photo of a sewn patch](../how-to/sew-a-photo.md#a-photo-of-a-patch): it has the logo style's settings, and reads which threads the patch was sewn in first. The
 [rules' reference](../reference/auto-rules.md) lists what each style sets, and every setting with its tier.
 
 Which style a design needs is your choice. `stitch plan` gives a picture that it takes for a photo
