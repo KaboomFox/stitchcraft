@@ -34,7 +34,7 @@ test('the finished example opens the template, also beside a document', async ()
 });
 
 test('leaves existing documents, recovery dialogs and pending opens alone', async () => {
-  for (const state of [{documents: [{}]}, {documents: [], ui: {dialog: {kind: 'recovery'}}}, {documents: [], opening: ['art.svg']}]) {
+  for (const state of [{documents: [{}]}, {documents: [], dialogs: [{key: null}]}, {documents: [], opening: ['art.svg']}]) {
     const api = {uiInspect: async () => state};
     assert.equal(await openStarter(api, {onlyIfEmpty: true, fetchFile: () => assert.fail('must not fetch')}), false);
   }

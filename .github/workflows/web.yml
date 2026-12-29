@@ -1,8 +1,8 @@
 # The browser demo: VectorCraft's web editor with StitchCraft's plug-ins, on GitHub Pages
 # (docs/src/design/vectorcraft-integration.md, Browser distribution; web/README.md).
 #
-# `build` runs for every pull request and every push to main, with read-only credentials. It builds the editor
-# from the release compat/vectorcraft.toml pins and the plug-ins from this revision, runs the demo in Chromium,
+# `build` runs for every pull request and every push to main, with read-only credentials. It takes the web editor
+# of the release compat/vectorcraft.toml pins, builds the plug-ins from this revision, runs the demo in Chromium,
 # and keeps 2 folders: the pull request's preview (its book and its demo folder, without the editor) and the app.
 # It also makes the before and after sheet (docs/src/design/before-after-sheet.md): the standard pictures as
 # this revision sews them beside main's, and what the editor in Chromium showed of this revision's plug-ins.
@@ -41,58 +41,28 @@ jobs:
     name: build (the editor, the plug-ins, the demo in Chromium)
     if: github.event.action != 'closed'
     runs-on: ubuntu-24.04
-    # The editor's first build takes most of an hour. Later builds start from the build cache, and a run that
-    # finds the built editor in the Actions cache doesn't build it.
-    timeout-minutes: 120
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - name: Pinned toolchain, and the wasm target the editor and the plug-ins build for
+      - name: Pinned toolchain, and the wasm target the plug-ins build for
         run: |
           rustup toolchain install --profile minimal
           rustup target add wasm32-unknown-unknown
-      - name: VectorCraft's source at the pinned release, before the cache's key is made from it
-        run: python3 -I web/build.py --prepare
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          workspaces: |
-            . -> target
-            target/vectorcraft-web -> target
       - uses: ./.github/actions/tools
         with:
-          tools: trunk,wasm-bindgen,wasm-opt,mdbook
+          tools: mdbook
       # The exporters hold the fonts of apps/stitchcraft-vc-plugin/built-in-fonts.txt, and the site carries each
       # font's licence beside them (docs/src/design/fonts.md, Fonts built into the plug-ins).
       - name: The embroidery fonts, built into the exporters (pinned by SHA-256)
         uses: ./.github/actions/fonts
         with:
           build-in: "true"
-      # The editor is built once for each pin, compiler, set of tools and build script, which its key names
-      # (web/build.py, `editor_key`), and kept in the Actions cache. A run that finds it builds the plug-ins
-      # alone. The step comes after the build cache's, whose cleaning empties folders under `target/`.
-      # No `restore-keys`: an editor under another key is another editor. GitHub gives a run the caches of its
-      # own branch and of main only, and a pull request's run saves to the pull request's own scope, so what
-      # a pull request saves, a fork's too, is never what main or another pull request restores.
-      - name: The key of the built editor
-        id: editor-key
-        run: echo "key=editor-$RUNNER_OS-$RUNNER_ARCH-$(python3 -I web/build.py --editor-key)" >> "$GITHUB_OUTPUT"
-      - name: The built editor, from the Actions cache when a run kept it under this key
-        id: editor
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: target/web/editor
-          key: ${{ steps.editor-key.outputs.key }}
-      - name: Build the editor, unless it is kept, and the plug-ins
+      - name: The editor VectorCraft publishes (pinned by SHA-256), and the plug-ins
         run: python3 -I web/build.py
-      # After the step above succeeded, so only an editor that was built whole is kept.
-      - name: Keep the built editor in the Actions cache
-        if: steps.editor.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: target/web/editor
-          key: ${{ steps.editor-key.outputs.key }}
       - name: What the site would hold, as stored and as sent
         run: python3 -I web/build.py --sizes | tee -a "$GITHUB_STEP_SUMMARY"
       - name: The scripts' and the publisher's own tests
