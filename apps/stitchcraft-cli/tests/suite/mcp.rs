@@ -158,7 +158,7 @@ fn req_cli_053_each_command_is_a_tool_with_its_own_arguments() {
     let of = |name: &str| &plan["inputSchema"]["properties"][name];
     assert_eq!((&of("auto")["type"], &of("format")["enum"]), (&json!("boolean"), &json!(["pes", "dst"])));
     assert_eq!((&of("set")["type"], &of("design")["type"], &of("size")["type"]), (&json!("array"), &json!("string"), &json!(["string", "number"])));
-    assert!(of("design")["description"].is_string() && listed[7]["inputSchema"]["properties"]["scale"]["default"].is_string());
+    assert!(of("design")["description"].is_string() && listed[8]["inputSchema"]["properties"]["scale"]["default"].is_string());
     let read_only: Vec<&str> = (listed.as_array().unwrap().iter())
         .filter(|tool| tool["annotations"]["readOnlyHint"] == true)
         .map(|tool| tool["name"].as_str().unwrap())
