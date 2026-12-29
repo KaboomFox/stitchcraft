@@ -167,4 +167,10 @@ mod tests {
             assert!(why.contains("\"Sun\" and \"Moon\"") && why.contains("one undo step"), "{why}");
         }
     }
+
+    #[test]
+    fn req_cli_067_a_command_vectorcraft_doesn_t_do_is_named_with_the_reason() {
+        let failed = Failed::Answered(-32000, "no document is open".to_string());
+        assert_eq!(unanswered("effect.apply", &failed), "VectorCraft didn't do effect.apply: no document is open.");
+    }
 }
