@@ -310,7 +310,7 @@ mod vectorcraft {
         ];
         let mut script = String::from("#!/bin/sh\necho \"$@\" > heard\nwhile IFS= read -r line; do\n  printf '%s\\n' \"$line\" >> heard\n");
         script.push_str("  id=$(printf '%s' \"$line\" | sed 's/.*\"id\":\\([0-9]*\\).*/\\1/')\n  case \"$line\" in\n");
-        script.push_str("    *notifications*) ;;\n    *leave*) exit 0 ;;\n    *wrong*) printf '{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32602,\"message\":\"no such shape\"}}\\n' \"$id\" ;;\n");
+        script.push_str("    *notifications*) ;;\n    *leave*) exit 0 ;;\n    *parting*) printf '{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":{\"content\":[],\"parting\":true}}' \"$id\"; exit 0 ;;\n    *wrong*) printf '{\"jsonrpc\":\"2.0\",\"id\":%s,\"error\":{\"code\":-32602,\"message\":\"no such shape\"}}\\n' \"$id\" ;;\n");
         for (at, (pattern, answer)) in answers.iter().enumerate() {
             std::fs::write(dir.join(format!("answer-{at}")), answer.to_string()).unwrap();
             // Before each answer it says something of its own and asks something, neither of which answers the call.
@@ -417,6 +417,9 @@ mod vectorcraft {
             assert!(answer["result"]["isError"] == true && said(&answer["result"]).contains("VectorCraft doesn't answer"), "{answer}");
         }
         assert_eq!(answers[2]["result"]["isError"], false);
+        // One whose last answer has no line's end has answered all the same.
+        let parting = json!({ "name": "draw_shape", "arguments": { "kind": "parting" } });
+        assert_eq!(beside(&dir, &program, "headless", &[("tools/call", parting)])[0]["result"]["parting"], true);
     }
 
     #[test]
@@ -434,6 +437,7 @@ mod vectorcraft {
         assert!(status == Some(3) && why.contains("could not be started"), "{status:?} {why}");
         // `true` ends at once and serves no one.
         let (status, why) = ended(Path::new("true"), "headless");
-        assert!(status == Some(3) && why.contains("serves no agent"), "{status:?} {why}");
+        let reason = why.split_once("serves no agent: ").map(|(_, reason)| reason.trim());
+        assert!(status == Some(3) && reason.is_some_and(|reason| !reason.is_empty()), "{status:?} {why}");
     }
 }
