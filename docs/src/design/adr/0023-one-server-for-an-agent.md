@@ -14,8 +14,9 @@ Milestone M17 compared this with a program whose one server does both.
 What was checked on 2026-12-29, with VectorCraft 0.25.2:
 
 - Both servers speak revision 2025-06-18 of the protocol. VectorCraft's has 33 tools and `stitch`'s 14, and no name is in both.
-- `file.saveCopy` without a path gives the document in its answer. The document keeps its file, its name and its unsaved
-  changes. With `format: "vectorcraft"` a drawing opened from an SVG file comes in VectorCraft's own format, with its effects.
+- `document.serialize` gives the document in its answer, in VectorCraft's own format, with its effects. The document keeps its file, its
+  name and its unsaved changes. `file.saveCopy` answers alike without a window. In an open one it asks the person for a file, which the
+  window probe's test found.
 - Through one server an agent drew a circle, painted it and saw it sewn in under a second.
 - VectorCraft holds an agent to the folders that `--automation-read-root` and `--automation-write-root` name.
 - Held to folders, it doesn't load plug-ins. There an effect of StitchCraft is unknown, and shapes sew by `auto`.
@@ -32,7 +33,7 @@ What was checked on 2026-12-29, with VectorCraft 0.25.2:
 
 ## Consequences
 
-- `stitch` still depends only on VectorCraft's documented commands: `mcp`, its 2 options for folders, `ui_inspect` and `file.saveCopy`.
+- `stitch` still depends only on VectorCraft's documented commands: `mcp`, its 2 options for folders, `ui_inspect` and `document.serialize`.
 - A tool VectorCraft adds or renames reaches the agent without a release of StitchCraft.
 - If VectorCraft stops, its tools say so and `stitch`'s own go on. The agent's program starts the server again to have them back.
 - VectorCraft's prompts and resources aren't passed on. For them the agent's program connects to VectorCraft's server as well.

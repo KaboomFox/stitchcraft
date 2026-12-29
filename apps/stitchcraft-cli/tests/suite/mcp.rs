@@ -301,7 +301,7 @@ mod vectorcraft {
             ("*'\"cursor\"'*", pages[1].clone()),
             ("*tools/list*", pages[0].clone()),
             ("*ui_inspect*", text("the window", !window)),
-            ("*saveCopy*vectorcraft*", text(copy, copy.starts_with("no "))),
+            ("*document.serialize*vectorcraft*", text(copy, copy.starts_with("no "))),
         ];
         let mut script = String::from("#!/bin/sh\necho \"$@\" > heard\nwhile IFS= read -r line; do\n  printf '%s\\n' \"$line\" >> heard\n");
         script.push_str("  id=$(printf '%s' \"$line\" | sed 's/.*\"id\":\\([0-9]*\\).*/\\1/')\n  case \"$line\" in\n");
@@ -322,7 +322,7 @@ mod vectorcraft {
     }
 
     fn copied() -> String {
-        json!({ "dataBase64": square(), "name": "a copy.vectorcraft" }).to_string()
+        json!({ "dataBase64": square(), "warnings": [] }).to_string()
     }
 
     /// The server's answers with VectorCraft's program at `program`, running `mode`.
@@ -331,7 +331,7 @@ mod vectorcraft {
     }
 
     #[test]
-    fn req_cli_062_an_agent_has_vectorcrafts_tools_beside_stitchs() {
+    fn req_cli_062_an_agent_has_vectorcrafts_tools_beside_its_own() {
         let dir = folders("beside");
         let program = program(&dir, false, &copied());
         let drawn = json!({ "name": "draw_shape", "arguments": { "kind": "star" } });
@@ -402,7 +402,7 @@ mod vectorcraft {
     }
 
     #[test]
-    fn req_cli_062_a_vectorcraft_that_stops_is_said_and_stitchs_own_tools_go_on() {
+    fn req_cli_062_a_vectorcraft_that_stops_is_said_and_the_other_tools_go_on() {
         let dir = folders("stops");
         let program = program(&dir, true, "");
         let leave = json!({ "name": "draw_shape", "arguments": { "kind": "leave" } });

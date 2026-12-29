@@ -9,8 +9,9 @@
 //! holds the agent to them itself. An open window has folders of its own, which the person sets in VectorCraft, where
 //! the person also lets agents in or doesn't.
 //!
-//! **The open design** ([`NAME`]). `file.saveCopy` gives a copy of the document in its answer, and leaves the document's file,
-//! name and unsaved changes as they are. The copy is planned as `stitch plan` plans a file, in a folder of its own that
+//! **The open design** ([`NAME`]). `document.serialize` gives the document in its answer, and leaves the document's file,
+//! name and unsaved changes as they are. `file.saveCopy` does so too without a window. In a window it opens a dialog that asks the
+//! person for a file. The copy is planned as `stitch plan` plans a file, in a folder of its own that
 //! goes when the answer does.
 
 use std::io::{BufRead as _, BufReader, Read as _, Write as _};
@@ -160,8 +161,8 @@ impl VectorCraft {
 
     /// A copy of the open document, in VectorCraft's own format, or why there is none.
     fn copy(&mut self) -> Result<Vec<u8>, String> {
-        // The format is named, since a drawing opened from an SVG file is otherwise copied as one, without its effects.
-        let copied = json!({ "name": "run_command", "arguments": { "command": "file.saveCopy", "params": { "format": "vectorcraft" } } });
+        // The format is named, so that a drawing opened from an SVG file comes with its effects too.
+        let copied = json!({ "name": "run_command", "arguments": { "command": "document.serialize", "params": { "format": "vectorcraft" } } });
         let answer = self.ask("tools/call", &copied).map_err(|failed| format!("VectorCraft gave no copy of the design: {}.", failed.why()))?;
         let said = answer["content"][0]["text"].as_str().unwrap_or_default();
         if answer["isError"] == true {
@@ -273,7 +274,7 @@ mod tests {
 
     #[test]
     fn req_cli_062_a_copy_comes_out_of_base64_as_it_went_in() {
-        for bytes in [&b""[..], b"f", b"fo", b"foo", b"foob", &[0xFB, 0xFF, 0xFE, 0x00]] {
+        for bytes in [&b""[..], b"a", b"ab", b"abc", b"abcd", &[0xFB, 0xFF, 0xFE, 0x00]] {
             assert_eq!(decoded(&crate::commands::mcp::base64(bytes)).as_deref(), Some(bytes));
         }
         assert_eq!(decoded("Zm9v!"), None);
