@@ -1037,8 +1037,9 @@ versions 0.7.0 to 0.12.0 were read for this design.
 compresses from format 3 on, but the adapter reads any version either way. In format 4, images and other
 large data can follow the JSON, behind the marker `\n\0VCBLOBS\0`. JSON text never holds a NUL byte. The
 JSON ends at the first one, and nothing after the marker is read. The top level must say `"format":
-"vectorcraft"`, or `"drawcraft"`, VectorCraft's earlier name, and hold a `document`. Formats 1 to 4 read
-alike: points as `{"x", "y"}` or `[x, y]` in any of them. A newer format is read as far as it goes, with
+"vectorcraft"`, or `"drawcraft"`, VectorCraft's earlier name, and hold a `document`. Formats 1 to 5 read
+alike: points as `{"x", "y"}` or `[x, y]` in any of them. Format 5, from 0.27.0, adds live stars, whose path is written
+beside the radii and points they were drawn from. A newer format is read as far as it goes, with
 `SC-W0803`, where VectorCraft's own readers refuse it.
 
 2 functions write a traced document again, `named` its shapes' names (`REQ-VC-033`) and `recoloured` the fills of a few

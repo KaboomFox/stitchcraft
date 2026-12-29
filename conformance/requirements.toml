@@ -3135,7 +3135,7 @@ id = "REQ-VC-001"
 area = "vectorcraft"
 level = "L2"
 statement = "The .vectorcraft adapter reads layers, groups, paths, compound paths, paints, visibility and our effect records from every VectorCraft version the compatibility gate lists as supported; untrusted input is capped and fuzzed."
-rationale = "Formats 1 to 4, plain or compressed, with or without data after the JSON, hold the same drawing the same way; a file made to cost too much is refused before it does."
+rationale = "Formats 1 to 5, plain or compressed, with or without data after the JSON, hold the same drawing the same way; a file made to cost too much is refused before it does."
 milestone = "M6"
 status = "active"
 

@@ -256,11 +256,14 @@ menus' frames. A dialog's picture is cropped to the dialog.
 A dialog must show a row for each parameter of its module's manifest that shows at the defaults, under
 the label the manifest gives it (`REQ-VC-012`). Its control must be the one VectorCraft gives the
 parameter's type. A number gets a text field and a toggle a checkbox, and a choice gets a drop-down list.
-At the window's size when it opens, 1440 × 900, the fill's and the satin's dialogs are too tall for it:
-the stroke's is about 850 pixels tall, the fill's about 1,500 and the satin's about 2,050. From 0.14
-VectorCraft then scrolls the rows, and the picture would show only some of them. The probe fails on a
-dialog with a scroll bar. A dialog's picture is taken in a window 2,400 pixels tall instead, on a screen
-of 3000 × 2500.
+At the window's size when it opens, 1440 × 900, a dialog is too tall for it: in 0.27.0 the stroke's is
+1,386 pixels tall, the fill's 2,428 and the satin's 2,630. VectorCraft gives a dialog 9 tenths of the
+window's height and scrolls the rows of a taller one, and the picture would show only some of them. So a
+dialog's picture is taken in a window 3,400 pixels tall, on a screen of 3000 × 3500. The probe fails on a
+dialog that has a scroll bar or takes all the height it may.
+
+A menu can be taller than the window too. A press on a row below the window's edge may then only scroll
+the menu. The probe presses the row until the rows it opens are in the tree.
 
 ## Command-line examples
 

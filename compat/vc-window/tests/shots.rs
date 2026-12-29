@@ -16,14 +16,14 @@
 //!    Then it runs the job's `commands`, for what a person does with clicks the tree doesn't reach, such as
 //!    opening the Layers panel's rows with their triangles (`ui.layersExpand`).
 //! 2. xa11y presses the menu bar's title and each row of the shot's menu path, as AT-SPI's press does for a
-//!    screen reader, then with a dialog the row of the family's effect, which the module's name begins.
+//!    screen reader, each until its own rows are open ([`open`]), then with a dialog the row of the family's effect, which the module's name begins.
 //! 3. The screenshot is cropped to the title and the rows that opened, with room for the menus' frames, or
 //!    to the dialog's window, which must fit in it, or for a panel to the dock column right of the canvas,
 //!    where the Window menu shows it at its default width, and written where the job says.
 //! 4. A dialog must show a row for each parameter of the module's manifest that shows at the defaults: its
 //!    label with a colon after it, and then the control the job names for the parameter's type. From 0.14
 //!    VectorCraft scrolls the rows of a dialog taller than its window, and then the picture would show only
-//!    some: a dialog with a scroll bar is an error, the window too short for it. The job
+//!    some: a dialog with a scroll bar, or as tall as VectorCraft lets one be, is an error, the window too short for it. The job
 //!    gives the label the manifest does (`REQ-VC-012`); a VectorCraft before 0.14 writes one from the key
 //!    instead, first letter capital (its `form::humanize`).
 //!
@@ -50,6 +50,12 @@ const SCROLL_BAR: &str = "scroll_bar";
 const FIND: Duration = Duration::from_secs(30);
 /// How often a wait looks again.
 const POLL: Duration = Duration::from_millis(100);
+/// How much of its window's height VectorCraft gives a dialog. One that takes it all may have more rows, which
+/// scroll without a scroll bar in the tree: so fill's and satin's pictures lacked their last rows until 0.27.
+const TALLEST: f64 = 0.9;
+/// How long a pressed row has to open its rows before it is pressed again. A second press on one that is open
+/// would close it, so this is far longer than a menu takes.
+const OPENS: Duration = Duration::from_secs(3);
 /// Room around the menus' rows for their frames and shadows, in pixels.
 const FRAME: i64 = 10;
 /// How deep a dialog's tree is walked and kept.
@@ -122,8 +128,7 @@ fn take(shot: &Value) -> Result<(), String> {
     let title = app.locator(&menu_title(title)).wait_attached(FIND).map_err(|e| format!("the menu {title}: {e}"))?;
     title.press().map_err(|e| format!("pressing {title:?}: {e}"))?;
     for label in rows {
-        let row = row(&app, label)?;
-        row.press().map_err(|e| format!("pressing {:?}: {e}", row.name))?;
+        open(&app, label)?;
     }
     let dialog = shot.get("dialog").filter(|dialog| !dialog.is_null());
     let panel = shot.get("panel").filter(|panel| !panel.is_null());
@@ -141,6 +146,12 @@ fn take(shot: &Value) -> Result<(), String> {
         if crop.0 < 0 || crop.1 < 0 || crop.0 + crop.2 > pixels.0 || crop.1 + crop.3 > pixels.1 {
             let (x, y, w, h) = crop;
             return Err(format!("the dialog, {w}×{h} pixels at ({x}, {y}), runs off the {}×{} window{found}", pixels.0, pixels.1));
+        }
+        if crop.3 as f64 >= TALLEST * pixels.1 as f64 - 1.0 {
+            return Err(format!(
+                "the dialog is {} pixels tall, all that a window of {} gives one: rows below its edge may be cut off{found}",
+                crop.3, pixels.1
+            ));
         }
         // The window's size is in points, and the screenshot's in pixels.
         let scale = pixels.0 as f64 / at.0;
@@ -211,6 +222,28 @@ fn menus(app: &App, title: &Element, before: &BTreeSet<String>) -> Result<(Crop,
         }
         last = now;
         std::thread::sleep(POLL * 3);
+    }
+}
+
+/// Presses the open menu's row `label` until the rows it opens are in the tree. VectorCraft 0.27 scrolls a
+/// menu taller than its window, and a press on a row below the window's edge may only bring the row into view:
+/// its rows then never open, and the picture would show the menu without them.
+fn open(app: &App, label: &str) -> Result<(), String> {
+    let started = Instant::now();
+    loop {
+        let row = row(app, label)?;
+        let before = buttons(app)?.iter().map(identity).collect::<BTreeSet<_>>();
+        row.press().map_err(|e| format!("pressing {:?}: {e}", row.name))?;
+        let pressed = Instant::now();
+        while pressed.elapsed() < OPENS {
+            if buttons(app)?.iter().any(|button| !before.contains(&identity(button))) {
+                return Ok(());
+            }
+            std::thread::sleep(POLL);
+        }
+        if started.elapsed() > FIND {
+            return Err(format!("the row {label} opened no rows within {FIND:?}"));
+        }
     }
 }
 
