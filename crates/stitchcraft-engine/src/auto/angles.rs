@@ -170,7 +170,7 @@ fn touching(areas: &mut BTreeMap<usize, Area>, meter: &mut Meter) -> Result<BTre
     let (left, top) = ((bounds.min_x / CELL).floor(), (bounds.min_y / CELL).floor());
     let column = |x: f64| whole(x / CELL - left);
     let line = |y: f64| whole((y / CELL).round() - top);
-    let (wide, high) = (column(bounds.max_x) + 1, line(bounds.max_y) + 1);
+    let (wide, high) = (column(bounds.max_x).max(1), line(bounds.max_y) + 1);
     let count = wide.saturating_mul(high);
     meter.charge(u64::try_from(count).unwrap_or(u64::MAX).saturating_mul(CELL_WORK))?;
     // The area that shows in each cell.

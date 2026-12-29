@@ -37,6 +37,47 @@ fn rows_turned_half_a_turn_lie_as_before() {
 }
 
 #[test]
+fn three_cells_side_by_side_touch_and_two_dont() {
+    // 0.7 mm of an upright edge crosses 3 rows of the grid, and 0.4 mm crosses 2.
+    let upright = |long: f64| beside(&[rect((0.0, 0.1), (2.0, long)), rect((2.0, 0.1), (2.0, long))]).0;
+    assert_eq!((upright(0.7), upright(0.4)), (vec![vec![1], vec![0]], vec![vec![], vec![]]));
+    // And 0.75 and 0.5 mm of a level one 3 and 2 columns.
+    let level = |long: f64| beside(&[rect((0.0, 0.1), (long, 2.0)), rect((0.0, 2.1), (long, 2.0))]).0;
+    assert_eq!((level(0.75), level(0.5)), (vec![vec![1], vec![0]], vec![vec![], vec![]]));
+}
+
+#[test]
+fn the_lowest_row_of_the_grid_counts() {
+    // Rows at 0.25 to 1 mm, 4 cells each.
+    assert_eq!(beside(&[rect((0.0, 0.1), (1.0, 1.0))]).1, [16]);
+}
+
+#[test]
+fn areas_of_one_colour_share_an_angle_on_one_larger_ground() {
+    // 2 red areas on a blue ground, one of them round a smaller blue one, and 2 grey areas as large as each other that touch.
+    let grey = |shade: u8| Rgb::new(shade, shade, shade);
+    let sizes = [(1, 100), (2, 10), (2, 10), (1, 5), (3, 7), (3, 7)];
+    let mut areas = areas(&sizes.map(|_| rect((0.0, 0.0), (1.0, 1.0))));
+    for (area, (shade, cells)) in areas.values_mut().zip(sizes) {
+        (area.colour, area.cells) = (grey(shade), cells);
+    }
+    let beside = [(0, vec![1, 2]), (1, vec![0, 3]), (2, vec![0]), (3, vec![1]), (4, vec![5]), (5, vec![4])].into_iter().collect();
+    assert_eq!(groups(&areas, &beside), [vec![0], vec![1, 2], vec![4, 5], vec![3]]);
+}
+
+#[test]
+fn a_part_is_broad_above_3_mm() {
+    // A square's mean width is half its side.
+    assert_eq!([6.0, 6.1].map(|side| broad(&rect((0.0, 0.0), (side, side)))), [false, true]);
+}
+
+#[test]
+fn the_reach_goes_by_the_angle_turned_to_or_else_the_areas_own() {
+    let own = AutoParams::from_set(&[("auto_fill_angle", "20")].into_iter().collect()).unwrap().params;
+    assert_eq!([0.0, 45.0].map(|angle| turned(&own, angle).auto_fill_angle), [20.0, 45.0]);
+}
+
+#[test]
 fn broad_parts_are_few_under_2_fifths_of_a_design() {
     assert_eq!([few(39.9, 100.0), few(40.0, 100.0), few(100.0, 100.0)], [true, false, false]);
 }
