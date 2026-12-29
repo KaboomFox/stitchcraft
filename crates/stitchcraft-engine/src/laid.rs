@@ -31,6 +31,7 @@ impl Laid {
 
     /// Where the place `at` from the hoop's centre is on the design's canvas; `None` past the data model's reach.
     pub fn on_canvas(&self, at: Point) -> Option<Point> {
+        reach!("REQ-ASM-011");
         let back = Turn::new(-self.turn.degrees())?;
         let (at, pen) = (back.apply(at)?, back.apply(self.fitted)?);
         Point::new(at.x() - pen.x() + self.drawn.x(), at.y() - pen.y() + self.drawn.y()).ok()
