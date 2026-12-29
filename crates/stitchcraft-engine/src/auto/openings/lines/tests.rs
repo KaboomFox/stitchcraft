@@ -66,7 +66,7 @@ fn near(points: &[Point], to: Point) -> f64 {
 fn req_auto_276_the_tall_letters_of_a_word_are_85_in_100_no_higher() {
     let word = |heights: &[f64]| {
         let parts: Vec<Part> = heights.iter().enumerate().map(|(at, &h)| rect(at, (at as f64, 5.0), (0.5, h))).collect();
-        tall(&parts.iter().collect::<Vec<_>>())
+        tall(high(&parts.iter().collect::<Vec<_>>()))
     };
     assert_eq!(word(&[2.0, 3.0, 1.0]), 3.0);
     // Of 6 letters the highest, and of 7 the one below it.

@@ -67,6 +67,9 @@ const ALIKE: f64 = 2.5;
 /// a word to read.
 pub(super) const LETTERS: usize = 3;
 
+/// The share of a word's letters that are no higher than its tall ones.
+const TALL: f64 = 0.85;
+
 /// How much of the edges of a word's letters lies on one colour or on bare cloth, at the least. The pieces of a flat
 /// photo lie between several shapes, and turned they would change what is no word. Measured on 109 logos, their JPEG
 /// files and 48 flat photos: of the words of 4 pieces or more, 71 of 80 on photos lie on one ground along less than
@@ -121,7 +124,7 @@ pub(super) fn opened(elements: &mut [Element], made: &BTreeSet<ElementId>, base:
         let meter = &mut budget.meter();
         let farther = word.iter().all(|part| elements.get(part.at).is_some_and(feet::on));
         let turns = turning(word, meter).unwrap_or(None);
-        let tall = lines::tall(word);
+        let tall = tall(high(word));
         let small = word.len() >= LETTERS && word.iter().all(|part| elements.get(part.at).is_some_and(|element| tall <= highest(element)));
         let reach = match (turns.is_some() || small, farther) {
             (true, false) => TURNED,
@@ -255,6 +258,19 @@ pub(super) fn words<'p>(letters: &[&'p Part], meter: &mut Meter) -> Result<Vec<V
         words.push(word);
     }
     Ok(words)
+}
+
+/// How high each piece of `word` is, in millimetres.
+fn high(word: &[&Part]) -> Vec<f64> {
+    word.iter().map(|part| part.bounds.max_y - part.bounds.min_y).collect()
+}
+
+/// How high the tall letters of a word are whose letters are so `high`.
+pub(super) fn tall(mut high: Vec<f64>) -> f64 {
+    high.sort_by(f64::total_cmp);
+    let all = u32::try_from(high.len()).map_or(f64::INFINITY, f64::from);
+    let above = |at: &usize| u32::try_from(*at).is_ok_and(|at| f64::from(at + 1) > TALL * all);
+    (0..high.len()).find(above).and_then(|at| high.get(at)).copied().unwrap_or(f64::INFINITY)
 }
 
 /// The longer side of the bounds `of`.

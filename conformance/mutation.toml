@@ -1720,6 +1720,24 @@ line = "if other.width > THIN || first == second || one.element.params != other.
 why = "a mean width is an area over a length of edges, and equals the bound only by a rounding of the last digit: `a_shade_and_a_letter_are_as_thin_as_their_bounds` checks both sides"
 
 [[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/neighbours/shades.rs"
+mutant = "replace > with >= in Pieces<'d>::letter"
+line = "let wide = 2.0 * ops::area_of(&whole) > STROKE * edges;"
+why = "a mean width is an area over a length of edges, and equals the bound only by a rounding of the last digit: `a_shade_and_a_letter_are_as_thin_as_their_bounds` checks both sides"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/neighbours/shades/inside.rs"
+mutant = "replace > with >= in Pieces<'_>::inside"
+line = "if tall(word.iter().map(|letter| letter.bounds.max_y - letter.bounds.min_y).collect()) > TALLEST {"
+why = "the heights are of shapes grown and shrunk again, and equal the bound only by a rounding of the last digit: `a_letter_sews_without_its_line_within_its_bounds` checks both sides"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/neighbours/shades/inside.rs"
+mutant = "replace > with >= in beyond"
+line = "Ok(far.iter().any(|part| part.area() > CRUMB))"
+why = "the area of what is cut off a grown shape is computed, and equals the bound only by a rounding of the last digit: `a_scrap_of_a_line_goes_and_a_letter_in_its_shade_stays` checks both sides"
+
+[[equivalent]]
 file = "crates/stitchcraft-engine/src/auto/openings/leans.rs"
 mutant = "replace > with >= in stem"
 line = "if sum[0] > best[0] + super::SAME {"
