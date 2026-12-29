@@ -37,7 +37,7 @@ pub fn said(read: &VectorCraft) -> Vec<(Code, String)> {
 }
 
 /// A document of one layer holding `objects`, in format `version`.
-pub fn document(version: u32, objects: &str) -> Vec<u8> {
+pub fn document(version: u64, objects: &str) -> Vec<u8> {
     format!(
         r#"{{"format": "vectorcraft", "version": {version}, "document": {{"version": 1, "artboards": [], "next_id": 99,
             "layers": [{{"id": 1, "kind": {{"type": "layer", "color": {{"Preset": 0}}, "children": [{objects}]}}}}]}}}}"#
