@@ -244,7 +244,7 @@ fn an_agent_draws_in_the_open_window_and_sees_it_sewn() {
         let second = sewn(&seen)?;
         let pictured = seen["content"].as_array().is_some_and(|content| content.iter().any(|one| one["type"] == "image"));
         let picture = out()?.join("agent.png");
-        agent.call("ui_screenshot", json!({"path": picture}))?;
+        agent.call("screenshot", json!({"window": true, "path": picture}))?;
         if second <= first || !pictured {
             return Err(format!("the badge sews in {first} stitches and with the shape in {second}, with a picture: {pictured}"));
         }
