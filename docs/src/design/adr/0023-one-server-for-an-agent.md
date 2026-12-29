@@ -15,8 +15,8 @@ What was checked on 2026-12-29, with VectorCraft 0.25.2:
 
 - Both servers speak revision 2025-06-18 of the protocol. VectorCraft's has 33 tools and `stitch`'s 14, and no name is in both.
 - `document.serialize` gives the document in its answer, in VectorCraft's own format, with its effects. The document keeps its file, its
-  name and its unsaved changes. `file.saveCopy` answers alike without a window. In an open one it asks the person for a file, which the
-  window probe's test found.
+  name and its unsaved changes. `file.saveCopy` answers alike without a window. In an open one it shows a dialog for saving a file, as
+  the window probe's test found.
 - Through one server an agent drew a circle, painted it and saw it sewn in under a second.
 - VectorCraft holds an agent to the folders that `--automation-read-root` and `--automation-write-root` name.
 - Held to folders, it doesn't load plug-ins. There an effect of StitchCraft is unknown, and shapes sew by `auto`.
