@@ -126,7 +126,7 @@ fn the_window_s_job_names_the_dialog_s_row_and_its_parameters_from_the_manifest(
         assert!(params.contains(&row), "{row} in {params:?}");
     }
     assert_eq!(control(&Schema::Int { min: 0, max: 1, default: 0 }), "text_field");
-    assert_eq!(entry["window"], json!([1440, 2400]), "a dialog's picture is taken in a taller window");
+    assert_eq!(entry["window"], json!([1440, 3400]), "a dialog's picture is taken in a taller window");
     assert_eq!(entry["menu"], json!(["Effect", "Plug-ins"]));
     assert_eq!(entry["plugins"], json!([{ "path": Path::new("/modules").join("fill.wasm").to_string_lossy() }]));
     // A menu's picture has no dialog, and the window keeps its size.
