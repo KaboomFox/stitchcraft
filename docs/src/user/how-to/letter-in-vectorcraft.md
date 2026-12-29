@@ -65,14 +65,38 @@ A font that sews in one thread sews in the colour the text is filled with.
 
 ## Which fonts there are
 
-An exporter has the fonts it was built with. Those that [`cargo xtask download`](../install.md#the-vectorcraft-plug-ins) builds and those of the browser demo have 2, both under the SIL Open
-Font License. Ink/Stitch Small Font is copyright 2017 Lex Neva, and
-Barstitch Bold is copyright 2017 The Barlow Project Authors. Each licence is on the demo's site, at `fonts/small_font/LICENSE` and
-`fonts/barstitch_bold/LICENSE` beside the page, and in the `licences` folder of a build. Barstitch Bold is 23 mm tall at 100 percent and sews from
-50 to 130 percent. Type `barstitch_bold` in **Font** for it. An empty **Font** is always Small Font: a
-text object's font isn't chosen for you, as a [marked picture's](letter-a-picture.md#which-font-the-text-is-set-in) is. `cargo xtask download`
-builds the same 2 in. Exporters built with `cargo build` have the fonts of the folder that `STITCHCRAFT_FONTS_DIR` names, and none
-without it.
+An exporter has the fonts it was built with. Those that
+[`cargo xtask download`](../install.md#the-vectorcraft-plug-ins) builds have 11, and so do the browser demo's.
+
+<!-- shot: built-in-fonts -->
+![11 embroidery fonts sewn in dark blue on cream, a page 126 mm wide. Small Font is in thin plain letters. Barstitch is in heavy block letters, and Regular beside it in lighter ones. Pacificlo is in a round joined script, with Pacificlo tiny half as tall beside it. Allegria is in a slanted script with a long swash on its A, and Auberge in an upright script. Excalibur is in heavy letters with curved feet, and Venezia in letters with square serifs. Roaring 20s is in letters half solid and half thin outline. A large B with a curl at its foot stands on the right. Thin jump threads lead from line to line.](../../images/generated/built-in-fonts.png)
+<!-- /shot -->
+
+*Each font writes its name, but for the B in Initials Medium. The thin lines are jump threads.*
+
+Type a font's folder name in **Font**. The size is a percentage of the font's own, and each font sews well only
+between 2 sizes:
+
+| Font | Type in **Font** | Size | Capital letters |
+|---|---|---|---|
+| Ink/Stitch Small Font, for small letters | `small_font`, or nothing | 70 to 300 % | 3.6 to 15 mm |
+| Barstitch Bold | `barstitch_bold` | 50 to 130 % | 12 to 31 mm |
+| Barstitch Regular | `barstitch_regular` | 50 to 150 % | 12 to 35 mm |
+| Pacificlo, a round script | `pacificlo` | 80 to 140 % | 14 to 25 mm |
+| Pacificlo Tiny, the same script for small names | `pacificlo_tiny` | 25 to 55 % | 4.4 to 9.7 mm |
+| Allegria 55, a script with swashes | `allegria55` | 40 to 140 % | 22 to 78 mm |
+| Auberge Small, an upright script | `auberge_small` | 20 to 55 % | 7 to 19 mm |
+| Excalibur KOR | `excalibur_KOR` | 50 to 140 % | 8.6 to 24 mm |
+| Roaring Twenties KOR | `roaring_twenties_KOR` | 70 to 150 % | 10 to 22 mm |
+| Venezia, with serifs | `venezia` | 70 to 180 % | 12 to 30 mm |
+| Initials Medium, for one letter | `initials_medium` | 70 to 200 % | 53 to 151 mm |
+
+At 100 percent, Pacificlo Tiny and Auberge Small are set at their greatest size, and the export says so.
+
+An empty **Font** is always Small Font: a text object's font isn't chosen for you, as a
+[marked picture's](letter-a-picture.md#which-font-the-text-is-set-in) is. Each font's licence is in the
+`licences` folder of a build, and on the demo's site beside the page, such as `fonts/small_font/LICENSE`. Exporters built with `cargo build` have the fonts of the folder that `STITCHCRAFT_FONTS_DIR`
+names, and none without it.
 
 A font goes by its folder's name, `small_font`, or by its own, `Ink/Stitch Small Font`. When the export
 doesn't find the font you named, it leaves the text out and says `SC-W1111`, with the fonts it has.

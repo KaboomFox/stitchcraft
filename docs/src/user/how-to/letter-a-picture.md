@@ -6,7 +6,7 @@ by one for the needle. You mark where the text is and type what it says. StitchC
 letters out and closes the holes they left in the background. It sets your text where they were, as tall
 as they were and in their colour.
 
-The exporters hold 2 fonts, and StitchCraft chooses between them unless you name one
+StitchCraft chooses between 2 of the exporters' fonts unless you name one
 ([which font](#which-font-the-text-is-set-in)). Ink/Stitch Small Font is light. Barstitch Bold is bold.
 [Set text in an embroidery font](set-text-in-a-font.md) describes the fonts.
 
@@ -142,6 +142,9 @@ nearest, among the fonts that sew letters that tall:
 So bold letters 15 mm tall are set in Barstitch Bold, and thin ones in Small Font. `SC-I1118` says which
 font was taken and why. Bold letters under 12.5 mm are set in Small Font, since Barstitch Bold doesn't
 sew that small, and the message says so. They look lighter than the picture.
+
+The exporters' [other fonts](letter-in-vectorcraft.md#which-fonts-there-are) are used only where a marker names
+them.
 
 `stitch` chooses the same way when its folder of fonts has both fonts. With one of them, or neither, the
 text is set in `small_font`.

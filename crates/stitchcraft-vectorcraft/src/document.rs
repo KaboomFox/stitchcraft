@@ -76,7 +76,7 @@
 //! many paints or effects on one long path cost what they make, and one more for every 64 bytes of the
 //! name and settings it holds a copy of, and one more for each clip that cuts it and for each segment of
 //! those clips ([`clip`]). An object with StitchCraft effects costs one more for each group or layer around
-//! it that paints.
+//! it that paints. Gathering the lettered texts first costs one for each object and each of their bytes.
 //!
 //! **Copies are bounded.** An object's name goes into each element made of it, and a group's or a
 //! layer's StitchCraft settings into each element of the paths in it. Those copies may come to as many
@@ -113,6 +113,7 @@ mod clip;
 mod replaced;
 mod seams;
 mod text;
+mod written;
 
 /// The bytes the elements' copies of their objects' paths may take, in all, for each byte of JSON read
 /// ([the module](self)).
@@ -182,12 +183,12 @@ pub fn read_in(bytes: &[u8], budget: &Budget, reading: Reading, fonts: &mut dyn 
     let mut meter = budget.meter();
     let json = container::json(bytes, &mut meter)?;
     let file: wire::File = serde_json::from_slice(&json).map_err(|e| unreadable(&format!("Its JSON does not read: {e}.")))?;
-    let settings = DesignSettings::default();
-    let (labels, read) = (Labels::default(), json.len());
+    let (settings, labels, read) = (DesignSettings::default(), Labels::default(), json.len());
+    let mut fonts = written::Written::of(fonts, file.document.as_ref().map_or(&[][..], |document| &document.layers), &mut meter)?;
     let mut reader = Reader {
         meter,
         budget,
-        fonts,
+        fonts: &mut fonts,
         labels,
         objects: 0,
         elements: Vec::new(),

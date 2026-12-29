@@ -1213,6 +1213,14 @@ panels = [
 ]
 
 [[shot]]
+id = "built-in-fonts"
+kind = "stitch"
+file = "docs/fixtures/built-in-fonts.pes"
+style = "realistic"
+scale = 6.0
+alt = "11 embroidery fonts sewn in dark blue on cream, a page 126 mm wide. Small Font is in thin plain letters. Barstitch is in heavy block letters, and Regular beside it in lighter ones. Pacificlo is in a round joined script, with Pacificlo tiny half as tall beside it. Allegria is in a slanted script with a long swash on its A, and Auberge in an upright script. Excalibur is in heavy letters with curved feet, and Venezia in letters with square serifs. Roaring 20s is in letters half solid and half thin outline. A large B with a curl at its foot stands on the right. Thin jump threads lead from line to line."
+
+[[shot]]
 id = "small-letters"
 kind = "stitch"
 file = "docs/fixtures/small-letters.pes"
@@ -2147,7 +2155,7 @@ stitch = ["plan", "docs/src/images/generated/auto-pear-traced.png", "-o", "pear.
 commands = [{ cmd = "ui.layersExpand" }]
 menu = ["Window", "Layers"]
 panel = "Layers"
-alt = "VectorCraft's Layers panel at its default width with the traced pear. It shows Layer 1, its group, open, and a row for each of the 6 shapes, each name starting with how the shape sews and its number. Fill 1, Dark Olive, Fill 2, Dark Olive, Fill 1, Mint Green and Left out 1, White show whole. Fill 1, Russet Brown and Fill 2, Russet Brown are cut after Russet Bro, with an ellipsis: their kind and number show, and the end of their thread's name is cut. Under them a group named Seam Fills is open, with its 4 paths."
+alt = "VectorCraft's Layers panel at its default width with the traced pear. It shows Layer 1, its group, open, and a row for each of the 6 shapes, each name starting with how the shape sews and its number. Fill 1, Dark Olive, Fill 2, Dark Olive, Fill 1, Mint Green and Left out 1, White show whole. Fill 1, Russet Brown and Fill 2, Russet Brown are cut in the middle, as Fill 1, Russ, an ellipsis and rown, and Fill 2, Russ, an ellipsis and own: their kind and number show, and part of their thread's name is cut. Under them a group named Seam Fills is open, with its 4 paths."
 
 [[shot]]
 id = "vectorcraft-fill-dialog"
