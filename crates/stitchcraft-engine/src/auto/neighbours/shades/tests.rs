@@ -4,6 +4,8 @@
 // Test code may unwrap (clippy.toml allows it in tests).
 #![allow(clippy::unwrap_used, clippy::indexing_slicing, clippy::panic)]
 
+mod inside;
+
 use stitchcraft_core::{ElementId, Point};
 use stitchcraft_plan::Thread;
 

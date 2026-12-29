@@ -22,7 +22,7 @@ use stitchcraft_plan::thickness::THREAD;
 
 use super::super::edge::HALF_THREAD;
 use super::super::feet::places;
-use super::{Part, SAME, mean_width, size};
+use super::{Part, SAME, high, mean_width, size, tall};
 use crate::design::{Path, Segment, Subpath};
 use crate::normalize::region::Polygon;
 use crate::normalize::region::geom::Envelope;
@@ -46,9 +46,6 @@ const LOST: f64 = 0.25;
 /// A piece smaller than this share of a word's tall letters is a mark, which says nothing of the word.
 const MARK: f64 = 0.5;
 
-/// The share of a word's letters that are no higher than its tall ones.
-const TALL: f64 = 0.85;
-
 /// How much farther from the lines than half a stroke a place of the edge may lie, in millimetres.
 const OUT: f64 = 0.05;
 
@@ -64,19 +61,10 @@ const FINEST: f64 = 0.15;
 /// The places by which the thread enters a letter and leaves it, where they are known.
 pub(super) type Ends = [Option<Point>; 2];
 
-/// How high the tall letters of `word` are, in millimetres.
-pub(super) fn tall(word: &[&Part]) -> f64 {
-    let mut high: Vec<f64> = word.iter().map(|part| part.bounds.max_y - part.bounds.min_y).collect();
-    high.sort_by(f64::total_cmp);
-    let all = u32::try_from(high.len()).map_or(f64::INFINITY, f64::from);
-    let above = |at: &usize| u32::try_from(*at).is_ok_and(|at| f64::from(at + 1) > TALL * all);
-    (0..high.len()).find(above).and_then(|at| high.get(at)).copied().unwrap_or(f64::INFINITY)
-}
-
 /// The lines that sew the letters of `word`, by the place of each one's element in the order they sew, from and to the places `ends`
 /// says; `None` when it is no word that sews so. Letters that keep their rows are left out.
 pub(super) fn lined(word: &[&Part], ends: &BTreeMap<usize, Ends>, meter: &mut Meter) -> Result<Option<Vec<(usize, Path)>>, Exhausted> {
-    let mark = MARK * tall(word);
+    let mark = MARK * tall(high(word));
     let mut letters: BTreeMap<usize, Vec<&Part>> = BTreeMap::new();
     for part in word {
         letters.entry(part.at).or_default().push(part);
