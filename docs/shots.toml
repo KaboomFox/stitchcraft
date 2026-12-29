@@ -2214,6 +2214,18 @@ dialog = "auto"
 alt = "The StitchCraft Auto dialog in VectorCraft. The settings of automatic digitizing's rules are in sections named Stitches by shape, from Stitch to Narrow parts as rows, Neighbours, from Overlap to Leave out the background, and Base layer. A section Preview comes last, with its drop-down at auto. Each row has a label with a field, a drop-down or a checkbox, and a button after a field or a drop-down opens the setting's help page. At the top right are the OK and Cancel buttons and VectorCraft's own Preview checkbox, checked."
 
 [[shot]]
+id = "vectorcraft-lettering-dialog"
+kind = "vectorcraft-ui"
+plugins = ["lettering"]
+steps = [
+  { cmd = "file.new", params = { width = 144, height = 144 } },
+  { cmd = "text.create", params = { x = 12, y = 80, text = "Anna", size = 36 } },
+]
+menu = ["Effect", "Plug-ins"]
+dialog = "lettering"
+alt = "The StitchCraft Lettering dialog in VectorCraft. Font is a drop-down at Ink/Stitch Small Font. Under it are Size at 100 percent, Align, Letter spacing, Word spacing and Line spacing at 0 mm, a checked box Sew lines back and forth, Sort colours, Trim and Widen columns, and last an empty field Another font. At the right are the OK and Cancel buttons and VectorCraft's own Preview checkbox, checked."
+
+[[shot]]
 id = "vectorcraft-stroke-dialog"
 kind = "vectorcraft-ui"
 plugins = ["stroke", "satin", "fill"]

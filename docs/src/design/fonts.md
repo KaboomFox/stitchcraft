@@ -1865,11 +1865,9 @@ coverage and stitches. TS-15 sews 3 ported fonts beside the fonts digitized by h
   ([the gap](image-to-embroidery.md#the-font-chosen-by-the-letters-weight)). M14.9 measured the fonts of
   Ink/Stitch's library and found none for 9 to 12 mm by its own range. The recommendation is Small Font
   widened ([bold letters under the bold font's heights](image-to-embroidery.md#bold-letters-under-the-bold-fonts-heights)).
-- **The font's name typed, or chosen from a list** (M14.4). The Lettering effect's dialog takes the font's
-  name as text. The recommendation, taken, was to keep the text field while one font was built in, since a
-  document then sews the same in every build and from `stitch`. With 11 fonts built in since M17.13 it is
-  still a text field. A list is easier with many fonts, and
-  needs the same fonts in every build that opens the document.
+- **The font's name typed, or chosen from a list** (M14.4): done in M17.10. The text field was kept while one font was built in. With
+  11 the dialog has a list too, the same in every build
+  ([the dialog](vectorcraft-integration.md#lettering)).
 - **Pinning the font repository** (M14.4): done on 2026-12-29. The owner asked for the fonts in a repository of her own, so
   that no build fails if Ink/Stitch's goes away. The glyph differential still reads Ink/Stitch's own.
 - **A bold text object sews in the bold font** (M14.8). A text object has no letters to measure. The
