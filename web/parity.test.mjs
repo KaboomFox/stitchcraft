@@ -2,7 +2,7 @@
 // in CI and say nothing (web/parity.mjs).
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {difference, firstDifference, label, middle, overLimit} from './parity.mjs';
+import {difference, firstDifference, label, overLimit} from './parity.mjs';
 
 test('the same files have no first difference, and others have it at the first byte that differs', () => {
   assert.equal(firstDifference(Buffer.from([1, 2, 3]), Buffer.from([1, 2, 3])), -1);
@@ -26,19 +26,11 @@ test('a DST header gives the design\'s name', () => {
   assert.equal(label(Buffer.from('#PES0001')), '');
 });
 
-test('the middle of an odd count is its median, whatever the order', () => {
-  assert.equal(middle([30, 10, 20]), 20);
-  assert.equal(middle([5]), 5);
-  assert.equal(middle([1, 2, 3, 4]), 3);
-});
-
 test('times fail only above a limit that is set', () => {
-  const runs = [{turn_ms: 900, export_ms: 50}, {turn_ms: 1000, export_ms: 70}, {turn_ms: 5000, export_ms: 60}];
-  assert.deepEqual(overLimit(runs, {turn: null, export: null}), []);
-  assert.deepEqual(overLimit(runs, {turn: 1000, export: 60}), []);
-  assert.deepEqual(overLimit(runs, {turn: 999, export: 60}), ['giving the shapes the Auto effect took 1000 ms, the middle of 3 runs, above the limit of 999 ms']);
-  assert.deepEqual(overLimit(runs, {turn: 1000, export: 59}), ['the PES export took 60 ms, the middle of 3 runs, above the limit of 59 ms']);
-  const refused = runs.map(run => ({...run, export_ms: null}));
-  assert.deepEqual(overLimit(refused, {turn: 1000, export: 1}), []);
-  assert.deepEqual(overLimit([runs[2], ...refused.slice(1)], {turn: 5000, export: 59}), ['the PES export took 60 ms, the middle of 1 runs, above the limit of 59 ms']);
+  const run = {turn_ms: 1000, export_ms: 60};
+  assert.deepEqual(overLimit(run, {turn: null, export: null}), []);
+  assert.deepEqual(overLimit(run, {turn: 1000, export: 60}), []);
+  assert.deepEqual(overLimit(run, {turn: 999, export: 60}), ['giving the shapes the Auto effect took 1000 ms, above the limit of 999 ms']);
+  assert.deepEqual(overLimit(run, {turn: 1000, export: 59}), ['the PES export took 60 ms, above the limit of 59 ms']);
+  assert.deepEqual(overLimit({...run, export_ms: null}, {turn: 1000, export: 1}), []);
 });
