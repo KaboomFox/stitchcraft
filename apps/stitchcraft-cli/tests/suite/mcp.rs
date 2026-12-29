@@ -294,10 +294,15 @@ mod vectorcraft {
         let tools = |names: &[&str]| names.iter().map(|name| json!({ "name": name, "inputSchema": {} })).collect::<Vec<_>>();
         let text = |text: &str, error: bool| json!({ "content": [{ "type": "text", "text": text }], "isError": error });
         // The first page of its tools has one named as a tool of `stitch` is.
-        let pages =
-            [json!({ "tools": tools(&["draw_shape", "plan"]), "nextCursor": "2" }), json!({ "tools": tools(&["run_command", "ui_inspect"]) })];
+        let pages = [
+            json!({ "tools": tools(&["draw_shape", "plan"]), "nextCursor": "2" }),
+            json!({ "tools": tools(&["run_command", "ui_inspect"]), "nextCursor": "3" }),
+        ];
+        // After the last page it goes on naming a next one, each empty, which is to be asked for once.
+        let endless = json!({ "tools": [], "nextCursor": "3" });
         let answers = [
             ("*'\"initialize\"'*", json!({ "protocolVersion": "2025-11-25", "capabilities": {}, "serverInfo": {} })),
+            ("*'\"cursor\":\"3\"'*", endless),
             ("*'\"cursor\"'*", pages[1].clone()),
             ("*tools/list*", pages[0].clone()),
             ("*ui_inspect*", text("the window", !window)),
