@@ -113,6 +113,15 @@ rationale = "A design that does not fit the hoop must be caught before sewing, n
 milestone = "M1"
 status = "active"
 
+[[req]]
+id = "REQ-PRF-005"
+area = "profile"
+level = "L2"
+statement = "Every profile but the reference machine's says in its evidence that it hasn't sewn yet, and names the maker's page or manual its hoop is from with the day it was read. It cuts jump threads only where the maker says that the machine does. A machine's profiles differ in the hoop alone, and each is named after the machine and its hoop, as \"Brother PE900 with its 5 × 7 in hoop\"."
+rationale = "A person looks for their own machine by its name. Its values are facts someone else measured, and a person who relies on them has to be able to check them. A thread that is planned for and then cut does no harm, and one that was to be cut and hangs loose does."
+milestone = "M16"
+status = "active"
+
 # ── Formats (L1) ───────────────────────────────────────────────────────────────────────────────────
 
 [[req]]

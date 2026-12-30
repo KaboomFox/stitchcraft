@@ -62,7 +62,8 @@ fn profiles() -> String {
     out.push_str(
         "A profile holds the facts about one machine and hoop that decide what StitchCraft may ask of it. Its values are \
          machine facts: they change only with a sew-out report that justifies them, and each profile says where its values \
-         come from. `stitch profiles` prints the same list.\n",
+         come from. The reference machine's profiles come first. The others are from the makers' pages, and their machines haven't sewn \
+         StitchCraft's files yet. `stitch profiles` prints the same list.\n",
     );
     for p in BUILTIN {
         let _ = writeln!(out, "\n## `{}`\n\n{}\n", p.id, p.name);
