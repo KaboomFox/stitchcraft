@@ -192,6 +192,24 @@ mod tests {
     }
 
     #[test]
+    fn req_fmt_017_a_jef_file_takes_as_many_threads_as_the_format_and_no_more() {
+        let stopped = |stops: usize| {
+            let mut plan = PlanBuilder::new(Thread::new(Rgb::new(0, 0, 0)));
+            plan.stitch(at(0.0, 0.0), TOP);
+            for _ in 0..stops {
+                plan.stop(None);
+                plan.stitch(at(1.0, 0.0), TOP);
+            }
+            encode(&plan.finish())
+        };
+        let max = FormatId::Jef.max_color_changes();
+        assert!(stopped(max).is_ok());
+        for changes in [max + 1, max + 2] {
+            assert_eq!(stopped(changes).unwrap_err(), EncodeError::TooManyColorChanges { format: "JEF", changes, max });
+        }
+    }
+
+    #[test]
     fn req_fmt_017_a_jef_file_reads_back_as_it_was_written() {
         let plan = small();
         let back = decode(&encode(&plan).unwrap().bytes).unwrap();
