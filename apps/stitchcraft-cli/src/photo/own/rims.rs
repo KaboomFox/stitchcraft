@@ -53,6 +53,8 @@ const SIDE: f64 = 0.2;
 const OF: f64 = 10.0;
 /// The largest share of a rim's pixels that are of its colour.
 const DRAWN: f64 = 0.2;
+/// How far (HyAB) more than half the pixels of a run lie from its colour when it is a line of no colour that is traced.
+const FAR: f64 = 40.0;
 /// The blends of 2 colours looked at: from this share of the way between them, in as many steps of [`STEP`].
 const FROM: f64 = 0.15;
 const STEP: f64 = 0.05;
@@ -82,7 +84,14 @@ pub fn painted(picture: Pixels<'_>, colours: &[Rgb], kept: &[Rgb], meter: &mut M
         let Some(sides) = sides(round.into_iter().map(of)) else { continue };
         let drawn = run.iter().filter(|at| is.get(**at).copied().flatten().is_some_and(|(_, drawn)| drawn)).count();
         let line = run.len() < LEAST || number(drawn) > DRAWN * number(run.len()) || colours.get(own).is_some_and(|own| kept.contains(own));
-        if line || !*blends.entry((own, sides)).or_insert_with(|| blend(own, sides, colours, &known)) {
+        let foreign = !line && {
+            let far = |at: &&usize| {
+                let pixel = rgba.get(**at * 4..).and_then(<[u8]>::first_chunk::<3>);
+                pixel.zip(known.get(own)).is_some_and(|(pixel, own)| apart(lab(*pixel), *own) > FAR)
+            };
+            run.iter().filter(far).count() * 2 > run.len()
+        };
+        if line || !foreign && !*blends.entry((own, sides)).or_insert_with(|| blend(own, sides, colours, &known)) {
             continue;
         }
         let out = out.get_or_insert_with(|| rgba.to_vec());
