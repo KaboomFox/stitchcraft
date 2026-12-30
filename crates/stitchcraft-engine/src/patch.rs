@@ -6,11 +6,13 @@
 //! **How.** The border goes by what the design *sews*: the elements digitizing made ([`crate::auto`]), so paper that a picture leaves bare isn't inside it.
 //! Their areas and lines are joined into one area, and the border's middle runs round it, `gap_mm` and half the border's width outside. Bays narrower than
 //! the border can turn in are closed first, and parts apart are joined by closing wider and wider bays, so that a patch is one piece. The border is
-//! then a satin column as any other, sewn last. With `fabric`, it is an appliqué's border too ([`crate::applique`]).
+//! then a satin column as any other, sewn last. With `fabric`, it is an appliqué's border too (`applique.rs`).
+
+use std::collections::{BTreeMap, BTreeSet};
 
 use stitchcraft_core::{Budget, ElementId, Exhausted, Meter, Mm, Point};
 use stitchcraft_params::ParamSet;
-use stitchcraft_plan::{Rgb, Thread};
+use stitchcraft_plan::{Rgb, StitchKind, StitchPlan, Thread};
 
 use crate::applique;
 use crate::auto;
@@ -23,6 +25,8 @@ use crate::normalize::{simplify::simplify, stroke::flattened};
 const ID: &str = "patch-border";
 /// The narrowest a line counts as, in millimetres: a thread.
 const THREAD: f64 = 0.4;
+/// The side of the squares that a finished design's ground is measured in, in millimetres: a thread's width.
+const CELL: f64 = THREAD;
 /// How far the border's middle line may lie from the exact outline, in millimetres.
 const TOLERANCE: f64 = 0.05;
 
@@ -76,15 +80,38 @@ pub const GAPS: [f64; 2] = [0.0, 50.0];
 /// The border `patch` asks for round `elements`; none round nothing.
 pub fn border(elements: &[Element], patch: &Patch, meter: &mut Meter) -> Result<Option<Element>, Exhausted> {
     let sewn = joined(elements, meter)?;
+    round_all(&sewn, elements.iter().map(|element| &element.thread), patch, meter)
+}
+
+/// The border that `patch` asks for round the stitches of `plan`, a finished design, after the lines that place its fabric if it has one; none round
+/// nothing.
+///
+/// A machine file has no shapes, so the border goes by the ground its stitches cover, in squares of 0.4 mm. That is coarser than a drawing's edge, by less
+/// than a stitch, and an outline is smoothed far more.
+pub fn round_stitches(plan: &StitchPlan, patch: &Patch, budget: &Budget) -> Result<Vec<Element>, Exhausted> {
+    let meter = &mut budget.meter();
+    let sewn = covered(plan, meter)?;
+    let Some(border) = round_all(&sewn, plan.blocks.iter().map(|block| &block.thread), patch, meter)? else { return Ok(Vec::new()) };
+    let lines = if patch.fabric { applique::fabric(&border, &[], meter)?.map(|fabric| fabric.lines) } else { None };
+    Ok(lines.into_iter().flatten().chain([border]).collect())
+}
+
+/// The border that `patch` asks for round `sewn`, in its own thread or the darkest of `threads`.
+fn round_all<'t>(
+    sewn: &[Polygon],
+    threads: impl Iterator<Item = &'t Thread>,
+    patch: &Patch,
+    meter: &mut Meter,
+) -> Result<Option<Element>, Exhausted> {
     let away = patch.gap.get() + patch.width.get() / 2.0;
     let Some(ring) = (match patch.shape {
-        PatchShape::Outline => outline(&sewn, away, patch.width.get(), meter)?,
-        PatchShape::Rectangle => rectangle(&sewn, away, patch.width.get(), meter)?,
-        PatchShape::Circle => circle(&sewn, away),
+        PatchShape::Outline => outline(sewn, away, patch.width.get(), meter)?,
+        PatchShape::Rectangle => rectangle(sewn, away, patch.width.get(), meter)?,
+        PatchShape::Circle => circle(sewn, away),
     }) else {
         return Ok(None);
     };
-    let darkest = || elements.iter().map(|element| &element.thread).min_by_key(|thread| light(thread.color)).cloned();
+    let darkest = || threads.min_by_key(|thread| light(thread.color)).cloned();
     let Some((thread, id)) = patch.thread.clone().or_else(darkest).zip(ElementId::new(ID).ok()) else { return Ok(None) };
     let mut params = ParamSet::new();
     params.set(SATIN_COLUMN, "true");
@@ -106,6 +133,51 @@ pub fn border(elements: &[Element], patch: &Patch, meter: &mut Meter) -> Result<
 pub fn light(color: Rgb) -> u32 {
     let [r, g, b] = [color.r, color.g, color.b].map(u32::from);
     299 * r + 587 * g + 114 * b
+}
+
+/// The ground that the stitches of `plan` cover, in squares, without its holes.
+// A cell's place is a whole number well within an i64 and an f64: a design is no larger than 10 m.
+#[allow(clippy::cast_possible_truncation, clippy::cast_precision_loss)]
+fn covered(plan: &StitchPlan, meter: &mut Meter) -> Result<Vec<Polygon>, Exhausted> {
+    let mut rows: BTreeMap<i64, BTreeSet<i64>> = BTreeMap::new();
+    let mut from: Option<Point> = None;
+    for stitch in plan.stitches() {
+        if stitch.kind == StitchKind::Normal {
+            let start = from.unwrap_or(stitch.at);
+            let steps = stitch_steps(start.distance(stitch.at));
+            meter.charge(steps + 1)?;
+            for step in 0..=steps {
+                let along = step as f64 / steps.max(1) as f64;
+                let at = |a: f64, b: f64| ((a + (b - a) * along) / CELL).round() as i64;
+                rows.entry(at(start.y(), stitch.at.y())).or_default().insert(at(start.x(), stitch.at.x()));
+            }
+        }
+        // A jump sews nothing, and the needle goes on from its end. A trim and a stop leave it where it is.
+        from = Some(stitch.at);
+    }
+    let mut rings = Vec::new();
+    for (row, cells) in &rows {
+        let mut runs: Vec<[i64; 2]> = Vec::new();
+        for &cell in cells {
+            match runs.last_mut() {
+                Some([_, last]) if *last + 1 == cell => *last = cell,
+                _ => runs.push([cell, cell]),
+            }
+        }
+        let edge = |cell: i64, side: f64| (cell as f64 + side) * CELL;
+        rings.extend(runs.into_iter().filter_map(|[first, last]| {
+            let (x0, y0, x1, y1) = (edge(first, -0.5), edge(*row, -0.5), edge(last, 0.5), edge(*row, 0.5));
+            [(x0, y0), (x0, y1), (x1, y1), (x1, y0)].into_iter().map(|(x, y)| Point::new(x, y).ok()).collect::<Option<Vec<Point>>>()
+        }));
+    }
+    Ok(whole(region::area(&rings, |w| w != 0, meter)?.parts.unwrap_or_default()))
+}
+
+/// How many steps of a cell a stitch `length` millimetres long takes. A stitch is no longer than a design, 10 m.
+// A length is finite and not below 0.
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+fn stitch_steps(length: f64) -> u64 {
+    (length / CELL).ceil() as u64
 }
 
 /// The area `elements` sew, without its holes.

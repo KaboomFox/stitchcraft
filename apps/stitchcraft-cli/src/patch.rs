@@ -10,12 +10,15 @@
 //! It travels with the settings of the rules under a key of its own, as `--turn` does ([`crate::resize`]), so that a bug-report bundle
 //! records it and its replay sews the same.
 
-use stitchcraft_core::{Code, Diagnostic, Mm};
+use stitchcraft_core::units::MACHINE_LIMIT;
+use stitchcraft_core::{Budget, Code, Diagnostic, Mm, Point, Severity};
+use stitchcraft_engine::design::{Design, DesignSettings};
 use stitchcraft_engine::patch::{self, Patch, PatchShape};
-use stitchcraft_plan::Thread;
 use stitchcraft_plan::palette::Palette;
+use stitchcraft_plan::{ColorBlock, MachineProfile, StitchKind, StitchPlan, Thread};
 
 use crate::colours::{self, Colour};
+use crate::join::joined;
 use crate::rethread;
 
 /// The key a patch's border has among the rules' settings, which is no rule's.
@@ -85,4 +88,44 @@ pub fn read(values: &[&str]) -> Result<Option<Patch>, Diagnostic> {
     let Asked { shape, width, gap, fabric, .. } = asked(border).map_err(|_| unread())?;
     let thread = thread.map(|thread| rethread::carried(thread).ok_or_else(unread)).transpose()?;
     Ok(Some(Patch { shape, width, gap, thread, fabric }))
+}
+
+/// `plan`, a finished design, with the border of `patch` round it, on a machine that cuts as `profile` says: what `stitch convert` and `stitch join` make a
+/// patch of. No stitch of the design changes.
+pub fn round(plan: StitchPlan, patch: &Patch, profile: &MachineProfile) -> Result<StitchPlan, Diagnostic> {
+    let made = patch::round_stitches(&plan, patch, &Budget::DEFAULT).map_err(|exhausted| exhausted.diagnostic(&Budget::DEFAULT, None))?;
+    if made.is_empty() {
+        return Ok(plan);
+    }
+    // The hoop is as wide as a machine file's coordinates go to both sides, in tenths of a millimetre. The border is planned where the design lies, which needn't be the middle of the hoop: the whole is measured by whoever asked.
+    let anywhere = Mm::new(f64::from(MACHINE_LIMIT) / 5.0).unwrap_or(profile.hoop.width);
+    let mut room = profile.clone();
+    (room.hoop.width, room.hoop.height) = (anywhere, anywhere);
+    let design = Design::new(made, DesignSettings { origin: Some(Point::ORIGIN), ..DesignSettings::default() })?;
+    let outcome = stitchcraft_engine::plan(&design, &room, &Budget::DEFAULT);
+    let refused = || Diagnostic::new(Code::InternalCheckFailed, "The border of the patch couldn't be planned.");
+    let Some(border) = outcome.plan else {
+        return Err(outcome.diagnostics.into_iter().find(|said| said.code.severity() == Severity::Error).unwrap_or_else(refused));
+    };
+    let (lines, border) = parted(border);
+    let bordered = if lines.blocks.is_empty() { plan } else { joined(lines, plan, false, profile.trims) };
+    Ok(joined(bordered, border, false, profile.trims))
+}
+
+/// `border` in 2: the lines for a fabric, up to the second stop, and the border. Without a stop it is all border.
+fn parted(border: StitchPlan) -> (StitchPlan, StitchPlan) {
+    let of = |blocks: Vec<ColorBlock>| StitchPlan { blocks, elements: Vec::new() };
+    let mut lines = Vec::new();
+    let mut rest = Vec::new();
+    for block in border.blocks {
+        let last = block.stitches.iter().rposition(|stitch| stitch.kind == StitchKind::Stop).map_or(0, |at| at + 1);
+        let mut stitches = block.stitches;
+        let after = stitches.split_off(last);
+        for (part, stitches) in [(&mut lines, stitches), (&mut rest, after)] {
+            if !stitches.is_empty() {
+                part.push(ColorBlock { thread: block.thread.clone(), stitches });
+            }
+        }
+    }
+    (of(lines), of(rest))
 }

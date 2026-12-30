@@ -29,6 +29,7 @@ use super::{Entries, Outcome, Status, asked_profile, describe_file, describe_pla
 use super::{reader_warnings, render_diagnostics};
 use crate::cli::ConvertArgs;
 use crate::join::{scaled, turned};
+use crate::patch;
 use crate::rethread;
 
 /// Runs `stitch convert`.
@@ -39,6 +40,10 @@ pub fn run(args: &ConvertArgs) -> Outcome {
     };
     let changes = match rethread::on(&args.thread, profile.palette.palette()) {
         Ok(changes) => changes,
+        Err(why) => return Outcome::usage(why),
+    };
+    let patch = match args.patch.as_ref().map(|patch| patch.on(profile.palette.palette())).transpose() {
+        Ok(patch) => patch,
         Err(why) => return Outcome::usage(why),
     };
     let format = match output_format(args.format, &args.output) {
@@ -69,7 +74,13 @@ pub fn run(args: &ConvertArgs) -> Outcome {
     if let Some(turn) = args.turn {
         plan = turned(plan, turn);
     }
-    let (plan, unsewn) = rethread::rethreaded(plan, &changes, profile.trims);
+    let (mut plan, unsewn) = rethread::rethreaded(plan, &changes, profile.trims);
+    if let Some(patch) = &patch {
+        plan = match patch::round(plan, patch, profile) {
+            Ok(plan) => plan,
+            Err(refused) => return report.refuse(warnings, &[refused]),
+        };
+    }
     decoded.plan = plan;
     diagnostics.extend(unsewn);
     // The design's name goes into the file's label; a file without one is named after the output.
@@ -164,6 +175,7 @@ mod tests {
             output,
             format: None,
             thread: Vec::new(),
+            patch: None,
             scale: None,
             turn: None,
             profile: None,

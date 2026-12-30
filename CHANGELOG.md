@@ -21,7 +21,7 @@ What a user can do with this version, before its first release. The entries belo
 
 ### Added
 - M17.9: a border makes a design a patch (`REQ-PATCH-001`, `REQ-PATCH-002`). `stitch plan --patch` has it follow the design or go round it as a circle
-  or a rectangle (`REQ-CLI-074`). In VectorCraft the new filter **StitchCraft Patch Border** draws it round the selection (`REQ-VC-046`). The
+  or a rectangle (`REQ-CLI-074`). `stitch convert --patch` and `stitch join --patch` put it round a finished file, such as a picture with a name (`REQ-CLI-075`). In VectorCraft the new filter **StitchCraft Patch Border** draws it round the selection (`REQ-VC-046`). The
   simple app has the button **Make it a patch**.
 - M17.9: a border sews an appliqué (`REQ-SAT-039`). Turn on **Appliqué** in StitchCraft Satin, or set `applique` in a file. The machine sews
   a line where the fabric goes, and stops. It sews the line again through the fabric, and stops for the cut. The border covers both.

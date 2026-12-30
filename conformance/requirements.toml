@@ -4283,6 +4283,15 @@ milestone = "M17"
 status = "active"
 
 [[req]]
+id = "REQ-CLI-075"
+area = "cli"
+level = "L2"
+statement = "`stitch convert --patch SHAPE` and `stitch join --patch SHAPE` put the border of `stitch plan --patch` (REQ-CLI-074) round a finished design, and round 2 joined. The border goes by the ground that the stitches cover, and sews last. No stitch of the design changes, and the design gets as much larger as its border. The lines for a `fabric` sew first. What `stitch join` makes has to fit the hoop with its border."
+rationale = "A picture and a name are planned apart and joined, and a bought design has only its stitches. Both make patches."
+milestone = "M17"
+status = "active"
+
+[[req]]
 id = "REQ-CLI-069"
 area = "cli"
 level = "L1"

@@ -30,6 +30,20 @@ Add any of these after the shape, with commas between:
 
 An example is `--patch "outline,width=5,thread=Prussian Blue"`.
 
+## A design you have, or a picture with a name
+
+`stitch convert` puts the border round a finished file, and `stitch join` round 2 files that it makes one of:
+
+```sh
+stitch join cat.pes biscuit.pes --patch outline -o patch.pes
+```
+
+<!-- shot: patch-with-a-name -->
+![An orange cat's face on a beige disc in a blue ring, with the name Biscuit in blue script letters under it. One blue border goes round both, wide round the disc and narrower round the name.](../../images/generated/patch-with-a-name.png)
+<!-- /shot -->
+
+No stitch of the design changes. The border comes on top of the design's size, and the whole has to fit your hoop.
+
 ## Sew it and cut it out
 
 1. Hoop the patch's fabric itself, a firm one such as twill or felt, with a cut-away stabilizer under it.
@@ -54,4 +68,4 @@ The border is a line above the selection, with the StitchCraft Satin effect on i
 
 ## With an agent
 
-The tool `plan` of [`stitch mcp`](use-stitch-from-a-program.md) takes `patch` as the command line does.
+The tools `plan`, `convert` and `join` of [`stitch mcp`](use-stitch-from-a-program.md) take `patch` as the command line does.

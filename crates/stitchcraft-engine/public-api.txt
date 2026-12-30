@@ -1200,6 +1200,7 @@ pub const stitchcraft_engine::patch::WIDTHS: [f64; 2]
 pub fn stitchcraft_engine::patch::border(&[stitchcraft_engine::design::Element], &stitchcraft_engine::patch::Patch, &mut stitchcraft_core::budget::Meter) -> core::result::Result<core::option::Option<stitchcraft_engine::design::Element>, stitchcraft_core::budget::Exhausted>
 pub fn stitchcraft_engine::patch::factor(&stitchcraft_engine::design::Design, &stitchcraft_engine::patch::Patch, [f64; 2], &stitchcraft_core::budget::Budget) -> core::result::Result<core::option::Option<f64>, stitchcraft_core::budget::Exhausted>
 pub fn stitchcraft_engine::patch::light(stitchcraft_plan::thread::Rgb) -> u32
+pub fn stitchcraft_engine::patch::round_stitches(&stitchcraft_plan::plan::StitchPlan, &stitchcraft_engine::patch::Patch, &stitchcraft_core::budget::Budget) -> core::result::Result<alloc::vec::Vec<stitchcraft_engine::design::Element>, stitchcraft_core::budget::Exhausted>
 pub mod stitchcraft_engine::registry
 pub const stitchcraft_engine::registry::PARAMETERS: &[&stitchcraft_params::spec::ParamGroup]
 pub mod stitchcraft_engine::route

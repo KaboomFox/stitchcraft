@@ -937,6 +937,10 @@ pub struct ConvertArgs {
     /// Turn it in the hoop: 90 to the right, -90 to the left, 180, or 0 for none.
     #[arg(long, value_name = "DEGREES", value_parser = crate::resize::turn, allow_negative_numbers = true)]
     pub turn: Option<Turn>,
+    /// Make it a patch, with a satin border round its stitches, as `stitch plan --patch` takes it. The border goes round the design as
+    /// it is, which gets that much larger.
+    #[arg(long, value_name = "SHAPE", value_parser = crate::patch::option)]
+    pub patch: Option<Box<crate::patch::Asked>>,
     /// The machine that sews the file (see `stitch profiles`), whose threads --thread names and whose cuts --preview shows; by
     /// default the reference machine, which `stitch profiles` lists first.
     #[arg(long, short)]
@@ -982,6 +986,10 @@ pub struct JoinArgs {
     /// the first file and then those of the added one.
     #[arg(long, value_name = "FROM=TO", value_parser = crate::rethread::asked)]
     pub thread: Vec<crate::rethread::Asked>,
+    /// Make it a patch, with a satin border round its stitches, as `stitch plan --patch` takes it. The border goes round the design as
+    /// it is, which gets that much larger.
+    #[arg(long, value_name = "SHAPE", value_parser = crate::patch::option)]
+    pub patch: Option<Box<crate::patch::Asked>>,
     /// The machine that sews the file (see `stitch profiles`), whose hoop has to hold it; by default the reference machine,
     /// which `stitch profiles` lists first.
     #[arg(long, short)]

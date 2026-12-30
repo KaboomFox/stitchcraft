@@ -699,6 +699,9 @@ Options:
       --turn <DEGREES>
           Turn it in the hoop: 90 to the right, -90 to the left, 180, or 0 for none
 
+      --patch <SHAPE>
+          Make it a patch, with a satin border round its stitches, as `stitch plan --patch` takes it. The border goes round the design as it is, which gets that much larger
+
   -p, --profile <PROFILE>
           The machine that sews the file (see `stitch profiles`), whose threads --thread names and whose cuts --preview shows; by default the reference machine, which `stitch profiles` lists first
 
@@ -768,6 +771,9 @@ Options:
 
       --thread <FROM=TO>
           Sew another thread in the place of one of the files', as `stitch convert --thread` does. N=THREAD counts the threads of the first file and then those of the added one
+
+      --patch <SHAPE>
+          Make it a patch, with a satin border round its stitches, as `stitch plan --patch` takes it. The border goes round the design as it is, which gets that much larger
 
   -p, --profile <PROFILE>
           The machine that sews the file (see `stitch profiles`), whose hoop has to hold it; by default the reference machine, which `stitch profiles` lists first

@@ -1183,6 +1183,14 @@ panels = [
 ]
 
 [[shot]]
+id = "patch-with-a-name"
+kind = "stitch"
+file = "docs/fixtures/cat-and-name-patch.pes"
+style = "realistic"
+scale = 4.0
+alt = "An orange cat's face on a beige disc in a blue ring, with the name Biscuit in blue script letters under it. One blue border goes round both, wide round the disc and narrower round the name."
+
+[[shot]]
 id = "applique"
 kind = "stitch"
 file = "docs/fixtures/applique-heart.pes"
