@@ -20,6 +20,8 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M11.3, for owners of a Husqvarna Viking or a PFAFF: VP3 files are written and read (`REQ-FMT-020`). The simple app opens them, and VectorCraft and
+  the agent do too. A VP3 file has each thread's own colour and name.
 - M11.2, for owners of a BERNINA or a Melco: EXP files are written and read (`REQ-FMT-019`). The simple app opens them, and VectorCraft and the
   agent do too. An EXP file has no colours, so the exporter in VectorCraft lists the threads in order.
 - M16.12: the page that plays a design prints it at its real size (`REQ-RND-010`), to lay on the cloth. Its threads and its sewing time are on the print. The

@@ -333,14 +333,14 @@ pub fn kind(design: &Path) -> Kind {
     let extension = design.extension().and_then(OsStr::to_str).unwrap_or_default().to_ascii_lowercase();
     match extension.as_str() {
         "png" | "jpg" | "jpeg" => Kind::Picture,
-        "pes" | "pec" | "dst" | "jef" | "exp" => Kind::Finished,
-        "vp3" | "xxx" | "hus" | "vip" | "sew" | "u01" | "art" | "emb" => Kind::Unread,
+        "pes" | "pec" | "dst" | "jef" | "exp" | "vp3" => Kind::Finished,
+        "xxx" | "hus" | "vip" | "sew" | "u01" | "art" | "emb" => Kind::Unread,
         _ => Kind::Drawing,
     }
 }
 
 /// The endings of the files a person can open.
-pub const OPENED: [&str; 9] = ["png", "jpg", "jpeg", "svg", "pes", "pec", "dst", "jef", "exp"];
+pub const OPENED: [&str; 10] = ["png", "jpg", "jpeg", "svg", "pes", "pec", "dst", "jef", "exp", "vp3"];
 
 /// Whether `design` is a picture, which is traced.
 pub fn is_picture(design: &Path) -> bool {
@@ -538,8 +538,7 @@ const NAMELESS: &str = "SC-W0604";
 /// What is said of a file that can't be sewn, for whatever reason.
 const UNOPENED: &str = "StitchCraft couldn't open this one. Try another picture, or save this one again as a PNG or JPEG file.";
 /// What is said of a machine file in a format that isn't read.
-const UNREAD: &str =
-    "StitchCraft can't read this kind of file yet. If you bought the design, look in its folder for the same one ending in PES, DST, JEF or EXP.";
+const UNREAD: &str = "StitchCraft can't read this kind of file yet. If you bought the design, look in its folder for the same one ending in PES, DST, JEF, EXP or VP3.";
 /// What is said of words that can't be sewn.
 const UNLETTERED: &str = "StitchCraft couldn't sew these words in these letters. Go back and choose other letters.";
 /// What is said of words too long for the hoop.
@@ -709,7 +708,7 @@ mod tests {
     #[test]
     fn a_file_is_told_by_its_ending_and_every_one_that_is_offered_opens() {
         assert_eq!(
-            ["a.JPG", "a.Pes", "a.dst", "a.vp3", "a.svg", "a"].map(|name| kind(Path::new(name))),
+            ["a.JPG", "a.Pes", "a.vp3", "a.hus", "a.svg", "a"].map(|name| kind(Path::new(name))),
             [Kind::Picture, Kind::Finished, Kind::Finished, Kind::Unread, Kind::Drawing, Kind::Drawing]
         );
         assert!(OPENED.iter().all(|ending| kind(Path::new(&format!("a.{ending}"))) != Kind::Unread));

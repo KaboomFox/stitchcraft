@@ -523,6 +523,10 @@ pub fn exporter(format: FormatId) -> Manifest {
             "EXP embroidery (StitchCraft)",
             "Writes the document as a Melco EXP file, sewn as its StitchCraft effects say, as `stitch export` writes it.",
         ),
+        FormatId::Vp3 => (
+            "VP3 embroidery (StitchCraft)",
+            "Writes the document as a Husqvarna Viking and PFAFF VP3 file, sewn as its StitchCraft effects say, as `stitch export` writes it.",
+        ),
     };
     Manifest {
         id: plugin_id(format.extension()),
@@ -568,7 +572,7 @@ pub fn open() -> Manifest {
         params: Vec::new(),
         extensions: [FormatId::PesV1.extension(), "pec"]
             .into_iter()
-            .chain([FormatId::Dst, FormatId::Jef, FormatId::Exp].map(FormatId::extension))
+            .chain([FormatId::Dst, FormatId::Jef, FormatId::Exp, FormatId::Vp3].map(FormatId::extension))
             .collect(),
         place: true,
         budget: BudgetClass::Light,

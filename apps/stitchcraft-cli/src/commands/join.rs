@@ -50,7 +50,7 @@ pub fn run(args: &JoinArgs) -> Outcome {
     report.say("warnings", json!([&first.warnings, &added.warnings]));
     let warnings = reader_warnings(&first) + &reader_warnings(&added);
     let mut diagnostics: Vec<Diagnostic> = Vec::new();
-    if format.palette().is_some() {
+    if format.stores_colors() {
         diagnostics.extend([&first, &added].into_iter().find_map(|file| file.unknown_colors()));
     }
     let names = [&first.name, &added.name].map(String::as_str).into_iter().filter(|name| !name.is_empty()).collect::<Vec<_>>().join(" ");
@@ -87,7 +87,7 @@ pub fn run(args: &JoinArgs) -> Outcome {
 
 /// The plan of `added`, whose threads, when its file names none, are numbered on after `count` others.
 fn numbered(added: Decoded, count: usize) -> StitchPlan {
-    if added.palette.is_none() { numbered_on(added.plan, count) } else { added.plan }
+    if !added.colors { numbered_on(added.plan, count) } else { added.plan }
 }
 
 /// Where `args` put the added design.

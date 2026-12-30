@@ -1,5 +1,5 @@
 $ stitch convert badge.svg -o badge.dst --report badge.json
-error SC-E0603: This is not a PES, PEC, DST, JEF or EXP file.
+error SC-E0603: This is not a PES, PEC, DST, JEF, EXP or VP3 file.
   more: stitch explain SC-E0603
 nothing was written
 (exit status 1)

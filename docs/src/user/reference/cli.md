@@ -22,11 +22,11 @@ Commands:
   lettering   Set a text in an embroidery font, a folder in Ink/Stitch's font format, plan it for a machine and write the machine file, with a picture if asked
   font        Tools for fonts: a font's sample sheets
   testsheet   Write a machine-checkpoint test sheet (docs/src/plan/machine-testing.md)
-  inspect     Read a machine file (PES, PEC, DST, JEF or EXP) and describe it: size, stitches, threads, stitch lengths
+  inspect     Read a machine file (PES, PEC, DST, JEF, EXP or VP3) and describe it: size, stitches, threads, stitch lengths
   compare     Compare a design with an earlier one, or 2 machine files: what sews better now, what sews worse, and the problems that are new or gone. With --output it draws both side by side
-  preview     Draw a machine file (PES, PEC, DST, JEF or EXP) as a picture of what it will sew (PNG)
-  convert     Write a machine file (PES, PEC, DST, JEF or EXP) in another format
-  join        Join 2 machine files (PES, PEC, DST, JEF or EXP) into one, such as a picture and a name, or a design you bought and a date. The second lies below the first, on another side of it or where you say. No stitch of either changes
+  preview     Draw a machine file (PES, PEC, DST, JEF, EXP or VP3) as a picture of what it will sew (PNG)
+  convert     Write a machine file (PES, PEC, DST, JEF, EXP or VP3) in another format
+  join        Join 2 machine files (PES, PEC, DST, JEF, EXP or VP3) into one, such as a picture and a name, or a design you bought and a date. The second lies below the first, on another side of it or where you say. No stitch of either changes
   profiles    List the built-in machine profiles
   palette     Write a machine's threads as a GIMP palette (.gpl), which VectorCraft loads as a swatch library, so that Image Trace traces a picture in them
   cutout      Cut a picture's subject out, a PNG or JPEG file, as `stitch plan --subject` does before VectorCraft traces it, and write the cut-out alone (PNG): to place in VectorCraft instead of the picture
@@ -77,6 +77,7 @@ Options:
           - dst: Tajima DST
           - jef: Janome JEF
           - exp: Melco EXP, for BERNINA's machines too
+          - vp3: Husqvarna Viking and PFAFF VP3
 
       --preview <PREVIEW>
           Also draw a picture of what the file will sew (PNG)
@@ -327,6 +328,7 @@ Options:
           - dst: Tajima DST
           - jef: Janome JEF
           - exp: Melco EXP, for BERNINA's machines too
+          - vp3: Husqvarna Viking and PFAFF VP3
 
       --preview <PREVIEW>
           Also draw a picture of what the file will sew (PNG)
@@ -465,6 +467,7 @@ Options:
           - dst: Tajima DST
           - jef: Janome JEF
           - exp: Melco EXP, for BERNINA's machines too
+          - vp3: Husqvarna Viking and PFAFF VP3
 
       --preview <PREVIEW>
           Also draw a picture of each sheet (PNG), numbered as the sheets are
@@ -530,6 +533,7 @@ Options:
           - dst: Tajima DST
           - jef: Janome JEF
           - exp: Melco EXP, for BERNINA's machines too
+          - vp3: Husqvarna Viking and PFAFF VP3
 
       --report <OUT.json>
           Also write what the command found, and what was said about it, as JSON. When the design or the file has errors, the report says why, and nothing else is written
@@ -541,7 +545,7 @@ Options:
 ## stitch inspect
 
 ```text
-Read a machine file (PES, PEC, DST, JEF or EXP) and describe it: size, stitches, threads, stitch lengths
+Read a machine file (PES, PEC, DST, JEF, EXP or VP3) and describe it: size, stitches, threads, stitch lengths
 
 Usage: stitch inspect [OPTIONS] <FILE>
 
@@ -569,7 +573,7 @@ Usage: stitch compare [OPTIONS] <BEFORE> <AFTER>
 
 Arguments:
   <BEFORE>
-          The earlier design, an SVG file or a VectorCraft document (.vectorcraft), or machine file (PES, PEC, DST, JEF or EXP)
+          The earlier design, an SVG file or a VectorCraft document (.vectorcraft), or machine file (PES, PEC, DST, JEF, EXP or VP3)
 
   <AFTER>
           The changed one
@@ -615,7 +619,7 @@ Options:
 ## stitch preview
 
 ```text
-Draw a machine file (PES, PEC, DST, JEF or EXP) as a picture of what it will sew (PNG)
+Draw a machine file (PES, PEC, DST, JEF, EXP or VP3) as a picture of what it will sew (PNG)
 
 Usage: stitch preview [OPTIONS] --output <OUTPUT> <FILE>
 
@@ -661,7 +665,7 @@ Options:
 ## stitch convert
 
 ```text
-Write a machine file (PES, PEC, DST, JEF or EXP) in another format
+Write a machine file (PES, PEC, DST, JEF, EXP or VP3) in another format
 
 Usage: stitch convert [OPTIONS] --output <OUTPUT> <FILE>
 
@@ -681,6 +685,7 @@ Options:
           - dst: Tajima DST
           - jef: Janome JEF
           - exp: Melco EXP, for BERNINA's machines too
+          - vp3: Husqvarna Viking and PFAFF VP3
 
       --thread <FROM=TO>
           Sew another thread in the place of one of the file's: #rrggbb=THREAD, the colour as `stitch inspect` lists it, and a thread's name (`stitch palette` lists them) or another #rrggbb. Or N=THREAD, the thread's place in that list. No stitch moves. Given more than once, each changes what the one before left
@@ -707,7 +712,7 @@ Options:
 ## stitch join
 
 ```text
-Join 2 machine files (PES, PEC, DST, JEF or EXP) into one, such as a picture and a name, or a design you bought and a date. The second lies below the first, on another side of it or where you say. No stitch of either changes
+Join 2 machine files (PES, PEC, DST, JEF, EXP or VP3) into one, such as a picture and a name, or a design you bought and a date. The second lies below the first, on another side of it or where you say. No stitch of either changes
 
 Usage: stitch join [OPTIONS] --output <OUTPUT> <FIRST> <ADDED>
 
@@ -756,6 +761,7 @@ Options:
           - dst: Tajima DST
           - jef: Janome JEF
           - exp: Melco EXP, for BERNINA's machines too
+          - vp3: Husqvarna Viking and PFAFF VP3
 
       --thread <FROM=TO>
           Sew another thread in the place of one of the files', as `stitch convert --thread` does. N=THREAD counts the threads of the first file and then those of the added one
@@ -941,6 +947,7 @@ Options:
           - dst: Tajima DST
           - jef: Janome JEF
           - exp: Melco EXP, for BERNINA's machines too
+          - vp3: Husqvarna Viking and PFAFF VP3
 
       --says <SAYS>
           What goes wrong, in your words; it goes into the bundle

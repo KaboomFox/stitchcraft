@@ -24,6 +24,8 @@ Entries are added here when a data table is derived from a third-party source.
   file, as published in pyembroidery (https://github.com/EmbroidePy/pyembroidery, MIT License; author Tatarize).
 - EXP file layout (crates/stitchcraft-formats/src/exp.rs): facts from reading pyembroidery's EXP reader and writer (MIT).
   The code is our own.
+- VP3 file layout (crates/stitchcraft-formats/src/vp3.rs): facts from reading pyembroidery's VP3 reader and writer (MIT).
+  The code is our own.
 - JEF file layout (crates/stitchcraft-formats/src/jef): facts from the EduTech Wiki's JEF page and the KDE Liberty
   project's, and from reading pyembroidery's JEF reader and writer (MIT). The code is our own.
 - PES/PEC and DST encoding conventions (crates/stitchcraft-formats): where public format descriptions

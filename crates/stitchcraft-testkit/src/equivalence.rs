@@ -73,7 +73,17 @@ pub fn format_events(plan: &StitchPlan, format: FormatId) -> Vec<Event> {
         FormatId::Dst => dst_events(plan),
         // JEF and EXP have a record for everything a plan says.
         FormatId::Jef | FormatId::Exp => events(plan),
+        FormatId::Vp3 => events(&without_jumps(plan)),
     }
+}
+
+/// `plan` as a VP3 file says it, which has no jumps: a trim or a pause after one is where the needle last went down.
+pub fn without_jumps(plan: &StitchPlan) -> StitchPlan {
+    let mut said = plan.clone();
+    for block in &mut said.blocks {
+        block.stitches.retain(|stitch| stitch.kind != StitchKind::Jump);
+    }
+    said
 }
 
 /// `plan` as a PES file says it: with a trim before every jump that moves the needle after the stitch

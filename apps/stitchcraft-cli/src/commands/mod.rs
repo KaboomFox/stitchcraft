@@ -237,9 +237,9 @@ pub fn asked_profile(id: Option<&str>) -> Result<Option<&'static MachineProfile>
 /// The format `--format` names, or else the one `output`'s extension names.
 pub fn output_format(flag: Option<crate::cli::Format>, output: &Path) -> Result<FormatId, Outcome> {
     let extension = output.extension().and_then(|e| e.to_str()).and_then(FormatId::from_extension);
-    flag.map(FormatId::from)
-        .or(extension)
-        .ok_or_else(|| Outcome::usage(format!("cannot tell the format of `{}`: name it .pes, .dst, .jef or .exp, or use --format", output.display())))
+    flag.map(FormatId::from).or(extension).ok_or_else(|| {
+        Outcome::usage(format!("cannot tell the format of `{}`: name it .pes, .dst, .jef, .exp or .vp3, or use --format", output.display()))
+    })
 }
 
 /// A written machine file, as report lines (`  file      …`, `  sha256    …`): the checksum is how a

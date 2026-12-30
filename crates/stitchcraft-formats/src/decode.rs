@@ -23,9 +23,10 @@ pub const MAX_RECORDS: usize = Budget::DEFAULT.max_stitches as usize;
 pub struct Decoded {
     /// The format and version, as people say it: `PES (#PES0001)`, `PEC`, `DST`, `EXP`.
     pub format: String,
-    /// The palette the file's thread colours are indices into; `None` when the format stores no colours
-    /// (DST, EXP), so the plan's threads are placeholders.
+    /// The palette the file's thread colours are indices into; `None` when the format has none.
     pub palette: Option<PaletteId>,
+    /// Whether the file says its threads' colours. DST and EXP don't, and the plan's threads are placeholders.
+    pub colors: bool,
     /// The design name stored in the file.
     pub name: String,
     /// The stitches, one plan entry per record.
@@ -38,7 +39,7 @@ pub struct Decoded {
 impl Decoded {
     /// `SC-W0604` when the format stores no thread colours, so that the plan's are made up.
     pub fn unknown_colors(&self) -> Option<Diagnostic> {
-        self.palette.is_none().then(|| {
+        (!self.colors).then(|| {
             Diagnostic::new(Code::ThreadColorsUnknown, format!("{} stores no thread colours, so the colours shown are made up.", self.format))
         })
     }

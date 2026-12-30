@@ -146,6 +146,7 @@ pub stitchcraft_plan::profile::FormatId::Dst
 pub stitchcraft_plan::profile::FormatId::Exp
 pub stitchcraft_plan::profile::FormatId::Jef
 pub stitchcraft_plan::profile::FormatId::PesV1
+pub stitchcraft_plan::profile::FormatId::Vp3
 impl stitchcraft_plan::profile::FormatId
 pub const stitchcraft_plan::profile::FormatId::ALL: &'static [stitchcraft_plan::profile::FormatId]
 pub const fn stitchcraft_plan::profile::FormatId::extension(self) -> &'static str
@@ -153,6 +154,7 @@ pub fn stitchcraft_plan::profile::FormatId::from_extension(&str) -> core::option
 pub const fn stitchcraft_plan::profile::FormatId::max_color_changes(self) -> usize
 pub const fn stitchcraft_plan::profile::FormatId::name(self) -> &'static str
 pub const fn stitchcraft_plan::profile::FormatId::palette(self) -> core::option::Option<stitchcraft_plan::profile::PaletteId>
+pub const fn stitchcraft_plan::profile::FormatId::stores_colors(self) -> bool
 pub enum stitchcraft_plan::profile::PaletteId
 pub stitchcraft_plan::profile::PaletteId::BrotherPec
 pub stitchcraft_plan::profile::PaletteId::Janome
@@ -309,6 +311,7 @@ pub stitchcraft_plan::FormatId::Dst
 pub stitchcraft_plan::FormatId::Exp
 pub stitchcraft_plan::FormatId::Jef
 pub stitchcraft_plan::FormatId::PesV1
+pub stitchcraft_plan::FormatId::Vp3
 impl stitchcraft_plan::profile::FormatId
 pub const stitchcraft_plan::profile::FormatId::ALL: &'static [stitchcraft_plan::profile::FormatId]
 pub const fn stitchcraft_plan::profile::FormatId::extension(self) -> &'static str
@@ -316,6 +319,7 @@ pub fn stitchcraft_plan::profile::FormatId::from_extension(&str) -> core::option
 pub const fn stitchcraft_plan::profile::FormatId::max_color_changes(self) -> usize
 pub const fn stitchcraft_plan::profile::FormatId::name(self) -> &'static str
 pub const fn stitchcraft_plan::profile::FormatId::palette(self) -> core::option::Option<stitchcraft_plan::profile::PaletteId>
+pub const fn stitchcraft_plan::profile::FormatId::stores_colors(self) -> bool
 pub enum stitchcraft_plan::PaletteId
 pub stitchcraft_plan::PaletteId::BrotherPec
 pub stitchcraft_plan::PaletteId::Janome

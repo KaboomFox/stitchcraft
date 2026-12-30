@@ -514,7 +514,7 @@ fn diag_sc_e0012_a_file_that_is_not_a_bundle_is_not_replayed() {
         ("newer.json", |v| v["stitchcraft_bug_report"] = Value::from(2), "is a bundle of format 2, and this StitchCraft replays format 1."),
         ("embroider.json", |v| v["command"] = Value::from("embroider"), "records `stitch embroider`, which this StitchCraft does not replay."),
         ("singer.json", |v| v["profile"] = Value::from("singer"), "names the profile `singer`, which this StitchCraft does not have."),
-        ("vp3.json", |v| v["format"] = Value::from("vp3"), "names the format `vp3`, which this StitchCraft does not write."),
+        ("xxx.json", |v| v["format"] = Value::from("xxx"), "names the format `xxx`, which this StitchCraft does not write."),
         (
             "twice.json",
             |v| v["design"]["svg_hex"] = Value::from("00"),

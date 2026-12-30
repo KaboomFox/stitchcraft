@@ -7,7 +7,7 @@
 //! (VectorCraft 0.17), Test Sheet, Auto-Route Satin Columns and Auto-Route Running Stitch, heavy filters, and
 //! Tartan (VectorCraft 0.15).
 //! Which plug-in a module is is chosen when it is built, by a feature: `stroke`, `satin`, `fill` or `auto`
-//! for a live effect, `pes`, `dst`, `jef` or `exp` for an exporter, and `settings`, `stroke-to-satin`, `testsheet`,
+//! for a live effect, `pes`, `dst`, `jef`, `exp` or `vp3` for an exporter, and `settings`, `stroke-to-satin`, `testsheet`,
 //! `route-satins`, `route-runs` or `tartan` for a filter, and `lettering` for the effect that keeps a text
 //! object's embroidery font, `open` for the importer of machine files, and `playback` for the page that plays a design ([`MODULE`]). Without one it is the M0.6 *hello* effect,
 //! which the contract tests measure the host's costs with. Everything a module does is ordinary code,
@@ -101,7 +101,7 @@ pub enum Module {
 }
 
 /// What this build of the module is, by its features: the first of `fill`, `satin`, `stroke`, `auto`, `pes`,
-/// `dst`, `jef`, `exp`, `settings`, `stroke-to-satin`, `testsheet`, `route-satins`, `route-runs`, `tartan`, `lettering`,
+/// `dst`, `jef`, `exp`, `vp3`, `settings`, `stroke-to-satin`, `testsheet`, `route-satins`, `route-runs`, `tartan`, `lettering`,
 /// `open` and `playback`, or *hello* without any.
 pub const MODULE: Module = if cfg!(feature = "fill") {
     Module::Family(Family::Fill)
@@ -119,6 +119,8 @@ pub const MODULE: Module = if cfg!(feature = "fill") {
     Module::Exporter(FormatId::Jef)
 } else if cfg!(feature = "exp") {
     Module::Exporter(FormatId::Exp)
+} else if cfg!(feature = "vp3") {
+    Module::Exporter(FormatId::Vp3)
 } else if cfg!(feature = "settings") {
     Module::Settings
 } else if cfg!(feature = "stroke-to-satin") {
@@ -234,6 +236,7 @@ mod tests {
         feature = "dst",
         feature = "jef",
         feature = "exp",
+        feature = "vp3",
         feature = "settings",
         feature = "stroke-to-satin",
         feature = "testsheet",
@@ -294,6 +297,7 @@ mod tests {
                 "dst",
                 "jef",
                 "exp",
+                "vp3",
                 "settings",
                 "stroke-to-satin",
                 "testsheet",

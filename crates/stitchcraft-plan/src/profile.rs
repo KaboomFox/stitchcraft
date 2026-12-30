@@ -21,11 +21,13 @@ pub enum FormatId {
     Jef,
     /// Melco EXP, which BERNINA's home machines read too.
     Exp,
+    /// Husqvarna Viking and PFAFF VP3.
+    Vp3,
 }
 
 impl FormatId {
     /// Every format, in documentation order.
-    pub const ALL: &'static [FormatId] = &[FormatId::PesV1, FormatId::Dst, FormatId::Jef, FormatId::Exp];
+    pub const ALL: &'static [FormatId] = &[FormatId::PesV1, FormatId::Dst, FormatId::Jef, FormatId::Exp, FormatId::Vp3];
 
     /// The name people know it by.
     pub const fn name(self) -> &'static str {
@@ -34,6 +36,7 @@ impl FormatId {
             FormatId::Dst => "DST",
             FormatId::Jef => "JEF",
             FormatId::Exp => "EXP",
+            FormatId::Vp3 => "VP3",
         }
     }
 
@@ -44,6 +47,7 @@ impl FormatId {
             FormatId::Dst => "dst",
             FormatId::Jef => "jef",
             FormatId::Exp => "exp",
+            FormatId::Vp3 => "vp3",
         }
     }
 
@@ -56,9 +60,14 @@ impl FormatId {
     pub const fn palette(self) -> Option<PaletteId> {
         match self {
             FormatId::PesV1 => Some(PaletteId::BrotherPec),
-            FormatId::Dst | FormatId::Exp => None,
+            FormatId::Dst | FormatId::Exp | FormatId::Vp3 => None,
             FormatId::Jef => Some(PaletteId::Janome),
         }
+    }
+
+    /// Whether a file says the colours of its threads: as places in a palette ([`FormatId::palette`]), or as they are.
+    pub const fn stores_colors(self) -> bool {
+        !matches!(self, FormatId::Dst | FormatId::Exp)
     }
 
     /// The most colour changes (stops included) the format can record. PES stores the number of colour
@@ -69,6 +78,8 @@ impl FormatId {
             FormatId::PesV1 => 255,
             // An EXP file counts nothing, so DST's number does for it.
             FormatId::Dst | FormatId::Exp => 999,
+            // The number of threads is one byte.
+            FormatId::Vp3 => 254,
             FormatId::Jef => 99,
         }
     }
@@ -235,6 +246,9 @@ mod tests {
         assert!(
             maker(FormatId::PesV1).is_some_and(|name| name.contains("Brother")) && maker(FormatId::Jef).is_some_and(|name| name.contains("Janome"))
         );
-        assert_eq!(maker(FormatId::Dst), None);
+        assert_eq!([FormatId::Dst, FormatId::Exp, FormatId::Vp3].map(maker), [None; 3]);
+        // VP3 has no list and says each colour itself.
+        let says = FormatId::ALL.iter().filter(|format| format.stores_colors()).map(|format| format.extension()).collect::<Vec<_>>();
+        assert_eq!(says, ["pes", "jef", "vp3"]);
     }
 }

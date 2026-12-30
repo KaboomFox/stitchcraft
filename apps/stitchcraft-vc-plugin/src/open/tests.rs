@@ -158,7 +158,7 @@ fn diag_sc_i0826_a_needle_hole_alone_between_2_jumps_is_counted() {
         }
         plan.jump(Point::from_tenths(0, 50), top);
         (0..3).for_each(|i| plan.stitch(Point::from_tenths(20 * i, 50), top));
-        let decoded = Decoded { format: "PES".into(), palette: None, name: String::new(), plan: plan.finish(), warnings: Vec::new() };
+        let decoded = Decoded { format: "PES".into(), palette: None, colors: false, name: String::new(), plan: plan.finish(), warnings: Vec::new() };
         objects(&decoded)
     };
     let (drawn, alone) = hole(2);
@@ -173,7 +173,7 @@ fn req_vc_043_the_importer_s_manifest_is_one_vectorcraft_accepts() {
     let manifest = open();
     assert_eq!(validate(&serde_json::to_vec(&manifest).unwrap()), Ok(()));
     assert_eq!((manifest.id.as_str(), manifest.kind, manifest.place), ("dev.stitchcraft.open", "importer", true));
-    assert_eq!(manifest.extensions, ["pes", "pec", "dst", "jef", "exp"]);
+    assert_eq!(manifest.extensions, ["pes", "pec", "dst", "jef", "exp", "vp3"]);
     let mut other = serde_json::to_value(crate::manifest::hello()).unwrap();
     other["place"] = json!(true);
     assert!(validate(&serde_json::to_vec(&other).unwrap()).is_err_and(|why| why.contains("only an importer")));

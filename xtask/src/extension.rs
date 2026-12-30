@@ -119,7 +119,7 @@ fn manifest(platform: Platform) -> Value {
         "version": env!("CARGO_PKG_VERSION"),
         "description": "Turn drawings, pictures and words into machine embroidery files.",
         "long_description": "Ask for a logo as a patch, a photo in thread or a name in stitches. StitchCraft plans the stitches on your \
-            computer, shows you how they will look, and saves a file for your embroidery machine (PES, DST, JEF or EXP). It reads only in the 2 \
+            computer, shows you how they will look, and saves a file for your embroidery machine (PES, DST, JEF, EXP or VP3). It reads only in the 2 \
             folders you choose and writes only in the second. It comes with VectorCraft's command line, which traces pictures.",
         "author": { "name": "The StitchCraft contributors", "url": "https://github.com/KaboomFox/stitchcraft" },
         "repository": { "type": "git", "url": "https://github.com/KaboomFox/stitchcraft" },

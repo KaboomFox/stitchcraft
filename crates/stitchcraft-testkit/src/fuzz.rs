@@ -35,7 +35,7 @@ use flate2::Compression;
 use flate2::write::GzEncoder;
 use stitchcraft_core::{Budget, Code, Diagnostic, Severity, units::MACHINE_LIMIT};
 use stitchcraft_formats::decode::MAX_RECORDS;
-use stitchcraft_formats::{decode, dst, encode, exp, jef, pes};
+use stitchcraft_formats::{decode, dst, encode, exp, jef, pes, vp3};
 use stitchcraft_plan::{FormatId, StitchPlan, TrimSupport};
 use stitchcraft_render::raster::MARGIN_MM;
 use stitchcraft_render::{Scene, Settings, Style};
@@ -66,6 +66,13 @@ pub fn read_jef(data: &[u8]) {
 /// The EXP reader on `data`.
 pub fn read_exp(data: &[u8]) {
     if let Ok(decoded) = exp::decode(data) {
+        within_caps(&decoded.plan);
+    }
+}
+
+/// The VP3 reader on `data`.
+pub fn read_vp3(data: &[u8]) {
+    if let Ok(decoded) = vp3::decode(data) {
         within_caps(&decoded.plan);
     }
 }
@@ -258,6 +265,7 @@ mod tests {
                 read_dst(part);
                 read_jef(part);
                 read_exp(part);
+                read_vp3(part);
                 read_write_preview(part);
             }
             read_write_preview(&bytes);
@@ -407,7 +415,7 @@ mod tests {
         /// Random bytes behind each format's magic, or a JEF file's numbers of 1 colour, so the readers get past their first check.
         #[test]
         fn req_fmt_006_random_bytes_pass_every_fuzz_body(
-            magic in prop_oneof![Just(&b"#PES0001"[..]), Just(&b"#PEC0001"[..]), Just(&b"LA:"[..]), Just(&JEF_START[..])],
+            magic in prop_oneof![Just(&b"#PES0001"[..]), Just(&b"#PEC0001"[..]), Just(&b"LA:"[..]), Just(&JEF_START[..]), Just(&b"%vsm%\0"[..])],
             body in proptest::collection::vec(any::<u8>(), 0..2048),
         ) {
             let mut data = magic.to_vec();
@@ -416,6 +424,7 @@ mod tests {
             read_dst(&data);
             read_jef(&data);
             read_exp(&data);
+            read_vp3(&data);
             read_write_preview(&data);
         }
     }

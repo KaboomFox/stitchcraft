@@ -10,7 +10,7 @@
 StitchCraft turns vector art into machine embroidery. It is two things that ship together:
 
 1. **An engine** — host-agnostic Rust crates that turn shapes plus embroidery parameters into a
-   *stitch plan* and encode it as machine files. PES, DST, JEF and EXP are written today, and VP3 and more
+   *stitch plan* and encode it as machine files. PES, DST, JEF, EXP and VP3 are written today, and more
    come with M11.
 2. **A VectorCraft plug-in** — the engine inside
    [VectorCraft](https://github.com/storytold/vectorcraft), an open-source vector drawing app written in
@@ -259,7 +259,7 @@ why.
 
 ## 10. Machine formats
 
-PES (v1 header + PEC block), DST, JEF and EXP are written and read, and a bare PEC file is read. VP3, XXX and
+PES (v1 header + PEC block), DST, JEF, EXP and VP3 are written and read, and a bare PEC file is read. XXX and
 U01 come with M11. Writers quantize once,
 encode commands per the format's rules and validate against limits (displacement per record, colour
 count). Readers are bounded and fuzzed. pyembroidery (MIT) is used in CI as an independent oracle:

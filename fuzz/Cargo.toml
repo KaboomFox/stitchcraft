@@ -50,6 +50,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "read_vp3"
+path = "fuzz_targets/read_vp3.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "read_write_preview"
 path = "fuzz_targets/read_write_preview.rs"
 test = false

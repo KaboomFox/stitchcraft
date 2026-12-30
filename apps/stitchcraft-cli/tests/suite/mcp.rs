@@ -164,7 +164,7 @@ fn req_cli_053_each_command_is_a_tool_with_its_own_arguments() {
     let plan = &listed[1];
     assert_eq!(plan["inputSchema"]["required"], json!(["design", "output"]));
     let of = |name: &str| &plan["inputSchema"]["properties"][name];
-    assert_eq!((&of("auto")["type"], &of("format")["enum"]), (&json!("boolean"), &json!(["pes", "dst", "jef", "exp"])));
+    assert_eq!((&of("auto")["type"], &of("format")["enum"]), (&json!("boolean"), &json!(["pes", "dst", "jef", "exp", "vp3"])));
     assert_eq!((&of("set")["type"], &of("design")["type"], &of("size")["type"]), (&json!("array"), &json!("string"), &json!(["string", "number"])));
     assert!(of("design")["description"].is_string() && listed[9]["inputSchema"]["properties"]["scale"]["default"].is_string());
     let read_only: Vec<&str> = (listed.as_array().unwrap().iter())

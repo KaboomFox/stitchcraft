@@ -296,6 +296,16 @@ status = "active"
 assumes = ["A-FORMATS-1"]
 
 [[req]]
+id = "REQ-FMT-020"
+area = "formats"
+level = "L1"
+statement = "A VP3 file, Husqvarna Viking's and PFAFF's, has the design's size and middle, and for each thread its colour, its name, where the needle starts and gets to, and its stitches. A jump is a part of the stitch after it, a stop is the same thread again, and the file ends with a trim. Read, a record longer than 25.5 mm is a jump, and a file cut short anywhere is refused."
+rationale = "Machines of both makers read VP3. The newest have VP4 besides, which StitchCraft doesn't write. VP3 is published nowhere, so its facts come from an MIT library."
+milestone = "M11"
+status = "active"
+assumes = ["A-FORMATS-1"]
+
+[[req]]
 id = "REQ-THREAD-001"
 area = "threads"
 level = "L1"

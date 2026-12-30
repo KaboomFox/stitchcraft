@@ -21,7 +21,7 @@ names another file). The bundle holds:
 
 - your design file, whole, or a VectorCraft document's JSON without the pictures after it, and the
   design name the machine file's label holds;
-- the profile, the format (`--format pes|dst|jef|exp`, the profile's own by default) and the version of
+- the profile, the format (`--format pes|dst|jef|exp|vp3`, the profile's own by default) and the version of
   StitchCraft, and whether the shapes without settings were digitized automatically, as a VectorCraft
   document is unless `--no-auto` is given;
 - a digest of the plan's stitches, and the machine file's size and digest;

@@ -58,7 +58,7 @@ pub fn run(args: &ConvertArgs) -> Outcome {
     report.say("warnings", json!(decoded.warnings));
     let warnings = reader_warnings(&decoded);
     let mut diagnostics = Vec::new();
-    if format.palette().is_some() {
+    if format.stores_colors() {
         diagnostics.extend(decoded.unknown_colors());
     }
     // Turned and resized first, so that the picture and the counts are of what sews. Without either the file stays where it lies.

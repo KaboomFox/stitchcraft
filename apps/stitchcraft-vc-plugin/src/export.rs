@@ -218,7 +218,7 @@ fn sewn(
     let mut said = read.warnings;
     said.extend(outcome.diagnostics);
     let Some(plan) = outcome.plan else { return Err(with_an_error(said)) };
-    if format.palette().is_none() && wanted.made != Made::Page {
+    if !format.stores_colors() && wanted.made != Made::Page {
         said.splice(0..0, threads(&plan, format, profile.palette.palette()));
     }
     written(&plan, format, wanted, said, profile.trims)
@@ -420,7 +420,7 @@ mod tests {
     /// [`file`] of an export to `format`, without the threads of a DST file, which `stitch export` lists apart from what it says.
     fn file_and_said(format: FormatId, out: &Value) -> (String, Vec<String>) {
         let (data, mut told) = file(out);
-        if format.palette().is_none() {
+        if !format.stores_colors() {
             assert!(told.remove(0).starts_with("info SC-I0825: "), "{told:?}");
         }
         (data, told)

@@ -87,7 +87,7 @@ pub(crate) fn decode_up_to(bytes: &[u8], max: usize) -> Result<Decoded, DecodeEr
         return Err(if records.len() % 3 == 0 { DecodeError::MissingEnd } else { DecodeError::Truncated { part: "DST records" } });
     }
     flush(&mut jumps, &mut sewn, &mut recorder)?;
-    Ok(Decoded { format: FORMAT.to_string(), palette: None, name, plan: recorder.finish(), warnings: Vec::new() })
+    Ok(Decoded { format: FORMAT.to_string(), palette: None, colors: false, name, plan: recorder.finish(), warnings: Vec::new() })
 }
 
 /// Records the run of `jumps` that just ended: a trim first when it is [`JUMPS_FOR_TRIM`] or more long

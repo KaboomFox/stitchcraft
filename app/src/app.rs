@@ -1108,7 +1108,7 @@ impl App {
                 "Press the name of your machine. The hoop is the frame that holds your cloth, and its size is printed on it. Press the picture of yours."
             }
             View::Start => {
-                "Press \"Open a picture\", find your picture and click it twice. Large, clear shapes sew best. You can open a design you bought too, a PES, DST, JEF or EXP file. Press \"Write a name\" to sew words. To see how it works first, press one of ours."
+                "Press \"Open a picture\", find your picture and click it twice. Large, clear shapes sew best. You can open a design you bought too, a PES, DST, JEF, EXP or VP3 file. Press \"Write a name\" to sew words. To see how it works first, press one of ours."
             }
             View::Names if self.adding => {
                 "Type the name that goes with your picture. The pictures show it sewn in 8 kinds of letters. Press the one you like."

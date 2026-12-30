@@ -1,6 +1,6 @@
 # Convert between machine formats
 
-`stitch convert` reads a PES, PEC, DST, JEF or EXP file and writes it as PES, DST, JEF or EXP. The output file's extension
+`stitch convert` reads a PES, PEC, DST, JEF, EXP or VP3 file and writes it as PES, DST, JEF, EXP or VP3. The output file's extension
 picks the format, or `--format` names it. Each format records some things the others cannot, and the
 command says what changed.
 
@@ -78,3 +78,17 @@ stitch convert badge.pes -o badge.exp
 - **Name.** An EXP file has no name inside. The machine shows the file's.
 
 StitchCraft's EXP files haven't sewn on a machine yet either.
+
+## To VP3, for a Husqvarna Viking or a PFAFF
+
+```sh
+stitch convert badge.pes -o badge.vp3
+```
+
+- **Which machines.** Many of both makers read VP3. Yours says so in its guide, under file formats. The newest type of both is VP4, which
+  StitchCraft doesn't write.
+- **Colours.** A VP3 file has the colour and the name of each thread as they are.
+- **Jumps.** The file has none. The machine moves from one hole to the next, and the thread lies the same as after a jump.
+- **Name.** A VP3 file from StitchCraft has no name inside. The machine shows the file's.
+
+StitchCraft's VP3 files haven't sewn on a machine yet. Try a small design on spare cloth first.

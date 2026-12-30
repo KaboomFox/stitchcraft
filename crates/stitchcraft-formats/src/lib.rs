@@ -1,4 +1,5 @@
-//! Machine embroidery formats (layer L2): PES (PEC) for Brother, JEF for Janome, EXP for Melco and BERNINA, and DST for everything else.
+//! Machine embroidery formats (layer L2): PES (PEC) for Brother, JEF for Janome, EXP for Melco and BERNINA, VP3 for
+//! Husqvarna Viking and PFAFF, and DST for everything else.
 //!
 //! Writing a plan has two halves. Lowering (the `lower` module) does what every format needs — quantize each
 //! position once, turn positions into moves, spell out colour changes and the end, check commands —
@@ -8,7 +9,7 @@
 //! the machine do that the plan does not say comes with the file ([`Encoded::notes`]): DST's machines
 //! cut the thread before long jumps.
 //!
-//! Reading goes the other way: [`decode()`] recognises PES, PEC and DST by their first bytes, JEF by its header and EXP by all its records, and each reader
+//! Reading goes the other way: [`decode()`] recognises PES, PEC, DST and VP3 by their first bytes, JEF by its header and EXP by all its records, and each reader
 //! treats the file as possibly damaged or hostile — every offset and length checked, records capped,
 //! failures typed ([`DecodeError`]), never a panic. Design: `docs/src/design/formats.md`.
 #![forbid(unsafe_code)]
@@ -22,6 +23,7 @@ pub mod jef;
 pub mod label;
 pub mod pes;
 pub mod quantize;
+pub mod vp3;
 
 mod lower;
 
@@ -40,7 +42,7 @@ pub struct Encoded {
     pub notes: Vec<Diagnostic>,
 }
 
-/// Reads a machine file, recognising PES, PEC and DST by their first bytes, JEF by its header, and EXP by all its records.
+/// Reads a machine file, recognising PES, PEC, DST and VP3 by their first bytes, JEF by its header, and EXP by all its records.
 pub fn decode(bytes: &[u8]) -> Result<Decoded, DecodeError> {
     decode_up_to(bytes, decode::MAX_RECORDS)
 }
@@ -51,6 +53,8 @@ fn decode_up_to(bytes: &[u8], max: usize) -> Result<Decoded, DecodeError> {
         pes::decode_up_to(bytes, max)
     } else if bytes.starts_with(b"LA:") {
         dst::decode_up_to(bytes, max)
+    } else if bytes.starts_with(vp3::MAGIC) {
+        vp3::decode_up_to(bytes, max)
     } else if jef::is_jef(bytes) {
         jef::decode_up_to(bytes, max)
     } else if exp::is_exp(bytes) {
@@ -67,6 +71,7 @@ pub fn encode(plan: &StitchPlan, format: FormatId, name: &str) -> Result<Encoded
         FormatId::Dst => dst::encode(plan, name),
         FormatId::Jef => jef::encode(plan),
         FormatId::Exp => exp::encode(plan),
+        FormatId::Vp3 => vp3::encode(plan),
     }
 }
 
