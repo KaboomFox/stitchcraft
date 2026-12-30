@@ -62,9 +62,11 @@ const INSTRUCTIONS: &str = "StitchCraft plans machine embroidery. Plan a design 
      Give paths in full.";
 
 /// What it is told of machines, before the name of the one a plan is for when none is given (REQ-CLI-052).
-const WHICH_MACHINE: &str = "Before the first plan, ask which embroidery machine and hoop the person has, unless they said so or the \
-     document keeps one. The profiles tool lists them: give the id as profile to each tool that takes one, and the file is of the type that \
-     machine reads. If theirs isn't listed, say so. When you give them a file, say which machine it is for. Without a profile it is for the";
+const WHICH_MACHINE: &str = "Before the first plan, ask which embroidery machine the person has, unless they said so or the document \
+     keeps one. The profiles tool lists them: give the id as profile to each tool that takes one, and the file is of the type that machine \
+     reads. Take its largest hoop and don't ask for one, since a person picks it on the machine: once the file is made, the inspect tool says \
+     the smallest hoop that holds it, and you tell them that one. Take another only when they name it. If their machine isn't listed, say so. \
+     When you give them a file, say which machine it is for. Without a profile it is for the";
 
 /// What it is told besides when it has VectorCraft's tools too.
 const WITH_VECTORCRAFT: &str = "You also have the tools of VectorCraft, a drawing program, to draw and change the design open in it. An \
