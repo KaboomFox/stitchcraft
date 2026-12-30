@@ -190,7 +190,7 @@ pub(super) fn laid(parts: &[Polygon], by: f64, thin: bool, meter: &mut Meter) ->
         let pieces: Vec<Vec<Piece>> = part.rings().map(pieces).collect();
         let dot = is_dot(part);
         let widths = widths(&pieces, meter)?;
-        found.extend(pieces.iter().flatten().zip(widths).filter(|(_, width)| !thin || width.is_some()).map(|(piece, width)| {
+        found.extend(pieces.iter().flatten().zip(widths).filter(|(_, width)| !thin || width.is_some_and(|(width, _)| width >= HAIR)).map(|(piece, width)| {
             let own = if dot { 0.0 } else { share(by, width, false) };
             // A tip or a hairline shows as wide as its thread, not as wide as its stitches are made.
             let own = if thin { own.max(0.0) } else { own };
