@@ -314,13 +314,6 @@ fn req_auto_064_the_letters_spread_and_close_up_within_limits_and_are_centred() 
     near(&points(&after, B), &[(34.0, 30.0), (46.0, 50.0)]);
     assert_eq!(said.len(), 2, "{said:?}");
     assert!(said[1].contains("is 20.0 mm tall and 32.0 mm wide, where the traced letters are 20.0 mm tall and 40.0 mm wide"), "{said:?}");
-    // Traced 17.9 mm wide, they close up by the 2 mm allowed, to 20 mm, and reach 1.05 mm past each side.
-    let mut elements = letters(27.9);
-    elements.push(marker("stitch:text ab", 40.0));
-    let (after, said) = replaced(design(elements));
-    near(&points(&after, A), &[(8.95, 30.0), (16.95, 50.0)]);
-    near(&points(&after, B), &[(16.95, 30.0), (28.95, 50.0)]);
-    assert!(said.len() == 2 && said[1].starts_with("warning SC-W1115: "), "{said:?}");
     // A letter of no width stands in the middle of the traced letters.
     let mut elements = letters(32.0);
     elements.push(marker("stitch:text i", 40.0));
@@ -338,6 +331,42 @@ fn req_auto_064_the_letters_spread_and_close_up_within_limits_and_are_centred() 
     let (after, said) = replaced(design(elements));
     near(&points(&after, "m:0-svg:pa:stroke"), &[(17.0, 30.0), (25.0, 50.0)]);
     assert_eq!(said.len(), 1, "{said:?}");
+}
+
+#[test]
+fn req_auto_064_a_text_too_wide_with_its_gaps_closed_is_set_smaller_until_it_fits() {
+    // Traced 18.1 mm wide, "ab" closes up by the 2 mm allowed to 20 mm, a tenth of the letters' height too
+    // wide at the most: it stays as tall as they are.
+    let fitted = |right: f64, text: &str| {
+        let mut elements = letters(right);
+        elements.push(marker(text, 40.0));
+        replaced(design(elements))
+    };
+    let (after, said) = fitted(28.1, "stitch:text ab");
+    near(&points(&after, A), &[(9.05, 30.0), (17.05, 50.0)]);
+    assert_eq!(said.len(), 1, "{said:?}");
+    // Traced 17.9 mm wide, that is too wide. With gaps a tenth of its own height closer it is as wide as it is
+    // tall, so it is set 17.9 mm tall, and stands in the middle of the traced letters.
+    let (after, said) = fitted(27.9, "stitch:text ab");
+    near(&points(&after, A), &[(10.0, 31.05), (17.16, 48.95)]);
+    near(&points(&after, B), &[(17.16, 31.05), (27.9, 48.95)]);
+    assert_eq!(said.len(), 2, "{said:?}");
+    assert!(
+        said[1].starts_with("warning SC-W1115: ")
+            && said[1].contains("is 17.9 mm tall and 17.9 mm wide, where the traced letters are 20.0 mm tall and 17.9 mm wide"),
+        "{said:?}"
+    );
+    // The scale is cut to a tenth of a percent, 177.7 % for 17.777 mm, and the gaps take what is left.
+    let (after, _) = fitted(27.777, "stitch:text ab");
+    near(&points(&after, A), &[(10.0, 31.115), (17.108, 48.885)]);
+    // 5 letters are 24 mm wide at the font's size and close up by 4: 12.1 mm needs 60.5 %. 7 need 43.2 %,
+    // and the font sews no smaller than 50 %: they reach past both ends of the traced letters.
+    let (after, said) = fitted(22.1, "stitch:text aaaaa");
+    near(&points(&after, A), &[(10.0, 36.975), (12.42, 43.025)]);
+    assert!(said.len() == 2 && said[1].contains("is 6.0 mm tall and 12.1 mm wide"), "{said:?}");
+    let (after, said) = fitted(22.1, "stitch:text aaaaaaa");
+    near(&points(&after, A), &[(9.05, 37.5), (11.05, 42.5)]);
+    assert!(said.len() == 2 && said[1].contains("is 5.0 mm tall and 14.0 mm wide"), "{said:?}");
 }
 
 #[test]
@@ -380,9 +409,9 @@ fn req_auto_064_letters_the_font_cannot_sew_as_tall_are_set_at_its_nearest_heigh
     let mut elements = vec![fill("l1", vec![rect(10.0, 30.0, 10.8, 32.0)], RED), fill("l2", vec![rect(11.0, 30.0, 12.2, 32.0)], RED)];
     elements.push(marker("stitch:text ab", 40.0));
     let (after, said) = replaced(design(elements));
-    near(&points(&after, A)[..1], &[(8.45, 28.5)]);
+    near(&points(&after, A)[..1], &[(8.6, 28.5)]);
     assert!(
-        said[0].starts_with("warning SC-W1106: The scale 20 % is outside") && said[2].contains("is 5.0 mm tall and 5.3 mm wide, where"),
+        said[0].starts_with("warning SC-W1106: The scale 20 % is outside") && said[2].contains("is 5.0 mm tall and 5.0 mm wide, where"),
         "{said:?}"
     );
     // The scale is found to a tenth of a percent.
@@ -539,6 +568,26 @@ fn req_auto_065_on_an_arc_each_letter_is_turned_and_stands_between_the_traced_le
     // The foot of the last letter is on the baseline to a hundredth of a millimetre: the baseline goes on
     // past the text, and no glyph stands past its end on a straight line.
     assert!((radius(points(&after, B)[1]) - 35.0).abs() < 0.015, "{}", radius(points(&after, B)[1]));
+    // Too wide for its place, a text is set smaller and its feet move out, where the arc has more room. "aaaaa"
+    // is 24 mm wide at the font's size and closes up to 20, and the traced letters have 18 degrees. It ends
+    // where they do, and is as tall as fits a baseline between their edges.
+    let narrow = |letters: [Element; 2], arc: &[(f64, f64)]| {
+        let [first, second] = letters;
+        let (after, said) = replaced(design(vec![first, second, line("m", Some("stitch:text aaaaa"), vec![subpath(arc, false)], 12.0, BLUE)]));
+        assert!(said.len() == 2 && said[1].starts_with("warning SC-W1115: "), "{said:?}");
+        let (first, last) = (points(&after, A), points(&after, "m:4-svg:pa:stroke"));
+        (radius(first[0]), radius(first[1]), round(first[0]), round(last[1]))
+    };
+    let (top, foot, from, to) = narrow([fill("l1", vec![bent(20, 26)], RED), fill("l2", vec![bent(28, 38)], RED)], &arc);
+    // A height h fits when 2 h is the length of 18 degrees at the radius 40 - h / 2: h is 5.83.
+    assert!((top - foot - 5.83).abs() < 0.1 && ((top + foot) / 2.0 - 40.0).abs() < 0.1, "{top} {foot}");
+    assert!((from - 20.0).abs() < 1.5 && (to - 38.0).abs() < 1.5, "{from} {to}");
+    // Drawn the other way the letters' tops point inwards, and a smaller text's feet move in, where the arc has
+    // less room: 18 degrees at the radius 40 + h / 2, so h is 6.82.
+    let back: Vec<(f64, f64)> = arc.iter().rev().copied().collect();
+    let (top, foot, from, to) = narrow([fill("l1", vec![bent(20, 26)], RED), fill("l2", vec![bent(28, 38)], RED)], &back);
+    assert!((foot - top - 6.82).abs() < 0.1 && ((top + foot) / 2.0 - 40.0).abs() < 0.1, "{top} {foot}");
+    assert!((from - 38.0).abs() < 1.5 && (to - 20.0).abs() < 1.5, "{from} {to}");
     // Traced letters far apart: the text spreads by the 5 mm allowed and is centred between their ends,
     // at 45 degrees round, within half a degree.
     let apart = vec![

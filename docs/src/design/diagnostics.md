@@ -262,7 +262,7 @@ another.
 | `SC-I1112` | Info | Traced letters replaced by lettering (what lay inside a text marker of a picture, with both heights, the text and the font) | M14 |
 | `SC-W1113` | Warning | Text marker not used (without text, without an area, with every shape partly outside it, or with a font that is missing or unreadable), or one of its settings left unread | M14 |
 | `SC-W1114` | Warning | Shape crosses a text marker's edge (more than half inside it, and sewn as traced beside the lettering) | M14 |
-| `SC-W1115` | Warning | Lettering not the traced letters' size (set at the nearest height the font sews, or over a tenth of their height from their width) | M14 |
+| `SC-W1115` | Warning | Lettering not the traced letters' size (set at the nearest height the font sews, set smaller to fit their width, or over a tenth of their height from their width) | M14 |
 | `SC-I1116` | Info | Text sewn in an embroidery font (a text object under automatic digitizing, whose own typeface can't be read. The message has the font used, the height with its reason, and the longest line's length) | M14 |
 | `SC-W1117` | Warning | Lettering longer than its text's place (a line of a text object under automatic digitizing that is longer than the length its text most likely had, at the smallest height the font sews at) | M14 |
 | `SC-I1118` | Info | Font chosen by the letters' weight (a text marker without a font, set in the font nearest in weight to its traced letters among those that sew at their height, or a bold text object sewn in the bold font where it can. The message names the font and says why) | M14 |

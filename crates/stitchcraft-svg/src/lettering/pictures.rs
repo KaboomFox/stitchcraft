@@ -22,7 +22,8 @@
 //!    the text is set once at the font's own size to measure it too.
 //! 3. The text is set again ([`super::set_along`]) at the scale that makes it as tall, on a line beside the
 //!    marker's line that puts its box on the box of what was taken out, its letters spread or closed up to
-//!    its width within limits.
+//!    its width within limits. A text that is still too wide is set smaller until it fits, so that it stays
+//!    on what it is sewn on.
 //! 4. The lettering sews after the last element a subpath was taken from, in the thread that painted the
 //!    most of what was taken out when the font has one thread.
 //!
@@ -64,6 +65,10 @@ pub const APART: f64 = 0.5;
 /// How far the lettering's width may be from the traced letters' before it is said, in heights of the
 /// letters: a tenth, which is less than a stroke of a letter is wide.
 pub const FIT: f64 = 0.1;
+
+/// How many times the scale that fits a text into its place is found again at the most. On an arc each time
+/// changes it by a fraction of the last change, so a few are enough, and on a straight line the second is the first.
+const FITTINGS: usize = 8;
 
 /// What a host has of a font a marker asks for.
 #[derive(Clone, Debug)]
@@ -360,16 +365,36 @@ impl Work<'_> {
         // The scale that makes the text as tall, to a tenth of a percent, within what the font sews at.
         let wanted = (1000.0 * height / own).round() / 10.0;
         let mut ranged = Vec::new();
-        let scale = scaled(&font, wanted, &mut ranged);
+        let mut scale = scaled(&font, wanted, &mut ranged);
+        let gaps = trial.glyphs.len().saturating_sub(1) as f64;
+        // The baseline at `scale`, and the length it has beside the traced letters. The text's box is centred
+        // on theirs across the line, and the baseline is as far above the box's bottom as the text reaches
+        // below it.
+        let placed = |scale: f64| {
+            let factor = scale / 100.0;
+            let base = (top + bottom) / 2.0 - own * factor / 2.0 + down * factor;
+            (base, frame::length(&area.line().beside(base, start, end)))
+        };
+        let (mut base, mut room) = placed(scale);
+        // A text too wide with its gaps closed is set at the scale that fits, cut to a tenth of a percent past
+        // what rounding in the last places takes off it, and no smaller than the font sews. On an arc its
+        // baseline moves with its height, and so does the room it has, so the scale is found again until it stays.
+        let closed = right - left - CLOSER * own * gaps;
+        if gaps > 0.0 && closed * scale / 100.0 > room + FIT * height {
+            let (full, least) = (scale, font.settings.min_scale * 100.0);
+            for _ in 0..FITTINGS {
+                let fitted = ((1000.0 * room / closed + 1e-6).floor() / 10.0).min(full).max(least);
+                if fitted == scale {
+                    break;
+                }
+                scale = fitted;
+                (base, room) = placed(scale);
+            }
+        }
         let factor = scale / 100.0;
         let tall = own * factor;
-        // The baseline: the text's box centred on the traced letters' across the line, and the baseline as
-        // far above the box's bottom as the text reaches below it.
-        let base = (top + bottom) / 2.0 - tall / 2.0 + down * factor;
-        let room = frame::length(&area.line().beside(base, start, end));
         let natural = (right - left) * factor;
-        let gaps = trial.glyphs.len().saturating_sub(1) as f64;
-        let spread = if gaps > 0.0 { ((room - natural) / gaps).clamp(-CLOSER * height, APART * height) } else { 0.0 };
+        let spread = if gaps > 0.0 { ((room - natural) / gaps).clamp(-CLOSER * tall, APART * tall) } else { 0.0 };
         let wide = natural + spread * gaps;
         // A millimetre along the baseline, in millimetres along the marker's line: 1 on a straight line.
         let step = if room > 0.0 { (end - start) / room } else { 1.0 };

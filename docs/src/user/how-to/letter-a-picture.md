@@ -105,7 +105,8 @@ Letters taller than the font sews are set at its greatest height.
 
 The letters of an embroidery font are not as wide as a picture's. The gaps between them are widened or
 narrowed so that the text is as wide as the traced text, by up to half the letters' height wider and a
-tenth narrower. Beyond that the text is centred, and `SC-W1115` gives the 2 widths.
+tenth narrower. A text that is still too wide is set smaller until it fits, down to the font's smallest height, and
+one that is still too narrow is centred. `SC-W1115` gives both sizes. For taller letters, name a narrower font.
 
 ## How thick the letters sew
 

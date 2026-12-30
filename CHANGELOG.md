@@ -20,6 +20,8 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M13.150: a word of a picture that is sewn in a font stays in its place. A font wider than the picture's letters is set smaller until the
+  word fits, where it ran past both ends, off the edge of a badge (`REQ-AUTO-064`).
 - M17.10, its list of fonts: the dialog of StitchCraft Lettering has the 11 fonts to choose from. **Another font** takes a name, as
   **Font** did, and a document made before sews as it did (`REQ-VC-040`).
 - M16.5: the simple app sews a name. A person types it, sees it sewn in 8 letterings at once and presses one. `stitch lettering` has

@@ -1274,12 +1274,13 @@ macro_rules! later_codes {
 
         /// The lettering that replaced a picture's traced letters isn't their size. The letters are shorter
         /// or taller than the font sews, and the text is set at the nearest height it does sew. Or the font's
-        /// letters are much narrower or wider than the traced ones, and spreading them by up to half their
-        /// height, or closing them up by a tenth, didn't make the text as wide.
+        /// letters are much narrower than the traced ones, and spreading them by up to half their height didn't
+        /// make the text as wide. Or they are much wider, and closing them up by a tenth wasn't enough, so the
+        /// text is set smaller to fit, down to the smallest height the font sews.
         ///
         /// The message gives both heights and both widths. The lettering is centred on the traced letters,
-        /// and may reach past them or leave room. Choose a font that sews at the letters' height, or sew the
-        /// design larger.
+        /// and may reach past them or leave room. Choose a font that sews at the letters' height and is about as
+        /// wide, or sew the design larger.
         LetteringUnlikeTracedLetters = "SC-W1115", Warning, "Lettering not the traced letters' size";
 
         /// Automatic digitizing sewed a text object, an SVG file's `<text>` or a VectorCraft document's point
