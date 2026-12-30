@@ -1847,6 +1847,12 @@ picture = "photo-or-drawing"
 alt = "On the left, a photo of a tree with a brown trunk and a round crown of small green leaves before a white sky. In the middle, a part of it near the trunk drawn larger, in the 10 colours or fewer of a drawing. It shows hundreds of separate leaves, small green or brown discs on white and on the trunk. On the right, the same part laid flat as a photo. The crown is a few broad patches of light and dark green. They turn grey-green and grey where the leaves thin out, and the brown trunk stands beside them."
 
 [[shot]]
+id = "drawing-grain"
+kind = "picture"
+picture = "drawing-grain"
+alt = "A badge in navy lines on cream, 3 times: a boat with 2 sails over waves and the word HAVEN, in 2 rings. On the left it has grain, like fine sand. In the middle, laid flat as a photo, the lines of the sails, the waves and the outer ring are broken, a part of the V is grey, and pale pink clouds lie on the cream. On the right, cleaned, every line is whole and the cream is even."
+
+[[shot]]
 id = "photo-on-paper"
 kind = "picture"
 picture = "photo-on-paper"
