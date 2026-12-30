@@ -141,6 +141,10 @@ fn req_patch_001_the_border_of_a_finished_design_goes_round_its_stitches_after_t
     let radius = 6.2 * std::f64::consts::SQRT_2 + 3.5;
     let found = box_of(&[Polygon { outline: points, holes: Vec::new() }]).unwrap();
     assert!(near(&found, &[26.0 - radius, 46.0 - radius, 26.0 + radius, 46.0 + radius]), "{found:?}");
+    // It starts at the top and goes to the right first.
+    let ring = &path.subpaths[0];
+    let first = ring.segments[0].points().last().unwrap();
+    assert!(near(&[ring.start.x(), ring.start.y(), first.x(), first.y()], &[26.0, 46.0 - radius, 26.0 + radius, 46.0]), "{ring:?}");
     patch.fabric = true;
     let made = round_stitches(&square, &patch, &Budget::DEFAULT).unwrap();
     assert_eq!((made.len(), made.last().map(|last| last.id.as_str())), (3, Some("patch-border")));
