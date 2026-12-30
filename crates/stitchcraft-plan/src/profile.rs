@@ -222,4 +222,14 @@ mod tests {
         }
         assert_eq!(FormatId::from_extension("png"), None);
     }
+
+    /// A file that names its threads by their place in a maker's list has that list, and one without colours has none.
+    #[test]
+    fn a_format_names_its_threads_in_its_maker_s_list() {
+        let maker = |format: FormatId| format.palette().map(|palette| palette.palette().name);
+        assert!(
+            maker(FormatId::PesV1).is_some_and(|name| name.contains("Brother")) && maker(FormatId::Jef).is_some_and(|name| name.contains("Janome"))
+        );
+        assert_eq!(maker(FormatId::Dst), None);
+    }
 }
