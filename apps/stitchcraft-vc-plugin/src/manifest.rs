@@ -519,6 +519,10 @@ pub fn exporter(format: FormatId) -> Manifest {
             "JEF embroidery (StitchCraft)",
             "Writes the document as a Janome JEF file, sewn as its StitchCraft effects say, as `stitch export` writes it.",
         ),
+        FormatId::Exp => (
+            "EXP embroidery (StitchCraft)",
+            "Writes the document as a Melco EXP file, sewn as its StitchCraft effects say, as `stitch export` writes it.",
+        ),
     };
     Manifest {
         id: plugin_id(format.extension()),
@@ -562,7 +566,10 @@ pub fn open() -> Manifest {
         description: "Opens a PES, PEC, DST or JEF file, such as a design you bought, with each of its stitches as it is. \
                       Needs StitchCraft Stroke, whose effect sews them.",
         params: Vec::new(),
-        extensions: [FormatId::PesV1.extension(), "pec"].into_iter().chain([FormatId::Dst, FormatId::Jef].map(FormatId::extension)).collect(),
+        extensions: [FormatId::PesV1.extension(), "pec"]
+            .into_iter()
+            .chain([FormatId::Dst, FormatId::Jef, FormatId::Exp].map(FormatId::extension))
+            .collect(),
         place: true,
         budget: BudgetClass::Light,
     }

@@ -35,7 +35,7 @@ use flate2::Compression;
 use flate2::write::GzEncoder;
 use stitchcraft_core::{Budget, Code, Diagnostic, Severity, units::MACHINE_LIMIT};
 use stitchcraft_formats::decode::MAX_RECORDS;
-use stitchcraft_formats::{decode, dst, encode, jef, pes};
+use stitchcraft_formats::{decode, dst, encode, exp, jef, pes};
 use stitchcraft_plan::{FormatId, StitchPlan, TrimSupport};
 use stitchcraft_render::raster::MARGIN_MM;
 use stitchcraft_render::{Scene, Settings, Style};
@@ -59,6 +59,13 @@ pub fn read_dst(data: &[u8]) {
 /// The JEF reader on `data`.
 pub fn read_jef(data: &[u8]) {
     if let Ok(decoded) = jef::decode(data) {
+        within_caps(&decoded.plan);
+    }
+}
+
+/// The EXP reader on `data`.
+pub fn read_exp(data: &[u8]) {
+    if let Ok(decoded) = exp::decode(data) {
         within_caps(&decoded.plan);
     }
 }
@@ -250,6 +257,7 @@ mod tests {
                 read_pes(part);
                 read_dst(part);
                 read_jef(part);
+                read_exp(part);
                 read_write_preview(part);
             }
             read_write_preview(&bytes);
@@ -407,6 +415,7 @@ mod tests {
             read_pes(&data);
             read_dst(&data);
             read_jef(&data);
+            read_exp(&data);
             read_write_preview(&data);
         }
     }

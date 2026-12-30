@@ -606,10 +606,11 @@ moving single stitches, test swatches, a base layer for towels from a selection,
 | Step | Deliverable | Done when |
 |---|---|---|
 | M11.1 | JEF for Janome's home machines, written and read, in the app, in VectorCraft and for an agent (`REQ-FMT-017`). Built for hoops of up to 200 × 200 mm, with a profile for the Memory Craft 500E. Left: how a file names a larger hoop, and a sew-out on a Janome | a Janome sews a file StitchCraft wrote |
+| M11.2 | EXP for Melco's machines and BERNINA's, written and read, in the app, in VectorCraft and for an agent (`REQ-FMT-019`). Built. Left: a sew-out on a BERNINA | a BERNINA sews a file StitchCraft wrote |
 
 The others have no steps yet:
 
-EXP, JEF, VP3, XXX, U01 writers and readers with goldens and oracle checks; thread catalogues
+VP3, XXX, U01 writers and readers with goldens and oracle checks; thread catalogues
 (Madeira, Isacord, Robison-Anton, …) with sourced tables; PES v6 thread lists if not done in M1.
 
 ## M12 — 1.0

@@ -19,11 +19,13 @@ pub enum FormatId {
     Dst,
     /// Janome JEF.
     Jef,
+    /// Melco EXP, which BERNINA's home machines read too.
+    Exp,
 }
 
 impl FormatId {
     /// Every format, in documentation order.
-    pub const ALL: &'static [FormatId] = &[FormatId::PesV1, FormatId::Dst, FormatId::Jef];
+    pub const ALL: &'static [FormatId] = &[FormatId::PesV1, FormatId::Dst, FormatId::Jef, FormatId::Exp];
 
     /// The name people know it by.
     pub const fn name(self) -> &'static str {
@@ -31,6 +33,7 @@ impl FormatId {
             FormatId::PesV1 => "PES v1",
             FormatId::Dst => "DST",
             FormatId::Jef => "JEF",
+            FormatId::Exp => "EXP",
         }
     }
 
@@ -40,6 +43,7 @@ impl FormatId {
             FormatId::PesV1 => "pes",
             FormatId::Dst => "dst",
             FormatId::Jef => "jef",
+            FormatId::Exp => "exp",
         }
     }
 
@@ -52,7 +56,7 @@ impl FormatId {
     pub const fn palette(self) -> Option<PaletteId> {
         match self {
             FormatId::PesV1 => Some(PaletteId::BrotherPec),
-            FormatId::Dst => None,
+            FormatId::Dst | FormatId::Exp => None,
             FormatId::Jef => Some(PaletteId::Janome),
         }
     }
@@ -63,7 +67,8 @@ impl FormatId {
     pub const fn max_color_changes(self) -> usize {
         match self {
             FormatId::PesV1 => 255,
-            FormatId::Dst => 999,
+            // An EXP file counts nothing, so DST's number does for it.
+            FormatId::Dst | FormatId::Exp => 999,
             FormatId::Jef => 99,
         }
     }

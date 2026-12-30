@@ -1222,7 +1222,7 @@ fn written_as_exported(document: &[u8], machine: &str, bytes: &[u8], warnings: &
         ));
     }
     // The threads of a file without colours, which `stitch export` lists apart from what it says.
-    let is_thread = |line: &&String| line.starts_with(&format!("info {}: ", Code::VcThreadsOfDst.id()));
+    let is_thread = |line: &&String| line.starts_with(&format!("info {}: ", Code::VcThreadsInOrder.id()));
     if format.palette().is_none() != warnings.iter().any(|line| is_thread(&line)) {
         return Err(format!("the export names the threads of a file with colours, or not those of one without: {warnings:?}"));
     }

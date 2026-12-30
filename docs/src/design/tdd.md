@@ -10,7 +10,7 @@
 StitchCraft turns vector art into machine embroidery. It is two things that ship together:
 
 1. **An engine** — host-agnostic Rust crates that turn shapes plus embroidery parameters into a
-   *stitch plan* and encode it as machine files. PES, DST and JEF are written today, and EXP, VP3 and more
+   *stitch plan* and encode it as machine files. PES, DST, JEF and EXP are written today, and VP3 and more
    come with M11.
 2. **A VectorCraft plug-in** — the engine inside
    [VectorCraft](https://github.com/storytold/vectorcraft), an open-source vector drawing app written in
@@ -124,7 +124,7 @@ identical to Ink/Stitch's SVG attributes because that is the interoperability co
 | Guided, gradient, ripple, tartan, cross stitch; auto-run/auto-satin | P3 | M10 |
 | Lettering in embroidery fonts, and text in pictures set again as lettering | P3 | M14 |
 | TrueType and OpenType fonts ported automatically, digitized at the height set and written as embroidery fonts | P3 | M15, after M14 |
-| EXP, JEF, VP3, XXX, U01 formats; thread catalogues | P3 | M11 |
+| JEF, EXP, VP3, XXX, U01 formats; thread catalogues | P3 | M11 |
 | 1.0 hardening, translations, release automation | — | M12 |
 | VectorCraft plug-in features still proposed upstream (RFC), for previews drawn as overlays, heavy live effects and the objects beside a live effect | after 1.0 | M9, last |
 
@@ -259,7 +259,7 @@ why.
 
 ## 10. Machine formats
 
-PES (v1 header + PEC block) and DST are written and read, and a bare PEC file is read. EXP, JEF, VP3, XXX and
+PES (v1 header + PEC block), DST, JEF and EXP are written and read, and a bare PEC file is read. VP3, XXX and
 U01 come with M11. Writers quantize once,
 encode commands per the format's rules and validate against limits (displacement per record, colour
 count). Readers are bounded and fuzzed. pyembroidery (MIT) is used in CI as an independent oracle:

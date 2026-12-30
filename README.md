@@ -1,7 +1,7 @@
 <h1 align="center">StitchCraft</h1>
 
 <p align="center"><b>Machine embroidery for <a href="https://github.com/storytold/vectorcraft">VectorCraft</a>, in pure Rust.</b><br>
-Vector art in, machine files out: PES, JEF and DST.</p>
+Vector art in, machine files out: PES, JEF, EXP and DST.</p>
 
 <p align="center">
   <a href="https://kaboomfox.github.io/stitchcraft/dev/"><img alt="Documentation" src="https://img.shields.io/badge/docs-user%20guide-8a5cf6"></a>
@@ -25,11 +25,11 @@ app. It reads the embroidery settings that Ink/Stitch stores in SVG files, so de
   picture, covers the fabric under them and orders them for few thread changes. You set nothing on the shapes.
 - **Sews text,** in embroidery fonts of Ink/Stitch's format and in TrueType and OpenType font files.
 - **Works inside VectorCraft,** with previews of the stitches and export from its own menu.
-- **Checks machine files.** It inspects, draws and converts the PES, PEC, DST and JEF files of other programs.
+- **Checks machine files.** It inspects, draws and converts the PES, PEC, DST, JEF and EXP files of other programs.
 
 What isn't there yet:
 
-- It writes PES, DST and JEF files only.
+- It writes PES, DST, JEF and EXP files only.
 - It has profiles for 41 machines, and the Brother PE800 alone has sewn its files.
 - Its thread lists are those in Brother's and Janome's machines. The brands' own aren't there.
 - It has no packaged release. You build it from source.

@@ -143,6 +143,7 @@ pub fn stitchcraft_plan::plan::StitchPlan::stitches(&self) -> impl core::iter::t
 pub mod stitchcraft_plan::profile
 pub enum stitchcraft_plan::profile::FormatId
 pub stitchcraft_plan::profile::FormatId::Dst
+pub stitchcraft_plan::profile::FormatId::Exp
 pub stitchcraft_plan::profile::FormatId::Jef
 pub stitchcraft_plan::profile::FormatId::PesV1
 impl stitchcraft_plan::profile::FormatId
@@ -305,6 +306,7 @@ pub stitchcraft_plan::Entered::Trimmed
 pub stitchcraft_plan::Entered::Trimmed::after_sewing: bool
 pub enum stitchcraft_plan::FormatId
 pub stitchcraft_plan::FormatId::Dst
+pub stitchcraft_plan::FormatId::Exp
 pub stitchcraft_plan::FormatId::Jef
 pub stitchcraft_plan::FormatId::PesV1
 impl stitchcraft_plan::profile::FormatId

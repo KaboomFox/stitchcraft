@@ -101,4 +101,9 @@ proptest! {
     fn req_fmt_002_random_plans_round_trip_through_jef(plan in strategies::plan(120, 100.0)) {
         prop_assert_eq!(events(&round_trip(&plan, FormatId::Jef)), format_events(&plan, FormatId::Jef));
     }
+
+    #[test]
+    fn req_fmt_002_random_plans_round_trip_through_exp(plan in strategies::plan(120, 100.0)) {
+        prop_assert_eq!(events(&round_trip(&plan, FormatId::Exp)), format_events(&plan, FormatId::Exp));
+    }
 }

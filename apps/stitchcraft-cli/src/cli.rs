@@ -60,16 +60,16 @@ pub enum Command {
     Font(FontArgs),
     /// Write a machine-checkpoint test sheet (docs/src/plan/machine-testing.md).
     Testsheet(TestsheetArgs),
-    /// Read a machine file (PES, PEC, DST or JEF) and describe it: size, stitches, threads, stitch lengths.
+    /// Read a machine file (PES, PEC, DST, JEF or EXP) and describe it: size, stitches, threads, stitch lengths.
     Inspect(InspectArgs),
     /// Compare a design with an earlier one, or 2 machine files: what sews better now, what sews worse, and the problems
     /// that are new or gone. With --output it draws both side by side.
     Compare(CompareArgs),
-    /// Draw a machine file (PES, PEC, DST or JEF) as a picture of what it will sew (PNG).
+    /// Draw a machine file (PES, PEC, DST, JEF or EXP) as a picture of what it will sew (PNG).
     Preview(PreviewArgs),
-    /// Write a machine file (PES, PEC, DST or JEF) in another format.
+    /// Write a machine file (PES, PEC, DST, JEF or EXP) in another format.
     Convert(ConvertArgs),
-    /// Join 2 machine files (PES, PEC, DST or JEF) into one, such as a picture and a name, or a design you bought and a
+    /// Join 2 machine files (PES, PEC, DST, JEF or EXP) into one, such as a picture and a name, or a design you bought and a
     /// date. The second lies below the first, on another side of it or where you say. No stitch of either changes.
     Join(JoinArgs),
     /// List the built-in machine profiles.
@@ -836,7 +836,7 @@ pub struct InspectArgs {
 /// `stitch compare`.
 #[derive(Debug, Args)]
 pub struct CompareArgs {
-    /// The earlier design, an SVG file or a VectorCraft document (.vectorcraft), or machine file (PES, PEC, DST or JEF).
+    /// The earlier design, an SVG file or a VectorCraft document (.vectorcraft), or machine file (PES, PEC, DST, JEF or EXP).
     pub before: PathBuf,
     /// The changed one.
     pub after: PathBuf,
@@ -1012,6 +1012,8 @@ pub enum Format {
     Dst,
     /// Janome JEF.
     Jef,
+    /// Melco EXP, for BERNINA's machines too.
+    Exp,
 }
 
 impl From<Format> for FormatId {
@@ -1020,6 +1022,7 @@ impl From<Format> for FormatId {
             Format::Pes => FormatId::PesV1,
             Format::Dst => FormatId::Dst,
             Format::Jef => FormatId::Jef,
+            Format::Exp => FormatId::Exp,
         }
     }
 }

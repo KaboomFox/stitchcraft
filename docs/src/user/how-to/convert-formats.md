@@ -1,6 +1,6 @@
 # Convert between machine formats
 
-`stitch convert` reads a PES, PEC, DST or JEF file and writes it as PES, DST or JEF. The output file's extension
+`stitch convert` reads a PES, PEC, DST, JEF or EXP file and writes it as PES, DST, JEF or EXP. The output file's extension
 picks the format, or `--format` names it. Each format records some things the others cannot, and the
 command says what changed.
 
@@ -65,3 +65,16 @@ stitch convert badge.pes -o badge.jef
 - **Name.** A JEF file has no name inside. The machine shows the file's.
 
 StitchCraft's JEF files haven't sewn on a Janome yet. Try a small design on spare cloth first.
+
+## To EXP, for a BERNINA or a Melco
+
+```sh
+stitch convert badge.pes -o badge.exp
+```
+
+- **Colours.** An EXP file has none. The machine stops for each thread, so keep the list that `stitch` prints. A PES file
+  does name its threads, and the BERNINA machines with a [profile](../reference/profiles.md) read PES too.
+- **Stops.** A stop is a thread change.
+- **Name.** An EXP file has no name inside. The machine shows the file's.
+
+StitchCraft's EXP files haven't sewn on a machine yet either.

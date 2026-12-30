@@ -113,6 +113,7 @@ jobs:
           - { target: read_pes, seeds: "conformance/golden/formats/* conformance/golden/testsheets/*", options: "" }
           - { target: read_dst, seeds: "conformance/golden/formats/* conformance/golden/testsheets/*", options: "" }
           - { target: read_jef, seeds: "conformance/golden/formats/* conformance/golden/testsheets/*", options: "" }
+          - { target: read_exp, seeds: "conformance/golden/formats/* conformance/golden/testsheets/*", options: "" }
           - { target: read_write_preview, seeds: "conformance/golden/formats/* conformance/golden/testsheets/*", options: "" }
           - { target: read_svg, seeds: "conformance/fixtures/svg/*", options: "-dict=fuzz/svg.dict" }
           - { target: read_vectorcraft, seeds: "conformance/fixtures/vectorcraft/*", options: "-dict=fuzz/vectorcraft.dict" }

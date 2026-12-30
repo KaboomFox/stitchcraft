@@ -43,6 +43,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "read_exp"
+path = "fuzz_targets/read_exp.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "read_write_preview"
 path = "fuzz_targets/read_write_preview.rs"
 test = false

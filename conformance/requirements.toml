@@ -279,9 +279,19 @@ status = "active"
 id = "REQ-FMT-018"
 area = "formats/dst"
 level = "L2"
-statement = "A DST file names no thread. Its blocks are read as thread 1, thread 2 and so on, each in a made-up colour, 8 of them in turn, none of them black or white, so that 8 threads in a row differ. SC-W0604 says that the colours are made up."
+statement = "A DST or EXP file names no thread. Its blocks are read as thread 1, thread 2 and so on, each in a made-up colour, 8 of them in turn, none of them black or white, so that 8 threads in a row differ. SC-W0604 says that the colours are made up."
 rationale = "Every thread was black before, and a picture of the design was a black shape. The colours tell its threads apart in a picture and in VectorCraft."
 milestone = "M17"
+status = "active"
+assumes = ["A-FORMATS-1"]
+
+[[req]]
+id = "REQ-FMT-019"
+area = "formats"
+level = "L1"
+statement = "An EXP file, Melco's and BERNINA's, is moves of at most 12.7 mm, jumps, trims and thread changes, with nothing before or after them. A stop is a thread change. A file is read as EXP when each of its records is one of these and one is a command, and a design without a command gets a jump to nowhere so that it is."
+rationale = "BERNINA's home machines call EXP their own type, and people have designs in it. The file has no header, so what it is has to be told from its records."
+milestone = "M11"
 status = "active"
 assumes = ["A-FORMATS-1"]
 

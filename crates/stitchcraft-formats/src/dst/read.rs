@@ -12,16 +12,14 @@
 //!   frame nowhere, so it is not kept as jumps. Only small ones: a long jump and the long move after it are
 //!   both split into pieces of about 12 mm, and two such pieces can cancel exactly — the round-trip
 //!   property test found that case — but they are real moves.
-//! - **Threads.** Each block gets a thread named "thread 1", "thread 2", … in a colour made up for it, one of [`SHOWN`] in turn, so that
+//! - **Threads.** Each block gets a thread named "thread 1", "thread 2", … in a colour made up for it, the same for its place in every file ([`placeholder`]), so that
 //!   a picture shows which stitches sew in one thread. They were all black before, and a design was a black shape. A colour change and
 //!   a stop look the same in DST, so both start a new block.
 //!
 //! Every record is checked; the record count is capped like every reader's.
 
-use stitchcraft_plan::{Rgb, Thread};
-
 use super::{HEADER_LEN, JUMPS_FOR_TRIM, displacement};
-use crate::decode::{Decoded, MAX_RECORDS, Recorder, label_text};
+use crate::decode::{Decoded, MAX_RECORDS, Recorder, label_text, placeholder};
 use crate::error::DecodeError;
 use crate::quantize::Delta;
 
@@ -122,34 +120,8 @@ fn spelled_trim(jumps: &[Delta]) -> usize {
     (2..=small).find(|&n| back(n)).unwrap_or(0)
 }
 
-/// The colours the blocks are shown in, one after the other: plain ones that are easy to tell apart on a light and on a dark page.
-const SHOWN: [Rgb; 8] = [
-    Rgb::new(200, 40, 40),
-    Rgb::new(30, 80, 160),
-    Rgb::new(235, 180, 40),
-    Rgb::new(40, 130, 70),
-    Rgb::new(130, 70, 150),
-    Rgb::new(230, 120, 40),
-    Rgb::new(60, 170, 180),
-    Rgb::new(120, 80, 50),
-];
-
-/// The placeholder thread of block `n`, counted from 1 (DST stores no colours).
-fn placeholder(n: usize) -> Thread {
-    let shown = SHOWN.get(n.saturating_sub(1) % SHOWN.len()).copied().unwrap_or(Rgb::new(0, 0, 0));
-    Thread::named(shown, format!("thread {n}"))
-}
-
 #[cfg(test)]
 mod tests {
-    #[test]
-    fn req_fmt_018_neighbouring_threads_are_shown_in_colours_that_differ() {
-        let shown: Vec<Thread> = (1..=20).map(placeholder).collect();
-        assert!(shown.windows(8).all(|next| (1..8).all(|i| next[i..].iter().all(|thread| thread.color != next[i - 1].color))), "{shown:?}");
-        assert!(shown.iter().all(|thread| thread.color != Rgb::new(0, 0, 0) && thread.color != Rgb::new(255, 255, 255)));
-        assert_eq!((shown[8].color, shown[8].name.as_deref()), (shown[0].color, Some("thread 9")));
-    }
-
     use stitchcraft_plan::StitchKind;
 
     use super::super::{JUMP, SEW, TRIM_JUMPS, record};

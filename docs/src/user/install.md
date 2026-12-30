@@ -71,7 +71,7 @@ hand too: VectorCraft stops the export of a design as large as a traced photo, a
 | `stitchcraft-fill.wasm`, `stitchcraft-stroke.wasm`, `stitchcraft-satin.wasm` | StitchCraft Fill, Stroke and Satin, one effect for each kind of stitch | Effect › Plug-ins |
 | `stitchcraft-auto.wasm` | StitchCraft Auto, which chooses each shape's stitches from its shape | Effect › Plug-ins |
 | `stitchcraft-lettering.wasm` | StitchCraft Lettering, which sews a text in an embroidery font | Effect › Plug-ins |
-| `stitchcraft-pes.wasm`, `stitchcraft-dst.wasm`, `stitchcraft-jef.wasm` | PES embroidery, DST embroidery and JEF embroidery (StitchCraft) | File › Export › Export As |
+| `stitchcraft-pes.wasm`, `stitchcraft-dst.wasm`, `stitchcraft-jef.wasm`, `stitchcraft-exp.wasm` | PES embroidery, DST embroidery, JEF embroidery and EXP embroidery (StitchCraft) | File › Export › Export As |
 | `stitchcraft-open.wasm` | StitchCraft Embroidery Files, which opens a [design you bought](how-to/open-a-design-you-bought.md) | File › Open and File › Place |
 | `stitchcraft-playback.wasm` | Playback and page to print, which exports a page to [watch the design sew](how-to/watch-a-design-sew.md) and print it at its real size | File › Export › Export As |
 | `stitchcraft-settings.wasm` | StitchCraft Design Settings, which keeps a design's settings and machine with the document | Object › Plug-ins |
@@ -102,7 +102,7 @@ first. [VectorCraft compatibility](reference/compatibility.md) says which releas
 
 ### Build them yourself
 
-With the source from [Build it](#build-it), one command builds the 16 modules with their embroidery fonts and writes the
+With the source from [Build it](#build-it), one command builds the 17 modules with their embroidery fonts and writes the
 folder, here `StitchCraft`:
 
 ```sh

@@ -333,14 +333,14 @@ pub fn kind(design: &Path) -> Kind {
     let extension = design.extension().and_then(OsStr::to_str).unwrap_or_default().to_ascii_lowercase();
     match extension.as_str() {
         "png" | "jpg" | "jpeg" => Kind::Picture,
-        "pes" | "pec" | "dst" | "jef" => Kind::Finished,
-        "exp" | "vp3" | "xxx" | "hus" | "vip" | "sew" | "u01" | "art" | "emb" => Kind::Unread,
+        "pes" | "pec" | "dst" | "jef" | "exp" => Kind::Finished,
+        "vp3" | "xxx" | "hus" | "vip" | "sew" | "u01" | "art" | "emb" => Kind::Unread,
         _ => Kind::Drawing,
     }
 }
 
 /// The endings of the files a person can open.
-pub const OPENED: [&str; 8] = ["png", "jpg", "jpeg", "svg", "pes", "pec", "dst", "jef"];
+pub const OPENED: [&str; 9] = ["png", "jpg", "jpeg", "svg", "pes", "pec", "dst", "jef", "exp"];
 
 /// Whether `design` is a picture, which is traced.
 pub fn is_picture(design: &Path) -> bool {
@@ -539,7 +539,7 @@ const NAMELESS: &str = "SC-W0604";
 const UNOPENED: &str = "StitchCraft couldn't open this one. Try another picture, or save this one again as a PNG or JPEG file.";
 /// What is said of a machine file in a format that isn't read.
 const UNREAD: &str =
-    "StitchCraft can't read this kind of file yet. If you bought the design, look in its folder for the same one ending in PES, DST or JEF.";
+    "StitchCraft can't read this kind of file yet. If you bought the design, look in its folder for the same one ending in PES, DST, JEF or EXP.";
 /// What is said of words that can't be sewn.
 const UNLETTERED: &str = "StitchCraft couldn't sew these words in these letters. Go back and choose other letters.";
 /// What is said of words too long for the hoop.

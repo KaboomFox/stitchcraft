@@ -173,7 +173,7 @@ fn req_vc_043_the_importer_s_manifest_is_one_vectorcraft_accepts() {
     let manifest = open();
     assert_eq!(validate(&serde_json::to_vec(&manifest).unwrap()), Ok(()));
     assert_eq!((manifest.id.as_str(), manifest.kind, manifest.place), ("dev.stitchcraft.open", "importer", true));
-    assert_eq!(manifest.extensions, ["pes", "pec", "dst", "jef"]);
+    assert_eq!(manifest.extensions, ["pes", "pec", "dst", "jef", "exp"]);
     let mut other = serde_json::to_value(crate::manifest::hello()).unwrap();
     other["place"] = json!(true);
     assert!(validate(&serde_json::to_vec(&other).unwrap()).is_err_and(|why| why.contains("only an importer")));

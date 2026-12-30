@@ -115,7 +115,7 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-I0810`](#sc-i0810) | Info | VectorCraft live effect leaves the object as it is |
 | [`SC-I0811`](#sc-i0811) | Info | VectorCraft object left out, as its name asks |
 | [`SC-I0823`](#sc-i0823) | Info | VectorCraft trace's seam fills left out |
-| [`SC-I0825`](#sc-i0825) | Info | Threads of a DST file, in their order |
+| [`SC-I0825`](#sc-i0825) | Info | Threads of a file without colours, in their order |
 | [`SC-I0826`](#sc-i0826) | Info | Needle holes without thread left out |
 | [`SC-W0812`](#sc-w0812) | Warning | VectorCraft design setting ignored |
 | [`SC-E0813`](#sc-e0813) | Error | VectorCraft too old for the filter |
@@ -1148,7 +1148,7 @@ report it with the file.
 
 **Warning** — Thread colours unknown
 
-The file stores no thread colours (DST files never do: they only say where the machine pauses for the next thread), so StitchCraft shows
+The file stores no thread colours (DST and EXP files never do: they only say where the machine pauses for the next thread), so StitchCraft shows
 each thread in a colour made up for it, red first and then blue. A PES file converted from this one names each thread by the Brother
 colour nearest that. The colours say which stitches sew in one thread, and nothing of the threads the design needs.
 
@@ -1523,9 +1523,9 @@ The message names the group. To sew its strokes, rename it in VectorCraft's Laye
 
 ## SC-I0825
 
-**Info** — Threads of a DST file, in their order
+**Info** — Threads of a file without colours, in their order
 
-A DST file doesn't store thread colours. The machine stops for each thread, and shows colours of its own or none. The DST exporter in
+DST and EXP files don't store thread colours. The machine stops for each thread, and shows colours of its own or none. The exporter in
 VectorCraft names the threads in the order the machine stops for them. The design is as it was, and `stitch export` lists them with
 every file it writes.
 

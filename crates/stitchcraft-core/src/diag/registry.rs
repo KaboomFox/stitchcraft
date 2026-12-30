@@ -707,7 +707,7 @@ macro_rules! codes {
         /// report it with the file.
         UnreadableFile = "SC-E0603", Error, "Machine file could not be read";
 
-        /// The file stores no thread colours (DST files never do: they only say where the machine pauses for the next thread), so StitchCraft shows
+        /// The file stores no thread colours (DST and EXP files never do: they only say where the machine pauses for the next thread), so StitchCraft shows
         /// each thread in a colour made up for it, red first and then blue. A PES file converted from this one names each thread by the Brother
         /// colour nearest that. The colours say which stitches sew in one thread, and nothing of the threads the design needs.
         ///
@@ -1009,12 +1009,12 @@ macro_rules! codes {
         /// The message names the group. To sew its strokes, rename it in VectorCraft's Layers panel.
         VcSeamFillsLeftOut = "SC-I0823", Info, "VectorCraft trace's seam fills left out";
 
-        /// A DST file doesn't store thread colours. The machine stops for each thread, and shows colours of its own or none. The DST exporter in
+        /// DST and EXP files don't store thread colours. The machine stops for each thread, and shows colours of its own or none. The exporter in
         /// VectorCraft names the threads in the order the machine stops for them. The design is as it was, and `stitch export` lists them with
         /// every file it writes.
         ///
         /// Put them on in that order. "The same again" is a stop in one thread: leave it on, and start the machine again.
-        VcThreadsOfDst = "SC-I0825", Info, "Threads of a DST file, in their order";
+        VcThreadsInOrder = "SC-I0825", Info, "Threads of a file without colours, in their order";
 
         /// A machine file opened in VectorCraft has a needle hole alone between 2 jumps, where the needle goes down once and lays no thread.
         /// VectorCraft draws no line of one point, so the hole is left out.

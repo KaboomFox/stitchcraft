@@ -239,7 +239,7 @@ pub fn output_format(flag: Option<crate::cli::Format>, output: &Path) -> Result<
     let extension = output.extension().and_then(|e| e.to_str()).and_then(FormatId::from_extension);
     flag.map(FormatId::from)
         .or(extension)
-        .ok_or_else(|| Outcome::usage(format!("cannot tell the format of `{}`: name it .pes, .dst or .jef, or use --format", output.display())))
+        .ok_or_else(|| Outcome::usage(format!("cannot tell the format of `{}`: name it .pes, .dst, .jef or .exp, or use --format", output.display())))
 }
 
 /// A written machine file, as report lines (`  file      …`, `  sha256    …`): the checksum is how a

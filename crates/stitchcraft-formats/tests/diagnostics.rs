@@ -74,7 +74,7 @@ fn diag_sc_e0602_a_position_beyond_the_machine_grid_is_named() {
 #[test]
 fn diag_sc_e0603_a_file_that_is_not_embroidery_is_unreadable() {
     let d = decode(b"not embroidery").unwrap_err().diagnostic();
-    assert_eq!(d.to_string(), "error SC-E0603: This is not a PES, PEC, DST or JEF file.");
+    assert_eq!(d.to_string(), "error SC-E0603: This is not a PES, PEC, DST, JEF or EXP file.");
 }
 
 /// What writing `plan` in `format` says about the file.
