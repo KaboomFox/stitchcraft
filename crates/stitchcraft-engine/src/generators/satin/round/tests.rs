@@ -54,6 +54,9 @@ fn req_sat_038_a_rail_with_a_point_on_the_way_in_closes_in_at_the_same_place() {
         assert!(rail[12].distance(p(2.0, y)) < 1e-9, "{rail:?}");
         assert_eq!(rail[13..], [p(3.0, y), p(20.0, y)]);
     }
+    // A point that comes twice is no bend.
+    let twice = rail(&[(0.0, 2.0), (1.0, 2.0), (1.0, 2.0), (20.0, 2.0)]);
+    assert_eq!(closed([twice, rail(&[(0.0, -2.0), (20.0, -2.0)])], "start").1, [true, false]);
 }
 
 #[test]

@@ -82,7 +82,7 @@ impl End {
     /// How far into the column `rail` starts to close in, where it no longer runs straight and half the column's
     /// width in at the most, and its first point from there on. `None` where it bends too soon.
     fn foot(&self, rail: &[Point]) -> Option<(f64, usize)> {
-        let straight = |(from, to): &(&Point, &Point)| (self.across(**to).abs() - self.half).abs() < STRAY && self.along(**to) > self.along(**from);
+        let straight = |(from, to): &(&Point, &Point)| (self.across(**to).abs() - self.half).abs() < STRAY && self.along(**to) >= self.along(**from);
         let last = rail.iter().zip(rail.iter().skip(1)).take_while(straight).count();
         let foot = self.along(*rail.get(last)?).min(self.half);
         let next = rail.iter().position(|point| self.along(*point) >= foot - SAME)?;
