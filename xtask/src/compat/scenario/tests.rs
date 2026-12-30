@@ -330,14 +330,17 @@ fn an_exporter_is_installed_and_asked_nothing_after_a_drawing_and_a_machine_file
 fn req_vc_011_a_machine_file_exported_is_checked_against_what_stitch_export_writes() {
     let patch = patch();
     let (file, said) = stitch_export(&patch, FormatId::Dst, "patch").unwrap();
-    let warnings = stitchcraft_vc_plugin::export::warnings(&said);
+    let mut warnings = stitchcraft_vc_plugin::export::warnings(&said);
     // The placement line left out by its name, and the paint of the group of dots: the start marker is used.
     assert_eq!(warnings.len(), 2, "{warnings:?}");
+    // A DST file's export names the threads besides (`REQ-VC-042`), and one that doesn't is told.
+    assert!(written_as_exported(&patch, "patch.dst", &file, &warnings).unwrap_err().contains("names the threads"));
+    warnings.insert(0, "info SC-I0825: A DST file doesn't store colours. Put the threads on in this order: 1 red (#c8102e).".to_string());
     assert_eq!(written_as_exported(&patch, "patch.dst", &file, &warnings), Ok(()));
     // Another name, another file: the design name is the file's.
     let renamed = written_as_exported(&patch, "poster.dst", &file, &warnings).unwrap_err();
     assert!(renamed.starts_with("it isn't the file `stitch export` writes of its document"), "{renamed}");
-    let unsaid = written_as_exported(&patch, "patch.dst", &file, &warnings[1..]).unwrap_err();
+    let unsaid = written_as_exported(&patch, "patch.dst", &file, &warnings[..2]).unwrap_err();
     assert!(unsaid.starts_with("the export warned [") && unsaid.contains("`stitch export` says ["), "{unsaid}");
     assert!(written_as_exported(b"{}", "patch.dst", &file, &warnings).unwrap_err().starts_with("StitchCraft doesn't sew it: "));
 }
