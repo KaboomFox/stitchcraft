@@ -98,6 +98,9 @@ kind = "oracle"
 files = ["golden/formats/every-command.pes", "golden/testsheets/TS-01.dst"]   # …
 ```
 
+By default pyembroidery guesses the cuts of a JEF file from the length of its jumps, so the script has it read those records as they
+are and names a run of jumps to nowhere a trim, as [JEF](formats.md#jef-janome) has it.
+
 It needs Python with pyembroidery (`STITCHCRAFT_PYTHON`, see `conformance/oracle/requirements.txt`):
 without it the case is skipped locally (⏭ in the report) and fails in CI, like every optional tool. A
 requirement whose cases were all skipped is skipped too, and fails the run only in CI.
