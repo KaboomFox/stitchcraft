@@ -207,3 +207,19 @@ impl MachineProfile {
 fn describe(size: Size) -> String {
     format!("{} × {} mm", size.width.get(), size.height.get())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_format_is_found_by_its_extension_and_named_as_people_know_it() {
+        for format in FormatId::ALL.iter().copied() {
+            let extension = format.extension();
+            assert_eq!([extension, &extension.to_uppercase()].map(FormatId::from_extension), [Some(format); 2]);
+            // "PES v1" is what a `.pes` file holds.
+            assert!(format.name().to_lowercase().starts_with(extension), "{} for .{extension}", format.name());
+        }
+        assert_eq!(FormatId::from_extension("png"), None);
+    }
+}
