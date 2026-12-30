@@ -26,7 +26,8 @@
 # them one under another instead, each as wide as the page, for pictures too wide to share it. The plan of
 # a design may report only the diagnostic codes its shot lists in `allow = ["SC-W0402"]`. `auto = true` reads
 # the design as `--auto` does, its shapes without settings digitized automatically, and a panel's
-# `auto_style = "photo"` digitizes them in that style, as `--style photo` does.
+# `auto_style = "photo"` digitizes them in that style, as `--style photo` does. A panel's
+# `threads = ["#ed171f=Emerald Green"]` sews other threads in the place of the design's, as `--thread` does.
 #
 # A "picture" shot shows a picture before it is digitized: a design's areas filled flat in their threads'
 # colours (`fixture`, at `scale` pixels per millimetre), or a photo drawn in code (`picture = "pear"`).
@@ -1143,6 +1144,20 @@ alt = "The logo sewn 2 ways on grey-blue cloth. Above, navy thread fills the who
 panels = [
   { caption = "the ground sewn, the default" },
   { caption = "the ground left out, for cloth of its colour", params = { auto_paper = "any" } },
+]
+
+[[shot]]
+id = "other-threads"
+kind = "stitch"
+fixture = "docs/fixtures/traced-badge.svg"
+auto = true
+allow = ["SC-I0901", "SC-I0912", "SC-W0906", "SC-I0908", "SC-I0904", "SC-I0909", "SC-I0504"]
+style = "realistic"
+scale = 6.0
+alt = "The badge twice, the same in every stitch. As drawn it is a red disc with a blue square on it and a gold disc in the middle. In other threads the disc is dark blue, the square is cream and the disc in the middle is red."
+panels = [
+  { caption = "as drawn" },
+  { caption = "in other threads", threads = ["#ed171f=Prussian Blue", "#0a55a3=Cream Brown", "#e8a900=Red"] },
 ]
 
 [[shot]]

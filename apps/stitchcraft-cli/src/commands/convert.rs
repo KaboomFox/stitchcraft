@@ -9,28 +9,44 @@
 //! machine leaves a jump thread: `SC-I0605` says how many. The summary's size and counts are the new
 //! file's, read back as a machine reads it (`REQ-CLI-008`), and the file may not be the one it is made from
 //! (`REQ-CLI-007`).
+//!
+//! `--thread` sews other threads than the file's (`REQ-CLI-068`), and `--preview` draws what comes out. So a finished design takes
+//! the threads a person has without being planned again, which a photo needs up to a minute for.
 
 use std::fmt::Write as _;
+use std::path::Path;
 
 use serde_json::json;
 use stitchcraft_formats::{Encoded, read_back};
+use stitchcraft_plan::profiles::REFERENCE;
 
+use super::plan::picture;
 use super::report::{self, Report};
-use super::{Entries, Outcome, Status, describe_file, describe_plan, describe_threads, distinct, output_format};
+use super::{Entries, Outcome, Status, asked_profile, describe_file, describe_plan, describe_threads, distinct, output_format};
 use super::{reader_warnings, render_diagnostics, unknown_colors};
 use crate::cli::ConvertArgs;
+use crate::rethread;
 
 /// Runs `stitch convert`.
 pub fn run(args: &ConvertArgs) -> Outcome {
+    let profile = match asked_profile(args.profile.as_deref()) {
+        Ok(asked) => asked.unwrap_or(REFERENCE),
+        Err(outcome) => return outcome,
+    };
+    let changes = match rethread::on(&args.thread, profile.palette.palette()) {
+        Ok(changes) => changes,
+        Err(why) => return Outcome::usage(why),
+    };
     let format = match output_format(args.format, &args.output) {
         Ok(format) => format,
         Err(outcome) => return outcome,
     };
     let mut report = Report::new(args.report.report.as_deref());
-    if let Err(outcome) = distinct(&[&args.file], &report.among(&[&args.output])) {
+    let writes: Vec<&Path> = std::iter::once(args.output.as_path()).chain(args.preview.as_deref()).collect();
+    if let Err(outcome) = distinct(&[&args.file], &report.among(&writes)) {
         return outcome;
     }
-    let (read, decoded) = match report.reads(&args.file) {
+    let (read, mut decoded) = match report.reads(&args.file) {
         Ok(read) => read,
         Err(outcome) => return outcome,
     };
@@ -41,6 +57,9 @@ pub fn run(args: &ConvertArgs) -> Outcome {
     if format.palette().is_some() {
         diagnostics.extend(unknown_colors(&decoded));
     }
+    let (plan, unsewn) = rethread::rethreaded(std::mem::take(&mut decoded.plan), &changes, profile.trims);
+    decoded.plan = plan;
+    diagnostics.extend(unsewn);
     // The design's name goes into the file's label; a file without one is named after the output.
     let stem = args.output.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
     let name = if decoded.name.is_empty() { stem } else { decoded.name.clone() };
@@ -56,6 +75,11 @@ pub fn run(args: &ConvertArgs) -> Outcome {
         Ok(back) => back,
         Err(bug) => return report.refuse(warnings, &[bug]),
     };
+    let image = match args.preview.as_ref().map(|path| (path, picture(&back, profile.trims))) {
+        Some((path, Ok(image))) => Some((path, image)),
+        Some((_, Err(undrawn))) => return report.refuse(warnings, &[undrawn]),
+        None => None,
+    };
     let said = warnings + &render_diagnostics(&diagnostics);
     let mut out = String::new();
     let _ = writeln!(out, "{} · {} → {}", args.file.display(), decoded.format, format.name());
@@ -63,7 +87,13 @@ pub fn run(args: &ConvertArgs) -> Outcome {
     describe_plan(&mut out, &back, None);
     describe_threads(&mut out, &decoded.plan, format.palette().map(|id| Entries::Written(id.palette())));
     report.sews((&args.output, format, &bytes), (&decoded.plan, &back));
-    if let Err(unwritten) = report.write(&[(&args.output, &bytes)], &diagnostics, &said) {
+    let mut written: Vec<(&Path, &[u8])> = vec![(&args.output, &bytes)];
+    if let Some((path, image)) = &image {
+        let _ = writeln!(out, "  preview   {} ({} × {} pixels)", path.display(), image.width, image.height);
+        report.say("preview", json!({ "path": report::text(path), "width": image.width, "height": image.height }));
+        written.push((path, &image.png));
+    }
+    if let Err(unwritten) = report.write(&written, &diagnostics, &said) {
         return unwritten;
     }
     Outcome { stdout: out, stderr: said, status: Status::Done }
@@ -86,7 +116,7 @@ mod tests {
     }
 
     fn convert(file: PathBuf, output: PathBuf, format: Option<Format>) -> Outcome {
-        run(&ConvertArgs { file, output, format, report: ReportArgs::default() })
+        run(&ConvertArgs { file, output, format, thread: Vec::new(), profile: None, preview: None, report: ReportArgs::default() })
     }
 
     fn read(path: &PathBuf) -> stitchcraft_formats::Decoded {

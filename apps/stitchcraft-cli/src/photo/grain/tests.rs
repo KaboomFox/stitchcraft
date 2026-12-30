@@ -1,4 +1,4 @@
-//! Cases of grain (`REQ-CLI-068`), worked out by hand.
+//! Cases of grain (`REQ-CLI-070`), worked out by hand.
 
 use stitchcraft_core::Budget;
 
@@ -27,7 +27,7 @@ fn cleaned_of(greys: &[u8], down: bool) -> Vec<u8> {
 }
 
 #[test]
-fn req_cli_068_grain_is_how_far_the_levels_spread_in_the_calmest_quarter_of_the_places() {
+fn req_cli_070_grain_is_how_far_the_levels_spread_in_the_calmest_quarter_of_the_places() {
     let near = |found: f64, is: f64| assert!((found - is).abs() < 1e-3, "{found} for {is}");
     // Every other pixel 6 levels up and the others 6 down.
     let board = |x: usize, y: usize| if (x + y).is_multiple_of(2) { 94 } else { 106 };
@@ -50,7 +50,7 @@ fn req_cli_068_grain_is_how_far_the_levels_spread_in_the_calmest_quarter_of_the_
 }
 
 #[test]
-fn req_cli_068_a_pixel_becomes_the_mean_of_those_near_it_in_place_and_in_colour() {
+fn req_cli_070_a_pixel_becomes_the_mean_of_those_near_it_in_place_and_in_colour() {
     for down in [false, true] {
         // 2 pixels on, up to 3 times the grain off.
         assert_eq!(cleaned_of(&[100, 200, 103], down), [102, 200, 102]);
@@ -68,7 +68,7 @@ fn req_cli_068_a_pixel_becomes_the_mean_of_those_near_it_in_place_and_in_colour(
 }
 
 #[test]
-fn req_cli_068_a_row_ends_at_the_pictures_side() {
+fn req_cli_070_a_row_ends_at_the_pictures_side() {
     // The last pixel of the first row and the first of the second are alike, and 3 columns apart.
     let greys = [10, 50, 200, 100, 103, 150, 230, 30];
     let rgba: Vec<u8> = greys.iter().flat_map(|level| grey(*level)).collect();
@@ -77,7 +77,7 @@ fn req_cli_068_a_row_ends_at_the_pictures_side() {
 }
 
 #[test]
-fn req_cli_068_a_pixel_off_in_one_channel_is_across_an_edge() {
+fn req_cli_070_a_pixel_off_in_one_channel_is_across_an_edge() {
     for channel in 0..3 {
         let mut rgba = [100, 100, 100, 255, 101, 101, 101, 255];
         rgba[4 + channel] = 110;
@@ -87,7 +87,7 @@ fn req_cli_068_a_pixel_off_in_one_channel_is_across_an_edge() {
 }
 
 #[test]
-fn req_cli_068_taking_grain_off_charges_for_each_pixel_in_each_pass() {
+fn req_cli_070_taking_grain_off_charges_for_each_pixel_in_each_pass() {
     let rgba = drawn(20, 10, |_, _| grey(100));
     let picture = Pixels { width: 20, height: 10, rgba: &rgba };
     let work = |of: &dyn Fn(&mut Meter)| {
@@ -105,7 +105,7 @@ fn req_cli_068_taking_grain_off_charges_for_each_pixel_in_each_pass() {
 }
 
 #[test]
-fn req_cli_068_of_a_picture_over_a_million_pixels_tiles_are_looked_at_first() {
+fn req_cli_070_of_a_picture_over_a_million_pixels_tiles_are_looked_at_first() {
     // Each pixel tells its tile and its place in it.
     let told = |x: usize, y: usize| [x / 128, y / 128, x % 128, 200 + y % 50].map(|part| u8::try_from(part).unwrap());
     let part_of = |width: usize, height: usize| {

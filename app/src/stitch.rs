@@ -4,6 +4,7 @@
 //! then the file every other way in makes, byte for byte, a design that breaks `stitch` can't take the window with it, and the window's
 //! dependencies stay out of the engine's. Everything it shows comes from the JSON report and the picture `stitch` writes.
 
+use std::collections::BTreeMap;
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -76,7 +77,22 @@ impl Programs {
     pub fn machines(&self) -> Result<Vec<Machine>, Trouble> {
         let folder = folder()?;
         let report = self.run("profiles", &[], &folder.path().join("machines.json"))?;
-        Ok(items(&report, "profiles").iter().filter_map(Machine::read).collect())
+        // The hoops of a machine, and most machines of a maker, know the same threads.
+        let mut known: BTreeMap<String, Vec<Spool>> = BTreeMap::new();
+        let mut machines = Vec::new();
+        for (profile, machine) in items(&report, "profiles").iter().filter_map(|profile| Some((profile, Machine::read(profile)?))) {
+            let palette = profile.get("threads").and_then(Value::as_str).unwrap_or_default();
+            let spools = match known.get(palette) {
+                Some(spools) => spools.clone(),
+                None => {
+                    let words = [OsStr::new("--profile"), OsStr::new(&machine.id)];
+                    let spools = spools(&self.run("palette", &words, &folder.path().join("palette.json"))?);
+                    known.entry(palette.to_string()).or_insert(spools).clone()
+                }
+            };
+            machines.push(Machine { spools, ..machine });
+        }
+        Ok(machines)
     }
 
     /// `design` planned for `machine` and turned `turn` degrees. `size` is the longer side of a file's design, or the height of words'
@@ -146,10 +162,102 @@ impl Programs {
         }
         words.extend(last);
         let report = self.run(name, &words, &folder.path().join("report.json"))?;
-        let read = |path: &Path| std::fs::read(path).map_err(|error| Trouble::of("", &error.to_string()));
-        let sewn = Sewn::read(&report, read(&file)?, &read(&picture)?).ok_or_else(|| Trouble::of("", "the report lacks something"))?;
+        let sewn = Sewn::read(&report, read(&file)?, &read(&picture)?).ok_or_else(lacking)?;
         Ok(Sewn { turn, ..sewn })
     }
+
+    /// `sewn` with `changes` made in turn to the threads it was planned in. The stitches stay, so a photo needs no second minute.
+    pub fn coloured(&self, sewn: Sewn, machine: &Machine, changes: &[Change]) -> Result<Sewn, Trouble> {
+        let folder = folder()?;
+        let at = |name: &str| folder.path().join(name);
+        let (planned, file) = (at("design").with_extension(&machine.extension), at("coloured").with_extension(&machine.extension));
+        std::fs::write(&planned, &sewn.planned.file).map_err(|error| Trouble::of("", &error.to_string()))?;
+        // Each thread is told by its places, for the file knows the machine's threads and not the design's own.
+        let threads = sewn.planned.threads.iter().flat_map(|thread| {
+            let to = changed(thread.rgb, changes);
+            thread.places.iter().flat_map(move |place| ["--thread".to_string(), format!("{place}={to}")])
+        });
+        let (threads, picture) = (threads.collect::<Vec<_>>(), at("coloured.png"));
+        let mut words = vec![planned.as_os_str(), OsStr::new("--output"), file.as_os_str(), OsStr::new("--preview"), picture.as_os_str()];
+        words.extend([OsStr::new("--profile"), OsStr::new(&machine.id)]);
+        words.extend(threads.iter().map(OsStr::new));
+        let report = self.run("convert", &words, &at("report.json"))?;
+        let now = Sewn::read(&report, read(&file)?, &read(&picture)?).ok_or_else(lacking)?;
+        Ok(Sewn { file: now.file, picture: now.picture, threads: now.threads, trims: now.trims, ..sewn })
+    }
+}
+
+/// The threads that `report` of `stitch palette` lists: greys from white to black, and then the colours round the wheel, light before dark.
+fn spools(report: &Value) -> Vec<Spool> {
+    let mut spools: Vec<Spool> = Vec::new();
+    for thread in items(report, "threads") {
+        let text = |key: &str| thread.get(key).and_then(Value::as_str);
+        let Some((name, rgb)) = text("name").zip(text("color").and_then(colour)) else { continue };
+        let named = spools.iter().all(|spool| spool.name != name).then(|| name.to_string());
+        spools.push(Spool { rgb, name: name.to_string(), named });
+    }
+    spools.sort_by_key(|spool| shade(spool.rgb));
+    spools
+}
+
+/// Where a colour comes among the spools: grey or not, which twelfth of the colour wheel it is in, and how dark it is.
+fn shade(rgb: [u8; 3]) -> (bool, i32, i32) {
+    let [red, green, blue] = rgb.map(i32::from);
+    let (most, least) = (red.max(green).max(blue), red.min(green).min(blue));
+    let (light, spread) = (red * 3 + green * 6 + blue, most - least);
+    if spread * 8 <= most {
+        return (false, 0, -light);
+    }
+    let sixth = if most == red {
+        (green - blue) * 60 / spread
+    } else if most == green {
+        120 + (blue - red) * 60 / spread
+    } else {
+        240 + (red - green) * 60 / spread
+    };
+    (true, (sixth + 15).rem_euclid(360) / 30, -light)
+}
+
+/// The bytes of the file at `path`.
+fn read(path: &Path) -> Result<Vec<u8>, Trouble> {
+    std::fs::read(path).map_err(|error| Trouble::of("", &error.to_string()))
+}
+
+/// What is said of a report without something the app shows.
+fn lacking() -> Trouble {
+    Trouble::of("", "the report lacks something")
+}
+
+/// What `changes`, made in turn, leave of the thread `rgb`, as `--thread` takes it.
+fn changed(rgb: [u8; 3], changes: &[Change]) -> String {
+    let (mut now, mut named) = (rgb, None);
+    for Change { from, to } in changes {
+        if now == *from {
+            (now, named) = (to.rgb, Some(to));
+        }
+    }
+    let [red, green, blue] = now;
+    named.and_then(|to| to.named.clone()).unwrap_or_else(|| format!("#{red:02x}{green:02x}{blue:02x}"))
+}
+
+/// Another thread that a person picked.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Change {
+    /// The colour of the thread it takes the place of, as the changes before it left it.
+    pub from: [u8; 3],
+    /// The thread picked.
+    pub to: Spool,
+}
+
+/// A thread of a machine, to pick.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Spool {
+    /// Its colour.
+    pub rgb: [u8; 3],
+    /// What the machine calls it.
+    pub name: String,
+    /// The name `stitch` knows it by: none for the second of a name.
+    pub named: Option<String>,
 }
 
 /// A folder for the files of one run, which goes with it.
@@ -176,6 +284,8 @@ pub struct Machine {
     pub extension: String,
     /// Whether it cuts the thread between parts itself.
     pub trims: bool,
+    /// The threads it knows, to pick from.
+    pub spools: Vec<Spool>,
 }
 
 impl Machine {
@@ -187,6 +297,7 @@ impl Machine {
             hoop: pair(profile.get("hoop_mm")?)?,
             extension: text("format")?.split(' ').next()?.to_ascii_lowercase(),
             trims: !text("trims")?.starts_with("none"),
+            spools: Vec::new(),
         })
     }
 }
@@ -196,8 +307,19 @@ impl Machine {
 pub struct Thread {
     /// Its colour.
     pub rgb: [u8; 3],
-    /// The colour in words, such as "dark blue".
+    /// The colour in words, such as "dark blue", or the thread's name.
     pub words: String,
+    /// Its places in the file's list, from 1: one, and one more for each time the machine stops and goes on in it.
+    pub places: Vec<usize>,
+}
+
+/// A design as it was planned, before a person picked other threads.
+#[derive(Clone, Debug)]
+pub struct Planned {
+    /// The machine file.
+    pub file: Vec<u8>,
+    /// Its threads.
+    pub threads: Vec<Thread>,
 }
 
 /// The letters of words as they sew.
@@ -232,18 +354,25 @@ pub struct Sewn {
     pub trims: u64,
     /// Each time a thread is put on the machine.
     pub threads: Vec<Thread>,
+    /// The design in its own threads.
+    pub planned: Planned,
 }
 
 impl Sewn {
     fn read(report: &Value, file: Vec<u8>, picture: &[u8]) -> Option<Sewn> {
         let number = |key: &str| report.get(key).and_then(Value::as_u64);
-        // A stop keeps the thread that is on the machine.
-        let changed = items(report, "threads").iter().filter(|thread| thread.get("stop").and_then(Value::as_bool) != Some(true));
-        let threads = changed.map(|thread| {
+        let mut threads: Vec<Thread> = Vec::new();
+        for (place, thread) in (1..).zip(items(report, "threads")) {
+            // A stop keeps the thread that is on the machine.
+            if let (Some(true), Some(on)) = (thread.get("stop").and_then(Value::as_bool), threads.last_mut()) {
+                on.places.push(place);
+                continue;
+            }
             let words = thread.get("words").and_then(Value::as_str)?.to_string();
-            Some(Thread { rgb: colour(thread.get("color")?.as_str()?)?, words })
-        });
+            threads.push(Thread { rgb: colour(thread.get("color")?.as_str()?)?, words, places: vec![place] });
+        }
         Some(Sewn {
+            planned: Planned { file: file.clone(), threads: threads.clone() },
             file,
             picture: Picture::read(picture)?,
             size: pair(report.get("size_mm")?)?,
@@ -256,7 +385,7 @@ impl Sewn {
             whole: report.get("drawn_mm").and_then(pair).map(|[across, down]| across.max(down)),
             stitches: number("stitches")?,
             trims: number("trims")?,
-            threads: threads.collect::<Option<_>>()?,
+            threads,
         })
     }
 }
@@ -382,7 +511,8 @@ mod tests {
         });
         let sewn = Sewn::read(&report, vec![7], &png).unwrap();
         assert_eq!((sewn.size, sewn.stitches, sewn.trims, &sewn.file[..]), ([60.4, 50.0], 5794, 2, &[7][..]));
-        assert_eq!(sewn.threads, [Thread { rgb: [0x1f, 0x3a, 0x6e], words: "dark blue".to_string() }]);
+        assert_eq!(sewn.threads, [Thread { rgb: [0x1f, 0x3a, 0x6e], words: "dark blue".to_string(), places: vec![1, 2] }]);
+        assert!(sewn.planned.file == [7] && sewn.planned.threads == sewn.threads);
         assert_eq!((sewn.picture.size, &sewn.picture.rgba[..]), ([1, 1], &[1, 2, 3, 255][..]));
         assert_eq!(sewn.letters, None);
         // A report of words has their height, and says when the font lacks something typed.
@@ -413,7 +543,7 @@ mod tests {
         assert!(first_error(&json!({})).is_none());
         let missing = Programs { stitch: "no/such/program".into(), vectorcraft: "no".into(), fonts: "no".into() };
         assert!(missing.machines().unwrap_err().details.contains("no/such/program"));
-        let machine = Machine { id: "a".into(), name: "A".into(), hoop: [1.0, 1.0], extension: "pes".into(), trims: true };
+        let machine = Machine { id: "a".into(), name: "A".into(), hoop: [1.0, 1.0], extension: "pes".into(), trims: true, spools: Vec::new() };
         let words = missing.sew(&Design::Words("Anna".into(), "a_font"), &machine, 0, None).unwrap_err();
         assert!(words.plain == UNLETTERED && words.details.contains("no/such/program"));
     }
@@ -436,5 +566,23 @@ mod tests {
     #[test]
     fn a_picture_is_told_by_its_extension() {
         assert!(is_picture(Path::new("a.JPG")) && is_picture(Path::new("b.png")) && !is_picture(Path::new("c.svg")));
+    }
+
+    #[test]
+    fn a_thread_is_changed_as_a_person_picks_one_after_another() {
+        let spool = |rgb: [u8; 3], named: Option<&str>| Spool { rgb, name: "Pink".to_string(), named: named.map(str::to_string) };
+        let changes = [Change { from: [1, 2, 3], to: spool([9, 9, 9], Some("Pink")) }, Change { from: [9, 9, 9], to: spool([10, 11, 12], None) }];
+        // The second of 2 threads of a name is told by its colour.
+        assert_eq!([changed([1, 2, 3], &changes[..1]), changed([1, 2, 3], &changes)], ["Pink", "#0a0b0c"]);
+        assert_eq!(changed([255, 0, 128], &changes), "#ff0080");
+    }
+
+    #[test]
+    fn spools_lie_as_a_person_looks_for_them() {
+        let listed = [("Red", "#e00000"), ("Black", "#000000"), ("Sky", "#80c0ff"), ("White", "#f0f0f0"), ("Navy", "#000080"), ("Sky", "#90c0ff")];
+        let report = json!({ "threads": listed.map(|(name, color)| json!({ "name": name, "color": color })) });
+        let spools = spools(&report);
+        assert_eq!(spools.iter().map(|spool| spool.name.as_str()).collect::<Vec<_>>(), ["White", "Black", "Red", "Sky", "Sky", "Navy"]);
+        assert_eq!(spools.iter().filter(|spool| spool.named.is_none()).map(|spool| spool.rgb).collect::<Vec<_>>(), [[0x90, 0xc0, 0xff]]);
     }
 }

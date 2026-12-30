@@ -49,6 +49,16 @@ files = ["docs/fixtures/wide.svg"]
 run = ["stitch plan wide.svg -o wide.pes"]
 
 [[example]]
+id = "plan-threads"
+files = ["docs/fixtures/badge.svg"]
+run = ["stitch plan badge.svg -o badge.pes"]
+
+[[example]]
+id = "plan-other-threads"
+files = ["docs/fixtures/badge.svg"]
+run = ["stitch plan badge.svg --thread \"#c8102e=Prussian Blue\" -o badge.pes"]
+
+[[example]]
 id = "plan-strokes"
 files = ["conformance/fixtures/svg/strokes.svg"]
 run = ["stitch plan strokes.svg -o strokes.pes --preview strokes.png --report strokes.json"]
