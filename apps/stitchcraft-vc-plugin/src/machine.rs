@@ -81,7 +81,7 @@ impl<'a> Asked<'a> {
         let found = match (self.machine, self.hoop) {
             (None, None) => Some(kept),
             (_, Some(hoop)) => its().find(|profile| profile.machine_and_hoop().1 == hoop),
-            (Some(_), None) => its().reduce(|largest, profile| if area(profile) > area(largest) { profile } else { largest }),
+            (Some(_), None) => its().max_by(|a, b| area(a).total_cmp(&area(b))),
         };
         found.ok_or_else(|| {
             let hoops = its().map(|profile| profile.machine_and_hoop().1).collect::<Vec<_>>().join(", ");
