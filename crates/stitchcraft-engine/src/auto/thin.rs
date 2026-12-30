@@ -337,7 +337,7 @@ impl Pass<'_, '_> {
             let kind = match role {
                 Role::Travel => Kind::Travel,
                 Role::Lock => Kind::Locks,
-                Role::Top | Role::Underlay | Role::Command => continue,
+                Role::Top | Role::Underlay | Role::Kept | Role::Command => continue,
             };
             let Some(before) = self.beside((block, here), false, meter)? else { continue };
             let Some(back) = self.beside((block, here), true, meter)? else { continue };

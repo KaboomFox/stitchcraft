@@ -223,6 +223,26 @@ Properties: needle points are the nodes in order plus only the documented splits
 a stitch kept longer than `max_stitch_length_mm` (`REQ-RUN-006`). Every stitch is at least as long as the
 shortest stitch (`REQ-RUN-008`).
 
+### The stitches of a finished design
+
+A design that a person bought comes as a machine file, which holds needle points and nothing else. Its shortest stitches are its
+knots. They measure 0.1 to 0.3 mm, under the shortest stitch of most machine profiles, and sewn as above about 1 stitch in 100 of
+the golden files was left out, the knots among them. Without them the thread can come loose.
+
+`keep_stitches` is StitchCraft's own setting for them (`REQ-RUN-014`). A manual stitch that sets it sews its nodes and nothing else:
+
+| | Without `keep_stitches` | With it |
+|---|---|---|
+| A stitch under the shortest | left out (`SC-W0403`) | sewn |
+| A node where the needle already is | sews nothing | sewn |
+| Bean stitch, `max_stitch_length_mm` | apply | change nothing |
+| Between its parts, and to the next element | sewn on where they are near | a jump |
+| Longer than the machine sews | split | split |
+
+The plan tags these stitches `Role::Kept`. Finalize passes over them when it leaves out points, and the plan checker lets them be
+short. A knot of the file is a knot already, so lock stitches are added only with `force_lock_stitches`, as to any manual stitch.
+Ink/Stitch has no such setting. It drops the shortest of the stitches by its own `min_stitch_len_mm`.
+
 ## Zigzag stroke (P2, M7)
 
 A zigzag along the path, as wide as its stroke. The needle crosses the path from side to side, as

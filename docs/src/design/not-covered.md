@@ -25,7 +25,7 @@ Counted when this page was written: 1 requirement(s) of level L4, checked by a s
 
 ### plan
 
-28 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 1 planned, without a case.
+29 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 1 planned, without a case.
 
 - **A-PLAN-1** A profile's hoop and its shortest and longest stitch are the machine's. Cases check a plan against its profile, never against a machine. Cited by REQ-PLAN-001, REQ-PLAN-002.
 - **A-PLAN-2** A machine puts each needle point where the file says, to its 0.1 mm grid. The fabric's pull and push are not modelled. Cited by REQ-PLAN-002.
@@ -40,9 +40,9 @@ Counted when this page was written: 1 requirement(s) of level L4, checked by a s
 
 ### formats
 
-16 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 1 planned, without a case.
+17 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 1 planned, without a case.
 
-- **A-FORMATS-1** A machine reads a PES or DST file as the pinned pyembroidery and StitchCraft's own reader do. Cases compare the 2 readers, never a machine. Cited by REQ-FMT-005, REQ-FMT-017.
+- **A-FORMATS-1** A machine reads a PES or DST file as the pinned pyembroidery and StitchCraft's own reader do. Cases compare the 2 readers, never a machine. Cited by REQ-FMT-005, REQ-FMT-018.
 - **A-FORMATS-2** A machine takes any file within its profile's limits. Limits of a machine that its profile doesn't give are not known.
 
 ### svg
@@ -117,7 +117,7 @@ Counted when this page was written: 1 requirement(s) of level L4, checked by a s
 
 ### strokes
 
-32 active requirement(s), 3 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
+33 active requirement(s), 3 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
 
 - **A-STROKES-1** A line's stitches that stay within their tolerance of the drawn path look like the path on fabric. Flat sides on a small circle show only in a sew-out.
 

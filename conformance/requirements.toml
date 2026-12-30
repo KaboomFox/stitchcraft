@@ -23,7 +23,7 @@ assumes = ["A-PLAN-1"]
 id = "REQ-PLAN-002"
 area = "plan"
 level = "L0"
-statement = "While sewing (the previous movement was a Normal stitch, with no trim since), every stitch of the plan is no longer than the profile maximum and no shorter than the profile minimum, except lock stitches — into or out of a lock point — which are at least 0.2 mm. A machine file rounds the plan's positions to 0.1 mm (REQ-FMT-002)."
+statement = "While sewing (the previous movement was a Normal stitch, with no trim since), every stitch of the plan is no longer than the profile maximum and no shorter than the profile minimum, except lock stitches — into or out of a lock point — which are at least 0.2 mm, and the stitches of a finished design (REQ-RUN-014), which have no shortest length. A machine file rounds the plan's positions to 0.1 mm (REQ-FMT-002)."
 milestone = "M1"
 status = "active"
 assumes = ["A-PLAN-1", "A-PLAN-2"]
@@ -49,7 +49,7 @@ status = "retired"
 id = "REQ-PLAN-005"
 area = "plan"
 level = "L0"
-statement = "While sewing (the previous movement was a Normal stitch, with no trim since), no stitch lands where the needle already is."
+statement = "While sewing (the previous movement was a Normal stitch, with no trim since), no stitch lands where the needle already is, but for one of a finished design (REQ-RUN-014)."
 milestone = "M1"
 status = "active"
 
@@ -273,6 +273,15 @@ level = "L1"
 statement = "A JEF file, Janome's, has each colour's index in the Janome palette, the smallest hoop that holds the design, how far the design reaches from the hoop's centre, and moves of at most 12.7 mm. A trim is 3 jumps to nowhere, and a stop a change to the same colour. A design that reaches out of 200 × 200 mm is refused (SC-E0602), since how a file names a larger hoop isn't known. The same design makes the same file on any day. The reader takes a file's start of stitches and its number of colours together for its signature. To it any run of jumps to nowhere is one trim, and a change to colour 0 or to the colour that is on is a stop."
 rationale = "Most of Janome's home machines read nothing else. The format is published nowhere, so its facts come from 2 public descriptions and an MIT library, and what they don't say is refused."
 milestone = "M11"
+status = "active"
+
+[[req]]
+id = "REQ-FMT-018"
+area = "formats/dst"
+level = "L2"
+statement = "A DST file names no thread. Its blocks are read as thread 1, thread 2 and so on, each in a made-up colour, 8 of them in turn, none of them black or white, so that 8 threads in a row differ. SC-W0604 says that the colours are made up."
+rationale = "Every thread was black before, and a picture of the design was a black shape. The colours tell its threads apart in a picture and in VectorCraft."
+milestone = "M17"
 status = "active"
 assumes = ["A-FORMATS-1"]
 
@@ -1482,6 +1491,15 @@ milestone = "M7"
 status = "active"
 
 [[req]]
+id = "REQ-RUN-014"
+area = "strokes/manual"
+level = "L2"
+statement = "A manual stitch with keep_stitches set sews every stitch it is drawn with and no other: a stitch shorter than the machine's shortest stays, as does one where the needle already is. Its bean stitch list and its longest stitch change nothing. Nothing after the generator leaves out one of its needle points, and only a stitch longer than the machine sews is split. The needle jumps to it and from it, and between its parts, however near they are. It gets lock stitches only where force_lock_stitches asks for them."
+rationale = "The shortest stitches of a finished design are the knots that hold its thread. Of the stitches of the golden files, about 1 in 100 was left out without this."
+milestone = "M17"
+status = "active"
+
+[[req]]
 id = "REQ-RIP-001"
 area = "strokes/ripple"
 level = "L2"
@@ -1822,6 +1840,15 @@ area = "plan/finalize"
 level = "L2"
 statement = "Every plan the engine returns passes the plan invariants for its machine profile; one that would not is a StitchCraft bug, reported as SC-E0009 instead of returned."
 milestone = "M3"
+status = "active"
+
+[[req]]
+id = "REQ-FIN-004"
+area = "plan/finalize"
+level = "L2"
+statement = "A plan with the stitches of a finished design (REQ-RUN-014) is moved by at most 0.05 mm each way from where REQ-ASM-005 puts it, so that the first of them lies on the 0.1 mm grid of machine files. A design whose stitches lie on that grid then has every one of them in the file it is written to, to the last 0.1 mm, wherever it lies on the page."
+rationale = "A design an odd number of steps wide has its middle halfway between 2 of them, and rounding its places there made stitches 0.1 mm longer or shorter than the file it came from has."
+milestone = "M17"
 status = "active"
 
 # ── Satin ──────────────────────────────────────────────────────────────────────────────────────────

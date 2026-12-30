@@ -79,6 +79,7 @@ pub fn stitchcraft_plan::palette::words(stitchcraft_plan::thread::Rgb) -> alloc:
 pub mod stitchcraft_plan::plan
 pub enum stitchcraft_plan::plan::Role
 pub stitchcraft_plan::plan::Role::Command
+pub stitchcraft_plan::plan::Role::Kept
 pub stitchcraft_plan::plan::Role::Lock
 pub stitchcraft_plan::plan::Role::Top
 pub stitchcraft_plan::plan::Role::Travel
@@ -122,6 +123,7 @@ pub stitchcraft_plan::plan::SewnStitch::index: usize
 pub stitchcraft_plan::plan::SewnStitch::role: stitchcraft_plan::plan::Role
 pub stitchcraft_plan::plan::SewnStitch::to: stitchcraft_core::units::Point
 impl stitchcraft_plan::plan::SewnStitch
+pub fn stitchcraft_plan::plan::SewnStitch::is_kept(&self) -> bool
 pub fn stitchcraft_plan::plan::SewnStitch::is_lock(&self) -> bool
 pub fn stitchcraft_plan::plan::SewnStitch::length(&self) -> f64
 pub struct stitchcraft_plan::plan::Stitch
@@ -321,6 +323,7 @@ pub enum stitchcraft_plan::PlanError
 pub stitchcraft_plan::PlanError::TooManyElements
 pub enum stitchcraft_plan::Role
 pub stitchcraft_plan::Role::Command
+pub stitchcraft_plan::Role::Kept
 pub stitchcraft_plan::Role::Lock
 pub stitchcraft_plan::Role::Top
 pub stitchcraft_plan::Role::Travel
@@ -405,6 +408,7 @@ pub stitchcraft_plan::SewnStitch::index: usize
 pub stitchcraft_plan::SewnStitch::role: stitchcraft_plan::plan::Role
 pub stitchcraft_plan::SewnStitch::to: stitchcraft_core::units::Point
 impl stitchcraft_plan::plan::SewnStitch
+pub fn stitchcraft_plan::plan::SewnStitch::is_kept(&self) -> bool
 pub fn stitchcraft_plan::plan::SewnStitch::is_lock(&self) -> bool
 pub fn stitchcraft_plan::plan::SewnStitch::length(&self) -> f64
 pub struct stitchcraft_plan::Stitch

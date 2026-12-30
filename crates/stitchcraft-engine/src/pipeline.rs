@@ -317,7 +317,7 @@ pub(crate) fn from_sewing(design: &Design, sewn: Sewing<'_>, profile: &MachinePr
                     Ok(if free { calm::calmed(first, whole, (&design.settings, profile, budget), &neighbours, (left, asked, before)) } else { first })
                 })
             }
-            Layer::Whole | Layer::Base => generate_with(whole, &design.settings, profile, &neighbours, budget, &mut meter),
+            Layer::Whole | Layer::Base | Layer::Kept => generate_with(whole, &design.settings, profile, &neighbours, budget, &mut meter),
             Layer::Underlay => underlay(element, &design.settings, profile, &neighbours, budget, meter).map(|(generation, layered)| {
                 held.extend(layered.map(|layered| (step.element, layered)));
                 generation

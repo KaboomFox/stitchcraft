@@ -35,11 +35,10 @@ read back:
 
 ## DST to PES
 
-A PES file needs a colour for each thread, and a DST file has none to give. Each thread becomes a black
-placeholder, and `SC-W0604` says so. The PES file gives each a Brother colour of its own, the nearest to
-black still free, from Black to Dark Gray, Dark Brown and on. The machine shows a new colour at each
-thread change, and pauses there as the DST file did. The colours it shows mean nothing. Load the threads
-the design's author gives.
+A PES file needs a colour for each thread, and a DST file has none to give. StitchCraft makes up a colour
+for each, red first and then blue, and `SC-W0604` says so. The PES file gives each the Brother colour nearest it. The machine
+shows a new colour at each thread change, and pauses there as the DST file did. The colours only tell the threads apart. Load the
+threads the design's author gives, or name them with `--thread`.
 
 The [machine formats design](../../design/formats.md) describes how each format is written and read.
 

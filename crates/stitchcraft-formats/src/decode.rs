@@ -9,7 +9,7 @@
 //! `stitch inspect` shows what is in the file, not a cleaned-up version of it.
 
 use stitchcraft_core::units::MACHINE_LIMIT;
-use stitchcraft_core::{Budget, Point};
+use stitchcraft_core::{Budget, Code, Diagnostic, Point};
 use stitchcraft_plan::{PaletteId, PlanBuilder, Provenance, Role, StitchPlan, Thread};
 
 use crate::error::DecodeError;
@@ -33,6 +33,15 @@ pub struct Decoded {
     /// Things in the file that are unusual but readable (an unknown thread index, a bad thumbnail
     /// offset), in the order they were found.
     pub warnings: Vec<String>,
+}
+
+impl Decoded {
+    /// `SC-W0604` when the format stores no thread colours, so that the plan's are made up.
+    pub fn unknown_colors(&self) -> Option<Diagnostic> {
+        self.palette.is_none().then(|| {
+            Diagnostic::new(Code::ThreadColorsUnknown, format!("{} stores no thread colours, so the colours shown are made up.", self.format))
+        })
+    }
 }
 
 /// Builds a plan from machine events, enforcing the limits every reader needs.

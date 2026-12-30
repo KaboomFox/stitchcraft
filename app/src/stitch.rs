@@ -144,14 +144,8 @@ impl Programs {
             // Down, so that a design as large as the hoop's room isn't rounded out of it.
             more.push(format!("--scale={:.1}", ((times * 1000.0 + 0.01).floor() / 10.0).max(FINISHED[0] * 100.0)));
         }
-        // A DST file names no thread, and each would be black.
-        let nameless = as_it_is.threads.len() > 1 && as_it_is.threads.iter().all(|thread| thread.rgb == [0, 0, 0]);
-        if nameless {
-            let given = as_it_is.threads.iter().zip(GIVEN.iter().cycle());
-            more.extend(given.flat_map(|(thread, rgb)| thread.places.iter().map(|place| format!("--thread={place}={}", as_asked((*rgb, None))))));
-        }
         let sewn = if more.is_empty() && turn == as_it_is.turn { as_it_is } else { made(turn, &more)? };
-        Ok(Sewn { whole: Some(longer(sewn.size)), sizes: Some(FINISHED.map(|times| own * times)), nameless, ..sewn })
+        Ok(Sewn { whole: Some(longer(sewn.size)), sizes: Some(FINISHED.map(|times| own * times)), ..sewn })
     }
 
     /// The design in the file `design`, as [`Programs::sew`] says.
@@ -467,6 +461,7 @@ impl Sewn {
 
     pub fn read(report: &Value, file: Vec<u8>, picture: &[u8]) -> Option<Sewn> {
         let number = |key: &str| report.get(key).and_then(Value::as_u64);
+        let said = |code: &str| items(report, "diagnostics").iter().any(|said| said.get("code").and_then(Value::as_str) == Some(code));
         let mut threads: Vec<Thread> = Vec::new();
         for (place, thread) in (1..).zip(items(report, "threads")) {
             // A stop keeps the thread that is on the machine.
@@ -483,12 +478,12 @@ impl Sewn {
             picture: Picture::read(picture)?,
             size: pair(report.get("size_mm")?)?,
             sizes: None,
-            nameless: false,
+            nameless: said(NAMELESS),
             turn: 0,
             letters: number_of(report, "height_mm").zip(report.get("heights_mm").and_then(pair)).map(|(height, heights)| Letters {
                 height,
                 heights,
-                lacking: items(report, "diagnostics").iter().any(|said| said.get("code").and_then(Value::as_str) == Some(NO_GLYPH)),
+                lacking: said(NO_GLYPH),
             }),
             whole: report.get("drawn_mm").and_then(pair).map(|[across, down]| across.max(down)),
             stitches: number("stitches")?,
@@ -534,13 +529,12 @@ impl Picture {
 
 /// How many times as large a finished design may sew: `stitch convert --scale` takes no other.
 const FINISHED: [f32; 2] = [0.9, 1.1];
-/// The colours the threads of a file that names none are shown in, one after the other.
-const GIVEN: [[u8; 3]; 8] =
-    [[200, 40, 40], [30, 80, 160], [235, 180, 40], [40, 130, 70], [130, 70, 150], [230, 120, 40], [60, 170, 180], [120, 80, 50]];
 /// `stitch`'s code for a design that doesn't fit the hoop.
 const TOO_LARGE: &str = "SC-E0701";
 /// Its code for characters a font lacks.
 const NO_GLYPH: &str = "SC-W1107";
+/// Its code for a file that names no thread, whose colours are made up.
+const NAMELESS: &str = "SC-W0604";
 /// What is said of a file that can't be sewn, for whatever reason.
 const UNOPENED: &str = "StitchCraft couldn't open this one. Try another picture, or save this one again as a PNG or JPEG file.";
 /// What is said of a machine file in a format that isn't read.

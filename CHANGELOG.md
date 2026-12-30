@@ -20,6 +20,8 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M17.6, its first part: a manual stitch can keep every stitch of a finished design, however short (`keep_stitches`, `REQ-RUN-014`).
+  Its knots are its shortest stitches, and they were left out before.
 - M11.1, for owners of a Janome. Its home machines read JEF files, and StitchCraft now writes them for hoops of up to 200 × 200 mm (`REQ-FMT-017`). It reads them too. The simple
   app and the exporters in VectorCraft have it too, and the Janome Memory Craft 500E has a profile. No Janome has sewn one yet.
 - M17.14: the plug-ins' download has the machine's threads as swatches for VectorCraft, and an export of a DST file there names the

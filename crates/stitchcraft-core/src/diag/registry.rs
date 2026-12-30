@@ -709,9 +709,9 @@ macro_rules! codes {
         UnreadableFile = "SC-E0603", Error, "Machine file could not be read";
 
         /// The file stores no thread colours (DST files never do: they only say where the machine pauses for
-        /// the next thread), so every thread has a black placeholder colour in previews. A PES file converted
-        /// from this one names each thread by the Brother colour nearest black that is still free (Black, Dark
-        /// Gray, Dark Brown and so on), which says nothing of the threads the design needs.
+        /// the next thread), so StitchCraft shows each thread in a colour made up for it, red first and then blue. A PES file
+        /// converted from this one names each thread by the Brother colour nearest that. The colours say which stitches
+        /// sew in one thread, and nothing of the threads the design needs.
         ///
         /// The stitches are not affected. Load the threads the design needs, in the order the design's
         /// author gives; StitchCraft cannot know them.
@@ -1023,6 +1023,12 @@ macro_rules! codes {
         ///
         /// Put them on in that order. "The same again" is a stop in one thread: leave it on, and start the machine again.
         VcThreadsOfDst = "SC-I0825", Info, "Threads of a DST file, in their order";
+
+        /// A machine file opened in VectorCraft has a needle hole alone between 2 jumps, where the needle goes down once
+        /// and lays no thread. VectorCraft draws no line of one point, so the hole is left out.
+        ///
+        /// The message counts them. Nothing is missing from what the design sews.
+        VcHolesAlone = "SC-I0826", Info, "Needle holes without thread left out";
 
         /// A design setting that StitchCraft's Design Settings filter keeps with a VectorCraft document does not
         /// read: a length that is not a number of 0 or more, or a machine this StitchCraft doesn't have, as a

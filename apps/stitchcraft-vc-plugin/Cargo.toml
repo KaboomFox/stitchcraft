@@ -20,8 +20,9 @@ workspace = true
 # Settings from VectorCraft 0.16, Stroke to Satin, a heavy filter, from 0.17, Test Sheet, Auto-Route Satin
 # Columns and Auto-Route Running Stitch, heavy filters, and Tartan from 0.15), or without any, the M0.6 *hello*
 # effect the contract tests measure. Given more than one, the module is the first of fill, satin, stroke, auto,
-# pes, dst, jef, settings, stroke-to-satin, testsheet, route-satins, route-runs, tartan and lettering. Lettering is
-# the live effect that keeps a text object's embroidery font (M14.4).
+# pes, dst, jef, settings, stroke-to-satin, testsheet, route-satins, route-runs, tartan, lettering and open. Lettering is
+# the live effect that keeps a text object's embroidery font (M14.4), and open the importer of machine files
+# (M17.6).
 stroke = []
 satin = []
 fill = []
@@ -36,6 +37,7 @@ route-satins = []
 route-runs = []
 tartan = []
 lettering = []
+open = []
 
 [dependencies]
 serde = { workspace = true }

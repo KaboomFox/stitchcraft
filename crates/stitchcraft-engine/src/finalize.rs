@@ -17,7 +17,8 @@
 //!    lock stitch, whose shortest is 0.2 mm. A stitch is kept only if it is still long enough once the
 //!    plan is moved to the hoop's centre (step 3), whose rounding may shorten it by a few billionths of a
 //!    millimetre. `SC-I0504` says how many were left out. The rule is one function, `thin`, which the
-//!    generators that join pieces of their own share, so that they leave finalize nothing to thin.
+//!    generators that join pieces of their own share, so that they leave finalize nothing to thin. A stitch of a finished design
+//!    ([`Role::Kept`]) stays whatever its length: its file's shortest stitches are its knots (`REQ-RUN-014`).
 //! 2. **The longest stitch.** A stitch longer than the machine's is split into equal parts: a hand-placed
 //!    stitch, say, or a custom lock's long step (`SC-I0703`). Each part counts against the stitch budget.
 //! 3. **The hoop's centre.** The fitted plan is moved so the design's origin, or else the centre of the
@@ -88,7 +89,7 @@ pub(crate) fn fitted(
     for block in &mut plan.blocks {
         block.stitches = fitted.block(&block.stitches, meter)?;
     }
-    let plan = turned(centred(plan, settings.origin), settings.rotate_on_export);
+    let plan = on_grid(turned(centred(plan, settings.origin), settings.rotate_on_export));
     let mut diagnostics = fitted.diagnostics();
     let changes = plan.stats().changes_including_stops();
     let max = profile.format.max_color_changes();
@@ -138,6 +139,21 @@ fn turned(mut plan: StitchPlan, turn: Turn) -> StitchPlan {
     }
     for stitch in plan.blocks.iter_mut().flat_map(|b| b.stitches.iter_mut()) {
         stitch.at = turn.apply(stitch.at).unwrap_or(stitch.at);
+    }
+    plan
+}
+
+/// `plan` moved by at most 0.05 mm each way, so that the first stitch of its first finished design ([`Role::Kept`]) lies on the 0.1 mm
+/// grid machine files hold, and the rest of that design with it. A design's middle often lies halfway between 2 steps of the grid. Each of its places
+/// would then round one way or the other, and stitches come out 0.1 mm longer or shorter than the file had them.
+/// A plan without a finished design stays where it is.
+fn on_grid(mut plan: StitchPlan) -> StitchPlan {
+    let first = plan.stitches().find(|stitch| stitch.origin.role == Role::Kept).map(|stitch| stitch.at);
+    let Some((first, (x, y))) = first.and_then(|first| Some((first, first.to_tenths()?))) else { return plan };
+    reach!("REQ-FIN-004");
+    let by = (f64::from(x) / 10.0 - first.x(), f64::from(y) / 10.0 - first.y());
+    for stitch in plan.blocks.iter_mut().flat_map(|b| b.stitches.iter_mut()) {
+        stitch.at = Point::new(stitch.at.x() + by.0, stitch.at.y() + by.1).unwrap_or(stitch.at);
     }
     plan
 }
@@ -208,8 +224,8 @@ impl<'s> Fitted<'s> {
         let mut short_of = Vec::new();
         let kept = thin(
             std::mem::take(run),
-            |from, to| !at_least(from.at.distance(to.at) - MOVED, self.floor(from, to)),
-            |point| point.origin.role == Role::Lock,
+            |from, to| to.origin.role != Role::Kept && !at_least(from.at.distance(to.at) - MOVED, self.floor(from, to)),
+            |point| matches!(point.origin.role, Role::Lock | Role::Kept),
             |from, to| short_of.push(self.floor(from, to)),
         );
         for floor in short_of {

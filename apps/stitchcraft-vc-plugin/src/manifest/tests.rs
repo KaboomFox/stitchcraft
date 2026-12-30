@@ -175,8 +175,7 @@ fn req_vc_002_the_dialog_opens_with_the_method_and_ends_with_the_settings_every_
         assert_eq!(digitized, Some(("digitized_as", serde_json::json!("no"), Some("Digitized"), Some("Digitized as"))), "{each:?}");
     }
     let stroke = keys(Family::Stroke);
-    assert_eq!(stroke[..3], ["stroke_method", "repeats", "bean_stitch_repeats"]);
-    assert_eq!(stroke[3], "running_stitch_length_mm");
+    assert_eq!(stroke[..5], ["stroke_method", "keep_stitches", "repeats", "bean_stitch_repeats", "running_stitch_length_mm"]);
     // Another method's settings come after those the family shares, and before those every element
     // shares, as in Ink/Stitch.
     assert!(place(&stroke, "random_stitch_length_jitter_percent") < place(&stroke, "zigzag_spacing_mm"));

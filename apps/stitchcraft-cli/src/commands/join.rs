@@ -16,7 +16,7 @@ use stitchcraft_plan::profiles::REFERENCE;
 use super::convert::{Made, written};
 use super::inspect::quality::{Judge, Quality};
 use super::report::{self, Report};
-use super::{Outcome, asked_profile, distinct, output_format, reader_warnings, unknown_colors};
+use super::{Outcome, asked_profile, distinct, output_format, reader_warnings};
 use crate::cli::JoinArgs;
 use crate::join::{Place, centred, joined, numbered_on, placed, sewn_box, touch, turned};
 use crate::rethread;
@@ -51,7 +51,7 @@ pub fn run(args: &JoinArgs) -> Outcome {
     let warnings = reader_warnings(&first) + &reader_warnings(&added);
     let mut diagnostics: Vec<Diagnostic> = Vec::new();
     if format.palette().is_some() {
-        diagnostics.extend([&first, &added].into_iter().find_map(unknown_colors));
+        diagnostics.extend([&first, &added].into_iter().find_map(|file| file.unknown_colors()));
     }
     let names = [&first.name, &added.name].map(String::as_str).into_iter().filter(|name| !name.is_empty()).collect::<Vec<_>>().join(" ");
 

@@ -225,8 +225,8 @@ StitchCraft has a trim flag on every jump already, so only PES files with plain 
 `--thread` puts other threads in between the 2 (`REQ-CLI-068`): the stitches read are the stitches written.
 Records carry over
 literally (a DST file's 12 mm jump pieces stay separate jumps in a PES file), and what the new format
-cannot say is reported instead of guessed. A DST file's threads are placeholders, all black (`SC-W0604`).
-A PES file made from one names each by the Brother colour nearest black that is still free.
+cannot say is reported instead of guessed. A DST file's threads are placeholders, in
+8 made-up colours in turn (`SC-W0604`). A PES file made from one names each by the nearest Brother colour that is still free.
 
 ### Judging a file
 

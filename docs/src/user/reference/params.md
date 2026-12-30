@@ -54,7 +54,7 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | Group | Parameters | Applies to |
 |---|---|---|
 | [Common parameters](params/common.md) | 18 | every stitch type |
-| [Stroke parameters](params/stroke.md) | 1 | Running stitch, Ripple stitch, Zigzag stitch, Manual stitch |
+| [Stroke parameters](params/stroke.md) | 2 | Running stitch, Ripple stitch, Zigzag stitch, Manual stitch |
 | [Running parameters](params/running.md) | 4 | Running stitch, Ripple stitch |
 | [Repeat parameters](params/repeat.md) | 2 | Running stitch, Ripple stitch, Zigzag stitch, Manual stitch |
 | [Ripple parameters](params/ripple.md) | 20 | Ripple stitch |
@@ -187,6 +187,7 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | [`herringbone_width_mm`](params/tartan.md#herringbone_width_mm) | Herringbone width | Tartan parameters |
 | [`join_style`](params/ripple.md#join_style) | Join style | Ripple parameters |
 | [`join_style`](params/contour.md#join_style) | Join style | Contour parameters |
+| [`keep_stitches`](params/stroke.md#keep_stitches) | Keep every stitch | Stroke parameters |
 | [`line_count`](params/ripple.md#line_count) | Lines | Ripple parameters |
 | [`lock_custom_end`](params/common.md#lock_custom_end) | Custom end lock | Common parameters |
 | [`lock_custom_start`](params/common.md#lock_custom_start) | Custom start lock | Common parameters |

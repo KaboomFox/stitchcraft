@@ -16,7 +16,7 @@ use stitchcraft_plan::profiles;
 use stitchcraft_render::Settings;
 
 use super::report::{self, Report};
-use super::{Outcome, Status, asked_profile, distinct, reader_warnings, render_diagnostics, unknown_colors};
+use super::{Outcome, Status, asked_profile, distinct, reader_warnings, render_diagnostics};
 use crate::cli::{PreviewArgs, PreviewStyle};
 
 /// How a picture in `style` at `scale` pixels a millimetre is drawn, or why it can't be.
@@ -47,7 +47,7 @@ pub fn run(args: &PreviewArgs) -> Outcome {
     report.say("warnings", json!(decoded.warnings));
     report.say("profile", json!(profile.id));
     let warnings = reader_warnings(&decoded);
-    let diagnostics: Vec<_> = unknown_colors(&decoded).into_iter().collect();
+    let diagnostics: Vec<_> = decoded.unknown_colors().into_iter().collect();
     let image = match stitchcraft_render::preview(&decoded.plan, profile.trims, settings, &mut Budget::DEFAULT.meter()) {
         Ok(image) => image,
         Err(e) => return report.refuse(warnings + &render_diagnostics(&diagnostics), &[e.diagnostic()]),
@@ -131,7 +131,7 @@ mod tests {
     }
 
     #[test]
-    fn dst_files_get_placeholder_colours_and_say_so() {
+    fn dst_files_get_made_up_colours_and_say_so() {
         let dir = TempDir::new("preview");
         let out = preview(golden("testsheets/TS-01.dst"), dir.join("TS-01.png"), PreviewStyle::Realistic, 2.0);
         assert_eq!(out.status, Status::Done);

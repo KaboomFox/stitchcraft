@@ -57,6 +57,9 @@ pub enum Role {
     Travel,
     /// Tie-in and tie-off stitches that stop the thread from unravelling.
     Lock,
+    /// Stitches of a finished design, such as one that a person bought, as its file has them. They are sewn however short they are:
+    /// the shortest of them are its knots.
+    Kept,
     /// A trim or a stop.
     Command,
 }
@@ -163,6 +166,11 @@ impl SewnStitch {
     /// the lock, whose stitches may be as short as 0.2 mm.
     pub fn is_lock(&self) -> bool {
         self.role == Role::Lock || self.from_role == Role::Lock
+    }
+
+    /// Whether it is a stitch of a finished design, which stays as it is ([`Role::Kept`]).
+    pub fn is_kept(&self) -> bool {
+        self.role == Role::Kept
     }
 
     /// The stitch's length in millimetres.

@@ -645,7 +645,7 @@ impl Column {
         }
         // Its top stitches alone have no centre walk before them, and run from the rails' starts.
         let (layers, mut top, odd, hints) = match layer {
-            Layer::Whole | Layer::Base => (self.layers.clone(), self.top.clone(), self.odd, hints.clone()),
+            Layer::Whole | Layer::Base | Layer::Kept => (self.layers.clone(), self.top.clone(), self.odd, hints.clone()),
             Layer::Underlay => (self.layers.clone(), Vec::new(), self.odd, Hints { end: None, ..hints.clone() }),
             Layer::Top => (Vec::new(), self.top.clone(), false, Hints { start: None, ..hints.clone() }),
         };

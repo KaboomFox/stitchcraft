@@ -3,7 +3,7 @@
 //! The file is read the way `stitch inspect` reads it and written with the same writers as
 //! `stitch testsheet`, so the needle goes down at exactly the same 0.1 mm positions (both formats use
 //! that unit, so nothing is rounded twice). What the new format cannot say is reported, never guessed:
-//! a DST file stores no thread colours, so a PES file made from one names a placeholder colour for every
+//! a DST file stores no thread colours, so a PES file made from one names a made-up colour for every
 //! thread (`SC-W0604`). The other way round, DST records a stop as a pause for the next thread, which is
 //! what a stop is, but its machines cut the thread before every jump longer than 24.2 mm, where a PES
 //! machine leaves a jump thread: `SC-I0605` says how many. The summary's size and counts are the new
@@ -26,7 +26,7 @@ use stitchcraft_plan::{FormatId, MachineProfile, StitchPlan, TrimSupport};
 use super::plan::picture;
 use super::report::{self, Report};
 use super::{Entries, Outcome, Status, asked_profile, describe_file, describe_plan, describe_threads, distinct, output_format};
-use super::{reader_warnings, render_diagnostics, unknown_colors};
+use super::{reader_warnings, render_diagnostics};
 use crate::cli::ConvertArgs;
 use crate::join::{scaled, turned};
 use crate::rethread;
@@ -59,7 +59,7 @@ pub fn run(args: &ConvertArgs) -> Outcome {
     let warnings = reader_warnings(&decoded);
     let mut diagnostics = Vec::new();
     if format.palette().is_some() {
-        diagnostics.extend(unknown_colors(&decoded));
+        diagnostics.extend(decoded.unknown_colors());
     }
     // Turned and resized first, so that the picture and the counts are of what sews. Without either the file stays where it lies.
     let mut plan = std::mem::take(&mut decoded.plan);
@@ -205,7 +205,7 @@ mod tests {
         let (source, output) = (conformance("golden/testsheets/TS-01.dst"), dir.join("TS-01-from-dst.bin"));
         let out = convert(source.clone(), output.clone(), Some(Format::Pes));
         assert_eq!(out.status, Status::Done, "{}", out.stderr);
-        assert!(out.stderr.starts_with("warning SC-W0604: DST stores no thread colours; every thread is a black placeholder."), "{}", out.stderr);
+        assert!(out.stderr.starts_with("warning SC-W0604: DST stores no thread colours, so the colours shown are made up."), "{}", out.stderr);
         assert_eq!(events(&read(&output).plan), events(&read(&source).plan));
         // A file that cannot be written: what was said is printed all the same (REQ-CLI-006).
         let nowhere = dir.join("no-such-folder").join("TS-01.pes");

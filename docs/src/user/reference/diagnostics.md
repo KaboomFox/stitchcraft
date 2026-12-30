@@ -1149,9 +1149,9 @@ StitchCraft does not know yet: please report it with the file.
 **Warning** — Thread colours unknown
 
 The file stores no thread colours (DST files never do: they only say where the machine pauses for
-the next thread), so every thread has a black placeholder colour in previews. A PES file converted
-from this one names each thread by the Brother colour nearest black that is still free (Black, Dark
-Gray, Dark Brown and so on), which says nothing of the threads the design needs.
+the next thread), so StitchCraft shows each thread in a colour made up for it, red first and then blue. A PES file
+converted from this one names each thread by the Brother colour nearest that. The colours say which stitches
+sew in one thread, and nothing of the threads the design needs.
 
 The stitches are not affected. Load the threads the design needs, in the order the design's
 author gives; StitchCraft cannot know them.

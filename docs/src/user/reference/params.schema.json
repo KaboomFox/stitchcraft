@@ -1870,6 +1870,20 @@
         }
       ]
     },
+    "keep_stitches": {
+      "default": false,
+      "description": "Sew every stitch as it is drawn, however short, with no other added or left out. For a design that comes from a machine file, whose shortest stitches are the knots that hold its thread. Bean stitch and the longest stitch then change nothing.",
+      "title": "Keep every stitch",
+      "type": "boolean",
+      "x-stitchcraft": {
+        "applies_to": [
+          "manual_stitch"
+        ],
+        "group": "Stroke",
+        "origin": "stitchcraft",
+        "stability": "stable"
+      }
+    },
     "line_count": {
       "default": 10,
       "description": "How many lines the ripple sews. The first is the stroke's own line, or a column's first rail, and the last the target point, or the second rail. Along a guide, how many copies of the line it places. With `min_line_dist_mm`, this keeps only the count's parity, odd or even.",
@@ -3795,7 +3809,8 @@
       },
       {
         "keys": [
-          "stroke_method"
+          "stroke_method",
+          "keep_stitches"
         ],
         "name": "StrokeParams",
         "title": "Stroke parameters"
