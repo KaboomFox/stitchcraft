@@ -1462,6 +1462,36 @@ line = "points.get(before).zip(points.get(i)).zip(points.get(after)).map_or(0.0,
 why = "inward is the sign of an area that isn't 0, 1 or -1, and dividing by either is multiplying by it"
 
 [[equivalent]]
+file = "crates/stitchcraft-engine/src/generators/satin/round.rs"
+mutant = "replace < with <= in End::foot"
+line = "let straight = |(from, to): &(&Point, &Point)| (self.across(**to).abs() - self.half).abs() < STRAY && self.along(**to) >= self.along(**from);"
+why = "a rail's point exactly a hundredth of a millimetre off its line: how its place rounds decides on which side of the limit it falls"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/generators/satin/round.rs"
+mutant = "replace > with >= in End::of"
+line = "let into = first.iter().map(|point| end.along(*point)).find(|along| along.abs() > SAME)?;"
+why = "a point exactly a millionth of a millimetre in lies on the same side of the end as the points after it, and says the same way"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/generators/satin/round.rs"
+mutant = "replace - with + in End::closed_in"
+line = "let mut closed: Vec<Point> = (1..=PLACES).rev().filter_map(on_circle).filter(|point| self.along(*point) < foot - SAME).collect();"
+why = "a place of the circle within a millionth of a millimetre of the foot would stay as a point beside it, and nothing sews otherwise"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/generators/satin/round.rs"
+mutant = "replace < with <= in End::closed_in"
+line = "let mut closed: Vec<Point> = (1..=PLACES).rev().filter_map(on_circle).filter(|point| self.along(*point) < foot - SAME).collect();"
+why = "a place of the circle exactly a millionth of a millimetre before the foot would stay as a point beside it, and nothing sews otherwise"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/generators/satin/round.rs"
+mutant = "replace > with >= in End::closed_in"
+line = "closed.extend(around.filter(|(_, after)| self.along(**after) > foot + SAME).map(|(before, after)| {"
+why = "a rail's point exactly a millionth of a millimetre past the foot would get a second point that far before it, on the same line, and nothing sews otherwise"
+
+[[equivalent]]
 file = "crates/stitchcraft-engine/src/generators/satin/pairs.rs"
 mutant = "replace > with < in even"
 line = "for step in u32::from(k > 0)..=count {"

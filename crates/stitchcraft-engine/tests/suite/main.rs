@@ -56,6 +56,7 @@ mod auto_pictures;
 mod auto_points;
 mod auto_pull_in;
 mod auto_reach;
+mod auto_round_ends;
 mod auto_row_ends;
 mod auto_rows;
 mod auto_rules;

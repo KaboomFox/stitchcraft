@@ -747,6 +747,26 @@ the shortest stitch of the column's last needle point moves that point to the en
 stitch, often a top stitch, then goes to the end in one stitch. Ink/Stitch sews the end as a stitch of
 its own, which its stitch plan drops when it is no longer than its shortest stitch.
 
+## Round ends
+
+A column whose `round_ends` says so, StitchCraft's own setting, ends in a half circle at its start, its end or
+both (`REQ-SAT-038`, M13.81). Over the last half of the column's width both rails close in along the circle,
+after they are turned and pushed. The top stitches grow shorter there, and the underlays stay inside. The rails
+close in up to where a stitch is 0.8 mm long. A narrow column's last stitch is 0.7 of its width.
+
+The 2 rails close in alike, and the places as far along each pair without a rung. The rungs that lay in the end
+are left out. On a line that comes back to its own start, one of them would find the rails of the line's other
+end nearer than its own.
+
+A column narrower than 0.8 mm ends square, and so does one whose rails don't start square to its end. A
+line may bend right beside its end. The rail inside the bend then runs straight for less than half the width, and
+it closes in up to the bend. An end whose rail bends sooner than 0.6 of half the width in is left square, because
+the step from the circle to the rail would show.
+
+The [routing tools](../routing.md) cut a column along its square rails, and each piece keeps those of the
+column's round ends that it has. Automatic digitizing sets `round_ends` on the column of a line drawn with round
+caps ([stitch types by width](../image-to-embroidery.md#stitch-types-by-width), `REQ-AUTO-282`).
+
 ## Sewn from its end
 
 A column whose `sewn_from_end` is on, StitchCraft's own setting, is sewn from its end (`REQ-SAT-034`,

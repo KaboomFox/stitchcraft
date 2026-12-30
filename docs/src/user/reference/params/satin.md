@@ -241,6 +241,19 @@ Automatic digitizing sets `auto_point_taper_mm` on its columns.
 - **Ink/Stitch:** none; this is StitchCraft's own
 - **Experimental:** designs that use it may stitch differently in a later version
 
+## Ends
+
+### `round_ends`
+
+**Round ends.** Which ends of the column are round. A round end is a half circle: over the last half of the column's
+width the stitches grow shorter, down to 0.8 mm. An end stays square where the column is narrower than
+that, starts aslant or bends right away. Automatic digitizing sets this on a line drawn with round caps.
+
+- **Accepts:** one of `none` (None), `start` (Start), `end` (End), `both` (Both)
+- **Default:** `none`
+- **Ink/Stitch:** none; this is StitchCraft's own
+- **Experimental:** designs that use it may stitch differently in a later version
+
 ## Random variation
 
 ### `random_width_decrease_percent`

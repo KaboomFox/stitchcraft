@@ -2878,6 +2878,29 @@
         "stability": "stable"
       }
     },
+    "round_ends": {
+      "default": "none",
+      "description": "Which ends of the column are round. A round end is a half circle: over the last half of the column's width the stitches grow shorter, down to 0.8 mm. An end stays square where the column is narrower than that, starts aslant or bends right away. Automatic digitizing sets this on a line drawn with round caps.",
+      "enum": [
+        "none",
+        "start",
+        "end",
+        "both"
+      ],
+      "title": "Round ends",
+      "type": "string",
+      "x-stitchcraft": {
+        "applies_to": [
+          "satin_column",
+          "e_stitch",
+          "s_stitch",
+          "zigzag"
+        ],
+        "group": "Ends",
+        "origin": "stitchcraft",
+        "stability": "experimental"
+      }
+    },
     "row_spacing_mm": {
       "default": 0.25,
       "description": "How far apart the rows are, measured square to them, or a contour fill's rings, or a circular fill's circles. Rows closer together cover the fabric more fully, and pull it in more. A meander fill's underlay rows lie 3 of them apart.",
@@ -3959,6 +3982,7 @@
           "sewn_from_end",
           "push_compensation_mm",
           "point_taper_mm",
+          "round_ends",
           "random_width_decrease_percent",
           "random_width_increase_percent",
           "random_zigzag_spacing_percent",

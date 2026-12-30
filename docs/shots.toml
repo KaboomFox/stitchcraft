@@ -1642,6 +1642,20 @@ panels = [
 ]
 
 [[shot]]
+id = "auto-round-ends"
+kind = "stitch"
+fixture = "docs/fixtures/round-ends.svg"
+auto = true
+scale = 7.0
+style = "realistic"
+allow = ["SC-I0901", "SC-I0907", "SC-I0912", "SC-I0909", "SC-I0504", "SC-I0931", "SC-I1119"]
+alt = "4 blue and red lines of 2 to 5.6 mm and a sun of 8 orange rays round a gold disc, all drawn with round ends. On the left every line ends square, as before M13.81, and the rays look like blocks. On the right, the default: each line ends in a half circle, as it is drawn."
+panels = [
+  { caption = "square ends, as before", params = { round_ends = "none" } },
+  { caption = "round ends, the default" },
+]
+
+[[shot]]
 id = "auto-touching-fills"
 kind = "stitch"
 fixture = "docs/fixtures/touching-fills.svg"
@@ -2049,7 +2063,7 @@ auto = true
 style = "simple"
 scale = 6.0
 allow = ["SC-I0901", "SC-I0907", "SC-I0912", "SC-I0909", "SC-I0504", "SC-I1119", "SC-I0931"]
-alt = "The sun drawn crossing its disc in the simple style: 8 orange rays, one path drawn top, bottom, left, right and then the diagonals, round a gold disc that sews first as a tatami fill. The rays sew as satin columns in order round the disc, and dashes show the short moves between them, each from the end of a ray to the next ray beside it. Small blue squares mark the stops before the 3 longest, where the machine cuts the thread. No move crosses the disc. The rays end square where they were drawn round."
+alt = "The sun drawn crossing its disc in the simple style: 8 orange rays, one path drawn top, bottom, left, right and then the diagonals, round a gold disc that sews first as a tatami fill. The rays sew as satin columns in order round the disc, and dashes show the short moves between them, each from the end of a ray to the next ray beside it. Small blue squares mark the stops before the 3 longest, where the machine cuts the thread. No move crosses the disc. The rays end round, as they were drawn."
 
 [[shot]]
 id = "sun-order-round"

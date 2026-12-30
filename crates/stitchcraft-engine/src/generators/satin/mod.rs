@@ -33,6 +33,7 @@ mod ends;
 mod lie;
 mod mitred;
 mod pairs;
+pub(crate) mod round;
 pub(crate) use pairs::OFF;
 mod short;
 mod split;
@@ -119,6 +120,10 @@ pub const START_AT_NEAREST_POINT: &str = "start_at_nearest_point";
 /// The key of the setting that sews a satin column from its end, the same needle points the other way round
 /// (`REQ-SAT-034`). The order of automatic digitizing sets it on a column it starts at its end (`REQ-AUTO-223`).
 pub const SEWN_FROM_END: &str = "sewn_from_end";
+
+/// The key of the setting that closes a satin column's ends in along a half circle (`REQ-SAT-038`). Automatic
+/// digitizing sets it on the column of a line drawn with round caps (`REQ-AUTO-282`).
+pub const ROUND_ENDS: &str = "round_ends";
 
 /// The key of the setting that ends a satin column near where the next element starts, which automatic
 /// digitizing turns off: its order starts the next element near the column's end already.
@@ -287,6 +292,15 @@ params! {
         /// and a point sews as wide as twice the compensation. 2 values set the start, then the end.
         /// Automatic digitizing sets `auto_point_taper_mm` on its columns.
         point_taper_mm: LengthPair = "0", label "Point taper", range (0.0, 10.0),
+            origin Origin::StitchCraft, stability Stability::Experimental;
+    }
+
+    "Ends" {
+        /// Which ends of the column are round. A round end is a half circle: over the last half of the column's
+        /// width the stitches grow shorter, down to 0.8 mm. An end stays square where the column is narrower than
+        /// that, starts aslant or bends right away. Automatic digitizing sets this on a line drawn with round caps.
+        round_ends: Choice = "none", label "Round ends",
+            options ["none" => "None", "start" => "Start", "end" => "End", "both" => "Both"],
             origin Origin::StitchCraft, stability Stability::Experimental;
     }
 
