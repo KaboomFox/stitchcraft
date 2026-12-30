@@ -28,6 +28,8 @@ const OURS: [(&str, &[u8]); 4] = [
 ];
 /// Stitches drawn small stay even, and don't make rings and waves.
 const SMOOTH: egui::TextureOptions = egui::TextureOptions { mipmap_mode: Some(egui::TextureFilter::Linear), ..egui::TextureOptions::LINEAR };
+/// The most pixels on the longer side of a card's picture: twice what it has on a screen, for those with 2 to a point.
+const CARD: usize = 480;
 /// How much larger everything is with "Bigger words".
 const BIGGER: f32 = 1.25;
 /// The cloth round a design in `stitch`'s picture, in millimetres on each side.
@@ -111,8 +113,8 @@ impl Gallery {
                 Ok((place, sewn)) => {
                     if let Some(frame) = self.frames.get_mut(place) {
                         *frame = match sewn {
-                            Ok(sewn) if sewn.turn == 90 => Frame::Sewn(texture(ctx, &sewn.picture.turned_back())),
-                            Ok(sewn) => Frame::Sewn(texture(ctx, &sewn.picture)),
+                            Ok(sewn) if sewn.turn == 90 => Frame::Sewn(small_texture(ctx, &sewn.picture.turned_back())),
+                            Ok(sewn) => Frame::Sewn(small_texture(ctx, &sewn.picture)),
                             Err(trouble) => Frame::Refused(if trouble.is_too_large() { "Too long for the hoop" } else { "Can't be sewn" }),
                         };
                     }
@@ -148,6 +150,8 @@ pub struct App {
     view: View,
     machines: Vec<Machine>,
     machine: Option<Machine>,
+    /// The name of the machine whose hoops are asked about; without one the machine is asked for first.
+    model: Option<String>,
     /// The machine chosen another day, by its profile's id.
     remembered: Option<String>,
     design: Option<Design>,
@@ -190,6 +194,7 @@ impl App {
             view: View::Hoop,
             machines: Vec::new(),
             machine: None,
+            model: None,
             remembered,
             design: None,
             size: None,
@@ -330,10 +335,13 @@ impl App {
         self.start(ctx, move || Answer::Sewn(programs.coloured(sewn, &machine, &changes).map(Box::new)));
     }
 
-    /// Chooses the first machine.
+    /// Chooses the first machine, and then the first of its hoops.
     pub fn choose_first(&mut self, ctx: &egui::Context) {
-        if let Some(first) = self.machines.first().cloned() {
-            self.choose(ctx, first);
+        let first = self.machines.first().cloned();
+        match first {
+            Some(first) if self.model.is_none() => self.choose_model(ctx, named(&first).0),
+            Some(first) => self.choose(ctx, first),
+            None => {}
         }
     }
 
@@ -471,38 +479,84 @@ impl App {
         }
     }
 
-    /// Which hoop?
+    /// Which machine, and which of its hoops?
     fn hoops(&mut self, ui: &mut Ui) {
-        ui.heading("Which hoop will you use?");
-        ui.label(quiet("Hold yours next to the screen if you aren't sure. You can change it later."));
-        ui.add_space(20.0);
+        match self.model.clone() {
+            Some(model) => self.hoops_of(ui, &model),
+            None => self.models(ui),
+        }
+    }
+
+    /// Which machine?
+    fn models(&mut self, ui: &mut Ui) {
+        ui.heading("Which machine do you have?");
+        ui.label(quiet("Its name is on the front. You can change it later."));
+        ui.add_space(16.0);
         self.waiting(ui, "Getting ready…");
         self.told(ui);
-        let tallest = self.machines.iter().map(|machine| machine.hoop[1]).fold(1.0, f32::max);
-        let machines = self.machines.clone();
-        // A little under a third, because a third rounded up puts the last hoop out of sight.
-        let each = vec2(((ui.available_width() - 24.0 * 2.0) / 3.0).floor() - 1.0, 400.0);
+        let mut models: Vec<String> = self.machines.iter().map(|machine| named(machine).0).collect();
+        models.sort_unstable_by_key(|model| by_number(model));
+        models.dedup();
+        let gap = 14.0;
+        let columns = ((ui.available_width() / 270.0) as usize).max(1);
+        let each = vec2(((ui.available_width() - gap * (columns - 1) as f32) / columns as f32).floor() - 1.0, 58.0);
+        egui::Grid::new("models").spacing(vec2(gap, gap)).show(ui, |ui| {
+            for (place, model) in models.into_iter().enumerate() {
+                if ui.add_sized(each, plain_button(&model)).clicked() {
+                    self.choose_model(ui.ctx(), model);
+                }
+                if (place + 1) % columns == 0 {
+                    ui.end_row();
+                }
+            }
+        });
+        ui.add_space(20.0);
+        ui.label(quiet(
+            "Not here? Most Brother and Baby Lock machines read the same files. Pick one with a hoop like yours, and try it on spare cloth first.",
+        ));
+    }
+
+    /// Goes on to the hoops of the machine `model`, or past them when it has one.
+    fn choose_model(&mut self, ctx: &egui::Context, model: String) {
+        let mut hoops = self.machines.iter().filter(|machine| named(machine).0 == model);
+        match (hoops.next().cloned(), hoops.next()) {
+            (Some(only), None) => self.choose(ctx, only),
+            _ => self.model = Some(model),
+        }
+    }
+
+    /// Which hoop of the machine `model`?
+    fn hoops_of(&mut self, ui: &mut Ui, model: &str) {
+        ui.heading("Which hoop will you use?");
+        ui.horizontal(|ui| {
+            ui.set_height(44.0);
+            ui.spacing_mut().item_spacing.x = 0.0;
+            ui.label(quiet(format!("The {model} takes these. Hold yours next to the screen if you aren't sure.")));
+            if ui.add(link("Another machine").min_size(vec2(0.0, 44.0))).clicked() {
+                self.model = None;
+            }
+        });
+        ui.add_space(20.0);
+        let machines: Vec<Machine> = self.machines.iter().filter(|machine| named(machine).0 == model).cloned().collect();
+        let tallest = machines.iter().map(|machine| machine.hoop[1]).fold(1.0, f32::max);
+        // A little under a third or a quarter, because one rounded up puts the last hoop out of sight.
+        let columns = machines.len().clamp(3, 4) as f32;
+        let each = vec2(((ui.available_width() - 24.0 * (columns - 1.0)) / columns).floor() - 1.0, 400.0);
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = vec2(24.0, 24.0);
             for machine in machines {
-                let (maker, size) = named(&machine);
+                let (_, size) = named(&machine);
                 let pressed = card(ui, each, &machine.name, |painter, place| {
-                    let scale = 230.0 / tallest;
+                    let scale = 250.0 / tallest;
                     let [across, down] = machine.hoop.map(|side| side * scale);
-                    hoop(painter, Rect::from_center_size(place.center_top() + vec2(0.0, 160.0), vec2(across, down)));
-                    let bottom = place.center_bottom();
-                    words(painter, bottom - vec2(0.0, 62.0), Align2::CENTER_CENTER, &capital(&size), 21.0, true, INK);
-                    words(painter, bottom - vec2(0.0, 34.0), Align2::CENTER_CENTER, &maker, 17.0, false, QUIET);
+                    hoop(painter, Rect::from_center_size(place.center_top() + vec2(0.0, 172.0), vec2(across, down)));
+                    words(painter, place.center_bottom() - vec2(0.0, 44.0), Align2::CENTER_CENTER, &capital(&size), 21.0, true, INK);
                 });
                 if pressed.clicked() {
                     self.choose(ui.ctx(), machine);
                 }
             }
         });
-        ui.add_space(20.0);
-        ui.label(quiet(
-            "Another machine? Most Brother machines read the same files. Pick the hoop closest to yours, and try it on spare cloth first.",
-        ));
     }
 
     /// Which design?
@@ -569,7 +623,10 @@ impl App {
             ui.spacing_mut().button_padding.x = 10.0;
             ui.label(quiet(format!("{maker}, {size}")).size(17.0));
             if ui.add(link("Change").min_size(vec2(0.0, 44.0))).clicked() {
-                self.view = View::Hoop;
+                // Another hoop is asked for more often than another machine.
+                let model = maker;
+                let several = self.machines.iter().filter(|machine| named(machine).0 == model).count() > 1;
+                (self.model, self.view) = (several.then_some(model), View::Hoop);
             }
         });
     }
@@ -855,7 +912,9 @@ impl App {
 
     fn help_window(&mut self, ui: &mut Ui) {
         let text = match self.view {
-            View::Hoop => "The hoop is the frame that holds your cloth. Its size is printed on it. Press the picture of yours.",
+            View::Hoop => {
+                "Press the name of your machine. The hoop is the frame that holds your cloth, and its size is printed on it. Press the picture of yours."
+            }
             View::Start => {
                 "Press \"Open a picture\", find your picture and click it twice. Large, clear shapes sew best. Press \"Write a name\" to sew words. To see how it works first, press one of ours."
             }
@@ -907,6 +966,31 @@ fn texture(ctx: &egui::Context, picture: &Picture) -> egui::TextureHandle {
     ctx.load_texture("sewn", egui::ColorImage::from_rgba_unmultiplied(picture.size, &without_cloth(&picture.rgba)), SMOOTH)
 }
 
+/// `picture` of a design for a card. The graphics card leaves pixels out of a picture drawn at a quarter of its size, and rows of
+/// stitches then come out as patches. Here each pixel is the mean of those it stands for.
+fn small_texture(ctx: &egui::Context, picture: &Picture) -> egui::TextureHandle {
+    let image = egui::ColorImage::from_rgba_unmultiplied(picture.size, &without_cloth(&picture.rgba));
+    ctx.load_texture("sewn small", smaller(&image, CARD), SMOOTH)
+}
+
+/// `image` with squares of its pixels made one, so many that its longer side has no more than `most`.
+fn smaller(image: &egui::ColorImage, most: usize) -> egui::ColorImage {
+    let [width, height] = image.resolution();
+    let side = width.max(height).div_ceil(most.max(1)).max(1);
+    let (across, down) = (width.div_ceil(side), height.div_ceil(side));
+    let mean = |place: usize| {
+        let (left, top) = (place % across * side, place / across * side);
+        let pixels = image.pixels();
+        let rows = (top..(top + side).min(height)).filter_map(|y| pixels.get(y * width + left..y * width + (left + side).min(width)));
+        let (sum, count) = rows.flatten().map(Color32::to_array).fold(([0_usize; 4], 0), |([red, green, blue, alpha], count), [r, g, b, a]| {
+            ([red + usize::from(r), green + usize::from(g), blue + usize::from(b), alpha + usize::from(a)], count + 1)
+        });
+        let [red, green, blue, alpha] = sum.map(|part| u8::try_from(part / count.max(1)).unwrap_or(u8::MAX));
+        Color32::from_rgba_premultiplied(red, green, blue, alpha)
+    };
+    egui::ColorImage::new([across, down], (0..across * down).map(mean).collect())
+}
+
 /// The pixels `rgba` without the cloth `stitch` draws on, so that the window's shows round the design.
 fn without_cloth(rgba: &[u8]) -> Vec<u8> {
     let cloth = CLOTH.to_array();
@@ -917,6 +1001,19 @@ fn without_cloth(rgba: &[u8]) -> Vec<u8> {
 fn named(machine: &Machine) -> (String, String) {
     let (maker, hoop) = machine.name.split_once(" with its ").unwrap_or((&machine.name, "hoop"));
     (maker.to_string(), hoop.to_string())
+}
+
+/// `name` as it is sorted: a number in it by how large it is, so that SE600 comes before SE1900.
+fn by_number(name: &str) -> Vec<(u64, char)> {
+    let mut key: Vec<(u64, char)> = Vec::new();
+    for letter in name.chars() {
+        match (letter.to_digit(10), key.last_mut()) {
+            (Some(digit), Some((number, '0'))) => *number = number.saturating_mul(10).saturating_add(digit.into()),
+            (Some(digit), _) => key.push((digit.into(), '0')),
+            (None, _) => key.push((0, letter)),
+        }
+    }
+    key
 }
 
 /// `button` as wide as there is room, its words in the middle.
@@ -1092,7 +1189,7 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         let mut harness = app(folder.path());
         harness.run_steps(3);
-        press(&mut harness, "A machine with its 5 × 7 in hoop");
+        press(&mut harness, "A machine");
         press(&mut harness, "Open a picture");
         assert_eq!(harness.state().view, View::Look);
         answer(&mut harness, sewn());
@@ -1113,7 +1210,7 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         let mut harness = app(folder.path());
         harness.run_steps(3);
-        press(&mut harness, "A machine with its 5 × 7 in hoop");
+        press(&mut harness, "A machine");
         press(&mut harness, "Open a picture");
         answer(&mut harness, sewn());
         press(&mut harness, "1. Dark blue");
@@ -1141,7 +1238,7 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         let mut harness = app(folder.path());
         harness.run_steps(3);
-        press(&mut harness, "A machine with its 5 × 7 in hoop");
+        press(&mut harness, "A machine");
         press(&mut harness, "Open a picture");
         answer(&mut harness, sewn());
         press(&mut harness, "1. Dark blue");
@@ -1162,11 +1259,38 @@ mod tests {
     }
 
     #[test]
+    fn a_person_finds_the_machine_by_its_name_and_then_its_hoop() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut harness = app(folder.path());
+        let hoop = |id: &str, name: &str| Machine { id: id.into(), name: name.into(), ..machine() };
+        let two = [hoop("b4", "Bee 2 with its 4 × 4 in hoop"), hoop("b5", "Bee 2 with its 5 × 7 in hoop")];
+        harness.state_mut().machines = [&two[..], &[machine()]].concat();
+        harness.run_steps(3);
+        // One name for each machine, by the alphabet.
+        assert!(harness.get_by_label("A machine").rect().left() < harness.get_by_label("Bee 2").rect().left());
+        press(&mut harness, "Bee 2");
+        assert!(harness.state().view == View::Hoop && harness.query_by_label("A machine").is_none());
+        press(&mut harness, "Another machine");
+        press(&mut harness, "Bee 2");
+        press(&mut harness, "Bee 2 with its 5 × 7 in hoop");
+        assert_eq!((harness.state().view, harness.state().machine()), (View::Start, Some("b5")));
+        // Change offers its other hoop, and a machine with one hoop leads back to them all.
+        press(&mut harness, "Change");
+        press(&mut harness, "Bee 2 with its 4 × 4 in hoop");
+        assert_eq!(harness.state().machine(), Some("b4"));
+        press(&mut harness, "Change");
+        press(&mut harness, "Another machine");
+        press(&mut harness, "A machine");
+        press(&mut harness, "Change");
+        harness.get_by_label("Which machine do you have?");
+    }
+
+    #[test]
     fn a_picture_is_made_smaller_and_larger() {
         let folder = tempfile::tempdir().unwrap();
         let mut harness = app(folder.path());
         harness.run_steps(3);
-        press(&mut harness, "A machine with its 5 × 7 in hoop");
+        press(&mut harness, "A machine");
         press(&mut harness, "Open a picture");
         answer(&mut harness, sewn());
         // The design is 100 mm wide in a picture that fills the hoop's 129 mm, whose border isn't sewn.
@@ -1188,7 +1312,7 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         let mut harness = app(folder.path());
         harness.run_steps(3);
-        press(&mut harness, "A machine with its 5 × 7 in hoop");
+        press(&mut harness, "A machine");
         press(&mut harness, "Open a picture");
         // The program isn't there, so its thread answers with trouble.
         for _ in 0..200 {
@@ -1212,7 +1336,7 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         let mut harness = app(folder.path());
         harness.run_steps(3);
-        press(&mut harness, "A machine with its 5 × 7 in hoop");
+        press(&mut harness, "A machine");
         press(&mut harness, "Write a name");
         assert_eq!(harness.state().view, View::Names);
         press(&mut harness, "Handwriting");
@@ -1254,7 +1378,7 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         let mut harness = app(folder.path());
         harness.run_steps(3);
-        press(&mut harness, "A machine with its 5 × 7 in hoop");
+        press(&mut harness, "A machine");
         let ctx = harness.ctx.clone();
         harness.state_mut().write(&ctx, "Anna");
         harness.run_steps(3);
@@ -1288,7 +1412,7 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         let mut harness = app(folder.path());
         harness.run_steps(3);
-        press(&mut harness, "A machine with its 5 × 7 in hoop");
+        press(&mut harness, "A machine");
         press(&mut harness, "Daisy");
         let design = match harness.state().design.clone() {
             Some(Design::File(design)) => std::fs::read_to_string(design).unwrap(),
@@ -1311,6 +1435,23 @@ mod tests {
     }
 
     #[test]
+    fn a_picture_for_a_card_is_the_mean_of_the_pixels_it_stands_for() {
+        let (white, black) = (Color32::from_gray(200), Color32::from_gray(100));
+        // Rows of 2 colours by turns, 5 across and 4 down.
+        let rows = egui::ColorImage::new([5, 4], (0..20).map(|place| if place / 5 % 2 == 0 { white } else { black }).collect());
+        let small = smaller(&rows, 3);
+        assert_eq!((small.resolution(), small.pixels()), ([3, 2], &[Color32::from_gray(150); 6][..]));
+        assert_eq!(smaller(&rows, 5), rows);
+    }
+
+    #[test]
+    fn machines_are_sorted_by_the_size_of_their_numbers() {
+        let mut names = ["Brother SE1900", "Brother SE600", "Baby Lock Altair 2", "Brother PE800", "Brother XP10", "Brother XP3"];
+        names.sort_unstable_by_key(|name| by_number(name));
+        assert_eq!(names, ["Baby Lock Altair 2", "Brother PE800", "Brother SE600", "Brother SE1900", "Brother XP3", "Brother XP10"]);
+    }
+
+    #[test]
     fn the_cloth_round_a_design_is_left_out_of_its_picture() {
         assert_eq!(without_cloth(&[CLOTH.to_array(), [9, 9, 9, 255]].concat()), [0, 0, 0, 0, 9, 9, 9, 255]);
     }
@@ -1319,8 +1460,9 @@ mod tests {
     fn every_hoop_is_in_the_first_row_with_bigger_words_too() {
         let folder = tempfile::tempdir().unwrap();
         let mut harness = app(folder.path());
-        let names = ["One", "Two", "Three"];
+        let names = ["A machine with its One hoop", "A machine with its Two hoop", "A machine with its Three hoop"];
         harness.state_mut().machines = names.map(|name| Machine { name: name.into(), ..machine() }).to_vec();
+        harness.state_mut().model = Some("A machine".into());
         for bigger in [false, true] {
             harness.state_mut().bigger = bigger;
             for width in 900..1000_u16 {

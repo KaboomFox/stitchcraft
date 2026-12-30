@@ -1,7 +1,9 @@
-//! The built-in machine profiles. Each is data in its own file; `BUILTIN` lists them all, and the
+//! The built-in machine profiles. The reference machine's are in `brother.rs`, and those of the machines that
+//! haven't sewn for the project in `makers.rs`, a line for each. `BUILTIN` lists them all, and the
 //! profile reference page and `stitch profiles` are generated from that list.
 
 mod brother;
+mod makers;
 
 pub use brother::{BROTHER_PE800_4X4, BROTHER_PE800_5X7, BROTHER_PE800_SMALL};
 
@@ -12,7 +14,23 @@ use crate::profile::MachineProfile;
 pub static REFERENCE: &MachineProfile = &BROTHER_PE800_5X7;
 
 /// Every built-in profile, in documentation order: the reference first.
-pub static BUILTIN: &[&MachineProfile] = &[&BROTHER_PE800_5X7, &BROTHER_PE800_4X4, &BROTHER_PE800_SMALL];
+pub static BUILTIN: &[&MachineProfile] = &ALL;
+
+/// How many profiles the reference machine has, one for each of its hoops.
+const REFERENCE_HOOPS: usize = 3;
+
+/// [`BUILTIN`]: the reference machine's, and then the other makers' machines.
+static ALL: [&MachineProfile; REFERENCE_HOOPS + makers::MAKERS.len()] = {
+    let mut all = [&BROTHER_PE800_5X7; REFERENCE_HOOPS + makers::MAKERS.len()];
+    all[1] = &BROTHER_PE800_4X4;
+    all[2] = &BROTHER_PE800_SMALL;
+    let mut at = 0;
+    while at < makers::MAKERS.len() {
+        all[REFERENCE_HOOPS + at] = &makers::MAKERS[at];
+        at += 1;
+    }
+    all
+};
 
 /// The built-in profile with id `id`.
 pub fn find(id: &str) -> Option<&'static MachineProfile> {
@@ -61,6 +79,32 @@ mod tests {
                 *REFERENCE
             );
         }
+    }
+
+    #[test]
+    fn req_prf_005_other_machines_name_their_source_and_differ_in_the_hoop_alone() {
+        let machine = |profile: &MachineProfile| profile.name.split_once(" with its ").map(|(machine, _)| machine.to_string()).unwrap();
+        for profile in makers::MAKERS {
+            let evidence = profile.evidence;
+            assert!(
+                evidence.starts_with("Not sewn yet. Hoop: https://") && evidence.contains(" (2026-") && profile.name.ends_with(" hoop"),
+                "{evidence}"
+            );
+            let cuts = matches!(profile.trims, crate::profile::TrimSupport::LongJumps(_));
+            assert!(cuts != evidence.contains("doesn't say that it cuts") && (cuts || profile.trims == REFERENCE.trims), "{}", profile.id);
+            let slug = machine(profile).to_lowercase().replace(' ', "-");
+            assert!(profile.id.starts_with(&format!("{slug}-")), "{} isn't {slug}", profile.id);
+            for other in makers::MAKERS.iter().filter(|other| machine(other) == machine(profile)) {
+                assert_eq!(MachineProfile { id: other.id, name: other.name, hoop: other.hoop, ..profile.clone() }, *other);
+                assert!(other.id == profile.id || other.hoop != profile.hoop, "{} is there twice", profile.id);
+            }
+        }
+        // What the makers' pages say, by the machines people have most.
+        let field = |id: &str| find(id).map(|p| (p.hoop.width.get(), p.hoop.height.get(), p.trims == REFERENCE.trims));
+        assert_eq!(field("brother-se700-4x4"), Some((100.0, 100.0, true)));
+        assert_eq!(field("brother-pe900-5x7"), Some((130.0, 180.0, false)));
+        assert_eq!(field("brother-luminaire-xp3-10x16"), Some((272.0, 408.0, false)));
+        assert_eq!(field("baby-lock-flare-6x10"), Some((160.0, 260.0, true)));
     }
 
     #[test]

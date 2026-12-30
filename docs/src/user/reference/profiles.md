@@ -2,7 +2,7 @@
 
 # Machine profiles
 
-A profile holds the facts about one machine and hoop that decide what StitchCraft may ask of it. Its values are machine facts: they change only with a sew-out report that justifies them, and each profile says where its values come from. `stitch profiles` prints the same list.
+A profile holds the facts about one machine and hoop that decide what StitchCraft may ask of it. Its values are machine facts: they change only with a sew-out report that justifies them, and each profile says where its values come from. The reference machine's profiles come first. The others are from the makers' pages, and their machines haven't sewn StitchCraft's files yet. `stitch profiles` prints the same list.
 
 <!-- shot: testsheet-ts-10b -->
 ![TS-10B as it will sew. The blue frame is 130 mm wide and 180 mm high, as large as the 5 × 7 in hoop's field. It has an F at the top left and a small cross in the centre.](../../images/generated/testsheet-ts-10b.png)
@@ -49,3 +49,731 @@ Brother PE800 with its small hoop
 | Thread palette | Brother PEC |
 
 **Evidence.** Hoop: the owner's, sold as 1 × 2.5 in (2026-10-10). Field: the small hoop Brother makes, 2 × 6 cm. It stands upright here, as the 5 × 7 in's does, until test sheet TS-10C shows which way the machine holds it. The rest as for brother-pe800-5x7.
+
+## `brother-se600-4x4`
+
+Brother SE600 with its 4 × 4 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 100 × 100 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://www.brother-usa.com/products/se600 (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `brother-se630-4x4`
+
+Brother SE630 with its 4 × 4 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 100 × 100 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://www.brother-usa.com/products/se630 (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `brother-se700-4x4`
+
+Brother SE700 with its 4 × 4 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 100 × 100 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://www.brother-usa.com/products/SE700 (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `brother-se725-4x4`
+
+Brother SE725 with its 4 × 4 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 100 × 100 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://www.brother-usa.com/support/se725 (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `brother-pe545-4x4`
+
+Brother PE545 with its 4 × 4 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 100 × 100 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://download.brother.com/welcome/doch102611/888p30_om01en.pdf (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `brother-pe545-small`
+
+Brother PE545 with its small hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 20 × 60 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://download.brother.com/welcome/doch102611/888p30_om01en.pdf (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `brother-se1900-5x7`
+
+Brother SE1900 with its 5 × 7 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 130 × 180 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://www.brother-usa.com/products/SE1900 (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `brother-se2000-5x7`
+
+Brother SE2000 with its 5 × 7 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 130 × 180 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | cuts jumps longer than 5 mm by itself |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://www.brother-usa.com/products/SE2000 (2026-12-29). The maker says that it cuts the jump threads within a colour. The person sets from which length, and the shortest, 5 mm, is taken. Stitch limits: the reference machine's.
+
+## `brother-pe900-5x7`
+
+Brother PE900 with its 5 × 7 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 130 × 180 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | cuts jumps longer than 5 mm by itself |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://www.brother-usa.com/products/pe900 (2026-12-29). The maker says that it cuts the jump threads within a colour. The person sets from which length, and the shortest, 5 mm, is taken. Stitch limits: the reference machine's.
+
+## `brother-nq1700e-6x10`
+
+Brother NQ1700E with its 6 × 10 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 160 × 260 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://www.brother-usa.com/p/embroidery/NQ1700E (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `brother-nq1700e-5x7`
+
+Brother NQ1700E with its 5 × 7 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 130 × 180 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://www.brother-usa.com/p/embroidery/NQ1700E (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `brother-nq3600d-6x10`
+
+Brother NQ3600D with its 6 × 10 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 160 × 260 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://www.brother-usa.com/products/NQ3600D (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `brother-nq3600d-5x7`
+
+Brother NQ3600D with its 5 × 7 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 130 × 180 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://www.brother-usa.com/products/NQ3600D (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `brother-stellaire-xe1-9x14`
+
+Brother Stellaire XE1 with its 9½ × 14 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 240 × 360 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://www.brother.com.au/en/sewing-machines/all-sewing-machines/stellaire-innov-is-xe1 (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `brother-stellaire-xe2-9x14`
+
+Brother Stellaire XE2 with its 9½ × 14 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 240 × 360 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://www.brother.com.au/en/sewing-machines/all-sewing-machines/stellaire2-innov-is-xe2 (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `brother-luminaire-xp1-10x16`
+
+Brother Luminaire XP1 with its 10⅝ × 16 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 272 × 408 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | cuts jumps longer than 5 mm by itself |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://www.brother.com.au/en/sewing-machines/all-sewing-machines/luminaire%20innov-is%20xp1 (2026-12-29). The maker says that it cuts the jump threads within a colour. The person sets from which length, and the shortest, 5 mm, is taken. Stitch limits: the reference machine's.
+
+## `brother-luminaire-xp1-9x9`
+
+Brother Luminaire XP1 with its 9½ × 9½ in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 240 × 240 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | cuts jumps longer than 5 mm by itself |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://www.brother.com.au/en/sewing-machines/all-sewing-machines/luminaire%20innov-is%20xp1 (2026-12-29). The maker says that it cuts the jump threads within a colour. The person sets from which length, and the shortest, 5 mm, is taken. Stitch limits: the reference machine's.
+
+## `brother-luminaire-xp1-5x7`
+
+Brother Luminaire XP1 with its 5 × 7 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 130 × 180 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | cuts jumps longer than 5 mm by itself |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://www.brother.com.au/en/sewing-machines/all-sewing-machines/luminaire%20innov-is%20xp1 (2026-12-29). The maker says that it cuts the jump threads within a colour. The person sets from which length, and the shortest, 5 mm, is taken. Stitch limits: the reference machine's.
+
+## `brother-luminaire-xp1-4x4`
+
+Brother Luminaire XP1 with its 4 × 4 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 100 × 100 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | cuts jumps longer than 5 mm by itself |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://www.brother.com.au/en/sewing-machines/all-sewing-machines/luminaire%20innov-is%20xp1 (2026-12-29). The maker says that it cuts the jump threads within a colour. The person sets from which length, and the shortest, 5 mm, is taken. Stitch limits: the reference machine's.
+
+## `brother-luminaire-xp3-10x16`
+
+Brother Luminaire XP3 with its 10⅝ × 16 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 272 × 408 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | cuts jumps longer than 5 mm by itself |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://www.brother.com.au/en/sewing-machines/all-sewing-machines/luminaire-3-innov-is-xp3 (2026-12-29). The maker says that it cuts the jump threads within a colour. The person sets from which length, and the shortest, 5 mm, is taken. Stitch limits: the reference machine's.
+
+## `brother-luminaire-xp3-10x10`
+
+Brother Luminaire XP3 with its 10⅝ × 10⅝ in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 272 × 272 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | cuts jumps longer than 5 mm by itself |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://www.brother.com.au/en/sewing-machines/all-sewing-machines/luminaire-3-innov-is-xp3 (2026-12-29). The maker says that it cuts the jump threads within a colour. The person sets from which length, and the shortest, 5 mm, is taken. Stitch limits: the reference machine's.
+
+## `brother-pr1055x-8x14`
+
+Brother PR1055X with its 8 × 14 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 200 × 360 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://www.brother.com.au/en/products/all-sewing-machines/sewing-machines/pr1055x (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `brother-pr1055x-4x4`
+
+Brother PR1055X with its 4 × 4 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 100 × 100 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://www.brother.com.au/en/products/all-sewing-machines/sewing-machines/pr1055x (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `brother-pr1055x-2x2`
+
+Brother PR1055X with its 1½ × 2¼ in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 40 × 60 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://www.brother.com.au/en/products/all-sewing-machines/sewing-machines/pr1055x (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `baby-lock-aurora-4x4`
+
+Baby Lock Aurora with its 4 × 4 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 100 × 100 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `baby-lock-bloom-5x7`
+
+Baby Lock Bloom with its 5 × 7 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 130 × 180 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `baby-lock-vesta-6x10`
+
+Baby Lock Vesta with its 6 × 10 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 160 × 260 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `baby-lock-vesta-5x7`
+
+Baby Lock Vesta with its 5 × 7 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 130 × 180 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `baby-lock-flare-6x10`
+
+Baby Lock Flare with its 6 × 10 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 160 × 260 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `baby-lock-flare-5x7`
+
+Baby Lock Flare with its 5 × 7 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 130 × 180 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `baby-lock-pathfinder-8x12`
+
+Baby Lock Pathfinder with its 8 × 12 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 200 × 300 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `baby-lock-pathfinder-5x7`
+
+Baby Lock Pathfinder with its 5 × 7 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 130 × 180 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `baby-lock-capella-8x12`
+
+Baby Lock Capella with its 8 × 12 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 200 × 300 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `baby-lock-capella-4x4`
+
+Baby Lock Capella with its 4 × 4 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 100 × 100 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `baby-lock-array-8x12`
+
+Baby Lock Array with its 8 × 12 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 200 × 300 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `baby-lock-array-5x7`
+
+Baby Lock Array with its 5 × 7 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 130 × 180 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `baby-lock-array-4x4`
+
+Baby Lock Array with its 4 × 4 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 100 × 100 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `baby-lock-luna-8x14`
+
+Baby Lock Luna with its 8 × 14 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 200 × 360 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `baby-lock-luna-5x7`
+
+Baby Lock Luna with its 5 × 7 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 130 × 180 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `baby-lock-venture-8x14`
+
+Baby Lock Venture with its 8 × 14 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 200 × 360 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `baby-lock-venture-5x7`
+
+Baby Lock Venture with its 5 × 7 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 130 × 180 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `baby-lock-venture-4x4`
+
+Baby Lock Venture with its 4 × 4 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 100 × 100 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `baby-lock-altair-2-9x14`
+
+Baby Lock Altair 2 with its 9½ × 14 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 240 × 360 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `baby-lock-altair-2-9x9`
+
+Baby Lock Altair 2 with its 9½ × 9½ in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 240 × 240 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `baby-lock-altair-2-5x7`
+
+Baby Lock Altair 2 with its 5 × 7 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 130 × 180 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `baby-lock-altair-2-4x4`
+
+Baby Lock Altair 2 with its 4 × 4 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 100 × 100 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `baby-lock-meridian-2-9x14`
+
+Baby Lock Meridian 2 with its 9½ × 14 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 240 × 360 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `baby-lock-meridian-2-5x7`
+
+Baby Lock Meridian 2 with its 5 × 7 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 130 × 180 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `baby-lock-radiance-11x18`
+
+Baby Lock Radiance with its 11⅝ × 18¼ in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 295 × 463 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `baby-lock-radiance-10x10`
+
+Baby Lock Radiance with its 10⅝ × 10⅝ in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 272 × 272 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `baby-lock-radiance-5x7`
+
+Baby Lock Radiance with its 5 × 7 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 130 × 180 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `baby-lock-radiance-4x4`
+
+Baby Lock Radiance with its 4 × 4 in hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 100 × 100 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.

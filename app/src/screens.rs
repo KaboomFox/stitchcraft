@@ -37,7 +37,8 @@ pub fn take(options: eframe::NativeOptions, folder: PathBuf) -> eframe::Result {
                 open: Box::new(|| std::env::var_os("STITCHCRAFT_DESIGN").map(PathBuf::from)),
                 save: Box::new(move |name| Some(saved.join(name))),
             };
-            let left = vec!["9-saved", "8-in-the-hoop", "7-other-thread", "6-spools", "5-look", "4-name-sewn", "3-name", "2-start", "1-hoop"];
+            let left =
+                vec!["10-saved", "9-in-the-hoop", "8-other-thread", "7-spools", "6-look", "5-name-sewn", "4-name", "3-start", "2-hoop", "1-machine"];
             Ok(Box::new(Walk { app: App::new(&cc.egui_ctx, Programs::find(), ask, None), folder, left, still: 0, asked: None }))
         }),
     )
@@ -98,14 +99,14 @@ impl App {
                     self.choose_lettering(ctx, font);
                 }
             }
-            View::Look if taken == "4-name-sewn" => {
+            View::Look if taken == "5-name-sewn" => {
                 self.save();
                 self.back();
                 self.open_asked(ctx);
             }
-            View::Look if taken == "5-look" => self.change_last(),
-            View::Look if taken == "6-spools" => self.pick_middle(ctx),
-            View::Look if taken == "7-other-thread" => self.show_in_hoop(),
+            View::Look if taken == "6-look" => self.change_last(),
+            View::Look if taken == "7-spools" => self.pick_middle(ctx),
+            View::Look if taken == "8-other-thread" => self.show_in_hoop(),
             View::Look => self.save(),
             View::Saved => {}
         }

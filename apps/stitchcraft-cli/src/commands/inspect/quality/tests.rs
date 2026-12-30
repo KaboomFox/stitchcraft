@@ -59,7 +59,8 @@ fn req_fmt_013_lengths_are_counted_from_the_stitches_that_lay_thread() {
     // 12 mm and 0.3 mm are within the limits; 0.25 mm is lock-sized, 0.1 mm isn't.
     let outside = quality.outside.as_ref().unwrap();
     assert_eq!(*outside, Outside { profile: "brother-pe800-5x7", min: 0.3, max: 12.0, shorter: 2, lock_sized: 1, longer: 1 });
-    assert_eq!(quality.hoops, ["brother-pe800-5x7", "brother-pe800-4x4"]);
+    let holds = |id: &str| quality.hoops.contains(&id);
+    assert!(holds("brother-pe800-5x7") && holds("brother-pe800-4x4") && !holds("brother-pe800-small"), "{:?}", quality.hoops);
     assert_eq!(quality.stats.stitches, 10);
 }
 
@@ -98,7 +99,7 @@ fn req_fmt_013_a_file_of_stitches_in_place_has_lengths_of_none_and_no_thickness(
     );
     let nothing = judged(&along(&[2.0]), Some(&BROTHER_PE800_5X7), &judge());
     assert_eq!((nothing.lengths, nothing.outside, nothing.thick), (None, None, None));
-    assert_eq!(nothing.hoops.len(), 3);
+    assert_eq!(nothing.hoops.len(), profiles::BUILTIN.len());
     let empty = judged(&StitchPlan::default(), None, &judge());
     assert_eq!((empty.extent, empty.hoops.len(), empty.travel.moves), (None, 0, 0));
 }
@@ -172,6 +173,7 @@ fn req_fmt_014_the_section_and_its_json_name_what_they_judge_by() {
     let judge = judge();
     let quality = judged(&lengths_plan(), Some(&BROTHER_PE800_4X4), &judge);
     let text = quality.describe(&judge);
+    let all = profiles::BUILTIN.len().to_string();
     assert_eq!(
         text,
         "  lengths   9 stitches from 0.10 to 12.50 mm, and 1 in place\n\
@@ -181,7 +183,9 @@ fn req_fmt_014_the_section_and_its_json_name_what_they_judge_by() {
          \x20 thickness thickest 0.25 fills, at x 29.5, y 0.0 mm\n\
          \x20           0.0 mm² in 0 pieces at 4 fills or more (auto_thick_warn_fills)\n\
          \x20           0.0 % of the spots with thread at 3.25 fills or more (auto_thick_cap_fills)\n\
-         \x20 hoops     fits brother-pe800-5x7, brother-pe800-4x4\n"
+         \x20 hoops     40 × 60 mm or larger, FITS of ALL profiles\n"
+            .replace("FITS", &quality.hoops.len().to_string())
+            .replace("ALL", &all)
     );
     let json = quality.json(&judge);
     assert_eq!(json["thickness"]["limit"], serde_json::json!({ "param": "auto_thick_warn_fills", "fills": 4.0 }));
@@ -196,7 +200,8 @@ fn req_fmt_014_the_section_and_its_json_name_what_they_judge_by() {
         "  lengths   no stitch lays thread\n\
          \x20 travel    0 moves without sewing, 0.0 mm in all, the longest 0.0 mm; 0 no longer than 3 mm (collapse_len_mm), which StitchCraft sews on\n\
          \x20 thickness no thread to measure\n\
-         \x20 hoops     fits brother-pe800-5x7, brother-pe800-4x4, brother-pe800-small\n"
+         \x20 hoops     20 × 60 mm or larger, ALL of ALL profiles\n"
+            .replace("ALL", &all)
     );
     assert_eq!(
         (nothing.json(&judge)["lengths"].clone(), nothing.json(&judge)["thickness"].clone()),
