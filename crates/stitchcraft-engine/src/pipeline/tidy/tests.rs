@@ -1,12 +1,18 @@
 //! Cases of the plan with the details sewn first that is kept (`REQ-AUTO-274`).
 
-use super::{better, calm, saves, stay};
+use super::{better, calm, hopeful, saves, stay};
 
 #[test]
 fn req_auto_274_a_plan_is_kept_that_saves_15_mm_and_a_tenth() {
     assert!(saves(15.0, 0.0) && !saves(15.0, 0.1), "15 mm at least");
     assert!(saves(100.0, 85.0) && !saves(100.0, 85.1));
     assert!(saves(1000.0, 900.0) && !saves(1000.0, 900.1), "and a tenth of a long one");
+}
+
+#[test]
+fn req_auto_274_a_second_plan_goes_on_that_would_save_enough_with_a_fifth_less() {
+    assert!(hopeful(55.0, 50.0) && !hopeful(54.9, 50.0), "40 mm left, 15 less");
+    assert!(hopeful(1000.0, 1125.0) && !hopeful(1000.0, 1125.1), "900 mm left, a tenth less");
 }
 
 #[test]

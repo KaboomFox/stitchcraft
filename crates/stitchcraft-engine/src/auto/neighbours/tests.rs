@@ -810,3 +810,17 @@ fn req_auto_274_the_corner_where_a_detail_sewn_first_ends_stays_near() {
     let near = shapes.region(1).unwrap()[0].outline.iter().map(|at| at.distance(p(30.0, 40.0))).fold(f64::MAX, f64::min);
     assert!((near - 0.32).abs() < 0.02, "{near}");
 }
+
+#[test]
+fn a_step_that_is_given_the_same_again_is_not_taken_again() {
+    let (mut kept, mut taken) = (Kept::default(), 0);
+    let mut half = |given: u32| {
+        kept.once(given, |given| {
+            taken += 1;
+            given / 2
+        })
+    };
+    assert_eq!([half(8), half(8), half(6), half(6), half(8)], [4, 4, 3, 3, 4]);
+    // The last one alone is kept.
+    assert_eq!(taken, 3);
+}

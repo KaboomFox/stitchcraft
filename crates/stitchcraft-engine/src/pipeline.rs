@@ -97,15 +97,20 @@ pub fn plan_within(design: &Design, profile: &MachineProfile, budget: &Budget, m
 
 /// [`plan`] by what is known of the design, `again`.
 fn planned_again<'d>(design: &'d Design, profile: &MachineProfile, budget: &Budget, mut again: Again<'d>) -> PlanOutcome {
-    let first = planned(design, profile, budget, false, &mut again);
-    planned_on(design, profile, budget, first, again)
+    let first = in_order(design, profile, budget, &mut again);
+    thinned(design, profile, budget, first, again)
 }
 
-/// [`plan`] from `first`, the design planned once, and what that found, `again`: with each line after the fills it borders and
-/// thinner, where that is better.
-fn planned_on<'d>(design: &'d Design, profile: &MachineProfile, budget: &Budget, first: Planned, mut again: Again<'d>) -> PlanOutcome {
+/// `design` planned once, and with each line after the fills it borders where that is better, by what is known of it, `again`.
+fn in_order<'d>(design: &'d Design, profile: &MachineProfile, budget: &Budget, again: &mut Again<'d>) -> Planned {
+    let first = planned(design, profile, budget, false, again);
     let most = most_strictly(first.outcome.plan.as_ref().map_or(0, |plan| plan.stats().color_changes));
-    let first = threaded(first, |again| strictly(design, profile, budget, most, again), &mut again);
+    threaded(first, |again| strictly(design, profile, budget, most, again), again)
+}
+
+/// [`plan`] from `first`, the design planned [`in_order`], and what that found, `again`: planned again for thinner spots, where it
+/// has thick ones.
+fn thinned<'d>(design: &'d Design, profile: &MachineProfile, budget: &Budget, first: Planned, mut again: Again<'d>) -> PlanOutcome {
     // Thickness comes before threads to cut too: a design whose turns are ordered whole that sews too thick is
     // planned again with less of that order (`REQ-AUTO-243`). Those plans aren't weighed against strict ones too: the
     // strict order of the first was no thinner, or it would be kept.

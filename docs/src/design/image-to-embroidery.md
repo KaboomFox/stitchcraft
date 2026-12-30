@@ -6593,6 +6593,15 @@ plans a picture both ways where 15 mm or more of loose thread shows, and measure
 in no more thread changes than the first or than 9. Each thread must also keep two thirds of the cells where
 it showed. For a machine that cuts its jumps a picture is planned once.
 
+**A second plan that can't be kept stops early** (M13.153). Most second plans are dropped, and they took 41 % of the time of 330
+pictures sewn 100 mm large, most of it to plan them again for thinner spots. That moves few of the threads between the
+details. So the loose thread is measured before that. The plan goes no further when it would save too little even with a fifth
+less of it. On 2026-12-29 that stopped 306 of 544 second plans, at 3 sizes, and none of the 73 that were kept. The share was
+chosen on 291 of them, 100 mm large, and then tried on the other 253. It can be wrong: 1 plan that was dropped for its colours
+lost half of its loose thread after that point. A picture whose second plan stops wrongly sews with its details last.
+
+Measured before the plan's lines are ordered, the same rule was wrong on a coat of arms, whose loose thread fell from 377 to 247 mm.
+
 **What a document does.** A document sews by its setting alone, because VectorCraft's time for an export has no
 room for a second plan and the plug-in and `stitch export` sew alike. The document that `--traced` writes is
 sewn in the same order with `--set auto_details_first=true`, as `SC-I0934` says.

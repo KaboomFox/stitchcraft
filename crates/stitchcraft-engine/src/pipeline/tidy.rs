@@ -10,15 +10,15 @@
 //! setting `auto_details_first` alone, and [`super::plan_tidy`] is for a caller that can wait: `stitch plan` with a picture.
 //!
 //! **What isn't planned to its end.** Most second plans are dropped, since they save too little loose thread. A design is planned
-//! once, and then up to 7 times again for thinner spots and for its lines to sew after the fills they border, which moves few of
-//! the threads between the details. So the loose thread is measured after the first of those plans, and a second plan that is more
-//! than [`HOPE`] short of what it must save goes no further.
+//! in order first and then up to 6 times again for thinner spots, which is most of the work and moves few of the threads between
+//! the details. So the loose thread is measured before that, and a second plan that would save too little even with the share
+//! [`HOPE`] less of it goes no further.
 
 use stitchcraft_core::{Budget, Code, Diagnostic};
 use stitchcraft_plan::{MachineProfile, TrimSupport};
 
 use super::again::Again;
-use super::{MOST_CHANGES, PlanOutcome, planned, planned_on};
+use super::{MOST_CHANGES, PlanOutcome, in_order, thinned};
 use crate::auto::{DETAILS_FIRST, DETAILS_LAST};
 use crate::design::{Design, Element};
 use crate::loose;
@@ -30,9 +30,9 @@ const LEAST: f64 = 15.0;
 /// The share of the loose thread that the second plan must save to be kept: a hair less isn't worth another order.
 const GAIN: f64 = 0.1;
 
-/// How much more loose thread a second plan may yet save once it is planned again for thinner spots, in millimetres: of 69 pictures,
-/// none that was kept saved more than 1 mm less at first.
-const HOPE: f64 = 10.0;
+/// The share of its loose thread that a second plan may yet lose once it is planned again for thinner spots. Of 544 second plans on
+/// 2026-12-29, 73 were kept, and each saved enough with this share taken off. 1 that was dropped lost half.
+const HOPE: f64 = 0.2;
 
 /// The share of the place where it shows that each thread keeps in the second plan, for it to be kept: less loose thread isn't worth
 /// a colour of the picture that goes under.
@@ -51,11 +51,11 @@ pub(super) fn tidier(first: PlanOutcome, design: &Design, profile: &MachineProfi
     let Some(before) = shown(&first).filter(|shown| *shown >= LEAST) else { return first };
     let early = design.clone().automatic_with(&[(DETAILS_FIRST.to_string(), "true".to_string())]);
     let mut again = Again::default();
-    let once = planned(&early, profile, budget, false, &mut again);
-    if !shown(&once.outcome).is_some_and(|after| hopeful(before, after)) {
+    let ordered = in_order(&early, profile, budget, &mut again);
+    if !shown(&ordered.outcome).is_some_and(|after| hopeful(before, after)) {
         return first;
     }
-    let mut second = planned_on(&early, profile, budget, once, again);
+    let mut second = thinned(&early, profile, budget, ordered, again);
     let changes = |outcome: &PlanOutcome| outcome.plan.as_ref().map_or(0, |plan| plan.stats().color_changes);
     let Some(after) = shown(&second) else { return first };
     let alike = |first: &PlanOutcome| loose::kept(first.plan.as_ref()?, second.plan.as_ref()?, &mut budget.meter()).ok();
@@ -74,9 +74,9 @@ fn saves(before: f64, after: f64) -> bool {
     before - after >= LEAST.max(GAIN * before)
 }
 
-/// Whether a plan in which `after` millimetres of loose thread show at first may yet save enough of `before` ([`HOPE`]).
+/// Whether a plan in which `after` millimetres of loose thread show before it is planned for thinner spots may yet save enough of `before` ([`HOPE`]).
 fn hopeful(before: f64, after: f64) -> bool {
-    saves(before, after - HOPE)
+    saves(before, after * (1.0 - HOPE))
 }
 
 /// Whether a plan is worth another order, by the loose thread and the thread changes before and after.
