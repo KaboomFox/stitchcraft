@@ -4,9 +4,11 @@
 // Test code may unwrap, panic and index (clippy.toml allows it in tests).
 #![allow(clippy::unwrap_used, clippy::panic, clippy::indexing_slicing)]
 
-use stitchcraft_core::{Code, Point};
-use stitchcraft_engine::PlanOutcome;
-use stitchcraft_engine::design::Element;
+use stitchcraft_core::{Budget, Code, Mm, Point};
+use stitchcraft_engine::design::{Design, DesignSettings, Element};
+use stitchcraft_engine::patch::{Patch, PatchShape};
+use stitchcraft_engine::{PlanOutcome, plan};
+use stitchcraft_plan::profiles::REFERENCE;
 use stitchcraft_plan::{StitchKind, StitchPlan};
 use stitchcraft_testkit::designs::{BLUE, RED, along, planned, polylines, rings, widened};
 
@@ -136,4 +138,27 @@ fn req_sat_039_a_design_without_an_applique_sews_as_it_did() {
     // A stroke that isn't a satin column doesn't read it.
     let stroke = |params: &[(&str, &str)]| planned(vec![widened(along("line", rings(&[&SQUARE]), &RED, params), 4.0)]);
     assert_eq!(stroke(&[ON]).plan, stroke(&[]).plan);
+}
+
+#[test]
+fn req_sat_039_a_shape_with_the_name_of_a_line_keeps_it_and_both_sew() {
+    let other = along("badge/placement", polylines(&[&[(45.0, 0.0), (60.0, 0.0)]]), &RED, &[]);
+    let outcome = planned(vec![border(&[ON]), other]);
+    assert!(outcome.diagnostics.iter().all(|said| said.code != Code::InternalCheckFailed), "{:?}", outcome.diagnostics);
+    assert_eq!(outcome.plan.unwrap().stats().stops, 2);
+}
+
+#[test]
+fn req_sat_039_an_applique_too_large_for_the_work_it_may_take_says_so() {
+    let mut design = Design::new(vec![border(&[ON])], DesignSettings::default()).unwrap();
+    let stopped = |design: &Design| {
+        let outcome = plan(design, REFERENCE, &Budget { max_work: 3, ..Budget::DEFAULT });
+        outcome.diagnostics.into_iter().filter(|said| said.code == Code::BudgetExhausted).map(|said| said.element).collect::<Vec<_>>()
+    };
+    assert_eq!(stopped(&design)[0].as_ref().map(|id| id.as_str()), Some("badge"));
+    // A patch's border is no element of the design.
+    design = Design::new(vec![border(&[])], DesignSettings::default()).unwrap();
+    let before = stopped(&design).iter().filter(|element| element.is_none()).count();
+    design.patch = Some(Patch { shape: PatchShape::Circle, width: Mm::new(4.0).unwrap(), gap: Mm::new(1.5).unwrap(), thread: None, fabric: false });
+    assert_eq!(stopped(&design).iter().filter(|element| element.is_none()).count(), before + 1);
 }

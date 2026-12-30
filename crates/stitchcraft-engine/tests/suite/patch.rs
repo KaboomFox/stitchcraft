@@ -145,3 +145,11 @@ fn req_patch_002_the_size_is_the_patch_s_without_a_picture_s_paper() {
     let design = Design::new(vec![art()], DesignSettings::default()).unwrap();
     assert_eq!(factor(&design, &patch(PatchShape::Outline), [10.0, 100.0], &Budget::DEFAULT).unwrap(), None);
 }
+
+#[test]
+fn req_patch_001_a_shape_named_as_the_border_is_sews_beside_it() {
+    let made = patched(vec![square("patch-border", (0.0, 0.0), 20.0, &RED)], patch(PatchShape::Circle));
+    let ids: std::collections::BTreeSet<&str> = made.elements.iter().map(|id| id.as_str()).collect();
+    assert_eq!(ids.len(), made.elements.len(), "{ids:?}");
+    assert!(ids.len() == 2 && made.stitches().any(|stitch| from_square(stitch.at, 20.0) > 5.0), "the border sews");
+}

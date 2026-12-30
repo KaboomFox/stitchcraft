@@ -4355,6 +4355,15 @@ milestone = "M2"
 status = "active"
 
 [[req]]
+id = "REQ-CLI-076"
+area = "cli"
+level = "L1"
+statement = "`stitch plan` makes the 2 plans of a picture (REQ-AUTO-274) at once, on 2 threads, and gives what making them in turn gives, byte for byte. Where the system starts no second thread it makes them in turn. A crash on the second thread is reported as one on the first is."
+rationale = "The 2 plans don't need each other but for the loose thread of the first, which says whether the second goes on. On 2026-12-30 every file and note of 379 plans of 283 pictures was the same. 8 pictures planned one at a time took 228 seconds for 286."
+milestone = "M13"
+status = "active"
+
+[[req]]
 id = "REQ-CLI-023"
 area = "cli"
 level = "L2"

@@ -93,6 +93,12 @@ fn a_rectangle_round_a_narrow_design_is_as_far_outside_it_as_round_a_wide_one() 
 }
 
 #[test]
+fn an_outline_follows_a_quarter_of_the_longer_side_and_a_border_can_turn_in_it() {
+    assert!(near(&[bays([100.0, 40.0], 4.0), bays([40.0, 60.0], 4.0), bays([8.0, 12.0], 4.0)], &[25.0, 15.0, 6.0]));
+    assert!(near(&sides([10.0, 20.0, 70.0, 50.0]), &[60.0, 30.0]), "wherever it lies");
+}
+
+#[test]
 fn an_outline_goes_once_round_one_part_and_round_parts_apart() {
     let of = |parts: &[Polygon]| {
         let ring = outline(parts, 3.5, 4.0, &mut Budget::DEFAULT.meter()).unwrap().unwrap();

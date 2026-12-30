@@ -56,6 +56,7 @@ use super::{
     Entries, Outcome, Status, asked_profile, bundle_free, describe_file, describe_plan, describe_threads, distinct, output_format,
     render_diagnostics, write_files,
 };
+use crate::aside::AtOnce;
 use crate::cli::{PlanArgs, SubjectArgs};
 use crate::files::{self, Scratch, Unwritten};
 use crate::fonts::FolderFonts;
@@ -544,13 +545,13 @@ fn planned(
             return sew(run.source, design, (run.reading, run.rules), run.profile, run.format, run.name);
         }
         let planned =
-            |design: &Design| Ok::<_, Infallible>(stitchcraft_engine::plan_tidy(design, &run.profile.writing(run.format), &Budget::DEFAULT));
+            |design: &Design| Ok::<_, Infallible>(stitchcraft_engine::plan_tidy(design, &run.profile.writing(run.format), &Budget::DEFAULT, &AtOnce));
         let Ok(sewn) = sew_by(run.source, design, (run.reading, run.rules), (run.format, run.name, run.profile.trims), planned);
         sewn
     };
     // The error is the order of a design that takes more than `most` thread changes.
     let within = |design: &[u8], most: usize| {
-        let planned = |design: &Design| stitchcraft_engine::plan_within(design, &run.profile.writing(run.format), &Budget::DEFAULT, most);
+        let planned = |design: &Design| stitchcraft_engine::plan_within(design, &run.profile.writing(run.format), &Budget::DEFAULT, most, &AtOnce);
         sew_by(run.source, design, (run.reading, run.rules), (run.format, run.name, run.profile.trims), planned)
     };
     // Nothing of a design that doesn't sew.

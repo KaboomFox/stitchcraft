@@ -228,8 +228,8 @@ fn band([a, b]: [Point; 2], wide: f64) -> Option<Vec<Point>> {
 /// The middle line of a border that follows the outline of `sewn`, `away` outside it: with every bay it can't turn in closed, and the parts apart
 /// joined by closing the bays between them.
 fn outline(sewn: &[Polygon], away: f64, width: f64, meter: &mut Meter) -> Result<Option<Subpath>, Exhausted> {
-    let Some([x0, y0, x1, y1]) = box_of(sewn) else { return Ok(None) };
-    let mut close = (SMOOTH * (x1 - x0).max(y1 - y0)).max(CORNER * width);
+    let Some(around) = box_of(sewn) else { return Ok(None) };
+    let mut close = bays(sides(around), width);
     loop {
         let Ok(grown) = ops::buffered(sewn, away + close, meter)? else { return Ok(None) };
         let Ok(back) = ops::buffered(&whole(grown), -close, meter)? else { return Ok(None) };
@@ -241,6 +241,11 @@ fn outline(sewn: &[Polygon], away: f64, width: f64, meter: &mut Meter) -> Result
     }
 }
 
+/// How far the bays of the outline of a design with these `sides` are closed at first, for a border `width` wide.
+fn bays([across, down]: [f64; 2], width: f64) -> f64 {
+    (SMOOTH * across.max(down)).max(CORNER * width)
+}
+
 /// The least and the greatest corner of `sewn`.
 fn box_of(sewn: &[Polygon]) -> Option<[f64; 4]> {
     let points = || sewn.iter().flat_map(|part| &part.outline);
@@ -248,6 +253,11 @@ fn box_of(sewn: &[Polygon]) -> Option<[f64; 4]> {
     let least = |of: fn(Point) -> f64| points().map(|p| of(*p)).fold(f64::INFINITY, f64::min);
     let most = |of: fn(Point) -> f64| points().map(|p| of(*p)).fold(f64::NEG_INFINITY, f64::max);
     Some([least(Point::x), least(Point::y), most(Point::x), most(Point::y)])
+}
+
+/// How wide and how high a box is.
+fn sides([x0, y0, x1, y1]: [f64; 4]) -> [f64; 2] {
+    [x1 - x0, y1 - y0]
 }
 
 /// A rectangle `away` outside `sewn`, its corners round enough for a border `width` wide to turn in.
@@ -306,7 +316,11 @@ fn line(ring: &[Point]) -> Option<Subpath> {
 pub(crate) fn bordered(elements: &[Element], patch: &Patch, meter: &mut Meter) -> Result<Option<Vec<Element>>, Exhausted> {
     let Some(border) = border(elements, patch, meter)? else { return Ok(None) };
     let lines = if patch.fabric { applique::fabric(&border, &[], meter)?.map(|fabric| fabric.lines) } else { None };
-    Ok(Some(lines.into_iter().flatten().chain(elements.iter().cloned()).chain([border]).collect()))
+    // A shape of the design may have the border's name.
+    let mut taken = applique::taken(elements, meter);
+    let border = applique::named(border, &mut taken, meter)?;
+    let lines = lines.into_iter().flatten().map(|line| applique::named(line, &mut taken, meter)).collect::<Result<Vec<_>, _>>()?;
+    Ok(Some(lines.into_iter().chain(elements.iter().cloned()).chain([border]).collect()))
 }
 
 #[cfg(test)]

@@ -83,16 +83,33 @@ fn with_appliques(design: &Design, budget: &Budget, planned: impl FnOnce(&Design
     outcome
 }
 
+/// How a caller does 2 pieces of work that don't need each other. A library crate starts no thread of its own.
+pub trait Two {
+    /// What `here` and `aside` give, and nothing for an `aside` that wasn't done. `here` is done on this thread, and before `aside` when they aren't done at once.
+    fn both<A, B: Send>(&self, here: impl FnOnce() -> A, aside: impl FnOnce() -> B + Send) -> (A, Option<B>);
+}
+
+/// One after the other, on the caller's thread.
+#[derive(Clone, Copy, Debug)]
+pub struct InTurn;
+
+impl Two for InTurn {
+    fn both<A, B: Send>(&self, here: impl FnOnce() -> A, aside: impl FnOnce() -> B + Send) -> (A, Option<B>) {
+        let first = here();
+        (first, Some(aside()))
+    }
+}
+
 /// [`plan`], and where the loose thread of its jumps shows, planned a second time with the details sewn before the area round them:
 /// the one that shows less is the plan (`REQ-AUTO-274`). It costs up to twice the work.
-pub fn plan_tidy(design: &Design, profile: &MachineProfile, budget: &Budget) -> PlanOutcome {
-    with_appliques(design, budget, |design| tidy::tidier(plan(design, profile, budget), design, profile, budget))
+pub fn plan_tidy(design: &Design, profile: &MachineProfile, budget: &Budget, two: &impl Two) -> PlanOutcome {
+    with_appliques(design, budget, |design| tidy::tidier(|| plan(design, profile, budget), design, profile, budget, two))
 }
 
 /// [`plan_tidy`], unless the design is ordered in more than `most` thread changes: the error is that order, and nothing of it is
 /// sewn, which is most of the work. Only a design whose threads' turns are ordered whole (`auto_tour`) stops there. For a
 /// caller that lays such a design otherwise (`REQ-CLI-035`), or gives a few of its areas another thread (`REQ-CLI-036`).
-pub fn plan_within(design: &Design, profile: &MachineProfile, budget: &Budget, most: usize) -> Result<PlanOutcome, Stopped> {
+pub fn plan_within(design: &Design, profile: &MachineProfile, budget: &Budget, most: usize, two: &impl Two) -> Result<PlanOutcome, Stopped> {
     let (design, said) = applique::expanded(design, budget);
     let design = design.as_ref();
     let mut again = Again::default();
@@ -103,7 +120,7 @@ pub fn plan_within(design: &Design, profile: &MachineProfile, budget: &Budget, m
     }
     again.order.most = None;
     again.digitized = [Some(sewn), None];
-    let mut outcome = tidy::tidier(planned_again(design, profile, budget, again), design, profile, budget);
+    let mut outcome = tidy::tidier(|| planned_again(design, profile, budget, again), design, profile, budget, two);
     outcome.diagnostics.splice(0..0, said);
     Ok(outcome)
 }

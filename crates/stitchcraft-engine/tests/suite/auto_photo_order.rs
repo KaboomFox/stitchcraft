@@ -13,7 +13,7 @@ use stitchcraft_engine::auto::rules::PRESETS;
 use stitchcraft_engine::auto::{TOUR, digitized};
 use stitchcraft_engine::common::STOP_AFTER;
 use stitchcraft_engine::design::{Design, DesignSettings, Element, Turn};
-use stitchcraft_engine::{PlanOutcome, plan, plan_within};
+use stitchcraft_engine::{InTurn, PlanOutcome, plan, plan_within};
 use stitchcraft_plan::invariants;
 use stitchcraft_plan::profiles::REFERENCE;
 use stitchcraft_plan::thickness::{Measure, Thickness};
@@ -341,7 +341,7 @@ fn points(plan: &StitchPlan, id: &str) -> Vec<Point> {
 
 #[test]
 fn req_cli_035_a_design_in_more_thread_changes_than_it_may_is_told_by_its_order_alone() {
-    let within = |design: &Design, most: usize| plan_within(design, REFERENCE, &Budget::DEFAULT, most);
+    let within = |design: &Design, most: usize| plan_within(design, REFERENCE, &Budget::DEFAULT, most, &InTurn);
     // With and without a base layer, whose thread counts too, planned once or again for its thickness.
     for params in [&STACKED[..], &[], &[("auto_thick_warn_fills", "20")]] {
         let design = styled(strips(), "photo", params);
@@ -368,7 +368,7 @@ fn req_cli_036_a_design_told_by_its_order_gives_each_turn_and_which_area_lies_ov
         ("top", (8.0, 8.0), 4.0, &BLUE),
     ];
     let design = photo(squares.map(|(id, at, side, thread)| rect(id, at, (side, side), thread)).to_vec());
-    let stopped = plan_within(&design, REFERENCE, &Budget::DEFAULT, 0).unwrap_err();
+    let stopped = plan_within(&design, REFERENCE, &Budget::DEFAULT, 0, &InTurn).unwrap_err();
     let place = |id: &str| stopped.areas.iter().position(|area| area.element.as_str().starts_with(id));
     let [beside, low, middle, top] = ["beside", "low", "middle", "top"].map(|id| place(id).unwrap());
     let mut turns = vec![BLUE.color, RED.color, BLUE.color];

@@ -16,7 +16,7 @@
 
 use std::borrow::Cow;
 
-use stitchcraft_core::{Budget, Code, Diagnostic, Exhausted, Fix, Meter};
+use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Fix, Labels, Meter};
 use stitchcraft_params::{ParamSet, toggle};
 
 use crate::auto::suffixed;
@@ -39,6 +39,7 @@ pub(crate) fn expanded<'d>(design: &'d Design, budget: &Budget) -> (Cow<'d, Desi
         return (Cow::Borrowed(design), Vec::new());
     }
     let mut said = Vec::new();
+    let mut taken = taken(design.elements(), &mut budget.meter());
     let mut elements = Vec::with_capacity(design.elements().len() + 2);
     for element in design.elements() {
         if !asks(element) {
@@ -47,7 +48,8 @@ pub(crate) fn expanded<'d>(design: &'d Design, budget: &Budget) -> (Cow<'d, Desi
         }
         let mut params = element.params.clone();
         params.set(APPLIQUE, "false");
-        match fabric(element, &elements, &mut budget.meter()) {
+        let meter = &mut budget.meter();
+        match fabric(element, &elements, meter).and_then(|fabric| fabric.map(|fabric| fabric.named(&mut taken, meter)).transpose()) {
             Ok(Some(Fabric { lines, before })) => {
                 let _ = elements.splice(before..before, lines);
                 // The thread is trimmed after the lines, so the border starts at its own start: the point nearest them can lie just before it, a lap away.
@@ -62,10 +64,23 @@ pub(crate) fn expanded<'d>(design: &'d Design, budget: &Budget) -> (Cow<'d, Desi
         elements.push(Element { params, ..element.clone() });
     }
     // The lines lie inside a border the design checked, and their ids are new, so an error is a bug.
-    match design.with_elements(elements) {
-        Ok(made) => (Cow::Owned(made), said),
-        Err(bug) => (Cow::Borrowed(design), vec![bug]),
+    design.with_elements(elements).map_or_else(|bug| (Cow::Borrowed(design), vec![bug]), |made| (Cow::Owned(made), said))
+}
+
+/// The ids of `elements`, which no element made beside them may have.
+pub(crate) fn taken(elements: &[Element], meter: &mut Meter) -> Labels {
+    let mut taken = Labels::default();
+    for element in elements {
+        // Each is there once, so none costs work.
+        let _ = taken.claim(element.id.as_str().to_string(), meter);
     }
+    taken
+}
+
+/// `made` with an id that isn't `taken`: its own, or its own with a number.
+pub(crate) fn named(made: Element, taken: &mut Labels, meter: &mut Meter) -> Result<Element, Exhausted> {
+    let id = ElementId::new(taken.claim(made.id.as_str().to_string(), meter)?).unwrap_or_else(|_| made.id.clone());
+    Ok(Element { id, ..made })
 }
 
 /// How a border's fabric is laid.
@@ -74,6 +89,14 @@ pub(crate) struct Fabric {
     pub(crate) lines: Vec<Element>,
     /// The element they sew before: the first that lies on the fabric, or the border.
     before: usize,
+}
+
+impl Fabric {
+    /// Its lines with ids that aren't `taken`.
+    fn named(self, taken: &mut Labels, meter: &mut Meter) -> Result<Fabric, Exhausted> {
+        let lines = self.lines.into_iter().map(|line| named(line, taken, meter)).collect::<Result<_, _>>()?;
+        Ok(Fabric { lines, ..self })
+    }
 }
 
 /// How the fabric of the border `element` is laid, which sews after the elements `below`; nothing for a border that isn't one closed line, or so small
@@ -158,7 +181,7 @@ fn refused(element: &Element) -> Diagnostic {
 
 #[cfg(test)]
 mod tests {
-    use stitchcraft_core::{Budget, ElementId, Mm, Point};
+    use stitchcraft_core::{Mm, Point};
     use stitchcraft_plan::{Rgb, Thread};
 
     use super::*;
