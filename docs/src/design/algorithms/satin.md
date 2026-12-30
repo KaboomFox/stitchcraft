@@ -749,7 +749,7 @@ The 2 rails close in alike, and the places as far along each pair without a rung
 are left out. On a line that comes back to its own start, one of them would find the rails of the line's other
 end nearer than its own.
 
-A column narrower than 0.8 mm gets no round end, and neither does an end whose rails don't start square to it. A
+A column narrower than 0.8 mm ends square, and so does one whose rails don't start square to its end. A
 line may bend right beside its end. The rail inside the bend then runs straight for less than half the width, and
 it closes in up to the bend. An end whose rail bends sooner than 0.6 of half the width in is left square, because
 the step from the circle to the rail would show.

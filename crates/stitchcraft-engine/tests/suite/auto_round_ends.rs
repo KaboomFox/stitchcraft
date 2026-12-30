@@ -6,6 +6,7 @@
 // Test code may unwrap and index (clippy.toml allows it in tests).
 #![allow(clippy::unwrap_used, clippy::panic, clippy::indexing_slicing)]
 
+use stitchcraft_core::math::{hypot, sin_cos};
 use stitchcraft_core::{Budget, Code, Point};
 use stitchcraft_engine::PlanOutcome;
 use stitchcraft_engine::auto::{CORNERS_MITRED, digitized};
@@ -46,7 +47,7 @@ fn past(points: &[Point], (from, to): (Pt, Pt), half: f64) -> f64 {
     let (dx, dy) = (to.0 - from.0, to.1 - from.1);
     let out = |p: &Point| {
         let t = (((p.x() - from.0) * dx + (p.y() - from.1) * dy) / (dx * dx + dy * dy)).clamp(0.0, 1.0);
-        ((p.x() - from.0 - t * dx).powi(2) + (p.y() - from.1 - t * dy).powi(2)).sqrt() - half
+        hypot(p.x() - from.0 - t * dx, p.y() - from.1 - t * dy) - half
     };
     points.iter().map(out).fold(f64::MIN, f64::max)
 }
@@ -118,7 +119,7 @@ fn req_auto_282_a_line_that_comes_back_to_its_start_stays_square_across() {
     // A loop drawn open, its last point on its first: the rungs of one end lie on the other end's rails too. In the
     // experiment a rung found the wrong one, and stitches ran along the line for 31 mm.
     let points: Vec<Pt> =
-        (0..=48).map(|k| f64::from(k) * std::f64::consts::TAU / 48.0).map(|a| (25.0 + 12.0 * a.sin(), 25.0 - 15.0 * a.cos())).collect();
+        (0..=48).map(|k| f64::from(k) * std::f64::consts::TAU / 48.0).map(sin_cos).map(|(sin, cos)| (25.0 + 12.0 * sin, 25.0 - 15.0 * cos)).collect();
     let outcome = planned(vec![line("loop", &points, 3.0, Cap::Round, &[])]);
     let lean: Vec<_> = outcome.diagnostics.iter().filter(|d| d.code == Code::SatinStitchesLean).collect();
     assert!(lean.is_empty(), "{lean:?}");
