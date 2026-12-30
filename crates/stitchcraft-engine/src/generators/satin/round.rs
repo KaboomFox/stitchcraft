@@ -10,6 +10,8 @@ const TIP: f64 = 0.8;
 const TIP_SHARE: f64 = 0.7;
 /// How many places along each rail draw a quarter circle.
 const PLACES: u32 = 12;
+/// The least of half the width that a rail runs straight at a round end.
+const LEAST_STRAIGHT: f64 = 0.6;
 /// How far, in millimetres, a rail may stray from straight over a round end.
 const STRAIGHT: f64 = 0.01;
 
@@ -36,7 +38,7 @@ impl End {
         if end.along(*next) < 0.0 {
             end.way = (-dy, dx);
         }
-        rails.iter().all(|rail| end.straight(rail)).then_some(end)
+        rails.iter().all(|rail| end.foot(rail).is_some()).then_some(end)
     }
 
     fn along(&self, p: Point) -> f64 {
@@ -47,29 +49,44 @@ impl End {
         (p.y() - self.tip.y()) * self.way.0 - (p.x() - self.tip.x()) * self.way.1
     }
 
-    /// Whether `rail` runs straight from here to its foot, half a width in.
-    fn straight(&self, rail: &[Point]) -> bool {
-        let Some(foot) = self.foot(rail) else { return false };
-        rail.iter().take(foot + 1).all(|p| self.along(*p) > -STRAIGHT) && rail.iter().take(foot).all(|p| (self.across(*p).abs() - self.half).abs() < STRAIGHT)
-            && self.at_foot(rail, foot).is_some_and(|p| (self.across(p).abs() - self.half).abs() < STRAIGHT)
+    /// How far in `rail` runs straight, half a width at the most, and its first point from there on.
+    fn straight(&self, rail: &[Point]) -> Option<(f64, usize)> {
+        let on = |p: Point| (self.across(p).abs() - self.half).abs() < STRAIGHT;
+        let mut reach = 0.0;
+        for (k, p) in rail.iter().enumerate() {
+            let along = self.along(*p);
+            if along >= self.half - 1e-6 {
+                // Straight as far as here only if the rail is still where a straight one lies half a width in.
+                let (a, t) = (rail.get(k.checked_sub(1)?)?, (self.half - reach) / (along - reach));
+                return Some(if on(a.lerp(*p, t.min(1.0))) { (self.half, k) } else { (reach, k - 1) });
+            }
+            if !on(*p) || along < reach - STRAIGHT {
+                return Some((reach, k.checked_sub(1)?));
+            }
+            reach = along;
+        }
+        None
     }
 
-    /// The first point of `rail` half a width in or farther.
-    fn foot(&self, rail: &[Point]) -> Option<usize> {
-        rail.iter().position(|p| self.along(*p) >= self.half - 1e-6)
-    }
-
-    /// Where `rail` is half a width in, on the side of its point `foot` nearer the end.
-    fn at_foot(&self, rail: &[Point], foot: usize) -> Option<Point> {
-        let (a, b) = (*rail.get(foot.checked_sub(1)?)?, *rail.get(foot)?);
-        let t = ((self.half - self.along(a)) / (self.along(b) - self.along(a))).clamp(0.0, 1.0);
-        Some(if t >= 1.0 - 1e-6 { b } else { a.lerp(b, t) })
+    /// Where `rail` stops running straight, or is half a width in.
+    fn foot(&self, rail: &[Point]) -> Option<(f64, Point, usize)> {
+        let (reach, next) = self.straight(rail)?;
+        if reach < LEAST_STRAIGHT * self.half {
+            return None;
+        }
+        let at = *rail.get(next)?;
+        if self.along(at) <= reach + 1e-6 {
+            return Some((reach, at, next));
+        }
+        let before = *rail.get(next.checked_sub(1)?)?;
+        let t = (reach - self.along(before)) / (self.along(at) - self.along(before));
+        Some((reach, before.lerp(at, t), next))
     }
 
     /// `rail` closed in along the half circle.
     pub(super) fn closed_in(&self, rail: &[Point], meter: &mut Meter) -> Result<Vec<Point>, Exhausted> {
         meter.charge(rail.len() as u64 + u64::from(PLACES))?;
-        let Some(foot) = self.foot(rail) else { return Ok(rail.to_vec()) };
+        let Some((reach, foot, next)) = self.foot(rail) else { return Ok(rail.to_vec()) };
         let side = rail.first().map_or(1.0, |p| self.across(*p).signum());
         let most = acos((TIP / 2.0 / self.half).min(TIP_SHARE));
         let place = |k: u32| {
@@ -78,8 +95,9 @@ impl End {
             Point::new(self.tip.x() + self.way.0 * s - self.way.1 * c, self.tip.y() + self.way.1 * s + self.way.0 * c).ok()
         };
         // The foot lies on the rail itself, so that the rest of the rail stays where it was.
-        let mut made: Vec<Point> = (1..=PLACES).rev().filter_map(place).chain(self.at_foot(rail, foot)).collect();
-        made.extend(rail.iter().skip(foot));
+        let mut made: Vec<Point> = (1..=PLACES).rev().filter_map(place).filter(|p| self.along(*p) < reach - 1e-6).collect();
+        made.push(foot);
+        made.extend(rail.iter().skip(next));
         made.dedup();
         Ok(made)
     }
