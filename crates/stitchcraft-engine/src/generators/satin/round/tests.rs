@@ -45,6 +45,18 @@ fn req_sat_038_both_rails_close_in_along_the_half_circle_to_the_shortest_stitch(
 }
 
 #[test]
+fn req_sat_038_a_rail_with_a_point_on_the_way_in_closes_in_at_the_same_place() {
+    // The rail has points 1 and 3 mm in, and closes in between them, 2 mm in.
+    let side = |y: f64| rail(&[(0.0, y), (1.0, y), (3.0, y), (20.0, y)]);
+    let (rails, ends) = closed([side(2.0), side(-2.0)], "start");
+    assert_eq!(ends, [true, false]);
+    for (rail, y) in rails.iter().zip([2.0, -2.0]) {
+        assert!(rail[12].distance(p(2.0, y)) < 1e-9, "{rail:?}");
+        assert_eq!(rail[13..], [p(3.0, y), p(20.0, y)]);
+    }
+}
+
+#[test]
 fn req_sat_038_only_the_ends_asked_for_are_round() {
     for (round_ends, round) in [("none", [false, false]), ("start", [true, false]), ("end", [false, true]), ("both", [true, true])] {
         let (rails, ends) = closed(band(20.0, 4.0), round_ends);
@@ -89,6 +101,10 @@ fn req_sat_038_a_rung_in_a_round_end_is_one_beside_its_middle_and_not_one_elsewh
     assert!(end.holds([p(0.0, 2.0), p(0.0, -2.0)]) && end.holds([p(1.9, 2.0), p(1.9, -2.0)]));
     assert!(!end.holds([p(2.0, 2.0), p(2.0, -2.0)]) && !end.holds([p(1.9, 2.0), p(2.1, -2.0)]), "past the foot");
     assert!(!end.holds([p(-4.0, 2.0), p(-4.0, -2.0)]) && !end.holds([p(1.0, 5.0), p(1.0, 1.0)]), "as far in, but elsewhere");
+    assert!(!end.holds([p(0.0, 4.0), p(0.0, -4.0)]) && end.holds([p(0.0, 3.9), p(0.0, -3.9)]), "the column's width from its middle");
+    let [first, second] = band(20.0, 6.0);
+    let end = End::of([&first, &second]).unwrap();
+    assert!(end.holds([p(0.0, 5.9), p(0.0, -5.9)]) && !end.holds([p(0.0, 6.0), p(0.0, -6.0)]), "of a wider one too");
 }
 
 #[test]
