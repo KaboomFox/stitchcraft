@@ -1273,8 +1273,9 @@ macro_rules! later_codes {
         TextMarkerNotUsed = "SC-W1113", Warning, "Text marker not used";
 
         /// Shapes lie more than half inside a text marker and cross its edge. Only what lies wholly inside a
-        /// marker is replaced, so they sew as they were traced, beside the lettering. They may be letters the
-        /// marker doesn't reach round, or letters the tracing joined to something outside it.
+        /// marker is replaced, and a letter at its edge in the thread and the row of the others. So these sew as they
+        /// were traced, beside the lettering. They may be letters the tracing joined to something outside the marker,
+        /// letters in another thread, or parts of the picture behind the text.
         ///
         /// The message counts them. Draw the marker round every letter of the text and round nothing else,
         /// or part the joined shapes in the drawing first.

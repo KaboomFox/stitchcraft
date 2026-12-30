@@ -16,7 +16,8 @@
 //!
 //! 1. Every subpath of every element that lies wholly inside the marker is taken out. A traced picture
 //!    keeps all the areas of one colour in one compound path, so the letters are subpaths, and so are the
-//!    holes they leave in the colour round them: taking both out makes the background whole again.
+//!    holes they leave in the colour round them: taking both out makes the background whole again. A letter that
+//!    crosses the marker's edge goes too: a shape in the letters' thread, in their row, with its middle inside.
 //! 2. What was taken out is measured along and across the line the text follows (the engine's
 //!    `design::mark::frame`, which marks that keep parts read their areas with too), and
 //!    the text is set once at the font's own size to measure it too.
@@ -338,6 +339,11 @@ struct Fitted {
     over: f64,
 }
 
+/// How far past the letters' row a shape that crosses the marker's edge may stand and still be one of them, in heights.
+const EDGE: f64 = 0.1;
+/// How far apart the sides of 2 outlines may lie for one to be the hole the other leaves, in millimetres.
+const SAME: f64 = 0.1;
+
 /// What setting markers' texts works with.
 struct Work<'a> {
     fonts: &'a mut dyn FnMut(&str, &str, &Budget) -> Found,
@@ -366,7 +372,7 @@ impl<'a> Work<'a> {
             return Err(Stop::Unused("it has no text.".to_string()));
         }
         let area = Area::of(&marker.shape, self.meter).map_err(|_| self.spent())?.map_err(|why| Stop::Unused(why.to_string()))?;
-        let (taken, flats, crossing) = self.taken(&area, elements)?;
+        let (mut taken, flats, across) = self.taken(&area, elements)?;
         if taken.is_empty() {
             return Err(Stop::Unused("no shape lies wholly inside it.".to_string()));
         }
@@ -378,9 +384,39 @@ impl<'a> Work<'a> {
             self.meter.charge(cost.saturating_mul(u64::try_from(part.points.len()).unwrap_or(u64::MAX))).map_err(|_| self.spent())?;
             held = bounds(held.iter().flat_map(|&[a0, c0, a1, c1]| [(a0, c0), (a1, c1)]).chain(part.points.iter().map(|&p| area.line().locate(p))));
         }
+        let [_, bottom, _, top] = held.unwrap_or_default();
+        let thread = self.thread(&taken, &flats, elements)?;
+        // A letter that crosses the marker's edge: a shape in the letters' thread that stands in their row, its middle
+        // inside. The hole it leaves in the colour round it is as large, whatever its thread.
+        let spare = EDGE * (top - bottom);
+        let mut letters: Vec<[f64; 4]> = Vec::new();
+        for part in &across {
+            let Some(own) = bounds(part.points.iter().copied()) else { continue };
+            let middle = (f64::midpoint(own[0], own[2]), f64::midpoint(own[1], own[3]));
+            if elements.get(part.element).map(|element| &element.thread) != thread.as_ref() || !area.holds(middle) {
+                continue;
+            }
+            self.meter.charge(cost.saturating_mul(u64::try_from(part.points.len()).unwrap_or(u64::MAX))).map_err(|_| self.spent())?;
+            let row = bounds(part.points.iter().map(|&p| area.line().locate(p)));
+            if row.is_some_and(|[_, low, _, high]| low >= bottom - spare && high <= top + spare) {
+                letters.push(own);
+                held = bounds(held.iter().chain(&row).flat_map(|&[a0, c0, a1, c1]| [(a0, c0), (a1, c1)]));
+            }
+        }
+        let mut crossing = 0;
+        for part in across {
+            self.meter.charge(u64::try_from(letters.len()).unwrap_or(u64::MAX)).map_err(|_| self.spent())?;
+            let own = bounds(part.points.iter().copied());
+            let same = |letter: &[f64; 4]| own.is_some_and(|own| own.iter().zip(letter).all(|(a, b)| (a - b).abs() <= SAME));
+            if letters.iter().any(same) {
+                taken.push(part);
+            } else if 2 * part.points.iter().filter(|&&p| area.holds(p)).count() > part.points.len() {
+                crossing += 1;
+            }
+        }
+        taken.sort_by_key(|part| (part.element, part.subpath));
         let [start, bottom, end, top] = held.unwrap_or_default();
         let height = top - bottom;
-        let thread = self.thread(&taken, &flats, elements)?;
         let held = [start, bottom, end, top];
         let (ranked, bold) = self.ranked(&asked, &taken, thread.as_ref(), elements, height)?;
         let (Fitted { font, trial, wanted, ranged, scale, base, room, ink: [left, up, right, down], .. }, choice) = match ranked.split_first() {
@@ -503,10 +539,10 @@ impl<'a> Work<'a> {
     }
 
     /// The subpaths of `elements` wholly inside `area`, the polylines of every subpath of each element that
-    /// has one of them, and how many subpaths lie more than half inside without lying wholly inside.
+    /// has one of them, and the subpaths that lie partly inside.
     #[allow(clippy::type_complexity)]
-    fn taken(&mut self, area: &Area, elements: &[Element]) -> Result<(Vec<Taken>, BTreeMap<usize, Vec<Vec<At>>>, usize), Stop> {
-        let (mut taken, mut flats, mut crossing) = (Vec::new(), BTreeMap::new(), 0);
+    fn taken(&mut self, area: &Area, elements: &[Element]) -> Result<(Vec<Taken>, BTreeMap<usize, Vec<Vec<At>>>, Vec<Taken>), Stop> {
+        let (mut taken, mut flats, mut crossing) = (Vec::new(), BTreeMap::new(), Vec::new());
         let cost = area.cost();
         for (element, shaped) in elements.iter().enumerate() {
             self.meter.charge(1).map_err(|_| self.spent())?;
@@ -517,8 +553,8 @@ impl<'a> Work<'a> {
                 let held = points.iter().filter(|&&p| area.holds(p)).count();
                 if held == points.len() {
                     taken.push(Taken { element, subpath, points: points.clone() });
-                } else if 2 * held > points.len() {
-                    crossing += 1;
+                } else if held > 0 {
+                    crossing.push(Taken { element, subpath, points: points.clone() });
                 }
             }
             if taken.len() > before {
