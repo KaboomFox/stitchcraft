@@ -864,20 +864,28 @@ fn req_auto_283_an_area_that_lines_would_cut_in_2_closes_where_it_came_apart() {
     // 2 squares that share a corner 0.5 mm across, and a line along each of the 4 sides that meet there.
     let ring = [(0.0, 0.0), (0.0, 20.0), (19.5, 20.0), (19.5, 40.0), (40.0, 40.0), (40.0, 19.5), (20.0, 19.5), (20.0, 0.0), (0.0, 0.0)];
     let squares = Polygon { outline: ring.iter().map(|&(x, y)| p(x, y)).collect(), holes: Vec::new() };
-    let mut sewn = vec![
-        area("above", (5.0, 20.0), (19.2, 20.3)),
-        area("left", (19.2, 20.0), (19.5, 35.0)),
-        area("right", (20.0, 5.0), (20.3, 19.2)),
-        area("below", (20.0, 19.2), (35.0, 19.5)),
-        area("squares", (0.0, 0.0), (40.0, 40.0)),
-    ];
-    sewn[4].element = filled("squares", &[squares]);
+    let sewn = || {
+        let mut sewn = vec![
+            area("above", (5.0, 20.0), (19.2, 20.3)),
+            area("left", (19.2, 20.0), (19.5, 35.0)),
+            area("right", (20.0, 5.0), (20.3, 19.2)),
+            area("below", (20.0, 19.2), (35.0, 19.5)),
+            area("squares", (0.0, 0.0), (40.0, 40.0)),
+        ];
+        sewn[4].element = filled("squares", std::slice::from_ref(&squares));
+        sewn
+    };
     let settings = DesignSettings::default();
-    let mut shapes = Shapes::new(sewn, &settings, &Budget::DEFAULT);
-    let early: Vec<_> = (0..shapes.len()).map(|index| shapes.paint(index).map(|(_, parts)| parts.to_vec())).collect();
-    let (_, said) = edges::moved(&mut shapes, &early, edges::From::Thin, &Budget::DEFAULT);
-    assert!(said.is_empty(), "{said:?}");
-    let made = shapes.region(4).unwrap();
+    let moved = |from| {
+        let mut shapes = Shapes::new(sewn(), &settings, &Budget::DEFAULT);
+        let early: Vec<_> = (0..shapes.len()).map(|index| shapes.paint(index).map(|(_, parts)| parts.to_vec())).collect();
+        let (_, said) = edges::moved(&mut shapes, &early, from, &Budget::DEFAULT);
+        assert!(said.is_empty(), "{said:?}");
+        shapes.region(4).unwrap().to_vec()
+    };
+    // With the details sewn first it stays in 2, or the lines on it would vanish under it.
+    assert_eq!(moved(edges::From::Whole).len(), 2);
+    let made = moved(edges::From::Thin);
     assert_eq!(made.len(), 1, "{made:?}");
     // It still keeps back from the lines farther along: the first square's right side at 10 mm up, and its top at 10 mm across.
     let near =

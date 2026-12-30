@@ -123,7 +123,7 @@ fn came_apart(place: Point, tries: &[Vec<Polygon>], meter: &mut Meter) -> Result
     for parts in tries {
         let mut beside = 0;
         for part in parts {
-            meter.charge(1 + part.outline.len() as u64)?;
+            meter.charge(part.outline.len() as u64)?;
             let at = |side: &[Point]| matches!(side, [a, b] if distance_to_segment(place, *a, *b) <= APART);
             beside += usize::from(part.outline.windows(2).any(at));
         }
