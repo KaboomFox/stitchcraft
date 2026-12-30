@@ -674,6 +674,12 @@ Options:
       --thread <FROM=TO>
           Sew another thread in the place of one of the file's: #rrggbb=THREAD, the colour as `stitch inspect` lists it, and a thread's name (`stitch palette` lists them) or another #rrggbb. Or N=THREAD, the thread's place in that list. No stitch moves. Given more than once, each changes what the one before left
 
+      --scale <PERCENT>
+          Sew it so many percent as large, from 90 to 110. The stitches stay the same ones, nearer together or farther apart, so a design that needs more is to be planned again from its drawing
+
+      --turn <DEGREES>
+          Turn it in the hoop: 90 to the right, -90 to the left, 180, or 0 for none
+
   -p, --profile <PROFILE>
           The machine that sews the file (see `stitch profiles`), whose threads --thread names and whose cuts --preview shows; by default the reference machine, which `stitch profiles` lists first
 

@@ -125,8 +125,42 @@ impl Programs {
         self.write("lettering", machine, turn, &words, &[OsStr::new("--"), OsStr::new(text)])
     }
 
+    /// The design in the machine file `design`, which a person bought or made elsewhere. Its stitches are those it has, so it is turned
+    /// to fit the hoop, and made larger or smaller by no more than they allow.
+    fn finished(&self, design: &Path, machine: &Machine, turn: u16, size: Option<f32>) -> Result<Sewn, Trouble> {
+        let made = |turn: u16, more: &[String]| {
+            let words: Vec<&OsStr> = std::iter::once(design.as_os_str()).chain(more.iter().map(OsStr::new)).collect();
+            self.write("convert", machine, turn, &words, &[])
+        };
+        let as_it_is = made(turn, &[])?;
+        let own = longer(as_it_is.size);
+        let Some((on_its_side, times)) = fitted(as_it_is.size, machine.hoop, size) else {
+            let [across, down] = as_it_is.size;
+            return Err(Trouble::of(TOO_LARGE, &format!("{TOO_LARGE}: {across} × {down} mm")));
+        };
+        let turn = if on_its_side { (turn + 90) % 360 } else { turn };
+        let mut more = Vec::new();
+        if (times - 1.0).abs() > 0.002 {
+            // Down, so that a design as large as the hoop's room isn't rounded out of it.
+            more.push(format!("--scale={:.1}", ((times * 1000.0 + 0.01).floor() / 10.0).max(FINISHED[0] * 100.0)));
+        }
+        // A DST file names no thread, and each would be black.
+        let nameless = as_it_is.threads.len() > 1 && as_it_is.threads.iter().all(|thread| thread.rgb == [0, 0, 0]);
+        if nameless {
+            let given = as_it_is.threads.iter().zip(GIVEN.iter().cycle());
+            more.extend(given.flat_map(|(thread, rgb)| thread.places.iter().map(|place| format!("--thread={place}={}", as_asked((*rgb, None))))));
+        }
+        let sewn = if more.is_empty() && turn == as_it_is.turn { as_it_is } else { made(turn, &more)? };
+        Ok(Sewn { whole: Some(longer(sewn.size)), sizes: Some(FINISHED.map(|times| own * times)), nameless, ..sewn })
+    }
+
     /// The design in the file `design`, as [`Programs::sew`] says.
     fn sew_file(&self, design: &Path, machine: &Machine, turn: u16, size: Option<f32>) -> Result<Sewn, Trouble> {
+        match kind(design) {
+            Kind::Finished => return self.finished(design, machine, turn, size),
+            Kind::Unread => return Err(Trouble { plain: UNREAD, details: design.display().to_string() }),
+            Kind::Picture | Kind::Drawing => {}
+        }
         let asked = size.map(|size| format!("{size:.1}"));
         let sewn = match self.plan(design, machine, turn, asked.as_deref()) {
             Err(trouble) if trouble.is_too_large() => self.plan(design, machine, turn, Some("hoop")).map(|sewn| (sewn, None)),
@@ -218,6 +252,17 @@ fn shade(rgb: [u8; 3]) -> (bool, i32, i32) {
     (true, (sixth + 15).rem_euclid(360) / 30, -light)
 }
 
+/// Whether a finished design so large is turned on its side to fit `hoop`, and how many times as large it sews when its longer side is to
+/// be `wanted` millimetres. None when it doesn't fit even as small as its stitches allow.
+fn fitted([across, down]: [f32; 2], hoop: [f32; 2], wanted: Option<f32>) -> Option<(bool, f32)> {
+    let own = longer([across, down]);
+    let [upright, on_its_side] = [[across, down], [down, across]].map(|size| filling(size, hoop) / own);
+    let turned = upright < 1.0 && on_its_side > upright;
+    let room = if turned { on_its_side } else { upright };
+    let [least, greatest] = FINISHED;
+    (room >= least).then(|| (turned, wanted.map_or(1.0, |wanted| wanted / own).clamp(least, greatest.min(room))))
+}
+
 /// The bytes of the file at `path`.
 pub fn read(path: &Path) -> Result<Vec<u8>, Trouble> {
     std::fs::read(path).map_err(|error| Trouble::of("", &error.to_string()))
@@ -276,10 +321,36 @@ pub fn folder() -> Result<tempfile::TempDir, Trouble> {
     tempfile::tempdir().map_err(|error| Trouble::of("", &error.to_string()))
 }
 
-/// Whether `design` is a picture, which is traced, by its extension.
-pub fn is_picture(design: &Path) -> bool {
+/// What a file is, by its extension.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    /// A picture, which is traced.
+    Picture,
+    /// A design as a machine sews it.
+    Finished,
+    /// One in a format `stitch` doesn't read. Who sells designs packs each in several formats.
+    Unread,
+    /// A drawing, and whatever else `stitch plan` is given.
+    Drawing,
+}
+
+/// What the file `design` is.
+pub fn kind(design: &Path) -> Kind {
     let extension = design.extension().and_then(OsStr::to_str).unwrap_or_default().to_ascii_lowercase();
-    ["png", "jpg", "jpeg"].contains(&extension.as_str())
+    match extension.as_str() {
+        "png" | "jpg" | "jpeg" => Kind::Picture,
+        "pes" | "pec" | "dst" | "jef" => Kind::Finished,
+        "exp" | "vp3" | "xxx" | "hus" | "vip" | "sew" | "u01" | "art" | "emb" => Kind::Unread,
+        _ => Kind::Drawing,
+    }
+}
+
+/// The endings of the files a person can open.
+pub const OPENED: [&str; 8] = ["png", "jpg", "jpeg", "svg", "pes", "pec", "dst", "jef"];
+
+/// Whether `design` is a picture, which is traced.
+pub fn is_picture(design: &Path) -> bool {
+    kind(design) == Kind::Picture
 }
 
 /// A machine with one of its hoops.
@@ -360,6 +431,10 @@ pub struct Sewn {
     pub size: [f32; 2],
     /// The longer side of all of it, with a border that isn't sewn: what `--size` is given. Not known of a picture that fills the hoop.
     pub whole: Option<f32>,
+    /// Of a design that came as a machine file, the least and the greatest longer side its stitches allow.
+    pub sizes: Option<[f32; 2]>,
+    /// Whether its file names no thread, so that its colours are made up.
+    pub nameless: bool,
     /// How far it was turned to the right, in degrees.
     pub turn: u16,
     /// Of words, how tall their letters are.
@@ -407,6 +482,8 @@ impl Sewn {
             file,
             picture: Picture::read(picture)?,
             size: pair(report.get("size_mm")?)?,
+            sizes: None,
+            nameless: false,
             turn: 0,
             letters: number_of(report, "height_mm").zip(report.get("heights_mm").and_then(pair)).map(|(height, heights)| Letters {
                 height,
@@ -455,12 +532,20 @@ impl Picture {
     }
 }
 
+/// How many times as large a finished design may sew: `stitch convert --scale` takes no other.
+const FINISHED: [f32; 2] = [0.9, 1.1];
+/// The colours the threads of a file that names none are shown in, one after the other.
+const GIVEN: [[u8; 3]; 8] =
+    [[200, 40, 40], [30, 80, 160], [235, 180, 40], [40, 130, 70], [130, 70, 150], [230, 120, 40], [60, 170, 180], [120, 80, 50]];
 /// `stitch`'s code for a design that doesn't fit the hoop.
 const TOO_LARGE: &str = "SC-E0701";
 /// Its code for characters a font lacks.
 const NO_GLYPH: &str = "SC-W1107";
 /// What is said of a file that can't be sewn, for whatever reason.
 const UNOPENED: &str = "StitchCraft couldn't open this one. Try another picture, or save this one again as a PNG or JPEG file.";
+/// What is said of a machine file in a format that isn't read.
+const UNREAD: &str =
+    "StitchCraft can't read this kind of file yet. If you bought the design, look in its folder for the same one ending in PES, DST or JEF.";
 /// What is said of words that can't be sewn.
 const UNLETTERED: &str = "StitchCraft couldn't sew these words in these letters. Go back and choose other letters.";
 /// What is said of words too long for the hoop.
@@ -613,6 +698,27 @@ mod tests {
         // 1 2 3 over 4 5 6, turned to the right, is 4 1, 5 2, 6 3.
         let back = picture([2, 3], &[4, 1, 5, 2, 6, 3]).turned_back();
         assert_eq!((back.size, back.rgba), ([3, 2], picture([3, 2], &[1, 2, 3, 4, 5, 6]).rgba));
+    }
+
+    #[test]
+    fn a_finished_design_fits_as_it_is_or_turned_or_a_little_smaller() {
+        let hoop = [130.0, 180.0];
+        assert_eq!(fitted([100.0, 100.0], hoop, None), Some((false, 1.0)));
+        // As large as is asked for, and no more than a tenth.
+        assert_eq!(fitted([100.0, 100.0], hoop, Some(105.0)), Some((false, 1.05)));
+        assert_eq!([Some(150.0), Some(20.0)].map(|size| fitted([100.0, 100.0], hoop, size)), [Some((false, 1.1)), Some((false, 0.9))]);
+        assert_eq!(fitted([170.0, 100.0], hoop, None), Some((true, 1.0)), "it lies along the hoop");
+        assert_eq!(fitted([129.0, 189.0], hoop, None), Some((false, 179.0 / 189.0)));
+        assert_eq!(fitted([200.0, 200.0], hoop, None), None);
+    }
+
+    #[test]
+    fn a_file_is_told_by_its_ending_and_every_one_that_is_offered_opens() {
+        assert_eq!(
+            ["a.JPG", "a.Pes", "a.dst", "a.vp3", "a.svg", "a"].map(|name| kind(Path::new(name))),
+            [Kind::Picture, Kind::Finished, Kind::Finished, Kind::Unread, Kind::Drawing, Kind::Drawing]
+        );
+        assert!(OPENED.iter().all(|ending| kind(Path::new(&format!("a.{ending}"))) != Kind::Unread));
     }
 
     #[test]

@@ -38,9 +38,8 @@ impl eframe::App for Window {
 
 /// The system's own windows to open and save a file.
 fn system() -> Ask {
-    let pictures = ["png", "jpg", "jpeg", "svg"];
     Ask {
-        open: Box::new(move || rfd::FileDialog::new().set_title("Open a picture").add_filter("Pictures", &pictures).pick_file()),
+        open: Box::new(|| rfd::FileDialog::new().set_title("Open a picture").add_filter("Pictures and designs", &stitch::OPENED).pick_file()),
         save: Box::new(|name| {
             let dialog = rfd::FileDialog::new().set_title("Save to my USB stick").set_file_name(name);
             stick().into_iter().fold(dialog, |dialog, stick| dialog.set_directory(stick)).save_file()

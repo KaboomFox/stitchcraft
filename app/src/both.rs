@@ -21,6 +21,8 @@ const GAP: f32 = 5.0;
 const EDGE: f32 = 1.0;
 /// The smallest a picture is made for a name, on its longer side, in millimetres.
 const SMALLEST: f32 = 30.0;
+/// What is said when a picture that can't be smaller leaves no room for a name.
+const NO_ROOM: &str = "Your hoop has no room left beside this design. Go back and choose Tiny, or sew the name by itself.";
 /// How much lighter or darker than what is under it a name's thread is, from 0 to 255: with less it is hard to read.
 const READABLE: u32 = 90;
 /// How many places across, and as many down, are looked at under a name.
@@ -194,9 +196,19 @@ impl Programs {
             sewn = letter(Some(sewn.asked(widest / sewn.size[0], hoop)))?;
         }
         let (mut size, mut made_smaller) = (beside.size, false);
-        let times = name.spot.room(picture.size, sewn.size, hoop);
+        // The smallest the picture can be: a design that came as a machine file allows little.
+        let least = (picture.sizes.map_or(SMALLEST, |[least, _]| least) / longer(picture.size)).min(1.0);
+        let mut times = name.spot.room(picture.size, sewn.size, hoop);
+        if times < least {
+            // Then the name takes the room that is left.
+            let left = hoop[1] - EDGE - GAP - picture.size[1] * least;
+            sewn = letter(Some(sewn.asked((left / sewn.size[1]).max(0.0), hoop)))?;
+            times = name.spot.room(picture.size, sewn.size, hoop);
+            if times < least {
+                return Err(Trouble { plain: NO_ROOM, details: format!("{:?} and {:?} mm in {hoop:?} mm", picture.size, sewn.size) });
+            }
+        }
         if times < 1.0 {
-            let times = times.max(SMALLEST / longer(picture.size)).min(1.0);
             size = Some(picture.asked(times, machine.hoop));
             picture = self.sew(&beside.design, machine, beside.turn, size)?;
             made_smaller = true;

@@ -12,6 +12,7 @@
 //!
 //! `--thread` sews other threads than the file's (`REQ-CLI-068`), and `--preview` draws what comes out. So a finished design takes
 //! the threads a person has without being planned again, which a photo needs up to a minute for.
+//! `--turn` and `--scale` fit a design that a person bought to their hoop (`REQ-CLI-070`).
 
 use std::fmt::Write as _;
 use std::path::Path;
@@ -27,6 +28,7 @@ use super::report::{self, Report};
 use super::{Entries, Outcome, Status, asked_profile, describe_file, describe_plan, describe_threads, distinct, output_format};
 use super::{reader_warnings, render_diagnostics, unknown_colors};
 use crate::cli::ConvertArgs;
+use crate::join::{scaled, turned};
 use crate::rethread;
 
 /// Runs `stitch convert`.
@@ -59,7 +61,15 @@ pub fn run(args: &ConvertArgs) -> Outcome {
     if format.palette().is_some() {
         diagnostics.extend(unknown_colors(&decoded));
     }
-    let (plan, unsewn) = rethread::rethreaded(std::mem::take(&mut decoded.plan), &changes, profile.trims);
+    // Turned and resized first, so that the picture and the counts are of what sews. Without either the file stays where it lies.
+    let mut plan = std::mem::take(&mut decoded.plan);
+    if let Some(percent) = args.scale {
+        plan = scaled(plan, percent);
+    }
+    if let Some(turn) = args.turn {
+        plan = turned(plan, turn);
+    }
+    let (plan, unsewn) = rethread::rethreaded(plan, &changes, profile.trims);
     decoded.plan = plan;
     diagnostics.extend(unsewn);
     // The design's name goes into the file's label; a file without one is named after the output.
@@ -134,6 +144,8 @@ pub(super) fn written(
 mod tests {
     use std::path::PathBuf;
 
+    use stitchcraft_core::Point;
+    use stitchcraft_engine::design::Turn;
     use stitchcraft_testkit::equivalence::{dst_events, events};
 
     use stitchcraft_testkit::temp::TempDir;
@@ -146,8 +158,22 @@ mod tests {
         PathBuf::from(format!("{}/../../conformance/{path}", env!("CARGO_MANIFEST_DIR")))
     }
 
+    fn plain(file: PathBuf, output: PathBuf) -> ConvertArgs {
+        ConvertArgs {
+            file,
+            output,
+            format: None,
+            thread: Vec::new(),
+            scale: None,
+            turn: None,
+            profile: None,
+            preview: None,
+            report: ReportArgs::default(),
+        }
+    }
+
     fn convert(file: PathBuf, output: PathBuf, format: Option<Format>) -> Outcome {
-        run(&ConvertArgs { file, output, format, thread: Vec::new(), profile: None, preview: None, report: ReportArgs::default() })
+        run(&ConvertArgs { format, ..plain(file, output) })
     }
 
     fn read(path: &PathBuf) -> stitchcraft_formats::Decoded {
@@ -190,6 +216,40 @@ mod tests {
             "{}",
             out.stderr
         );
+    }
+
+    #[test]
+    fn req_cli_070_a_finished_file_is_turned_and_made_smaller_stitch_for_stitch() {
+        let dir = TempDir::new("convert");
+        let source = conformance("golden/plans/patch.pes");
+        let made = |scale: Option<f64>, turn: Option<Turn>| {
+            let output = dir.join("made.pes");
+            let args = ConvertArgs { scale, turn, ..plain(source.clone(), output.clone()) };
+            assert_eq!(run(&args).status, Status::Done);
+            read(&output).plan
+        };
+        let before = read(&source).plan;
+        let size = |plan: &StitchPlan| crate::join::sewn_box(plan).map(|sewn| [sewn.width(), sewn.height()]).unwrap();
+        let near =
+            |got: [f64; 2], want: [f64; 2]| assert!(got.iter().zip(want).all(|(got, want)| (got - want).abs() < 0.11), "{got:?}, not {want:?}");
+        let [width, height] = size(&before);
+        assert_ne!(width, height);
+        let smaller = made(Some(90.0), None);
+        near(size(&smaller), [width * 0.9, height * 0.9]);
+        let on_its_side = made(None, Some(Turn::RIGHT));
+        near(size(&on_its_side), [height, width]);
+        // Every stitch is there, in its order, and goes the same way.
+        for (after, turn) in [(&smaller, Turn::NONE), (&on_its_side, Turn::RIGHT)] {
+            assert_eq!(after.stats(), before.stats());
+            let ways = before.sewn_stitches().into_iter().zip(after.sewn_stitches());
+            for (before, after) in ways.filter(|(before, _)| before.length() > 1.0) {
+                let way = |from: Point, to: Point| Point::new(to.x() - from.x(), to.y() - from.y()).unwrap();
+                let (was, is) = (turn.apply(way(before.from, before.to)).unwrap(), way(after.from, after.to));
+                let along = was.x() * is.x() + was.y() * is.y();
+                assert!(along / (was.distance(Point::ORIGIN) * is.distance(Point::ORIGIN)) > 0.97, "{was:?} {is:?}");
+            }
+        }
+        assert_eq!(events(&made(None, None)), events(&before));
     }
 
     #[test]

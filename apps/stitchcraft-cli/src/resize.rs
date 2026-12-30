@@ -67,6 +67,18 @@ pub fn turn(text: &str) -> Result<Turn, String> {
     turn.ok_or_else(|| format!("`{text}` isn't a turn: give 90 to the right, -90 to the left, 180, or 0 for none"))
 }
 
+/// The least and the greatest percent a finished machine file is sewn at. Its stitches are those it has, so a smaller design has them
+/// nearer together and a larger one farther apart. Fills are planned about 0.4 mm apart, and at 10 % more or less they still cover
+/// and don't pile up. It is what the makers of machine files advise too.
+pub const FINISHED: [f64; 2] = [90.0, 110.0];
+
+/// How large a finished file is sewn, as `stitch convert --scale` takes it, in percent.
+pub fn percent(text: &str) -> Result<f64, String> {
+    let [least, greatest] = FINISHED;
+    let percent = text.trim().trim_end_matches('%').trim_end().parse::<f64>().ok().filter(|percent| (least..=greatest).contains(percent));
+    percent.ok_or_else(|| format!("`{text}` isn't a size for a finished file: give {least} to {greatest} percent"))
+}
+
 /// The setting that carries `turn`.
 pub fn turn_rule(turn: Turn) -> (String, String) {
     (TURN.to_string(), turn.degrees().to_string())
@@ -162,6 +174,14 @@ mod tests {
         }
         let empty = Design::new(Vec::new(), bar().settings).unwrap();
         assert_eq!(resized(empty.clone(), &["80x80"], &[]).unwrap(), empty, "nothing to scale");
+    }
+
+    #[test]
+    fn req_cli_070_a_finished_file_changes_its_size_by_a_tenth_and_no_more() {
+        assert_eq!([percent("90"), percent(" 110 % "), percent("97.5%")].map(Result::ok), [Some(90.0), Some(110.0), Some(97.5)]);
+        for refused in ["89.9", "110.1", "0", "-100", "NaN", "inf", "", "large"] {
+            assert!(percent(refused).is_err(), "{refused}");
+        }
     }
 
     #[test]

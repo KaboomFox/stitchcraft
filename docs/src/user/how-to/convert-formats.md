@@ -43,6 +43,18 @@ the design's author gives.
 
 The [machine formats design](../../design/formats.md) describes how each format is written and read.
 
+## Turned, or a little larger
+
+A design you bought may lie the wrong way for your hoop, or be a little too large:
+
+```sh
+stitch convert bought.pes -o turned.pes --turn 90
+stitch convert bought.pes -o smaller.pes --scale 95 --preview smaller.png
+```
+
+`--scale` takes 90 to 110 percent. The file keeps the stitches it has, so a smaller design has them nearer together and a larger one farther
+apart. With more than a tenth it would sew stiff, or the cloth would show between the rows.
+
 ## To JEF, for a Janome
 
 ```sh

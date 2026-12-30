@@ -4137,6 +4137,15 @@ milestone = "M16"
 status = "active"
 
 [[req]]
+id = "REQ-CLI-070"
+area = "cli"
+level = "L1"
+statement = "`stitch convert --turn` turns a machine file by quarter turns, and `--scale` makes it 90 to 110 percent as large round its middle. Every stitch, jump, trim, stop and thread stays in its order, and each place is rounded once to the grid of 0.1 mm. Another percent is a usage error. Without either, no place changes."
+rationale = "A person buys a design as a machine file and has no drawing of it, so it can't be planned again. Its stitches come nearer together or farther apart as its size changes, and beyond a tenth it sews stiff or lets the cloth show."
+milestone = "M16"
+status = "active"
+
+[[req]]
 id = "REQ-CLI-023"
 area = "cli"
 level = "L2"

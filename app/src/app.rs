@@ -672,7 +672,7 @@ impl App {
                     let centre = place.center() - vec2(0.0, 34.0);
                     photo(painter, Rect::from_center_size(centre - vec2(0.0, 58.0), vec2(120.0, 92.0)));
                     words(painter, centre + vec2(0.0, 18.0), Align2::CENTER_CENTER, "Use your own picture", 25.0, true, INK);
-                    words(painter, centre + vec2(0.0, 48.0), Align2::CENTER_CENTER, "A drawing, a logo or a photo", 18.0, false, QUIET);
+                    words(painter, centre + vec2(0.0, 48.0), Align2::CENTER_CENTER, "A photo, a logo, or a design you bought", 18.0, false, QUIET);
                     let button = Rect::from_center_size(centre + vec2(0.0, 102.0), vec2(230.0, 56.0));
                     painter.rect_filled(button, 16.0, BLUE);
                     words(painter, button.center(), Align2::CENTER_CENTER, "Open a picture", 21.0, true, Color32::WHITE);
@@ -833,6 +833,12 @@ impl App {
                 });
                 ui.add_space(6.0);
             }
+            if sewn.nameless {
+                note(ui, |ui| {
+                    ui.label(RichText::new("This file doesn't say its colors, so these are made up. Press a thread to choose yours.").size(18.0))
+                });
+                ui.add_space(6.0);
+            }
             ui.add_enabled_ui(self.work.is_none(), |ui| {
                 if self.together.is_some() {
                     self.both_lines(ui, &sewn)
@@ -876,6 +882,9 @@ impl App {
             }
         });
         ui.vertical_centered(|ui| ui.label(quiet(facts)));
+        if sewn.sizes.is_some() {
+            ui.vertical_centered(|ui| ui.label(quiet("Its size can change only a little.").size(17.0)));
+        }
         self.fits_line(ui);
         ui.add_space(6.0);
         let mut add = false;
@@ -1042,7 +1051,7 @@ impl App {
                 "Press the name of your machine. The hoop is the frame that holds your cloth, and its size is printed on it. Press the picture of yours."
             }
             View::Start => {
-                "Press \"Open a picture\", find your picture and click it twice. Large, clear shapes sew best. Press \"Write a name\" to sew words. To see how it works first, press one of ours."
+                "Press \"Open a picture\", find your picture and click it twice. Large, clear shapes sew best. You can open a design you bought too, a PES, DST or JEF file. Press \"Write a name\" to sew words. To see how it works first, press one of ours."
             }
             View::Names if self.adding => {
                 "Type the name that goes with your picture. The pictures show it sewn in 8 kinds of letters. Press the one you like."
@@ -1253,6 +1262,9 @@ fn photo(painter: &egui::Painter, place: Rect) {
 /// The least and the greatest longer side `sewn` can be given: in `hoop`, and of words as their font sews.
 fn limits(sewn: &Sewn, hoop: [f32; 2]) -> [f32; 2] {
     let (now, filling) = (longer(sewn.size), filling(sewn.size, hoop));
+    if let Some([least, greatest]) = sewn.sizes {
+        return [least, greatest.min(filling)];
+    }
     match sewn.letters {
         Some(Letters { height, heights: [least, greatest], .. }) => [now * least / height, filling.min(now * greatest / height)],
         None => [SMALLEST, filling],
@@ -1304,6 +1316,8 @@ mod tests {
             picture: Picture { size: [1, 1], rgba: vec![0; 4] },
             size: [100.0, 50.0],
             whole: None,
+            sizes: None,
+            nameless: false,
             turn: 0,
             letters: None,
             stitches: 12_345,

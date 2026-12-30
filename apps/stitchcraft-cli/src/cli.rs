@@ -916,6 +916,13 @@ pub struct ConvertArgs {
     /// moves. Given more than once, each changes what the one before left.
     #[arg(long, value_name = "FROM=TO", value_parser = crate::rethread::asked)]
     pub thread: Vec<crate::rethread::Asked>,
+    /// Sew it so many percent as large, from 90 to 110. The stitches stay the same ones, nearer together or farther apart, so a
+    /// design that needs more is to be planned again from its drawing.
+    #[arg(long, value_name = "PERCENT", value_parser = crate::resize::percent)]
+    pub scale: Option<f64>,
+    /// Turn it in the hoop: 90 to the right, -90 to the left, 180, or 0 for none.
+    #[arg(long, value_name = "DEGREES", value_parser = crate::resize::turn, allow_negative_numbers = true)]
+    pub turn: Option<Turn>,
     /// The machine that sews the file (see `stitch profiles`), whose threads --thread names and whose cuts --preview shows; by
     /// default the reference machine, which `stitch profiles` lists first.
     #[arg(long, short)]
