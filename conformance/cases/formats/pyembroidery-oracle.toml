@@ -6,10 +6,13 @@ kind = "oracle"
 files = [
     "golden/formats/every-command.pes",
     "golden/formats/every-command.dst",
+    "golden/formats/every-command.jef",
     "golden/formats/one-stitch.pes",
     "golden/formats/one-stitch.dst",
+    "golden/formats/one-stitch.jef",
     "golden/formats/long-jumps.pes",
     "golden/formats/long-jumps.dst",
+    "golden/formats/long-jumps.jef",
     "golden/testsheets/TS-01.pes",
     "golden/testsheets/TS-01.dst",
     "golden/testsheets/TS-02.pes",

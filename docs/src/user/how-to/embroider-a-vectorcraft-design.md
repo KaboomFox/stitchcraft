@@ -74,14 +74,20 @@ the stitches they draw there, where the machine file cuts it to the shape (`SC-W
 
 With the [exporters installed](../install.md#the-vectorcraft-plug-ins), choose **File › Export › Export
 As**, and **PES embroidery (StitchCraft)** or **DST embroidery (StitchCraft)** as the format. Once the file
-is picked, a dialog shows 2 options:
+is picked, a dialog shows 3 options:
 
 - **Digitize automatically** chooses the stitches of the objects without a StitchCraft effect, as `stitch export` does. It is on by default. Off, those objects sew as drawn,
   as with `stitch export --no-auto`. The objects the Auto effect reaches are digitized automatically
   either way.
-- **Machine**, the machine and hoop the design is planned for: `document`, the one the document keeps
-  ([below](#keep-the-designs-settings-and-machine-with-it)), or `brother-pe800-5x7` when it keeps none,
-  unless another is chosen. `stitch profiles` lists them.
+- **Machine**, the machine the design is planned for: `document`, the one the document keeps
+  ([below](#keep-the-designs-settings-and-machine-with-it)), or the Brother PE800 when it keeps none,
+  unless another is chosen.
+- **Hoop**, one of that machine's. `usual` is the hoop the document keeps, or the largest of a machine chosen here. The menu has the hoops
+  of every machine, and the export says so when the machine hasn't the one chosen. The [list of machines](../reference/profiles.md)
+  has each machine's.
+
+A DST file doesn't store its colours. Its export names the threads in the order the machine stops for them. Copy that list before you close
+the message.
 
 The design takes the file's name, which machines show. What `stitch export` would say about the design
 shows with the export's warnings, one line for each message. When one of them is an error, nothing is
@@ -129,7 +135,8 @@ From VectorCraft 0.16, a document can keep the machine it is for, and the 3 leng
 with a design for all of its objects. With the [plug-ins installed](../install.md#the-vectorcraft-plug-ins),
 choose **Object › Plug-ins › StitchCraft Design Settings**, set them, and press OK:
 
-- **Machine**, the machine and hoop the design is planned for, `brother-pe800-5x7` by default.
+- **Machine**, the machine the design is planned for, the Brother PE800 by default.
+- **Hoop**, one of that machine's, its largest by default (`usual`).
 - **Shortest jump**, **Shortest stitch** and **Narrowest satin stroke**, in millimetres. Rest the pointer
   on a label for what each does.
 - **Turn on export**, for a machine that doesn't turn a design to fit its hoop. In the machine file, 90
@@ -137,10 +144,10 @@ choose **Object › Plug-ins › StitchCraft Design Settings**, set them, and pr
   does.
 
 The document saves them. The exporters and `stitch export` plan the design for the machine it keeps,
-unless the export's **Machine** option or `--profile` names another. They use its settings as they use
+unless the export's **Machine** and **Hoop** options or `--profile` name another. They use its settings as they use
 an SVG file's design settings. Whatever is selected, the filter leaves every object as it is.
 
-VectorCraft opens the dialog at the defaults each time, not at what the document keeps, so set all 5 when
+VectorCraft opens the dialog at the defaults each time, not at what the document keeps, so set all 6 when
 you run it again. A live effect isn't given what the document keeps. The stitches shown as you work are
 planned for `brother-pe800-5x7` with the default settings, and a longer shortest stitch shows only in the
 machine file and in `stitch export --preview`. A setting that StitchCraft can't read keeps its default,

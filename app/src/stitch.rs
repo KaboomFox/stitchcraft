@@ -183,7 +183,7 @@ impl Programs {
         words.extend(threads.iter().map(OsStr::new));
         let report = self.run("convert", &words, &at("report.json"))?;
         let now = Sewn::read(&report, read(&file)?, &read(&picture)?).ok_or_else(lacking)?;
-        Ok(Sewn { file: now.file, picture: now.picture, threads: now.threads, trims: now.trims, ..sewn })
+        Ok(sewn.in_threads_of(now))
     }
 }
 
@@ -278,6 +278,8 @@ pub struct Machine {
     pub id: String,
     /// Its name, such as "Brother PE800 with its 5 × 7 in hoop".
     pub name: String,
+    /// Who makes it.
+    pub maker: String,
     /// The hoop's field, in millimetres.
     pub hoop: [f32; 2],
     /// The extension of the files it reads.
@@ -294,6 +296,7 @@ impl Machine {
         Some(Machine {
             id: text("id")?.to_string(),
             name: text("name")?.to_string(),
+            maker: text("maker")?.to_string(),
             hoop: pair(profile.get("hoop_mm")?)?,
             extension: text("format")?.split(' ').next()?.to_ascii_lowercase(),
             trims: !text("trims")?.starts_with("none"),
@@ -320,6 +323,8 @@ pub struct Planned {
     pub file: Vec<u8>,
     /// Its threads.
     pub threads: Vec<Thread>,
+    /// How many threads are left to cut by hand.
+    pub trims: u64,
 }
 
 /// The letters of words as they sew.
@@ -359,6 +364,13 @@ pub struct Sewn {
 }
 
 impl Sewn {
+    /// This design as `now`, the file of it in other threads, has it. A DST file doesn't say where a thread is cut, so of the cuts
+    /// counted in it and those planned the more are taken.
+    fn in_threads_of(self, now: Sewn) -> Sewn {
+        let trims = now.trims.max(self.planned.trims);
+        Sewn { file: now.file, picture: now.picture, threads: now.threads, trims, ..self }
+    }
+
     fn read(report: &Value, file: Vec<u8>, picture: &[u8]) -> Option<Sewn> {
         let number = |key: &str| report.get(key).and_then(Value::as_u64);
         let mut threads: Vec<Thread> = Vec::new();
@@ -372,7 +384,7 @@ impl Sewn {
             threads.push(Thread { rgb: colour(thread.get("color")?.as_str()?)?, words, places: vec![place] });
         }
         Some(Sewn {
-            planned: Planned { file: file.clone(), threads: threads.clone() },
+            planned: Planned { file: file.clone(), threads: threads.clone(), trims: number("trims")? },
             file,
             picture: Picture::read(picture)?,
             size: pair(report.get("size_mm")?)?,
@@ -526,10 +538,23 @@ mod tests {
     }
 
     #[test]
+    fn a_design_in_other_threads_keeps_the_cuts_its_file_does_not_tell() {
+        let picture = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/icon.png")).unwrap();
+        let sewn = |file: u8, trims: u64| {
+            let report = json!({ "size_mm": [60.4, 50], "stitches": 5794, "trims": trims, "threads": [] });
+            Sewn::read(&report, vec![file], &picture).unwrap()
+        };
+        for (planned, told, cut) in [(8, 0, 8), (2, 3, 3)] {
+            let now = sewn(1, planned).in_threads_of(sewn(2, told));
+            assert_eq!((now.file, now.planned.file, now.trims), (vec![2], vec![1], cut));
+        }
+    }
+
+    #[test]
     fn a_machine_is_read_with_its_hoop_and_file() {
-        let profile = json!({ "id": "a", "name": "A", "hoop_mm": [130.0, 180.0], "format": "PES v1", "trims": "none (cut jump threads by hand)" });
+        let profile = json!({ "id": "a", "name": "A", "maker": "B", "hoop_mm": [130.0, 180.0], "format": "PES v1", "trims": "none (cut jump threads by hand)" });
         let machine = Machine::read(&profile).unwrap();
-        assert_eq!((machine.hoop, machine.extension.as_str(), machine.trims), ([130.0, 180.0], "pes", false));
+        assert_eq!((machine.maker.as_str(), machine.hoop, machine.extension.as_str(), machine.trims), ("B", [130.0, 180.0], "pes", false));
     }
 
     #[test]
@@ -543,7 +568,15 @@ mod tests {
         assert!(first_error(&json!({})).is_none());
         let missing = Programs { stitch: "no/such/program".into(), vectorcraft: "no".into(), fonts: "no".into() };
         assert!(missing.machines().unwrap_err().details.contains("no/such/program"));
-        let machine = Machine { id: "a".into(), name: "A".into(), hoop: [1.0, 1.0], extension: "pes".into(), trims: true, spools: Vec::new() };
+        let machine = Machine {
+            id: "a".into(),
+            name: "A".into(),
+            maker: "A".into(),
+            hoop: [1.0, 1.0],
+            extension: "pes".into(),
+            trims: true,
+            spools: Vec::new(),
+        };
         let words = missing.sew(&Design::Words("Anna".into(), "a_font"), &machine, 0, None).unwrap_err();
         assert!(words.plain == UNLETTERED && words.details.contains("no/such/program"));
     }

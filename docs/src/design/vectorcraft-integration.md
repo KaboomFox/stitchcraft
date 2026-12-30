@@ -106,7 +106,7 @@ parameters, which every VectorCraft release takes, and the fill's declares more 
 | `<ns>.satin` | live effect | satin (P1), E (M7.3), S (M7.4), zigzag (M7.5) | rails and rungs from the object's compound path |
 | `<ns>.fill` | live effect | tatami (P1); contour, meander, circular (P2) | `fill_method` choice |
 | `<ns>.auto` | live effect | the stitches automatic digitizing chooses by its rules (M13.7, M13.21) | on a group, previews each path inside ([image to embroidery](image-to-embroidery.md)) |
-| `<ns>.pes`, `<ns>.dst` | exporter (VectorCraft 0.14) | every family | File › Export › Export As writes the same machine file as `stitch export` (M6.9, [below](#exporters-file--export-writes-pes-and-dst)) |
+| `<ns>.pes`, `<ns>.dst`, `<ns>.jef` | exporter (VectorCraft 0.14) | every family | File › Export › Export As writes the same machine file as `stitch export` (M6.9, [below](#exporters-file--export-writes-pes-and-dst)) |
 | `<ns>.settings` | filter (VectorCraft 0.16) | none | keeps the design settings and the machine with the document (M6.11, [below](#design-settings-and-machine-kept-with-the-document)) |
 | `<ns>.stroke-to-satin` | heavy filter (VectorCraft 0.17) | satin | makes each selected line into a satin column drawn with its rails and rungs (M6.12, [below](#tools-stroke-to-satin-and-test-sheet)) |
 | `<ns>.testsheet` | filter (VectorCraft 0.16) | every family | draws a test sheet into the document, each object with its effect (M6.12, [below](#tools-stroke-to-satin-and-test-sheet)) |
@@ -131,7 +131,7 @@ and from 0.14 the keys that say how the dialog shows a parameter), so a manifest
 the tests before a release.
 
 **Modules.** The plug-in crate builds one module for each family, chosen by a Cargo feature named after the
-family: `stroke`, `satin` or `fill`, one for each machine format, by its extension: `pes` or `dst`, and one
+family: `stroke`, `satin` or `fill`, one for each machine format, by its extension: `pes`, `dst` or `jef`, and one
 for each filter: `settings`, `stroke-to-satin`, `testsheet`, `route-satins`, `route-runs` and `tartan`.
 The feature `lettering` builds the Lettering effect.
 Without one it builds M0.6's *hello* effect. The modules contain the same code, which the native tests run
@@ -343,10 +343,10 @@ There are two, *PES embroidery (StitchCraft)* and *DST embroidery (StitchCraft)*
 own, and a VectorCraft before 0.14 refuses to install them. An exporter writes the file `stitch export`
 writes of the document:
 
-- It reads the document with the same reader and plans it with the engine for the machine its `profile`
-  option names, written in its own format, whose colour changes the plan keeps to (`REQ-PLAN-006`). The
-  design takes the file's name. The option's default, `document`,
-  is the machine the document keeps, or `brother-pe800-5x7` when it keeps none, as `stitch export` plans
+- It reads the document with the same reader and plans it with the engine for the machine its `machine`
+  and `hoop` options name, written in its own format, whose colour changes the plan keeps to (`REQ-PLAN-006`). The
+  design takes the file's name. The first option's default, `document`,
+  is the machine the document keeps, or the reference machine when it keeps none, as `stitch export` plans
   it without `--profile` ([below](#design-settings-and-machine-kept-with-the-document)).
   Reading the file back, as `stitch export` does, stops it at a writer's bug (`SC-E0009`). The file has
   every thread of the plan, those of an element sewn in several among them (`REQ-THREAD-003`). The budget is
@@ -611,12 +611,12 @@ the RFC's [P5](rfc-vectorcraft-abi-v2.md#p5-document-level-plug-in-data). The fi
 exporter reads every plug-in's in the document it is given, and a live effect isn't given it.
 
 M6.11 makes a filter keep them (`REQ-VC-013`): *StitchCraft Design Settings*, in Object › Plug-ins
-(`<ns>.settings`, `apps/stitchcraft-vc-plugin/src/settings.rs`). Its dialog has the machine, a choice of
-the built-in profiles, then each design setting as a length, and the turn on export, a choice of none,
+(`<ns>.settings`, `apps/stitchcraft-vc-plugin/src/settings.rs`). Its dialog has the machine and its hoop, 2 menus
+(`REQ-VC-041`, `apps/stitchcraft-vc-plugin/src/machine.rs`), then each design setting as a length, and the turn on export, a choice of none,
 left and right, as Ink/Stitch's preferences offer it. The settings' names, labels and help come from
 `stitchcraft_engine::design::SETTINGS` and `Turn`, which the SVG adapter reads Ink/Stitch's settings with.
-The machine is StitchCraft's own, as Ink/Stitch's hoop is the page. On OK the filter keeps all 5, the
-settings under Ink/Stitch's names, the turn in degrees, and the machine's id as `profile`:
+The machine is StitchCraft's own, as Ink/Stitch's hoop is the page. On OK the filter keeps them all, the
+settings under Ink/Stitch's names, the turn in degrees, and the machine with its hoop as the id of their `profile`:
 
 ```json
 {"profile": "brother-pe800-5x7", "collapse_len_mm": 3, "min_stitch_len_mm": 0, "min_satin_stroke_width_mm": 1, "rotate_on_export": 90}
@@ -636,9 +636,13 @@ Ink/Stitch's. The settings kept become the design's settings, and the machine ke
 
 In a damaged file whose `pluginData` isn't an object, VectorCraft finds nothing kept, and so does the
 adapter. `stitch export` and `stitch bug-report` plan for the machine `--profile` names, or else the one kept, or
-else the reference machine (`stitchcraft_cli::commands::plan::machine_for`). The exporters' `profile`
-option starts at `document`, which follows the same order, and names a built-in profile only when the user
+else the reference machine (`stitchcraft_cli::commands::plan::machine_for`). The exporters' `machine`
+option starts at `document`, which follows the same order, and names a machine only when the user
 picks one.
+
+The machine and its hoop are 2 menus because VectorCraft lets a choice have 64 options, and there are more profiles than that. No menu's
+options can depend on another's there, so the hoops of every machine are in one. One the machine hasn't is refused with `SC-E0824`: a
+design planned for another hoop than the one asked for could sew into the frame. `usual`, its default, always names one of the machine's own.
 
 VectorCraft opens a filter's dialog at its manifest's defaults, not at what the filter kept. The filter
 keeps every setting each time it runs, and the user sets all of them again. A live effect isn't given what

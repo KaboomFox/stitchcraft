@@ -1,6 +1,6 @@
 # Install StitchCraft
 
-The [VectorCraft plug-ins](#the-vectorcraft-plug-ins) are a download. The `stitch` command has none yet: build it from its
+There is no download yet. Build the `stitch` command and the [VectorCraft plug-ins](#the-vectorcraft-plug-ins) from their
 source on Linux, macOS or Windows. To try StitchCraft first, open the [browser demo](../browser-demo.md): there is nothing to install.
 
 You need the `stitch` command for every tutorial. The [plug-ins](#the-vectorcraft-plug-ins) and
@@ -52,6 +52,10 @@ There is no download of them yet, and you build them from source.
    in the `install-by-hand` folder. They ask for more work than a filter usually may do, so VectorCraft asks you first. Once you
    allow one, VectorCraft keeps it.
 
+To paint with the threads of your machine, choose **Window › Swatch Libraries › Other Library…** and open the file in the `threads`
+folder. Each swatch has the name its thread has on the machine. [Sew in the threads you have](how-to/sew-in-your-threads.md) is for a
+design that is finished.
+
 To update, build them into the same folder again, and
 install the 3 filters once more. In VectorCraft on the web, open each file with **File › Open** instead, once each time
 VectorCraft is opened.
@@ -67,7 +71,7 @@ hand too: VectorCraft stops the export of a design as large as a traced photo, a
 | `stitchcraft-fill.wasm`, `stitchcraft-stroke.wasm`, `stitchcraft-satin.wasm` | StitchCraft Fill, Stroke and Satin, one effect for each kind of stitch | Effect › Plug-ins |
 | `stitchcraft-auto.wasm` | StitchCraft Auto, which chooses each shape's stitches from its shape | Effect › Plug-ins |
 | `stitchcraft-lettering.wasm` | StitchCraft Lettering, which sews a text in an embroidery font | Effect › Plug-ins |
-| `stitchcraft-pes.wasm`, `stitchcraft-dst.wasm` | PES embroidery and DST embroidery (StitchCraft) | File › Export › Export As |
+| `stitchcraft-pes.wasm`, `stitchcraft-dst.wasm`, `stitchcraft-jef.wasm` | PES embroidery, DST embroidery and JEF embroidery (StitchCraft) | File › Export › Export As |
 | `stitchcraft-settings.wasm` | StitchCraft Design Settings, which keeps a design's settings and machine with the document | Object › Plug-ins |
 | `stitchcraft-testsheet.wasm` | StitchCraft Test Sheet, which draws a test sheet | Object › Plug-ins |
 | `stitchcraft-tartan.wasm` | StitchCraft Tartan, which sets a tartan's sett | Object › Plug-ins |
@@ -96,7 +100,7 @@ first. [VectorCraft compatibility](reference/compatibility.md) says which releas
 
 ### Build them yourself
 
-With the source from [Build it](#build-it), one command builds the 13 modules with their embroidery fonts and writes the
+With the source from [Build it](#build-it), one command builds the 14 modules with their embroidery fonts and writes the
 folder, here `StitchCraft`:
 
 ```sh

@@ -7,7 +7,7 @@
 //! (VectorCraft 0.17), Test Sheet, Auto-Route Satin Columns and Auto-Route Running Stitch, heavy filters, and
 //! Tartan (VectorCraft 0.15).
 //! Which plug-in a module is is chosen when it is built, by a feature: `stroke`, `satin`, `fill` or `auto`
-//! for a live effect, `pes` or `dst` for an exporter, and `settings`, `stroke-to-satin`, `testsheet`,
+//! for a live effect, `pes`, `dst` or `jef` for an exporter, and `settings`, `stroke-to-satin`, `testsheet`,
 //! `route-satins`, `route-runs` or `tartan` for a filter, and `lettering` for the effect that keeps a text
 //! object's embroidery font ([`MODULE`]). Without one it is the M0.6 *hello* effect,
 //! which the contract tests measure the host's costs with. Everything a module does is ordinary code,
@@ -42,6 +42,7 @@ pub mod effect;
 pub mod export;
 pub mod fonts;
 pub mod lettering;
+pub mod machine;
 pub mod manifest;
 pub mod preview;
 pub mod route_runs;
@@ -94,7 +95,7 @@ pub enum Module {
 }
 
 /// What this build of the module is, by its features: the first of `fill`, `satin`, `stroke`, `auto`, `pes`,
-/// `dst`, `settings`, `stroke-to-satin`, `testsheet`, `route-satins`, `route-runs`, `tartan` and `lettering`,
+/// `dst`, `jef`, `settings`, `stroke-to-satin`, `testsheet`, `route-satins`, `route-runs`, `tartan` and `lettering`,
 /// or *hello* without any.
 pub const MODULE: Module = if cfg!(feature = "fill") {
     Module::Family(Family::Fill)
@@ -108,6 +109,8 @@ pub const MODULE: Module = if cfg!(feature = "fill") {
     Module::Exporter(FormatId::PesV1)
 } else if cfg!(feature = "dst") {
     Module::Exporter(FormatId::Dst)
+} else if cfg!(feature = "jef") {
+    Module::Exporter(FormatId::Jef)
 } else if cfg!(feature = "settings") {
     Module::Settings
 } else if cfg!(feature = "stroke-to-satin") {
@@ -261,6 +264,7 @@ mod tests {
                 "auto",
                 "pes",
                 "dst",
+                "jef",
                 "settings",
                 "stroke-to-satin",
                 "testsheet",

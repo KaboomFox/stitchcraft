@@ -12,7 +12,7 @@ mod names;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
 
-use eframe::egui::{self, Align, Align2, Color32, Layout, Rect, RichText, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
+use eframe::egui::{self, Align, Align2, Color32, Layout, Rect, RichText, Sense, Stroke, StrokeKind, Ui, Vec2, pos2, vec2};
 
 use crate::look::{
     BLUE, CLOTH, EDGE, GOLD, INK, QUIET, bold, card, dress, hoop, link, main_button, picture, plain_button, quiet, spool, stitched, weave, words,
@@ -152,6 +152,8 @@ pub struct App {
     machine: Option<Machine>,
     /// The name of the machine whose hoops are asked about; without one the machine is asked for first.
     model: Option<String>,
+    /// Who made the machine, once a person has said.
+    maker: Option<String>,
     /// The machine chosen another day, by its profile's id.
     remembered: Option<String>,
     design: Option<Design>,
@@ -195,6 +197,7 @@ impl App {
             machines: Vec::new(),
             machine: None,
             model: None,
+            maker: None,
             remembered,
             design: None,
             size: None,
@@ -271,7 +274,6 @@ impl App {
                     self.machine = Some(known.clone());
                     self.view = View::Start;
                 }
-                let area = |machine: &Machine| machine.hoop.iter().product::<f32>();
                 if let Some(widest) = machines.iter().max_by(|a, b| area(a).total_cmp(&area(b))) {
                     self.sew_ours(ctx, widest.clone());
                 }
@@ -335,12 +337,12 @@ impl App {
         self.start(ctx, move || Answer::Sewn(programs.coloured(sewn, &machine, &changes).map(Box::new)));
     }
 
-    /// Chooses the first machine, and then the first of its hoops.
+    /// Chooses the first maker, and then the first machine.
     pub fn choose_first(&mut self, ctx: &egui::Context) {
         let first = self.machines.first().cloned();
         match first {
-            Some(first) if self.model.is_none() => self.choose_model(ctx, named(&first).0),
-            Some(first) => self.choose(ctx, first),
+            Some(first) if self.maker.is_none() => self.maker = Some(first.maker),
+            Some(first) => self.choose_model(ctx, &named(&first).0),
             None => {}
         }
     }
@@ -479,50 +481,89 @@ impl App {
         }
     }
 
-    /// Which machine, and which of its hoops?
+    /// Who made the machine, which one is it, and which of its hoops?
     fn hoops(&mut self, ui: &mut Ui) {
-        match self.model.clone() {
-            Some(model) => self.hoops_of(ui, &model),
-            None => self.models(ui),
+        match (self.maker.clone(), self.model.clone()) {
+            (_, Some(model)) => self.hoops_of(ui, &model),
+            (Some(maker), None) => self.models_of(ui, &maker),
+            (None, None) => self.makers(ui),
         }
     }
 
-    /// Which machine?
-    fn models(&mut self, ui: &mut Ui) {
-        ui.heading("Which machine do you have?");
-        ui.label(quiet("Its name is on the front. You can change it later."));
+    /// Who made the machine?
+    fn makers(&mut self, ui: &mut Ui) {
+        ui.heading("Who made your machine?");
+        ui.label(quiet("The name is on the front. You can change it later."));
         ui.add_space(16.0);
         self.waiting(ui, "Getting ready…");
         self.told(ui);
-        let mut models: Vec<String> = self.machines.iter().map(|machine| named(machine).0).collect();
-        models.sort_unstable_by_key(|model| by_number(model));
-        models.dedup();
-        let gap = 14.0;
-        let columns = ((ui.available_width() / 270.0) as usize).max(1);
-        let each = vec2(((ui.available_width() - gap * (columns - 1) as f32) / columns as f32).floor() - 1.0, 58.0);
-        egui::Grid::new("models").spacing(vec2(gap, gap)).show(ui, |ui| {
-            for (place, model) in models.into_iter().enumerate() {
-                if ui.add_sized(each, plain_button(&model)).clicked() {
-                    self.choose_model(ui.ctx(), model);
-                }
-                if (place + 1) % columns == 0 {
-                    ui.end_row();
-                }
-            }
-        });
+        let makers = self.machines.iter().map(|machine| machine.maker.clone());
+        if let Some(maker) = pressed_of(ui, "makers", makers.collect(), vec2(300.0, 96.0)) {
+            self.maker = Some(maker);
+        }
         ui.add_space(20.0);
         ui.label(quiet(
-            "Not here? Most Brother and Baby Lock machines read the same files. Pick one with a hoop like yours, and try it on spare cloth first.",
+            "Not here? If your machine reads PES files, pick a Brother with a hoop like yours, and try it on spare cloth first. \
+             The machine's book says which files it reads.",
         ));
     }
 
-    /// Goes on to the hoops of the machine `model`, or past them when it has one.
-    fn choose_model(&mut self, ctx: &egui::Context, model: String) {
-        let mut hoops = self.machines.iter().filter(|machine| named(machine).0 == model);
-        match (hoops.next().cloned(), hoops.next()) {
-            (Some(only), None) => self.choose(ctx, only),
-            _ => self.model = Some(model),
+    /// Which machine of `maker`?
+    fn models_of(&mut self, ui: &mut Ui, maker: &str) {
+        ui.heading(format!("Which {maker} do you have?"));
+        ui.horizontal(|ui| {
+            ui.set_height(44.0);
+            ui.spacing_mut().item_spacing.x = 0.0;
+            ui.label(quiet("Its name is on the front."));
+            if ui.add(link("Another maker").min_size(vec2(0.0, 44.0))).clicked() {
+                self.maker = None;
+            }
+        });
+        ui.add_space(16.0);
+        // Its maker is above, so a button has the rest of its name.
+        let short = |model: &str| model.strip_prefix(maker).unwrap_or(model).trim_start().to_string();
+        let models: Vec<String> = self.machines.iter().filter(|machine| machine.maker == maker).map(|machine| named(machine).0).collect();
+        let asked = pressed_of(ui, "models", models.iter().map(|model| short(model)).collect(), vec2(270.0, 58.0));
+        if let Some(model) = models.into_iter().find(|model| asked == Some(short(model))) {
+            self.choose_model(ui.ctx(), &model);
         }
+        ui.add_space(20.0);
+        // What another machine of the same maker reads isn't known here.
+        let reads = self.machines.iter().find(|machine| machine.maker == maker).map_or(String::new(), |machine| machine.extension.to_uppercase());
+        ui.label(quiet(format!(
+            "Not here? Your machine's book says which files it reads. If {reads} is one of them, pick a machine with a hoop like yours, \
+             and try it on spare cloth first."
+        )));
+    }
+
+    /// Chooses the machine `model` with its largest hoop. The hoop is asked for on the machine, so here a person is told which one a
+    /// design fits ([`App::fitting`]), and picks one only when they want to.
+    fn choose_model(&mut self, ctx: &egui::Context, model: &str) {
+        if let Some(largest) = self.largest(model).cloned() {
+            self.choose(ctx, largest);
+        }
+    }
+
+    /// The hoops of the machine `model`.
+    fn with_hoops<'a, 'm>(&'a self, model: &'m str) -> impl Iterator<Item = &'a Machine> + use<'a, 'm> {
+        self.machines.iter().filter(move |machine| named(machine).0 == model)
+    }
+
+    /// The machine `model` with the largest of its hoops.
+    fn largest(&self, model: &str) -> Option<&Machine> {
+        self.with_hoops(model).max_by(|a, b| area(a).total_cmp(&area(b)))
+    }
+
+    /// The machine with the hoop to pick on it: the one a person chose, or while that is its largest, the smallest that holds the design.
+    fn fitting(&self) -> Option<&Machine> {
+        let machine = self.machine.as_ref()?;
+        let model = named(machine).0;
+        if self.largest(&model).is_some_and(|largest| largest.id != machine.id) {
+            return Some(machine);
+        }
+        let holds = |hoop: &&Machine| self.sewn.as_ref().is_some_and(|sewn| sewn.size[0] <= hoop.hoop[0] && sewn.size[1] <= hoop.hoop[1]);
+        let smallest = self.with_hoops(&model).filter(holds).min_by(|a, b| area(a).total_cmp(&area(b))).map(|hoop| hoop.id.clone());
+        smallest.and_then(|id| self.machines.iter().find(|machine| machine.id == id)).or(Some(machine))
     }
 
     /// Which hoop of the machine `model`?
@@ -550,7 +591,17 @@ impl App {
                     let scale = 250.0 / tallest;
                     let [across, down] = machine.hoop.map(|side| side * scale);
                     hoop(painter, Rect::from_center_size(place.center_top() + vec2(0.0, 172.0), vec2(across, down)));
-                    words(painter, place.center_bottom() - vec2(0.0, 44.0), Align2::CENTER_CENTER, &capital(&size), 21.0, true, INK);
+                    let [across, down] = machine.hoop;
+                    words(painter, place.center_bottom() - vec2(0.0, 58.0), Align2::CENTER_CENTER, &capital(&size), 21.0, true, INK);
+                    words(
+                        painter,
+                        place.center_bottom() - vec2(0.0, 30.0),
+                        Align2::CENTER_CENTER,
+                        &format!("{across} × {down} mm"),
+                        17.0,
+                        false,
+                        QUIET,
+                    );
                 });
                 if pressed.clicked() {
                     self.choose(ui.ctx(), machine);
@@ -613,20 +664,20 @@ impl App {
         }
     }
 
-    /// The machine and hoop, with the way to another.
+    /// The machine, with the way to another or to its hoops.
     fn machine_line(&mut self, ui: &mut Ui) {
         let Some(machine) = &self.machine else { return };
-        let (maker, size) = named(machine);
-        ui.horizontal(|ui| {
-            ui.set_height(44.0);
+        let (model, _) = named(machine);
+        // The link takes its place first: a long name gives way to it, and widens nothing.
+        ui.allocate_ui_with_layout(vec2(ui.available_width(), 44.0), Layout::right_to_left(Align::Center), |ui| {
             ui.spacing_mut().item_spacing.x = 0.0;
             ui.spacing_mut().button_padding.x = 10.0;
-            ui.label(quiet(format!("{maker}, {size}")).size(17.0));
-            if ui.add(link("Change").min_size(vec2(0.0, 44.0))).clicked() {
+            let change = ui.add(link("Change").min_size(vec2(0.0, 44.0)));
+            ui.with_layout(Layout::left_to_right(Align::Center), |ui| ui.add(egui::Label::new(quiet(model.clone()).size(17.0)).truncate()));
+            if change.clicked() {
                 // Another hoop is asked for more often than another machine.
-                let model = maker;
                 let several = self.machines.iter().filter(|machine| named(machine).0 == model).count() > 1;
-                (self.model, self.view) = (several.then_some(model), View::Hoop);
+                (self.maker, self.model, self.view) = (Some(machine.maker.clone()), several.then_some(model), View::Hoop);
             }
         });
     }
@@ -636,7 +687,7 @@ impl App {
         let whole = ui.max_rect();
         let room = Rect::from_min_max(whole.min + vec2(40.0, 40.0), whole.max - vec2(40.0, 104.0));
         let ready = self.sewn.is_some();
-        if let (Some(drawn), Some(machine)) = (&self.drawn, &self.machine) {
+        if let (Some(drawn), Some(machine)) = (&self.drawn, self.fitting()) {
             let painter = ui.painter().clone();
             if let (true, Some(sewn)) = (self.in_hoop, &self.sewn) {
                 let [across, down] = machine.hoop;
@@ -778,6 +829,9 @@ impl App {
             }
         });
         ui.vertical_centered(|ui| ui.label(quiet(facts)));
+        if let Some(hoop) = self.fitting().map(|machine| named(machine).1) {
+            ui.vertical_centered(|ui| ui.label(bold(format!("Fits your {hoop}"), 17.0)));
+        }
         ui.add_space(6.0);
         if wide(ui, plain_button("Turn"), 48.0).clicked() {
             self.turn = (self.turn + 90) % 360;
@@ -800,7 +854,7 @@ impl App {
 
     /// Beside the design once it is saved: what to do at the machine.
     fn saved_side(&mut self, ui: &mut Ui) {
-        let (Some(sewn), Some(machine), Some(saved)) = (self.sewn.clone(), self.machine.clone(), self.saved.clone()) else { return };
+        let (Some(sewn), Some(machine), Some(saved)) = (self.sewn.clone(), self.fitting().cloned(), self.saved.clone()) else { return };
         ui.horizontal(|ui| {
             ui.set_height(48.0);
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| self.at_hand(ui));
@@ -827,7 +881,10 @@ impl App {
             ui.add_space(10.0);
             ui.label(bold("At your machine", 21.0));
             let (_, hoop) = named(&machine);
-            let mut steps = vec!["Put the USB stick in the machine.".to_string(), format!("Put on the {hoop} with your cloth in it.")];
+            let mut steps = vec![
+                "Put the USB stick in the machine.".to_string(),
+                format!("Put on the {hoop} with your cloth in it. If the machine asks, pick that hoop."),
+            ];
             steps.push("Choose the design, thread the first color and press start.".to_string());
             steps.push("The machine stops when it needs the next color.".to_string());
             if !machine.trims && sewn.trims > 0 {
@@ -997,16 +1054,42 @@ fn without_cloth(rgba: &[u8]) -> Vec<u8> {
     rgba.as_chunks::<4>().0.iter().flat_map(|pixel| if *pixel == cloth { [0; 4] } else { *pixel }).collect()
 }
 
+/// How large the hoop of `machine` is.
+fn area(machine: &Machine) -> f32 {
+    machine.hoop.iter().product()
+}
+
 /// A machine's name, and its hoop's: "Brother PE800" and "5 × 7 in hoop".
 fn named(machine: &Machine) -> (String, String) {
     let (maker, hoop) = machine.name.split_once(" with its ").unwrap_or((&machine.name, "hoop"));
     (maker.to_string(), hoop.to_string())
 }
 
-/// `name` as it is sorted: a number in it by how large it is, so that SE600 comes before SE1900.
+/// A button for each of `names`, each `size` or a little wider, and the name pressed.
+fn pressed_of(ui: &mut Ui, id: &str, mut names: Vec<String>, size: Vec2) -> Option<String> {
+    names.sort_unstable_by_key(|name| by_number(name));
+    names.dedup();
+    let gap = 14.0;
+    let columns = ((ui.available_width() / size.x) as usize).max(1);
+    let each = vec2(((ui.available_width() - gap * (columns - 1) as f32) / columns as f32).floor() - 1.0, size.y);
+    let mut pressed = None;
+    egui::Grid::new(id).spacing(vec2(gap, gap)).show(ui, |ui| {
+        for (place, name) in names.into_iter().enumerate() {
+            if ui.add_sized(each, plain_button(&name)).clicked() {
+                pressed = Some(name);
+            }
+            if (place + 1) % columns == 0 {
+                ui.end_row();
+            }
+        }
+    });
+    pressed
+}
+
+/// `name` as it is sorted: a number in it by how large it is, so that SE600 comes before SE1900, and in small letters.
 fn by_number(name: &str) -> Vec<(u64, char)> {
     let mut key: Vec<(u64, char)> = Vec::new();
-    for letter in name.chars() {
+    for letter in name.chars().flat_map(char::to_lowercase) {
         match (letter.to_digit(10), key.last_mut()) {
             (Some(digit), Some((number, '0'))) => *number = number.saturating_mul(10).saturating_add(digit.into()),
             (Some(digit), _) => key.push((digit.into(), '0')),
@@ -1137,6 +1220,7 @@ mod tests {
         Machine {
             id: "m".into(),
             name: "A machine with its 5 × 7 in hoop".into(),
+            maker: "Works".into(),
             hoop: [130.0, 180.0],
             extension: "pes".into(),
             trims: false,
@@ -1155,7 +1239,7 @@ mod tests {
             letters: None,
             stitches: 12_345,
             trims: 2,
-            planned: Planned { file: vec![7], threads: threads.clone() },
+            planned: Planned { file: vec![7], threads: threads.clone(), trims: 0 },
             threads,
         }
     }
@@ -1166,7 +1250,7 @@ mod tests {
         let ask = Ask { open: Box::new(move || Some(open.clone())), save: Box::new(move |_| Some(save.clone())) };
         let programs = Programs { stitch: "no/such/program".into(), vectorcraft: "none".into(), fonts: "none".into() };
         let mut app = App::new(&egui::Context::default(), programs, ask, None);
-        (app.machines, app.work) = (vec![machine()], None);
+        (app.machines, app.maker, app.work) = (vec![machine()], Some("Works".into()), None);
         Harness::builder().with_context_setup(dress).with_size(vec2(1180.0, 800.0)).build_ui_state(|ui, app: &mut App| app.show(ui), app)
     }
 
@@ -1200,7 +1284,7 @@ mod tests {
         // The file has the machine's ending, which nobody typed.
         assert_eq!(std::fs::read(folder.path().join("My cat.pes")).unwrap(), [7, 8]);
         harness.get_by_label("Saved");
-        harness.get_by_label("Put on the 5 × 7 in hoop with your cloth in it.");
+        harness.get_by_label("Put on the 5 × 7 in hoop with your cloth in it. If the machine asks, pick that hoop.");
         press(&mut harness, "Sew something else");
         assert_eq!(harness.state().view, View::Start);
     }
@@ -1262,27 +1346,55 @@ mod tests {
     fn a_person_finds_the_machine_by_its_name_and_then_its_hoop() {
         let folder = tempfile::tempdir().unwrap();
         let mut harness = app(folder.path());
-        let hoop = |id: &str, name: &str| Machine { id: id.into(), name: name.into(), ..machine() };
+        let hoop = |id: &str, name: &str| Machine { id: id.into(), name: name.into(), maker: "Bee".into(), ..machine() };
         let two = [hoop("b4", "Bee 2 with its 4 × 4 in hoop"), hoop("b5", "Bee 2 with its 5 × 7 in hoop")];
         harness.state_mut().machines = [&two[..], &[machine()]].concat();
+        harness.state_mut().maker = None;
         harness.run_steps(3);
-        // One name for each machine, by the alphabet.
-        assert!(harness.get_by_label("A machine").rect().left() < harness.get_by_label("Bee 2").rect().left());
-        press(&mut harness, "Bee 2");
-        assert!(harness.state().view == View::Hoop && harness.query_by_label("A machine").is_none());
-        press(&mut harness, "Another machine");
-        press(&mut harness, "Bee 2");
-        press(&mut harness, "Bee 2 with its 5 × 7 in hoop");
+        // Its maker first, and then its machines alone, without the maker's name again.
+        assert!(harness.get_by_label("Bee").rect().left() < harness.get_by_label("Works").rect().left());
+        press(&mut harness, "Works");
+        assert!(harness.query_by_label("2").is_none());
+        press(&mut harness, "Another maker");
+        press(&mut harness, "Bee");
+        harness.get_by_label("Which Bee do you have?");
+        press(&mut harness, "2");
+        // The hoop isn't asked for: the machine is taken with its largest.
         assert_eq!((harness.state().view, harness.state().machine()), (View::Start, Some("b5")));
-        // Change offers its other hoop, and a machine with one hoop leads back to them all.
+        // Change offers its hoops, and a machine with one hoop leads back to its maker's.
         press(&mut harness, "Change");
         press(&mut harness, "Bee 2 with its 4 × 4 in hoop");
         assert_eq!(harness.state().machine(), Some("b4"));
         press(&mut harness, "Change");
         press(&mut harness, "Another machine");
+        press(&mut harness, "Another maker");
+        press(&mut harness, "Works");
         press(&mut harness, "A machine");
         press(&mut harness, "Change");
-        harness.get_by_label("Which machine do you have?");
+        harness.get_by_label("Which Works do you have?");
+    }
+
+    #[test]
+    fn a_person_is_told_the_smallest_hoop_a_design_fits_or_the_one_they_chose() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut harness = app(folder.path());
+        let hoop =
+            |id: &str, name: &str, hoop: [f32; 2]| Machine { id: id.into(), name: format!("A machine with its {name} hoop"), hoop, ..machine() };
+        let all = [hoop("small", "small", [20.0, 60.0]), hoop("4x4", "4 × 4 in", [100.0, 100.0]), hoop("5x7", "5 × 7 in", [130.0, 180.0])];
+        harness.state_mut().machines = all.to_vec();
+        harness.run_steps(3);
+        press(&mut harness, "A machine");
+        assert_eq!(harness.state().machine(), Some("5x7"), "planned for the largest");
+        let fits = |harness: &mut Harness<'static, App>, size: [f32; 2]| {
+            harness.state_mut().sewn = Some(Sewn { size, ..sewn() });
+            harness.state().fitting().map(|machine| machine.id.clone()).unwrap()
+        };
+        for (size, id) in [([20.0, 60.0], "small"), ([60.0, 20.0], "4x4"), ([100.1, 50.0], "5x7"), ([200.0, 50.0], "5x7")] {
+            assert_eq!(fits(&mut harness, size), id, "{size:?}");
+        }
+        // One they chose stays, though a smaller one holds the design.
+        harness.state_mut().machine = Some(all[1].clone());
+        assert_eq!(fits(&mut harness, [10.0, 10.0]), "4x4");
     }
 
     #[test]

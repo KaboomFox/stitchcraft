@@ -105,6 +105,7 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-E0819`](#sc-e0819) | Error | More than one origin or stop position |
 | [`SC-E0820`](#sc-e0820) | Error | VectorCraft selection not routed |
 | [`SC-E0821`](#sc-e0821) | Error | VectorCraft tartan's sett not set |
+| [`SC-E0824`](#sc-e0824) | Error | Hoop of another machine |
 | [`SC-W0804`](#sc-w0804) | Warning | Element geometry invalid or out of range |
 | [`SC-W0803`](#sc-w0803) | Warning | VectorCraft file from a newer format version; read best-effort |
 | [`SC-E0806`](#sc-e0806) | Error | VectorCraft file could not be read |
@@ -114,6 +115,7 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-I0810`](#sc-i0810) | Info | VectorCraft live effect leaves the object as it is |
 | [`SC-I0811`](#sc-i0811) | Info | VectorCraft object left out, as its name asks |
 | [`SC-I0823`](#sc-i0823) | Info | VectorCraft trace's seam fills left out |
+| [`SC-I0825`](#sc-i0825) | Info | Threads of a DST file, in their order |
 | [`SC-W0812`](#sc-w0812) | Warning | VectorCraft design setting ignored |
 | [`SC-E0813`](#sc-e0813) | Error | VectorCraft too old for the filter |
 | [`SC-E0814`](#sc-e0814) | Error | VectorCraft line not made into a satin column |
@@ -1373,6 +1375,16 @@ fill's Sett holds.
 The message says which. Select the paths to sew as a tartan, and write each stripe as a colour in
 brackets and its width, or as the register's colour letters and a count of threads.
 
+## SC-E0824
+
+**Error** — Hoop of another machine
+
+StitchCraft Design Settings and the exporters in VectorCraft have a menu of machines and one of hoops. The second
+lists every machine's hoops, since a menu there can't depend on another. The machine chosen doesn't have the hoop
+chosen, so nothing was changed or written: a design planned for another hoop could sew into the frame.
+
+The message names both, and the hint the machine's hoops. Choose one of them, or `usual`, the largest.
+
 ## SC-W0804
 
 **Warning** — Element geometry invalid or out of range
@@ -1517,6 +1529,15 @@ Sewn, each stroke would be a running stitch along every edge, and the picture's 
 automatic digitizing leaves out (`SC-W0906`), would no longer be its lowest shape.
 
 The message names the group. To sew its strokes, rename it in VectorCraft's Layers panel.
+
+## SC-I0825
+
+**Info** — Threads of a DST file, in their order
+
+A DST file doesn't store thread colours, and the machine stops for each thread. The DST exporter in VectorCraft names the
+threads in that order. The design is as it was, and `stitch export` lists them with every file it writes.
+
+Put them on in that order. "The same again" is a stop in one thread: leave it on, and start the machine again.
 
 ## SC-W0812
 

@@ -48,6 +48,7 @@ fn machine(profile: &MachineProfile) -> Value {
     json!({
         "id": profile.id,
         "name": profile.name,
+        "maker": profile.maker,
         "hoop_mm": size(profile.hoop),
         "comfort_mm": profile.comfort.map(size),
         "format": profile.format.name(),

@@ -1147,6 +1147,14 @@ panels = [
 ]
 
 [[shot]]
+id = "cat-and-name"
+kind = "stitch"
+file = "docs/fixtures/cat-and-name.pes"
+style = "realistic"
+scale = 6.0
+alt = "An orange cat's face with blue eyes and a white muzzle, on a beige disc with a blue satin ring. Under the ring the name Biscuit is sewn in blue script letters."
+
+[[shot]]
 id = "other-threads"
 kind = "stitch"
 fixture = "docs/fixtures/traced-badge.svg"

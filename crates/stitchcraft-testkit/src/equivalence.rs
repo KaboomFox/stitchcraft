@@ -71,6 +71,8 @@ pub fn format_events(plan: &StitchPlan, format: FormatId) -> Vec<Event> {
     match format {
         FormatId::PesV1 => pes_events(plan),
         FormatId::Dst => dst_events(plan),
+        // JEF has a record for everything a plan says.
+        FormatId::Jef => events(plan),
     }
 }
 

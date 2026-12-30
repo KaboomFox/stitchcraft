@@ -21,7 +21,7 @@ const NO_TOOLS: [&str; 2] = ["mcp", "bug-report"];
 const KEPT_BACK: [&str; 2] = ["report", "vectorcraft_cli"];
 /// The arguments that name a file or folder the command reads. Every other path is one it writes, so that a path nobody
 /// thought of here is held to the stricter folders.
-const READ: [&str; 7] = ["design", "file", "picture", "font", "path", "before", "after"];
+const READ: [&str; 9] = ["design", "file", "picture", "font", "path", "before", "after", "first", "added"];
 
 /// Why a call isn't made.
 #[derive(Debug)]
@@ -45,6 +45,8 @@ pub struct Call {
     pub command: Command,
     /// The file whose picture goes with the answer.
     pub picture: Option<PathBuf>,
+    /// The files it writes for the agent.
+    pub written: Vec<PathBuf>,
     /// The folder the report is written to, which goes when the call does.
     scratch: Option<Scratch>,
 }
@@ -123,7 +125,7 @@ impl Tool {
         }
         let (mut options, mut places) = (vec!["stitch".to_string()], Vec::new());
         options.extend(self.words.iter().cloned());
-        let mut picture = None;
+        let (mut picture, mut written) = (None, Vec::new());
         for arg in &self.arguments {
             let name = arg.get_id().as_str();
             let Some(value) = given.get(name).filter(|value| !value.is_null()) else { continue };
@@ -131,6 +133,7 @@ impl Tool {
                 if is_path(arg) {
                     let write = !READ.contains(&name);
                     within(name, Path::new(&value), write, reach)?;
+                    written.extend(write.then(|| PathBuf::from(&value)));
                     // A command names the file it reads before the one it writes, whose picture is then the one shown.
                     if name == "output" || name == "file" {
                         picture = Some(PathBuf::from(&value));
@@ -161,7 +164,7 @@ impl Tool {
         options.push("--".to_string());
         options.extend(places);
         let cli = Cli::try_parse_from(options).map_err(|error| Refused(error.render().to_string()))?;
-        Ok(Call { command: cli.command, picture, scratch })
+        Ok(Call { command: cli.command, picture, written, scratch })
     }
 
     /// Whether the argument `name` names a file or a folder.

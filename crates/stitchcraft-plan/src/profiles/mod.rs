@@ -91,7 +91,17 @@ mod tests {
                 "{evidence}"
             );
             let cuts = matches!(profile.trims, crate::profile::TrimSupport::LongJumps(_));
-            assert!(cuts != evidence.contains("doesn't say that it cuts") && (cuts || profile.trims == REFERENCE.trims), "{}", profile.id);
+            assert!(
+                cuts != (evidence.contains("doesn't say that it cuts") || evidence.contains("so it is taken not to"))
+                    && (cuts || profile.trims == REFERENCE.trims),
+                "{}",
+                profile.id
+            );
+            assert!(profile.name.starts_with(&format!("{} ", profile.maker)), "{} isn't made by {}", profile.name, profile.maker);
+            // One whose own file StitchCraft can't write says who says that it reads the one it is given.
+            let own = ["Brother", "Baby Lock"].contains(&profile.maker);
+            assert!(profile.format.palette().is_none_or(|palette| palette == profile.palette), "{}", profile.id);
+            assert!(own != evidence.contains(&format!(" Reads {}: ", profile.format.extension().to_uppercase())), "{evidence}");
             let slug = machine(profile).to_lowercase().replace(' ', "-");
             assert!(profile.id.starts_with(&format!("{slug}-")), "{} isn't {slug}", profile.id);
             for other in makers::MAKERS.iter().filter(|other| machine(other) == machine(profile)) {
@@ -105,6 +115,11 @@ mod tests {
         assert_eq!(field("brother-pe900-5x7"), Some((130.0, 180.0, false)));
         assert_eq!(field("brother-luminaire-xp3-10x16"), Some((272.0, 408.0, false)));
         assert_eq!(field("baby-lock-flare-6x10"), Some((160.0, 260.0, true)));
+        assert_eq!(field("janome-memory-craft-550e-re20b"), Some((140.0, 200.0, true)));
+        assert_eq!((field("bernina-b-590-midi-158"), field("bernina-b-790-midi")), (Some((158.0, 265.0, true)), Some((165.0, 265.0, true))));
+        assert_eq!(find("janome-memory-craft-550e-re20b").map(|p| p.format), Some(FormatId::Dst));
+        assert_eq!(find("janome-memory-craft-500e-sq20b").map(|p| (p.format, p.palette)), Some((FormatId::Jef, crate::PaletteId::Janome)));
+        assert_eq!(find("bernina-b-790-midi").map(MachineProfile::machine_and_hoop), Some(("BERNINA B 790", "Midi")));
     }
 
     #[test]
