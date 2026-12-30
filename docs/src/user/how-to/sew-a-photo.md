@@ -126,6 +126,15 @@ been judged on fabric yet.
 A logo or a drawing in a few flat colours is traced as it is given, in the colours it is drawn in. `SC-I1213` lists them.
 Choose the spool nearest each.
 
+A logo from a program that makes pictures, or from a scan, often has grain: each pixel lies a little off its colour, like fine sand. `stitch` takes
+that noise off first, and `SC-I1220` says so:
+
+<!-- shot: drawing-grain -->
+![A badge in navy lines on cream, 3 times: a boat with 2 sails over waves and the word HAVEN, in 2 rings. On the left it has grain, like fine sand. In the middle, laid flat as a photo, the lines of the sails, the waves and the outer ring are broken, a part of the V is grey, and pale pink clouds lie on the cream. On the right, cleaned, every line is whole and the cream is even.](../../images/generated/drawing-grain.png)
+<!-- /shot -->
+
+On the left is a badge with grain, in the middle what a photo's rules make of it, and on the right what is traced.
+
 ## Without the photo style
 
 Leave out `--style photo` and `stitch` tells a photo from a drawing by its pixels. `SC-I1216` says that it took the picture
@@ -139,6 +148,36 @@ a photo all the same:
 
 `SC-I1208` then says so. If your picture is a logo after all, give `--style logo`. Give `--style photo` when `stitch` takes your
 photo for a drawing, as it may with one under 600 pixels wide.
+
+## A photo of a patch
+
+For a photo or a scan of a sewn patch give `--style patch`. A photo shows each thread of the patch in many shades. This style
+reads which few threads the patch was sewn in, and sews it in those, with clean letters and borders:
+
+```sh
+stitch plan patch.jpg --style patch --size 90 -o patch.pes --preview patch-sewn.png
+```
+
+Below on the left is such a photo, in the middle as `--style photo` lays it flat, and on the right as `--style patch` does, on blue fabric:
+
+<!-- shot: photo-of-a-patch -->
+![On the left, a photo of a round sewn patch on a cream table. A white peak stands on green ground before a navy sky with a gold sun, and the border is gold. Its threads are lighter and darker by turns, and it throws a soft shadow. In the middle, the photo laid flat as a photo. The table is a grey square, the border is striped in 2 golds, and thin dark lines run along the peak. On the right, the patch laid in the patch style, on blue fabric, larger, without the table. It has 4 flat colours: navy, gold, white and green.](../../images/generated/photo-of-a-patch.png)
+<!-- /shot -->
+
+`SC-I1218` lists the threads, and `SC-I1219` says that the table round the patch was left out:
+
+```text
+info SC-I1218: The picture was read as a patch sewn in 2 threads, and laid flat in them: dark blue #243274, light yellow #dfac2d.
+info SC-I1219: What lies round the patch was left out, and the patch fills the size asked for.
+```
+
+- **Lay the patch on something light and plain,** such as a sheet of paper. A dark or patterned ground is sewn too. Crop the
+  photo to the patch if it lies on one.
+- **Look for a missing colour in the preview.** 2 blues can be read as one. Name a pixel of the missing one with `--keep-colour X,Y`.
+- **Look at a white or light grey border.** It can go with a light table. Crop the photo to the patch, or lay it on a coloured sheet.
+- **Tiny words run together.** Sew the patch larger, or set the words again with [`stitch lettering`](set-text-in-a-font.md).
+
+A patch may be somebody's badge or trademark. Ask before you sew one that isn't yours.
 
 ## A thing on white paper
 

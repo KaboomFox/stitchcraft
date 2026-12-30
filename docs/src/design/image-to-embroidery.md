@@ -301,7 +301,8 @@ engine records where each column is refused: at a stroke's end, along a bend or 
   on every shape digitized automatically, unless the shape sets it.
 
 A style is a named set of values of these settings, and no rule of its own: `stitch plan --style logo` for
-flat art drawn in strokes, and `--style photo` for a traced photo. The photo style is the defaults but for
+flat art drawn in strokes, `--style photo` for a traced photo, and `--style patch` for a photo of a sewn patch, which has the logo
+style's values and is laid another way ([a photo of a patch](#a-photo-of-a-patch)). The photo style is the defaults but for
 4 values. It sews the lowest shape (`REQ-AUTO-221`, [Neighbours](#neighbours)). It fills every shape
 (`REQ-AUTO-222`, [The photo style fills every shape](#the-photo-style-fills-every-shape)), with no outline
 (`REQ-AUTO-224`), and orders each thread's shapes together
@@ -8251,7 +8252,7 @@ of those are of 8 colours at the most. The bounds were set on 300 pictures of 30
 sizes with soft edges, as PNG files and as JPEG files at quality 90 and 70, and on 250 photos. On other
 pictures, looked at once, all 610 of drawings were told right and 247 of 250 photos. A photo taken for a
 drawing is a dark shape before a plain sky ([below](#a-photo-that-passes-for-a-drawing)). A drawing in more than 8
-flat colours, or with a gradient or a shadow, is taken for a photo.
+flat colours, or with a gradient or a shadow, is taken for a photo. One with [grain](#grain-in-a-drawing) is told without it.
 
 **The photo style decides** (`REQ-CLI-037`). With `--style photo` the picture is laid as a photo whatever its pixels
 say. Large photos need it: of 48 of 5 to 42 megapixels 6 have the flat pixels of a drawing. Traced as they are, 5 of
@@ -8608,6 +8609,64 @@ the distance from the blends of 2 colours were measured too, and part nothing.
 **Photos laid flat already**, by a posterizing program, stay drawings. They hold few colours on purpose, and their
 patches trace as they are.
 
+## Grain in a drawing
+
+M13.131 (`REQ-CLI-070`). Programs that make pictures leave grain, and so do scans and films: each pixel lies a few levels off its colour, by
+chance. No pixel of such a logo is [flat](#a-photo-in-its-own-colours), so it was taken for a photo. Its thin lines broke, and
+shades of that noise took threads. Now `stitch` takes the noise off and looks again. When a flat drawing lies under it, that is traced
+[in its own colours](#a-drawing-in-its-own-colours), and `SC-I1220` says so.
+
+<!-- shot: drawing-grain -->
+![A badge in navy lines on cream, 3 times: a boat with 2 sails over waves and the word HAVEN, in 2 rings. On the left it has grain, like fine sand. In the middle, laid flat as a photo, the lines of the sails, the waves and the outer ring are broken, a part of the V is grey, and pale pink clouds lie on the cream. On the right, cleaned, every line is whole and the cream is even.](../images/generated/drawing-grain.png)
+<!-- /shot -->
+
+On the left is a badge with grain, drawn by a program. In the middle it is laid flat as the photo it was taken for, and on the right it is
+as `stitch` traces it now.
+
+**The cause, proved.** Of 61 drawings in grain of 3 levels none was told a drawing. All 61 failed the test of flat pixels. Only the 2
+that fail without grain too had more than a few colours.
+
+**Taking it off** (`photo/grain.rs`). The spread of the levels is measured in squares of 11 by 11 pixels. In the calmest quarter of them it is the noise alone. From 0.8
+levels on, each pixel becomes the mean of those round it that lie within 3 times the noise of it. A pixel across an edge lies
+farther off and doesn't count, and no edge is blurred. It is done 3 times, with steps of 1, 2 and 4 pixels, since soft grain is blotches a few pixels wide.
+
+**Is it a drawing?** (`photo/drawing.rs`). A photo without noise is flatter too, so the test is stricter than for a clean picture:
+
+| Test | Bound | What it keeps out |
+|---|---|---|
+| Flat pixels in 8 colours or fewer | 99.75 % of them, where a clean picture needs 98.75 % | most photos |
+| The commonest colour and those that lead on from it, each a step of 4 levels from the last | 12 steps at the most | a sky or water that fades. Drawings had 10 at the most, and photos that passed the other tests 16 or more |
+| What lies beside that ground is flat | a quarter of it, unless it is under 1 % of the picture | a skier on snow, a bird in the sky |
+| What is flat there is in 7 colours or fewer | 99.5 % of it | what is left |
+
+Then come the [2 tests](#a-photo-that-passes-for-a-drawing) that every drawing without a style gets.
+
+**Large pictures.** Cleaning 48 million pixels takes 25 seconds, and nearly no photo hides a drawing. So of a picture over a
+million pixels tiles are looked at first, a million pixels of them at the most. The rest is cleaned only when they look like a drawing. A photo of 48
+million pixels takes under a second to tell.
+
+**Measured** on 2026-12-29 with 99 logos, patches and words, each with 8 kinds of grain:
+
+| Grain | Told drawings before | Now |
+|---|---|---|
+| none | 80 | 80 |
+| even, of 3, 6 and 10 levels | 0, 0 and 0 | 78, 76 and 74 |
+| in light and dark alone, 4 levels | 23 | 79 |
+| soft, 4 levels | 17 | 76 |
+| in blotches, 3 levels | 26 | 73 |
+| a film's, as a JPEG file | 81 | 81 |
+| soft, as a JPEG file | 53 | 65 |
+
+Of 40,805 photos none became a drawing that wasn't one before. The bounds were set on 22,335 of them, and the other 18,470 were asked once,
+with every number fixed.
+
+281 of the grainy drawings were sewn 100 mm large, before and after. 147 change, and each was looked at. They sew in 2.3 thread changes on average where
+they took 6.6, with 18 jumps where they had 37. Letters and thin lines are whole again. In one of them, in one kind of grain, the thin gold
+lines on a horse's wing are missing. The same 99 drawings enlarged to 4,000 pixels were tried too, every other one: of 40 told without grain 37 are told with it.
+
+**What isn't told.** 19 of the 99 drawings aren't told one without grain either: they have shadows, fades or more than 8 colours. Details fainter than about 3
+times the noise go with it.
+
 **`--style logo`** says that the picture is a drawing, and the pieces aren't counted. Such a photo is then traced as before M13.115. Of 2 tried, one was planned in
 175 seconds and one ended with `SC-E0004` after 405.
 
@@ -8665,6 +8724,59 @@ no other, both patches cropped to their rims, with 74 and 79 % of their edge pap
 `--keep-colour` or `--drop-colour` the models don't run, so a white thing on white can lose parts. On 1 of the 122 photos the second
 picture costs a dog the tan spots over its eyes, as it does with `--style photo`. The 24 things were cut out of photos by the same models that hold
 the subject here, so a white thing in a real photo may fare worse than the white dog did.
+
+## A photo of a patch
+
+M13.146 (`REQ-CLI-059` to `REQ-CLI-061`, `SC-I1218`, `SC-I1219`). A patch is sewn in 2 to 8 threads, and its photo shows each of them in light, in
+shade and in the shine of satin. Laid as [a photo](#a-photo-in-its-own-colours), those lights are colours of their own, so a patch of 2 threads sews in
+8, and each of its letters in ragged pieces of 3 of them. `stitch plan --style patch` tells the light from the thread, and lays the
+patch flat in its threads. VectorCraft then traces a flat drawing, which sews with the logo style's settings.
+
+<!-- shot: photo-of-a-patch -->
+![On the left, a photo of a round sewn patch on a cream table. A white peak stands on green ground before a navy sky with a gold sun, and the border is gold. Its threads are lighter and darker by turns, and it throws a soft shadow. In the middle, the photo laid flat as a photo. The table is a grey square, the border is striped in 2 golds, and thin dark lines run along the peak. On the right, the patch laid in the patch style, on blue fabric, larger, without the table. It has 4 flat colours: navy, gold, white and green.](../images/generated/photo-of-a-patch.png)
+<!-- /shot -->
+
+**The steps** (`apps/stitchcraft-cli/src/photo/patch/`):
+
+1. **The table goes** (`backdrop.rs`). A light, nearly grey colour round half of the picture's edge is a backdrop. A lamp lights it from one side, so
+   its colour is a smooth surface over the picture, fitted to what was found of it a few times over. The patch's soft shadow goes with it. It is
+   told by being grey without an edge, and by darkening towards the patch. The patch then fills the size asked for.
+2. **The texture goes** (`smooth.rs`). Each pixel takes the middle value of the 25 round it, and then twice the mean of those near it that look like it.
+   That spares the edges. A patch is laid 800 pixels along its longer side at every size, since its stitches are as fine as its photo.
+3. **The threads are found** (`threads.rs`). Thread in shade is the same colour with less light: its lightness and its strength fall together. So a place is measured
+   against a thread in the light that brings the 2 nearest. What is left over counts in full, a change of light a little, and the shine along
+   a strong hue by a quarter. 28 colours far apart are found first. The one that is missed least goes, again and again, until the next would
+   be missed.
+4. **It is laid** (`flat.rs`). How badly each thread explains a place is averaged over half a millimetre, along the picture's edges and not across them.
+   Then 2 threads that are one in other light are joined by how they lie: shade and shine run along a thread in strips. Patches of thread
+   under 0.8 mm² take the thread they touch.
+
+A picture that is [a flat drawing](#a-drawing-in-its-own-colours) by its pixels is traced as one in this style too, since a drawing has no light and shade. On
+20 drawn emblems the steps above lost white lines and small letters.
+
+**Measured** on 2026-12-29, 100 mm large, against the same photos without a style:
+
+| Photos | How many | Thread changes | At the most | Stitches, on average |
+|---|---|---|---|---|
+| that the bounds were chosen on | 58 | 8.7 → 3.7 | 11 → 7 | 36,250 → 21,602 |
+| of patches, never used for that | 16 | 9.1 → 5.8 | 12 → 15 | 30,530 → 22,569 |
+| the same 16, with what they led to | 16 | 9.1 → 5.2 | 12 → 9 | 30,530 → 21,912 |
+
+The 16 led to 2 changes. A drawing is traced as a drawing, and a patch that takes more than 9 thread changes is laid again more simply, as
+[a photo](#a-photo-in-its-own-colours) is. The 74 were looked at side by side on a screen. None has been sewn from.
+
+**Tried and dropped.** Counting only the places that are flat lost thin letters and small figures. Joining threads by their hue alone turned the
+dark brown letters of a gold badge gold, so neither may be far darker than the other. Joined threads take the richer of
+their 2 colours: the middle of both turned gold olive.
+
+**What it doesn't do.**
+
+- **A dark or speckled backdrop** stays, such as a jacket or a table of stone, and sews.
+- **A white border on white,** or a grey one as light as the table, can go with the table in part or whole.
+- **2 threads of nearly one hue** can be read as one, such as 2 blues. So can a colour that only a few tiny details have. `--keep-colour X,Y` keeps one.
+- **Words under about 3 mm** run together, as in every style.
+- **A small change of the picture can change the threads found.** On 2 of the 58 a small figure sewed or didn't by a few pixels more or less in the crop.
+- **It isn't chosen by itself.** `stitch` doesn't tell a photo of a patch from other photos.
 
 ## A picture in 6 threads
 

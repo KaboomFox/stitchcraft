@@ -75,6 +75,7 @@ pub stitchcraft_core::diag::Code::CutoutModelsNotReady
 pub stitchcraft_core::diag::Code::CutoutNoSubject
 pub stitchcraft_core::diag::Code::CutoutPictureUnreadable
 pub stitchcraft_core::diag::Code::DrawingColours
+pub stitchcraft_core::diag::Code::DrawingGrain
 pub stitchcraft_core::diag::Code::FillCircularTooSmall
 pub stitchcraft_core::diag::Code::FillContourRingsLeftOut
 pub stitchcraft_core::diag::Code::FillContourSpiralTooShort
@@ -145,6 +146,8 @@ pub stitchcraft_core::diag::Code::ParamForOtherFamily
 pub stitchcraft_core::diag::Code::ParamInvalid
 pub stitchcraft_core::diag::Code::ParamRenamed
 pub stitchcraft_core::diag::Code::ParamUnknown
+pub stitchcraft_core::diag::Code::PatchCutOut
+pub stitchcraft_core::diag::Code::PatchLaid
 pub stitchcraft_core::diag::Code::PhotoLaid
 pub stitchcraft_core::diag::Code::PhotoLaidAgain
 pub stitchcraft_core::diag::Code::PhotoLaidCoarser
@@ -421,6 +424,7 @@ pub stitchcraft_core::Code::CutoutModelsNotReady
 pub stitchcraft_core::Code::CutoutNoSubject
 pub stitchcraft_core::Code::CutoutPictureUnreadable
 pub stitchcraft_core::Code::DrawingColours
+pub stitchcraft_core::Code::DrawingGrain
 pub stitchcraft_core::Code::FillCircularTooSmall
 pub stitchcraft_core::Code::FillContourRingsLeftOut
 pub stitchcraft_core::Code::FillContourSpiralTooShort
@@ -491,6 +495,8 @@ pub stitchcraft_core::Code::ParamForOtherFamily
 pub stitchcraft_core::Code::ParamInvalid
 pub stitchcraft_core::Code::ParamRenamed
 pub stitchcraft_core::Code::ParamUnknown
+pub stitchcraft_core::Code::PatchCutOut
+pub stitchcraft_core::Code::PatchLaid
 pub stitchcraft_core::Code::PhotoLaid
 pub stitchcraft_core::Code::PhotoLaidAgain
 pub stitchcraft_core::Code::PhotoLaidCoarser

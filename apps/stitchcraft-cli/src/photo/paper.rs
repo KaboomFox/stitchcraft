@@ -22,7 +22,7 @@ use stitchcraft_core::{Exhausted, Meter};
 use stitchcraft_plan::palette::color::Lab;
 
 use super::drawing::opaque;
-use super::sheet::Sheet;
+use super::sheet::{Sheet, whole};
 use super::{Colour, Pixels, apart, number, units};
 
 /// The least share of the picture's edge that is of the paper's colour.
@@ -125,9 +125,9 @@ fn of(colours: &[Option<Colour>], at: usize) -> Option<Colour> {
 
 /// The places of a sheet's pixels.
 #[derive(Clone, Copy)]
-struct Grid {
-    width: usize,
-    height: usize,
+pub(super) struct Grid {
+    pub width: usize,
+    pub height: usize,
 }
 
 impl Grid {
@@ -138,7 +138,7 @@ impl Grid {
     }
 
     /// The pixels beside `at`: to its left and right, above and below.
-    fn beside(self, at: usize) -> impl Iterator<Item = usize> {
+    pub fn beside(self, at: usize) -> impl Iterator<Item = usize> {
         let column = at % self.width.max(1);
         let below = Some(at + self.width).filter(|below| *below < self.width * self.height);
         [(column > 0).then(|| at - 1), (column + 1 < self.width).then_some(at + 1), at.checked_sub(self.width), below].into_iter().flatten()
@@ -201,7 +201,7 @@ impl Grid {
     }
 
     /// The pixels joined to those of `from` at their sides that aren't `seen` and that `is` holds for, now seen.
-    fn spread(self, from: impl Iterator<Item = usize>, seen: &mut [bool], is: impl Fn(usize) -> bool) -> Vec<usize> {
+    pub fn spread(self, from: impl Iterator<Item = usize>, seen: &mut [bool], is: impl Fn(usize) -> bool) -> Vec<usize> {
         let mut found: Vec<usize> = Vec::new();
         let mut take = |at: usize, found: &mut Vec<usize>| {
             if let Some(seen) = seen.get_mut(at).filter(|seen| !**seen && is(at)) {
@@ -240,6 +240,36 @@ impl Grid {
             rings.push(ring);
         }
         rings
+    }
+
+    /// `these` and all that lies within `reach` pixels of one of them.
+    pub fn grown(self, these: &[bool], reach: usize) -> Vec<bool> {
+        let mut grown = vec![false; these.len()];
+        // Each row, up to `reach` above and below, by as far across as the circle is there.
+        for row in 0..=2 * reach {
+            let down = row.abs_diff(reach);
+            let across = whole(number((reach * reach + reach / 2).saturating_sub(down * down)).sqrt());
+            for y in (0..self.height).filter(|y| (reach..self.height + reach).contains(&(y + row))) {
+                let from = (y + row - reach) * self.width;
+                let mut left = 0;
+                let line = these.iter().skip(from).take(self.width);
+                for (x, _) in line.enumerate().filter(|(_, one)| **one) {
+                    let start = left.max(x.saturating_sub(across));
+                    let end = (x + across + 1).min(self.width);
+                    if let Some(span) = grown.get_mut(y * self.width + start..y * self.width + end.max(start)) {
+                        span.fill(true);
+                    }
+                    left = end;
+                }
+            }
+        }
+        grown
+    }
+
+    /// `these` without what a circle `reach` pixels round doesn't fit into.
+    pub fn opened(self, these: &[bool], reach: usize) -> Vec<bool> {
+        let not = |these: &[bool]| these.iter().map(|one| !one).collect::<Vec<bool>>();
+        self.grown(&not(&self.grown(&not(these), reach)), reach)
     }
 
     /// The pixels `is` holds for but those of strips no wider than twice [`STRIP`].

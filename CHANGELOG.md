@@ -31,6 +31,9 @@ What a user can do with this version, before its first release. The entries belo
   `stitch convert` have `--thread` for it, which moves no stitch (`REQ-CLI-068`), and `stitch convert` has `--preview`.
 - M17.10, its list of fonts: the dialog of StitchCraft Lettering has the 11 fonts to choose from. **Another font** takes a name, as
   **Font** did, and a document made before sews as it did (`REQ-VC-040`).
+- M13.146: `stitch plan --style patch` sews a photo of a sewn patch in the few threads the patch was sewn in. It tells light and shade
+  from thread and leaves out the table round the patch ([how](docs/src/user/how-to/sew-a-photo.md#a-photo-of-a-patch), `REQ-CLI-059`,
+  `REQ-CLI-060`, `REQ-CLI-061`).
 - M16.5: the simple app sews a name. A person types it, sees it sewn in 8 letterings at once and presses one. `stitch lettering` has
   `--fit`, which makes a text too large for the hoop smaller, and `--turn` (`REQ-FONT-072`), and its report says the letters' height
   and the heights the font sews at. The app's installers bring the fonts.
@@ -41,6 +44,8 @@ What a user can do with this version, before its first release. The entries belo
   `--keep-colour` with one of them keeps both (`REQ-CLI-058`).
 - M13.141: the plain paper round a photographed patch is left out when the patch fills the picture to its sides and the paper
   shows only in the corners (`REQ-CLI-047`).
+- M13.131: `stitch` no longer takes a logo with grain for a photo. Programs that make pictures leave such noise, and so do scans. It is taken off, and the
+  logo is traced in its own few colours. `SC-I1220` says so (`REQ-CLI-070`, [grain in a drawing](docs/src/design/image-to-embroidery.md#grain-in-a-drawing)).
 - M16.4: `stitch plan --size` sews a drawing at another size too, `--size hoop` as large as the hoop holds, and `--turn` turns the
   design in the hoop (`REQ-CLI-056`, `REQ-CLI-057`). The simple app offers both for every design.
 - M16.2: the simple app has a disk to install from on macOS and a setup program on Windows. The `installer` workflow makes both.

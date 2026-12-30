@@ -35,6 +35,8 @@ const VERSION: &str = if env!("STITCHCRAFT_COMMIT").is_empty() {
 
 /// The name of the style of photos.
 const PHOTO: &str = "photo";
+/// The name of the style of patches.
+const PATCH: &str = "patch";
 
 /// The subcommands.
 #[derive(Debug, Subcommand)]
@@ -704,7 +706,7 @@ impl ReadingArgs {
         if drawing && rules.iter().all(|(key, _)| key != FILL_UNEVEN) {
             rules.insert(0, (FILL_UNEVEN.to_string(), "false".to_string()));
         }
-        if cut_out && rules.iter().all(|(key, _)| key != PAPER) {
+        if (cut_out || said(Code::PatchCutOut)) && rules.iter().all(|(key, _)| key != PAPER) {
             rules.insert(0, (PAPER.to_string(), PAPER_LOWEST.to_string()));
         }
         rules
@@ -713,7 +715,11 @@ impl ReadingArgs {
     /// What the style asked for says a picture is, whatever its pixels say: a photo (`REQ-CLI-037`), or else a drawing when
     /// its flat pixels are one's (`REQ-CLI-045`). Nothing without a style.
     pub fn told(&self) -> Option<Told> {
-        self.style.map(|preset| if preset.name == PHOTO { Told::Photo } else { Told::Drawing })
+        self.style.map(|preset| match preset.name {
+            PHOTO => Told::Photo,
+            PATCH => Told::Patch,
+            _ => Told::Drawing,
+        })
     }
 }
 
@@ -1043,6 +1049,17 @@ mod tests {
         assert_eq!(ReadingArgs::default().rules_of(&said, true), [set(PAPER, PAPER_LOWEST), set(FILL_UNEVEN, "false")]);
         let given = ReadingArgs { set: vec![set(PAPER, "inside")], ..ReadingArgs::default() };
         assert_eq!(given.rules_of(&[], true), [set(PAPER, "inside")]);
+    }
+
+    #[test]
+    fn req_cli_060_a_patch_cut_out_of_its_table_is_planned_as_one_cut_out_of_its_paper() {
+        let set = |key: &str, value: &str| (key.to_string(), value.to_string());
+        let patch = ReadingArgs { style: Some(style("patch").unwrap()), ..ReadingArgs::default() };
+        let said = |codes: &[Code]| codes.iter().map(|code| Diagnostic::new(*code, "told")).collect::<Vec<_>>();
+        assert_eq!(patch.rules_of(&said(&[Code::PatchLaid]), false), patch.rules());
+        let cut = patch.rules_of(&said(&[Code::PatchLaid, Code::PatchCutOut]), false);
+        assert_eq!((cut.len(), &cut[0]), (patch.rules().len() + 1, &set(PAPER, PAPER_LOWEST)));
+        assert_eq!([patch.told(), ReadingArgs::default().told()], [Some(Told::Patch), None]);
     }
 
     #[test]
