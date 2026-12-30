@@ -22,7 +22,7 @@ What a user can do with this version, before its first release. The entries belo
 ### Added
 - M13.155: thin lines between 2 areas show. The outlines, rings and stripes of a badge, 0.15 to 0.8 mm wide, were almost covered when the areas beside them sewed
   later. Now those areas keep back from them (`REQ-AUTO-283`). A thin line in a JPEG file is no longer painted over because of a false one
-  beside it (`REQ-CLI-042`).
+  beside it (`REQ-CLI-042`). The golden files of the pear and the 4 dogs change: areas keep back from thin strokes in them too.
 - M13.81: a line drawn with round ends sews round ends, where it sewed square ones. A satin column has the setting `round_ends`
   for it, which a person can also set on a column of their own (`REQ-SAT-038`, `REQ-AUTO-282`). Traced pictures sew as before.
   Golden file: `testsheets/TS-13C.pes`, whose face is drawn in lines, in 9,633 stitches for 9,638.
