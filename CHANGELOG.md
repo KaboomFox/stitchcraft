@@ -20,6 +20,8 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M16.8: `stitch` and the simple app take the HEIC files that an iPhone saves (`REQ-CLI-078`). macOS and Windows open them for `stitch`. A computer that
+  can't says so, and what to do on the phone.
 - M17.9: a border makes a design a patch (`REQ-PATCH-001`, `REQ-PATCH-002`). `stitch plan --patch` has it follow the design or go round it as a circle
   or a rectangle (`REQ-CLI-074`). `stitch convert --patch` and `stitch join --patch` put it round a finished file, such as a picture with a name (`REQ-CLI-075`). In VectorCraft the new filter **StitchCraft Patch Border** draws it round the selection (`REQ-VC-046`). The
   simple app has the button **Make it a patch**.

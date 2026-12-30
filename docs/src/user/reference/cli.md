@@ -16,7 +16,7 @@ stitch: the StitchCraft command-line tool
 Usage: stitch <COMMAND>
 
 Commands:
-  plan        Plan a design, an SVG file or a VectorCraft document, for a machine and write the machine file, with a picture and a report if asked. A picture, a PNG or JPEG file, is traced with VectorCraft's command line first [alias: export]
+  plan        Plan a design, an SVG file or a VectorCraft document, for a machine and write the machine file, with a picture and a report if asked. A picture, a PNG, JPEG or HEIC file, is traced with VectorCraft's command line first [alias: export]
   objects     Show a design object by object: each one's stitches, jumps, thread, settings, place and problems, and whose thread lies on the thickest spot. With --output it draws the stitches as they sew: the whole design, the objects you name alone, or an area close up. It writes no machine file
   expand      Expand an automatic design: write it as the ordinary shapes automatic digitizing makes of it, each with its own StitchCraft effect, to edit one by one. A VectorCraft document keeps its traced shapes, hidden and locked, under a new group of the parts. An SVG file has the parts alone. The expanded design sews as the automatic one did, and no longer changes with the picture or the Auto effect
   lettering   Set a text in an embroidery font, a folder in Ink/Stitch's font format, plan it for a machine and write the machine file, with a picture if asked
@@ -29,7 +29,7 @@ Commands:
   join        Join 2 machine files (PES, PEC, DST, JEF, EXP or VP3) into one, such as a picture and a name, or a design you bought and a date. The second lies below the first, on another side of it or where you say. No stitch of either changes
   profiles    List the built-in machine profiles
   palette     Write a machine's threads as a GIMP palette (.gpl), which VectorCraft loads as a swatch library, so that Image Trace traces a picture in them
-  cutout      Cut a picture's subject out, a PNG or JPEG file, as `stitch plan --subject` does before VectorCraft traces it, and write the cut-out alone (PNG): to place in VectorCraft instead of the picture
+  cutout      Cut a picture's subject out, a PNG, JPEG or HEIC file, as `stitch plan --subject` does before VectorCraft traces it, and write the cut-out alone (PNG): to place in VectorCraft instead of the picture
   describe    Describe what `stitch` can do, as JSON on standard output, for a program or an agent that drives it: its commands, exit statuses, embroidery parameters, diagnostics and machine profiles
   mcp         Serve these commands to an AI agent as tools, over MCP (the Model Context Protocol) on standard input and output. The agent reads and writes files only in the folders you name
   explain     Explain a diagnostic code, such as SC-W0702
@@ -54,7 +54,7 @@ Exit status:
 ## stitch plan
 
 ```text
-Plan a design, an SVG file or a VectorCraft document, for a machine and write the machine file, with a picture and a report if asked. A picture, a PNG or JPEG file, is traced with VectorCraft's command line first
+Plan a design, an SVG file or a VectorCraft document, for a machine and write the machine file, with a picture and a report if asked. A picture, a PNG, JPEG or HEIC file, is traced with VectorCraft's command line first
 
 Usage: stitch plan [OPTIONS] --output <OUTPUT> <DESIGN>
 
@@ -827,13 +827,13 @@ Options:
 ## stitch cutout
 
 ```text
-Cut a picture's subject out, a PNG or JPEG file, as `stitch plan --subject` does before VectorCraft traces it, and write the cut-out alone (PNG): to place in VectorCraft instead of the picture
+Cut a picture's subject out, a PNG, JPEG or HEIC file, as `stitch plan --subject` does before VectorCraft traces it, and write the cut-out alone (PNG): to place in VectorCraft instead of the picture
 
 Usage: stitch cutout [OPTIONS] --output <OUTPUT> <PICTURE>
 
 Arguments:
   <PICTURE>
-          The picture: a PNG or JPEG file
+          The picture: a PNG, JPEG or HEIC file
 
 Options:
   -o, --output <OUTPUT>

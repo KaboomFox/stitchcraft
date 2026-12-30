@@ -4355,6 +4355,15 @@ milestone = "M2"
 status = "active"
 
 [[req]]
+id = "REQ-CLI-078"
+area = "cli"
+level = "L1"
+statement = "`stitch plan`, `stitch export`, `stitch expand` and `stitch cutout` take a photo as an iPhone saves it, a HEIC file, told by its bytes and not by its name. The system opens it: `sips` on macOS, and on Windows the system's own reader of pictures. What it writes is the picture from then on. Where the system can't, `SC-E0828` says so and what to do on the phone."
+rationale = "A person's first picture is one from their phone. A decoder of its own would need its patents' owners to agree, and the system already has one."
+milestone = "M16"
+status = "active"
+
+[[req]]
 id = "REQ-CLI-077"
 area = "cli"
 level = "L1"

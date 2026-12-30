@@ -42,7 +42,7 @@ const PATCH: &str = "patch";
 #[derive(Debug, Subcommand)]
 pub enum Command {
     /// Plan a design, an SVG file or a VectorCraft document, for a machine and write the machine file,
-    /// with a picture and a report if asked. A picture, a PNG or JPEG file, is traced with VectorCraft's
+    /// with a picture and a report if asked. A picture, a PNG, JPEG or HEIC file, is traced with VectorCraft's
     /// command line first.
     #[command(visible_alias = "export")]
     Plan(PlanArgs),
@@ -79,7 +79,7 @@ pub enum Command {
     /// Write a machine's threads as a GIMP palette (.gpl), which VectorCraft loads as a swatch library, so
     /// that Image Trace traces a picture in them.
     Palette(PaletteArgs),
-    /// Cut a picture's subject out, a PNG or JPEG file, as `stitch plan --subject` does before VectorCraft
+    /// Cut a picture's subject out, a PNG, JPEG or HEIC file, as `stitch plan --subject` does before VectorCraft
     /// traces it, and write the cut-out alone (PNG): to place in VectorCraft instead of the picture.
     Cutout(CutoutArgs),
     /// Describe what `stitch` can do, as JSON on standard output, for a program or an agent that drives it: its
@@ -562,7 +562,7 @@ impl MarkArgs {
 /// `stitch cutout`.
 #[derive(Debug, Args)]
 pub struct CutoutArgs {
-    /// The picture: a PNG or JPEG file.
+    /// The picture: a PNG, JPEG or HEIC file.
     pub picture: PathBuf,
     /// The cut-out to write (PNG).
     #[arg(long, short)]

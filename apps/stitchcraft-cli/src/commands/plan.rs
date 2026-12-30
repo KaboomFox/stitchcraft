@@ -6,7 +6,7 @@
 //! ([`Source`], `REQ-VC-008`). Both are read into the engine's design model by their adapters, and all
 //! that follows is the same for both: one way through the engine, so a document sews as its SVG would.
 //!
-//! **Pictures.** A PNG or JPEG file is a picture, which VectorCraft's command line traces in the machine's
+//! **Pictures.** A PNG, JPEG or HEIC file is a picture, which VectorCraft's command line traces in the machine's
 //! threads ([`trace`], ADR-0015). From then on the document it saves is the design: read with `--auto`, so
 //! that StitchCraft chooses every shape's stitches, written with `--traced` beside the other files, and
 //! kept in a bug-report bundle in the picture's place. With `--subject`, the picture's subject is cut out
@@ -61,6 +61,7 @@ use crate::cli::{PlanArgs, SubjectArgs};
 use crate::files::{self, Scratch, Unwritten};
 use crate::fonts::FolderFonts;
 use crate::patch;
+use crate::phone;
 use crate::photo::turns::{self, Taken};
 use crate::photo::{Before, Laying, MOST_CHANGES};
 use crate::resize;
@@ -352,7 +353,7 @@ pub fn run(args: &PlanArgs) -> Outcome {
 /// marks and `--cutout` take `--subject` (`REQ-CLI-015`).
 fn subject_options(picture: bool, subject: &SubjectArgs) -> Result<(), &'static str> {
     if !picture && subject.given() {
-        return Err("--subject and its options are for a picture, a PNG or JPEG file");
+        return Err("--subject and its options are for a picture, a PNG, JPEG or HEIC file");
     }
     if !subject.subject && subject.given() {
         return Err("--subject-box, --subject-point, --not-subject and --cutout take --subject");
@@ -375,7 +376,7 @@ pub fn run_with(args: &PlanArgs, models: &Provider) -> Outcome {
         return Outcome::usage("--no-auto is for a VectorCraft document: a picture is traced to be digitized automatically");
     }
     if !picture && args.tracing.given() {
-        return Outcome::usage("--vectorcraft-cli, --colours, --keep-colour, --drop-colour and --traced are for a picture, a PNG or JPEG file");
+        return Outcome::usage("--vectorcraft-cli, --colours, --keep-colour, --drop-colour and --traced are for a picture, a PNG, JPEG or HEIC file");
     }
     if let Err(why) = subject_options(picture, &args.subject) {
         return Outcome::usage(why);
@@ -398,6 +399,10 @@ pub fn run_with(args: &PlanArgs, models: &Provider) -> Outcome {
     // With `--subject`, the picture's subject is cut out, and VectorCraft traces the cut-out.
     // Turned, the picture lies in the hoop turned back.
     let tracing_for = &resize::turned_back(asked.unwrap_or(profiles::REFERENCE), args.turn.unwrap_or(Turn::NONE));
+    let bytes = match if picture { phone::opened(bytes) } else { Ok(bytes) } {
+        Ok(bytes) => bytes,
+        Err(unopened) => return refuse(args, tracing_for, None, (&[unopened], None)),
+    };
     // The colours a person keeps are read before anything runs: a mistake costs no cut-out and no trace.
     let tracing = match picture.then(|| trace::Tracing::asked(&args.tracing, &bytes, tracing_for, args.reading.told())).transpose() {
         Ok(tracing) => tracing,

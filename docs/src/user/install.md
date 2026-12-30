@@ -113,7 +113,7 @@ cargo xtask download StitchCraft
 
 ## VectorCraft's command line
 
-`stitch plan` traces a picture, a PNG or JPEG file, with VectorCraft's command line, `vectorcraft-cli`
+`stitch plan` traces a picture, a PNG, JPEG or HEIC file, with VectorCraft's command line, `vectorcraft-cli`
 ([from a picture to a machine file](tutorials/picture-to-machine-file.md#from-the-command-line)). VectorCraft
 publishes it with each [release](https://github.com/storytold/vectorcraft/releases): beside the app in the
 Windows and Linux downloads, and as a zip of its own for macOS. Put it in a folder on your `PATH`, or name it

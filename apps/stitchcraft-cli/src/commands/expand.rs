@@ -30,6 +30,7 @@ use super::report::{self, Report};
 use super::{Outcome, Status, asked_profile, distinct, render_diagnostics};
 use crate::cli::ExpandArgs;
 use crate::files::{self, Scratch, Unwritten};
+use crate::phone;
 use crate::photo::Before;
 use crate::subject::{self, Provider};
 use crate::trace;
@@ -76,7 +77,7 @@ pub fn run_with(args: &ExpandArgs, models: &Provider) -> Outcome {
     let picture = trace::is_picture(&args.design);
     if !picture && (args.tracing.given() || args.tracing.size.is_some()) {
         return Outcome::usage(
-            "--vectorcraft-cli, --size, --colours, --keep-colour, --drop-colour and --traced are for a picture, a PNG or JPEG file",
+            "--vectorcraft-cli, --size, --colours, --keep-colour, --drop-colour and --traced are for a picture, a PNG, JPEG or HEIC file",
         );
     }
     if output == Output::VectorCraft && !picture && Source::of(&args.design) == Source::Svg {
@@ -94,6 +95,10 @@ pub fn run_with(args: &ExpandArgs, models: &Provider) -> Outcome {
         }
     };
     let tracing_for = asked.unwrap_or(stitchcraft_plan::profiles::REFERENCE);
+    let bytes = match if picture { phone::opened(bytes) } else { Ok(bytes) } {
+        Ok(bytes) => bytes,
+        Err(unopened) => return report.refuse(String::new(), &[unopened]),
+    };
     let cut_out = picture && trace::is_cut_out(&bytes);
     report.say("design", json!(report::text(&args.design)));
     let (source, document, traced_said) = if picture {

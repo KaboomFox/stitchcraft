@@ -111,7 +111,7 @@ pub enum Fitting {
 }
 
 /// The extensions of the pictures `stitch plan` traces, in any case.
-pub const EXTENSIONS: &[&str] = &["png", "jpg", "jpeg"];
+pub const EXTENSIONS: &[&str] = &["png", "jpg", "jpeg", crate::phone::EXTENSIONS[0], crate::phone::EXTENSIONS[1]];
 /// How many colours Image Trace keeps of a flat drawing when `--colours` doesn't say: its own default. A photo
 /// gets [`crate::photo::COLOURS`].
 pub const COLOURS: u32 = 6;
@@ -789,7 +789,7 @@ fn failed(name: &str, why: &str) -> Diagnostic {
 
 /// What a program said on standard error, `stderr`: its last lines, as many as [`SAID_LINES`] and
 /// [`SAID_CHARS`] keep, escaped; or nothing.
-fn said(stderr: &[u8]) -> Option<String> {
+pub(crate) fn said(stderr: &[u8]) -> Option<String> {
     let text = String::from_utf8_lossy(stderr);
     let lines: Vec<&str> = text.lines().map(str::trim).filter(|line| !line.is_empty()).collect();
     let last = lines.get(lines.len().saturating_sub(SAID_LINES)..).unwrap_or_default();
