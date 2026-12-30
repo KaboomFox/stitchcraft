@@ -155,7 +155,7 @@ mod tests {
     }
 
     #[test]
-    fn req_fmt_015_a_jef_file_says_its_colours_its_hoop_and_its_stitches() {
+    fn req_fmt_017_a_jef_file_says_its_colours_its_hoop_and_its_stitches() {
         let bytes = encode(&small()).unwrap().bytes;
         let start = HEADER_LEN + 3 * COLOR_LEN;
         assert_eq!([0, 4, 24, 32].map(|field| number(&bytes, field)), [i32::try_from(start).unwrap(), 20, 3, 1], "3 colours in the 50 × 50 mm hoop");
@@ -173,7 +173,7 @@ mod tests {
     }
 
     #[test]
-    fn req_fmt_015_a_jef_file_names_the_smallest_hoop_that_holds_the_design_and_none_larger_than_it_knows() {
+    fn req_fmt_017_a_jef_file_names_the_smallest_hoop_that_holds_the_design_and_none_larger_than_it_knows() {
         let hoop = |across: f64, down: f64| {
             let mut plan = PlanBuilder::new(Thread::new(Rgb::new(0, 0, 0)));
             plan.jump(at(-across / 2.0, -down / 2.0), TOP);
@@ -192,7 +192,7 @@ mod tests {
     }
 
     #[test]
-    fn req_fmt_015_a_jef_file_reads_back_as_it_was_written() {
+    fn req_fmt_017_a_jef_file_reads_back_as_it_was_written() {
         let plan = small();
         let back = decode(&encode(&plan).unwrap().bytes).unwrap();
         assert_eq!((back.format.as_str(), back.palette, back.name.as_str()), ("JEF", FormatId::Jef.palette(), ""));

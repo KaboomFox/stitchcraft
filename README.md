@@ -29,7 +29,7 @@ app. It reads the embroidery settings that Ink/Stitch stores in SVG files, so de
 
 What isn't there yet:
 
-- It writes PES and DST files only.
+- It writes PES, DST and JEF files only.
 - Its 3 built-in machine profiles are the 3 hoops of one machine, the Brother PE800. A PES or DST file may
   sew on another machine, but no profile checks it.
 - It has one thread list, Brother's.

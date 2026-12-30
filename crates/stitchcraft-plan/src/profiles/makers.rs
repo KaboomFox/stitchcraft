@@ -5,7 +5,7 @@
 //! hoops becomes a profile.
 //!
 //! **Which file a machine is given.** Brother's and Baby Lock's read the PES file the reference machine reads. The others have a file
-//! type of their own and read PES or DST besides, as each maker says. PES is taken where a machine reads both: it says which thread each
+//! type of their own and read PES or DST besides, as each maker says. Janome's read JEF, and some of them DST. PES is taken where a machine reads both: it says which thread each
 //! colour is, and a DST file doesn't.
 //!
 //! **Where the values come from.** Each line names the maker's page or manual its hoops are from, and `made!` the one that says which
@@ -16,13 +16,14 @@
 //! **What isn't known counts as less.** A machine cuts its jump threads here only where its maker says so and from which length. A thread
 //! that is planned for and then cut does no harm, and one that was to be cut and hangs loose does. Where the person sets how long a
 //! jump has to be, from 5 to 50 mm, the shortest is taken. BERNINA gives its Midi hoop one field, and a clamp hoop of the same width 158
-//! mm across on its 5 Series and 165 mm on the others, so the Midi has 158 mm there. Two hoops are left out. BERNINA's large one is an oval,
-//! whose corners a design would run past, and PFAFF's largest is sold for designs split in 2. The stitch limits are the reference machine's.
+//! mm across on its 5 Series and 165 mm on the others, so the Midi has 158 mm there. Three hoops are left out. BERNINA's large one is an oval,
+//! whose corners a design would run past, PFAFF's largest is sold for designs split in 2,
+//! and a JEF file's name for the 200 × 280 mm hoop of the Memory Craft 500E isn't known. The stitch limits are the reference machine's.
 
 use stitchcraft_core::{Mm, Size};
 
 use super::brother::PE800 as REFERENCE_MACHINE;
-use crate::profile::{FormatId, MachineProfile, TrimSupport};
+use crate::profile::{FormatId, MachineProfile, PaletteId, TrimSupport};
 
 /// Each hoop's field across and down in tenths of a millimetre, by the name in inches its profile's id ends with.
 macro_rules! field {
@@ -123,6 +124,9 @@ macro_rules! made {
     (maker janome) => {
         "Janome"
     };
+    (maker janome_jef) => {
+        "Janome"
+    };
     (maker pfaff) => {
         "PFAFF"
     };
@@ -132,6 +136,9 @@ macro_rules! made {
     (file janome) => {
         FormatId::Dst
     };
+    (file janome_jef) => {
+        FormatId::Jef
+    };
     (file $other:tt) => {
         FormatId::PesV1
     };
@@ -140,6 +147,15 @@ macro_rules! made {
     };
     (said janome) => {
         " Reads DST: https://www.janome.com/products/machines/?c=1 (2026-12-29). Its own type is JEF."
+    };
+    (said janome_jef) => {
+        " Reads JEF: https://janome.com/machines/embroidery/memory-craft-500e (2026-12-29)."
+    };
+    (threads janome_jef) => {
+        PaletteId::Janome
+    };
+    (threads $other:tt) => {
+        PaletteId::BrotherPec
     };
     (said pfaff) => {
         " Reads PES: its user's guide, page 199 (2026-12-29). Its own type is VP3."
@@ -187,6 +203,7 @@ macro_rules! machines {
                 Size::new(Mm::from_tenths(across), Mm::from_tenths(down))
             },
             format: made!(file $made),
+            palette: made!(threads $made),
             trims: trims!($trims),
             evidence: concat!(
                 "Not sewn yet. Hoop: ", $source, " (2026-12-29).", made!(said $made), " ", trims!(said $trims), " Stitch limits: the reference machine's."
@@ -224,6 +241,7 @@ machines! {
     baby_lock "baby-lock-altair-2" "Baby Lock Altair 2" uncut "https://babylock.com/embroidery-comparison-charts" ["9x14" "9½ × 14 in", "9x9" "9½ × 9½ in", "5x7" "5 × 7 in", "4x4" "4 × 4 in"]
     baby_lock "baby-lock-meridian-2" "Baby Lock Meridian 2" uncut "https://babylock.com/embroidery-comparison-charts" ["9x14" "9½ × 14 in", "5x7" "5 × 7 in"]
     baby_lock "baby-lock-radiance" "Baby Lock Radiance" uncut "https://babylock.com/embroidery-comparison-charts" ["11x18" "11⅝ × 18¼ in", "10x10" "10⅝ × 10⅝ in", "5x7" "5 × 7 in", "4x4" "4 × 4 in"]
+    janome_jef "janome-memory-craft-500e" "Janome Memory Craft 500E" uncut "https://janome.com/machines/embroidery/memory-craft-500e" ["sq20b" "SQ20b", "re20b" "RE20b", "sq14b" "SQ14b"]
     janome "janome-memory-craft-550e" "Janome Memory Craft 550E" set "https://janome.com.au/product/memory-craft-550e-limited-edition/" ["re36b" "RE36b", "sq20b" "SQ20b", "re20b" "RE20b", "sq14b" "SQ14b"]
     bernina "bernina-b-500" "BERNINA B 500" uncut "https://bernina.com/Medium-hoop and the maker's pages of its other hoops" ["midi-158" "Midi", "medium" "Medium"]
     bernina "bernina-b-535" "BERNINA B 535" uncut "https://bernina.com/Medium-hoop and the maker's pages of its other hoops" ["midi-158" "Midi", "medium" "Medium"]

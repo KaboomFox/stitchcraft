@@ -35,7 +35,7 @@ use flate2::Compression;
 use flate2::write::GzEncoder;
 use stitchcraft_core::{Budget, Code, Diagnostic, Severity, units::MACHINE_LIMIT};
 use stitchcraft_formats::decode::MAX_RECORDS;
-use stitchcraft_formats::{decode, dst, encode, pes};
+use stitchcraft_formats::{decode, dst, encode, jef, pes};
 use stitchcraft_plan::{FormatId, StitchPlan, TrimSupport};
 use stitchcraft_render::raster::MARGIN_MM;
 use stitchcraft_render::{Scene, Settings, Style};
@@ -52,6 +52,13 @@ pub fn read_pes(data: &[u8]) {
 /// The DST reader on `data`.
 pub fn read_dst(data: &[u8]) {
     if let Ok(decoded) = dst::decode(data) {
+        within_caps(&decoded.plan);
+    }
+}
+
+/// The JEF reader on `data`.
+pub fn read_jef(data: &[u8]) {
+    if let Ok(decoded) = jef::decode(data) {
         within_caps(&decoded.plan);
     }
 }
@@ -225,6 +232,14 @@ mod tests {
         files
     }
 
+    /// The start of a JEF file of 1 colour: where its stitches start, and at byte 24 how many colours it has.
+    const JEF_START: [u8; 28] = {
+        let mut start = [0; 28];
+        start[0] = 124;
+        start[24] = 1;
+        start
+    };
+
     /// The seed corpus of the nightly fuzzing, and every shortening of it, pass every body.
     #[test]
     fn req_fmt_006_the_seed_corpus_and_its_shortenings_pass_every_fuzz_body() {
@@ -234,6 +249,7 @@ mod tests {
                 let part = &bytes[..len];
                 read_pes(part);
                 read_dst(part);
+                read_jef(part);
                 read_write_preview(part);
             }
             read_write_preview(&bytes);
@@ -380,16 +396,17 @@ mod tests {
             read_svg(&data);
         }
 
-        /// Random bytes behind each format's magic, so the readers get past their first check.
+        /// Random bytes behind each format's magic, or a JEF file's numbers of 1 colour, so the readers get past their first check.
         #[test]
         fn req_fmt_006_random_bytes_pass_every_fuzz_body(
-            magic in prop_oneof![Just(&b"#PES0001"[..]), Just(&b"#PEC0001"[..]), Just(&b"LA:"[..])],
+            magic in prop_oneof![Just(&b"#PES0001"[..]), Just(&b"#PEC0001"[..]), Just(&b"LA:"[..]), Just(&JEF_START[..])],
             body in proptest::collection::vec(any::<u8>(), 0..2048),
         ) {
             let mut data = magic.to_vec();
             data.extend_from_slice(&body);
             read_pes(&data);
             read_dst(&data);
+            read_jef(&data);
             read_write_preview(&data);
         }
     }

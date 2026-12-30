@@ -22,7 +22,8 @@ const AUTO: &str = "auto";
 
 /// The machine formats, each a module of its own whose exporter writes the document in that format, from
 /// VectorCraft 0.14, and how a file of it starts.
-const FORMATS: [(&str, &[u8]); 2] = [("pes", b"#PES0001"), ("dst", b"LA:")];
+// A JEF file starts with where its stitches start: 116 and 8 for its one colour.
+const FORMATS: [(&str, &[u8]); 3] = [("pes", b"#PES0001"), ("dst", b"LA:"), ("jef", &[124, 0, 0, 0, 20])];
 
 /// The module `name`, *hello*, a stitch family's or a machine format's, which `cargo xtask compat contract`
 /// built for wasm32-unknown-unknown into the folder `STITCHCRAFT_PLUGINS` names.

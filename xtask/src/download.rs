@@ -125,7 +125,7 @@ mod tests {
 
     #[test]
     fn req_vc_042_the_threads_of_the_machines_go_with_them_as_swatches() {
-        assert!(readme("abc123").contains("\"threads/Brother PEC threads.gpl\"."));
+        assert!(readme("abc123").contains("\"threads/Brother PEC threads.gpl\" or \"threads/Janome threads.gpl\"."));
         assert!(threads()["Brother PEC threads.gpl"].contains("\tPrussian Blue\n"));
     }
 

@@ -778,6 +778,48 @@ Baby Lock Radiance with its 4 × 4 in hoop
 
 **Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
 
+## `janome-memory-craft-500e-sq20b`
+
+Janome Memory Craft 500E with its SQ20b hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 200 × 200 mm |
+| File format | JEF |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Janome |
+
+**Evidence.** Not sewn yet. Hoop: https://janome.com/machines/embroidery/memory-craft-500e (2026-12-29). Reads JEF: https://janome.com/machines/embroidery/memory-craft-500e (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `janome-memory-craft-500e-re20b`
+
+Janome Memory Craft 500E with its RE20b hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 140 × 200 mm |
+| File format | JEF |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Janome |
+
+**Evidence.** Not sewn yet. Hoop: https://janome.com/machines/embroidery/memory-craft-500e (2026-12-29). Reads JEF: https://janome.com/machines/embroidery/memory-craft-500e (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `janome-memory-craft-500e-sq14b`
+
+Janome Memory Craft 500E with its SQ14b hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 140 × 140 mm |
+| File format | JEF |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Janome |
+
+**Evidence.** Not sewn yet. Hoop: https://janome.com/machines/embroidery/memory-craft-500e (2026-12-29). Reads JEF: https://janome.com/machines/embroidery/memory-craft-500e (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
 ## `janome-memory-craft-550e-re36b`
 
 Janome Memory Craft 550E with its RE36b hoop

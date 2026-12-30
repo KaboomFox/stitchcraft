@@ -127,7 +127,7 @@ mod tests {
     }
 
     #[test]
-    fn req_fmt_015_a_stop_by_colour_0_goes_on_in_the_colour_from_before() {
+    fn req_fmt_017_a_stop_by_colour_0_goes_on_in_the_colour_from_before() {
         let stitches = [10, 0, 0x80, 1, 0, 0, 10, 0, 0x80, 1, 0, 0, 10, 0, 0x80, 1, 0, 0, 10, 0, 0x80, 0x10];
         let read = decode(&file(&[10, 0, 10, 2], &stitches)).unwrap();
         let names: Vec<_> = read.plan.blocks.iter().map(|block| block.thread.name.clone().unwrap()).collect();
@@ -136,7 +136,7 @@ mod tests {
     }
 
     #[test]
-    fn req_fmt_015_jumps_to_nowhere_are_one_trim_and_a_change_may_move() {
+    fn req_fmt_017_jumps_to_nowhere_are_one_trim_and_a_change_may_move() {
         let nowhere = [0x80, 2, 0, 0];
         let stitches = [&[10, 5][..], &nowhere, &nowhere, &[0x80, 2, 100, 0, 1, 1], &nowhere, &[0x80, 1, 7, 0, 1, 1, 0x80, 0x10]].concat();
         let read = decode(&file(&[1, 2], &stitches)).unwrap();
@@ -149,7 +149,7 @@ mod tests {
     }
 
     #[test]
-    fn req_fmt_015_a_damaged_jef_file_is_refused_or_told() {
+    fn req_fmt_017_a_damaged_jef_file_is_refused_or_told() {
         let good = file(&[1], &[1, 1, 0x80, 0x10]);
         assert!(is_jef(&good) && decode(&good).is_ok());
         for other in [&good[..100], &file(&[], &[0x80, 0x10])[..], b"#PES0001", b"", &[0xFF; 200]] {

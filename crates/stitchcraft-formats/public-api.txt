@@ -49,6 +49,12 @@ pub stitchcraft_formats::error::EncodeError::TooManyColorChanges::max: usize
 impl stitchcraft_formats::error::EncodeError
 pub fn stitchcraft_formats::error::EncodeError::code(&self) -> stitchcraft_core::diag::Code
 pub fn stitchcraft_formats::error::EncodeError::diagnostic(&self) -> stitchcraft_core::diag::Diagnostic
+pub mod stitchcraft_formats::jef
+pub const stitchcraft_formats::jef::HOOPS: [(i32, i32, i32); 5]
+pub const stitchcraft_formats::jef::JUMPS_FOR_TRIM: usize
+pub const stitchcraft_formats::jef::RECORD_LIMIT: i32
+pub fn stitchcraft_formats::jef::decode(&[u8]) -> core::result::Result<stitchcraft_formats::decode::Decoded, stitchcraft_formats::error::DecodeError>
+pub fn stitchcraft_formats::jef::encode(&stitchcraft_plan::plan::StitchPlan) -> core::result::Result<stitchcraft_formats::Encoded, stitchcraft_formats::error::EncodeError>
 pub mod stitchcraft_formats::label
 pub const stitchcraft_formats::label::LABEL_LEN: usize
 pub fn stitchcraft_formats::label::label(&str) -> [u8; 16]

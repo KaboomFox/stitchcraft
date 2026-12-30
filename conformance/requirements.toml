@@ -267,6 +267,16 @@ milestone = "M2"
 status = "active"
 
 [[req]]
+id = "REQ-FMT-017"
+area = "formats"
+level = "L1"
+statement = "A JEF file, Janome's, has each colour's index in the Janome palette, the smallest hoop that holds the design, how far the design reaches from the hoop's centre, and moves of at most 12.7 mm. A trim is 3 jumps to nowhere, and a stop a change to the same colour. A design that reaches out of 200 × 200 mm is refused (SC-E0602), since how a file names a larger hoop isn't known. The same design makes the same file on any day. The reader takes a file's start of stitches and its number of colours together for its signature. To it any run of jumps to nowhere is one trim, and a change to colour 0 or to the colour that is on is a stop."
+rationale = "Most of Janome's home machines read nothing else. The format is published nowhere, so its facts come from 2 public descriptions and an MIT library, and what they don't say is refused."
+milestone = "M11"
+status = "active"
+assumes = ["A-FORMATS-1"]
+
+[[req]]
 id = "REQ-THREAD-001"
 area = "threads"
 level = "L1"

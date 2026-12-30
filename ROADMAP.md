@@ -32,7 +32,7 @@ command from source, or try StitchCraft in the [browser demo](https://kaboomfox.
 
 **What isn't there yet**
 
-- Machine files other than PES and DST. EXP, JEF, VP3, XXX and U01 are planned (M11).
+- Machine files other than PES, DST and JEF. EXP, VP3, XXX and U01 are planned (M11).
 - Machines other than one. The 3 built-in profiles are the 3 hoops of the Brother PE800, and you can't
   describe a machine of your own.
 - Thread lists other than one. Threads are matched to the Brother palette that PES files use.

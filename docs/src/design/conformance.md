@@ -193,7 +193,7 @@ nothing sewn since the last one, which changes nothing on the fabric.
 
 #### Fuzzing
 
-`fuzz/` has a target for each reader (`read_pes`, `read_dst`, `read_svg`, `read_vectorcraft` and
+`fuzz/` has a target for each reader (`read_pes`, `read_dst`, `read_jef`, `read_svg`, `read_vectorcraft` and
 `read_font`), and
 one for a file's whole journey (`read_write_preview`: read, write in every format, read the files back,
 preview). Each target is one line. Its body is in `stitchcraft-testkit::fuzz`, where every pull request

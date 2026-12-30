@@ -1,7 +1,7 @@
 # Convert between machine formats
 
-`stitch convert` reads a PES, PEC or DST file and writes it as PES or DST. The output file's extension
-picks the format, or `--format` names it. Each format records some things the other cannot, and the
+`stitch convert` reads a PES, PEC, DST or JEF file and writes it as PES, DST or JEF. The output file's extension
+picks the format, or `--format` names it. Each format records some things the others cannot, and the
 command says what changed.
 
 <!-- shot: testsheet-ts-02 -->
@@ -42,3 +42,15 @@ thread change, and pauses there as the DST file did. The colours it shows mean n
 the design's author gives.
 
 The [machine formats design](../../design/formats.md) describes how each format is written and read.
+
+## To JEF, for a Janome
+
+```sh
+stitch convert badge.pes -o badge.jef
+```
+
+- **Colours.** A JEF file names each colour by the nearest of Janome's 78 threads, as a PES file does with Brother's.
+- **Size.** The design has to fit in 200 × 200 mm. For a larger one on a Memory Craft 550E, use DST.
+- **Name.** A JEF file has no name inside. The machine shows the file's.
+
+StitchCraft's JEF files haven't sewn on a Janome yet. Try a small design on spare cloth first.

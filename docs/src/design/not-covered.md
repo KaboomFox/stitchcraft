@@ -40,9 +40,9 @@ Counted when this page was written: 1 requirement(s) of level L4, checked by a s
 
 ### formats
 
-15 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 1 planned, without a case.
+16 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 1 planned, without a case.
 
-- **A-FORMATS-1** A machine reads a PES or DST file as the pinned pyembroidery and StitchCraft's own reader do. Cases compare the 2 readers, never a machine. Cited by REQ-FMT-005.
+- **A-FORMATS-1** A machine reads a PES or DST file as the pinned pyembroidery and StitchCraft's own reader do. Cases compare the 2 readers, never a machine. Cited by REQ-FMT-005, REQ-FMT-017.
 - **A-FORMATS-2** A machine takes any file within its profile's limits. Limits of a machine that its profile doesn't give are not known.
 
 ### svg

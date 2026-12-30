@@ -74,6 +74,7 @@ Options:
           Possible values:
           - pes: Brother PES, version 1
           - dst: Tajima DST
+          - jef: Janome JEF
 
       --preview <PREVIEW>
           Also draw a picture of what the file will sew (PNG)
@@ -322,6 +323,7 @@ Options:
           Possible values:
           - pes: Brother PES, version 1
           - dst: Tajima DST
+          - jef: Janome JEF
 
       --preview <PREVIEW>
           Also draw a picture of what the file will sew (PNG)
@@ -458,6 +460,7 @@ Options:
           Possible values:
           - pes: Brother PES, version 1
           - dst: Tajima DST
+          - jef: Janome JEF
 
       --preview <PREVIEW>
           Also draw a picture of each sheet (PNG), numbered as the sheets are
@@ -521,6 +524,7 @@ Options:
           Possible values:
           - pes: Brother PES, version 1
           - dst: Tajima DST
+          - jef: Janome JEF
 
       --report <OUT.json>
           Also write what the command found, and what was said about it, as JSON. When the design or the file has errors, the report says why, and nothing else is written
@@ -664,6 +668,7 @@ Options:
           Possible values:
           - pes: Brother PES, version 1
           - dst: Tajima DST
+          - jef: Janome JEF
 
       --thread <FROM=TO>
           Sew another thread in the place of one of the file's: #rrggbb=THREAD, the colour as `stitch inspect` lists it, and a thread's name (`stitch palette` lists them) or another #rrggbb. Or N=THREAD, the thread's place in that list. No stitch moves. Given more than once, each changes what the one before left
@@ -847,6 +852,7 @@ Options:
           Possible values:
           - pes: Brother PES, version 1
           - dst: Tajima DST
+          - jef: Janome JEF
 
       --says <SAYS>
           What goes wrong, in your words; it goes into the bundle
