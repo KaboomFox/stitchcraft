@@ -53,6 +53,11 @@ const SIDE: f64 = 0.2;
 const OF: f64 = 10.0;
 /// The largest share of a rim's pixels that are of its colour.
 const DRAWN: f64 = 0.2;
+/// The largest share of a rim's pixels, when more of them are of its colour, that lie in a square 2 pixels wide of the run.
+const THICK: f64 = 0.25;
+/// Steps from each corner of a square 2 pixels wide to the places of the square.
+const SQUARES: [[(isize, isize); 4]; 4] =
+    [[(0, 0), (1, 0), (0, 1), (1, 1)], [(0, 0), (-1, 0), (0, 1), (-1, 1)], [(0, 0), (1, 0), (0, -1), (1, -1)], [(0, 0), (-1, 0), (0, -1), (-1, -1)]];
 /// The blends of 2 colours looked at: from this share of the way between them, in as many steps of [`STEP`].
 const FROM: f64 = 0.15;
 const STEP: f64 = 0.05;
@@ -81,7 +86,10 @@ pub fn painted(picture: Pixels<'_>, colours: &[Rgb], kept: &[Rgb], meter: &mut M
         let (run, round) = run(start, &area, &mut thin, |at| of(at) == Some(own));
         let Some(sides) = sides(round.into_iter().map(of)) else { continue };
         let drawn = run.iter().filter(|at| is.get(**at).copied().flatten().is_some_and(|(_, drawn)| drawn)).count();
-        let line = run.len() < LEAST || number(drawn) > DRAWN * number(run.len()) || colours.get(own).is_some_and(|own| kept.contains(own));
+        // An edge that lies the same way over the pixels for a while has one colour along it, which may be the third one.
+        let thick = || run.iter().filter(|at| SQUARES.iter().any(|square| area.near(**at, square).filter(|other| run.binary_search(other).is_ok()).count() == 4)).count();
+        let of_its_own = number(drawn) > DRAWN * number(run.len()) && number(thick()) > THICK * number(run.len());
+        let line = run.len() < LEAST || of_its_own || colours.get(own).is_some_and(|own| kept.contains(own));
         if line || !*blends.entry((own, sides)).or_insert_with(|| blend(own, sides, colours, &known)) {
             continue;
         }
@@ -151,6 +159,7 @@ fn run(start: usize, area: &Area, thin: &mut [bool], is: impl Fn(usize) -> bool)
         open.extend(own);
         round.extend(others);
     }
+    run.sort_unstable();
     round.sort_unstable();
     round.dedup();
     (run, round)
