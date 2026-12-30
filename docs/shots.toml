@@ -1155,6 +1155,19 @@ scale = 6.0
 alt = "An orange cat's face with blue eyes and a white muzzle, on a beige disc with a blue satin ring. Under the ring the name Biscuit is sewn in blue script letters."
 
 [[shot]]
+id = "watch-it-sew"
+kind = "stitch"
+file = "docs/fixtures/cat-and-name.pes"
+style = "realistic"
+scale = 4.0
+alt = "A design half sewn, 3 times. First only a beige disc, with a cat's head left bare in it but for lines of underlay. Then the head is orange down to the muzzle, with the rest of its outline sewn. Last the head is whole with blue eyes, a blue satin ring lies round the disc, and the first 3 letters of a name are sewn under it."
+panels = [
+  { caption = "after 4,428 stitches", until = 4428 },
+  { caption = "after 6,200", until = 6200 },
+  { caption = "after 9,000", until = 9000 },
+]
+
+[[shot]]
 id = "other-threads"
 kind = "stitch"
 fixture = "docs/fixtures/traced-badge.svg"

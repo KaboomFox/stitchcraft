@@ -9,6 +9,7 @@ Each guide solves one problem.
 ## Machine files and hoops
 
 - [Check a machine file before sewing](check-a-file.md) with `stitch inspect` and `stitch preview`
+- [Watch a design sew](watch-a-design-sew.md), stitch by stitch, in a browser
 - [Judge a machine file](judge-a-file.md): its stitch lengths, moves, thickness and hoops, in words and as JSON
 - [Use stitch from a program or an agent](use-stitch-from-a-program.md): what it can do and what it found, as JSON
 - [Convert between machine formats](convert-formats.md) with `stitch convert`

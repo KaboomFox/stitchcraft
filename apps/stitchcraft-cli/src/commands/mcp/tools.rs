@@ -134,8 +134,9 @@ impl Tool {
                     let write = !READ.contains(&name);
                     within(name, Path::new(&value), write, reach)?;
                     written.extend(write.then(|| PathBuf::from(&value)));
-                    // A command names the file it reads before the one it writes, whose picture is then the one shown.
-                    if name == "output" || name == "file" {
+                    // A command names the file it reads before the one it writes, whose picture is then the one shown. A page has
+                    // none, and the file it plays is shown.
+                    if name == "file" || (name == "output" && !crate::commands::preview::is_page(Path::new(&value))) {
                         picture = Some(PathBuf::from(&value));
                     }
                 }

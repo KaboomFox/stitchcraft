@@ -9,7 +9,7 @@
 //! Which plug-in a module is is chosen when it is built, by a feature: `stroke`, `satin`, `fill` or `auto`
 //! for a live effect, `pes`, `dst` or `jef` for an exporter, and `settings`, `stroke-to-satin`, `testsheet`,
 //! `route-satins`, `route-runs` or `tartan` for a filter, and `lettering` for the effect that keeps a text
-//! object's embroidery font, and `open` for the importer of machine files ([`MODULE`]). Without one it is the M0.6 *hello* effect,
+//! object's embroidery font, `open` for the importer of machine files, and `playback` for the page that plays a design ([`MODULE`]). Without one it is the M0.6 *hello* effect,
 //! which the contract tests measure the host's costs with. Everything a module does is ordinary code,
 //! built into every module and tested natively, whichever it is.
 //!
@@ -93,14 +93,16 @@ pub enum Module {
     Tartan,
     /// The Embroidery Files importer, which opens a machine file as lines that sew as the file has them (`REQ-VC-043`).
     Open,
+    /// The exporter that writes the page which plays the design stitch by stitch (`REQ-VC-045`).
+    Playback,
     /// The Lettering effect, which keeps the embroidery font a text object sews in, and how its text is set
     /// (`REQ-VC-027`).
     Lettering,
 }
 
 /// What this build of the module is, by its features: the first of `fill`, `satin`, `stroke`, `auto`, `pes`,
-/// `dst`, `jef`, `settings`, `stroke-to-satin`, `testsheet`, `route-satins`, `route-runs`, `tartan`, `lettering`
-/// and `open`, or *hello* without any.
+/// `dst`, `jef`, `settings`, `stroke-to-satin`, `testsheet`, `route-satins`, `route-runs`, `tartan`, `lettering`,
+/// `open` and `playback`, or *hello* without any.
 pub const MODULE: Module = if cfg!(feature = "fill") {
     Module::Family(Family::Fill)
 } else if cfg!(feature = "satin") {
@@ -131,6 +133,8 @@ pub const MODULE: Module = if cfg!(feature = "fill") {
     Module::Lettering
 } else if cfg!(feature = "open") {
     Module::Open
+} else if cfg!(feature = "playback") {
+    Module::Playback
 } else {
     Module::Hello
 };
@@ -147,7 +151,7 @@ impl Module {
             .chain([Module::Auto])
             .chain(exporters)
             .chain(filters)
-            .chain([Module::Lettering, Module::Open])
+            .chain([Module::Lettering, Module::Open, Module::Playback])
             .collect()
     }
 
@@ -167,6 +171,7 @@ impl Module {
             Module::Tartan => tartan::TARTAN,
             Module::Lettering => stitchcraft_vectorcraft::lettering::LETTERING,
             Module::Open => open::OPEN,
+            Module::Playback => export::PLAYBACK,
         }
     }
 
@@ -185,6 +190,7 @@ impl Module {
             Module::Tartan => manifest::tartan(),
             Module::Lettering => manifest::lettering(),
             Module::Open => manifest::open(),
+            Module::Playback => manifest::playback(),
         }
     }
 
@@ -205,6 +211,7 @@ impl Module {
             Module::Tartan => tartan::run(input, params),
             Module::Lettering => lettering::run(input, params),
             Module::Open => open::run(input),
+            Module::Playback => export::play(input, params),
         }
     }
 }
@@ -231,7 +238,8 @@ mod tests {
         feature = "route-runs",
         feature = "tartan",
         feature = "lettering",
-        feature = "open"
+        feature = "open",
+        feature = "playback"
     )))]
     fn without_a_feature_the_module_is_hello() {
         assert_eq!(MODULE, Module::Hello);
@@ -289,7 +297,8 @@ mod tests {
                 "route-runs",
                 "tartan",
                 "lettering",
-                "open"
+                "open",
+                "playback"
             ]
         );
         // A filter is given the selection: Auto-Route Satin Columns refuses an empty one.

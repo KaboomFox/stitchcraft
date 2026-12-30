@@ -27,7 +27,7 @@ the extension for an agent are each packed by a workflow. None of them is public
 
 - How well automatic digitizing sews, now for drawings with grain and for small words (M13). The angle of a fill's rows is
   being tried too.
-- A design played back stitch by stitch, to watch it sew before it does (M2.12, M16.13).
+- The simple app playing a design stitch by stitch, as `stitch preview`, an agent and VectorCraft do already (M16.13).
 
 **What comes next**
 

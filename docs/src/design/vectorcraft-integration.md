@@ -1319,6 +1319,14 @@ for an appliqué. The object before the change so gets `stop_after`.
 The scenario `compat/scenarios/open.toml` opens a PES and a DST file in each VectorCraft release and places one beside a drawing. It compares every
 stitch of what is exported ([compatibility gate](compatibility-gate.md)).
 
+### The playback
+
+`<ns>.playback` is an exporter for `html` (`REQ-VC-045`). It plans the document as the machine file exporters do, for the document's machine
+and in the format that machine reads. The file is written and read back, and [the page](rendering.md#the-playback) plays what was read.
+A plug-in has no window of its own in VectorCraft to play a design in. The page opens in a browser. The page names every thread, so the list of
+threads that a DST export adds to its warnings is left out.
+
+
 ### Lettering
 
 M14.4 sews a text object in an embroidery font (`REQ-VC-026`, `REQ-VC-027`). [Fonts](fonts.md#lettering)

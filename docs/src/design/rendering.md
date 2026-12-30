@@ -109,6 +109,27 @@ plus one per pixel of its length, so `SC-E0004` stops a pathological request ins
 keeps every hole. The canvas cuts a stitch that crosses the edge. The picture shows the same there as the whole
 design's. `stitch objects --region` uses it, and a docs shot with `region`.
 
+## The playback
+
+A finished picture doesn't show the order. `Playback::of` lists the scene's holes in the order they sew, each with its arrival
+(`REQ-RND-008`). It also lists the threads the machine is given and the hole each starts at. A thread that sews nothing is left out. So the
+playback shows what the picture shows, with the same cuts and loose threads for the same machine.
+
+`Playback::page` writes it as one HTML file, with the design as numbers and a script that draws them on a canvas. The page doesn't load
+other files, and its content security policy blocks every connection. A design's name and its threads' names come from files that others made, so they
+are escaped for the place they stand in. `Playback::json` gives the same numbers without the page.
+
+| Who asks | How |
+|---|---|
+| A person at a command line | `stitch preview FILE -o OUT.html` (`REQ-CLI-071`) |
+| An agent | the tool `preview`, which is that command. The answer has the picture of the file |
+| A person in VectorCraft | the exporter `<ns>.playback` (`REQ-VC-045`) |
+
+`playback::sewn_until` cuts a design after one of its stitches (`REQ-RND-009`), for `--until` and for the docs, where nothing plays. A stop
+or a trim after the last of them is still to come, and is left out.
+
+**Decided against:** a video or an animated picture. It is far larger than the numbers, can't stop at a stitch and needs an encoder.
+
 ## Determinism
 
 | Risk | Answer |

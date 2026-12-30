@@ -20,7 +20,8 @@ Add `--report OUT.json` to any other command. The report gives the facts the com
 everything it said about the design, each with its code and severity. A machine file, its counts and its threads are named
 alike in every report. `stitch explain CODE` tells what a code means.
 
-To see how a design sews, plan it with `--preview OUT.png` and open the picture.
+To see how a design sews, plan it with `--preview OUT.png` and open the picture. For a person, `stitch preview FILE -o OUT.html` makes a page that
+[plays it stitch by stitch](watch-a-design-sew.md).
 
 ## When something is wrong
 

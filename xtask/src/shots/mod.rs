@@ -44,6 +44,7 @@ use stitchcraft_engine::normalize::stroke;
 use stitchcraft_engine::testsheets;
 use stitchcraft_plan::profiles::REFERENCE;
 use stitchcraft_plan::{Rgb, StitchPlan};
+use stitchcraft_render::playback::sewn_until;
 use stitchcraft_render::{Arrival, GridPoint, Scene, Settings, Style};
 
 use crate::compat::scenario::Step;
@@ -212,6 +213,9 @@ pub struct Panel {
     /// `stitch` shots of a machine file: the panel's style, the shot's own when absent.
     #[serde(default)]
     pub style: Option<String>,
+    /// `stitch` shots of a machine file: only its first stitches, as many as this, as `stitch preview --until` draws them.
+    #[serde(default)]
+    pub until: Option<usize>,
     /// `stitch` shots of a design read with `auto`: the style of automatic digitizing, `logo` or `photo`,
     /// whose values are set on every automatic element that doesn't set them, after `params`, as
     /// `stitch plan --style` sets them.
@@ -412,6 +416,9 @@ fn scenes(root: &Path, shot: &Shot) -> Result<Vec<Scene>, String> {
             (vec![part(sheet, shot)?], sheet.profile)
         }
         (None, Some(_)) if !shot.elements.is_empty() => return Err("`elements` picks a test sheet's elements: a design is drawn whole".to_string()),
+        (None, Some(_)) if shot.panels.iter().any(|panel| panel.until.is_some()) => {
+            return Err("`until` is for a machine file (`file`), whose stitches have a number".to_string());
+        }
         (None, Some(fixture)) => (designs(root, fixture, shot)?, REFERENCE),
         (None, None) if shot.file.is_some() => (read_file(root, shot)?, REFERENCE),
         _ => return Err("a stitch shot names a test sheet (`sheet = \"TS-01\"`) or a design (`fixture = \"…\"`)".to_string()),
@@ -441,14 +448,20 @@ fn framed(scene: Scene, region: Option<[f64; 4]>) -> Result<Scene, String> {
 }
 
 /// The plan of a `stitch` shot's machine file, read as `stitch inspect` reads it, once for each image the
-/// shot makes. Its panels may set a style, and nothing else: a file has no elements to set parameters on.
+/// shot makes. Its panels may set a style and `until`, and nothing else: a file has no elements to set parameters on.
 fn read_file(root: &Path, shot: &Shot) -> Result<Vec<StitchPlan>, String> {
     let file = shot.file.as_deref().ok_or("a stitch shot of a machine file names it (`file = \"…\"`)")?;
     if shot.panels.iter().any(|panel| !panel.params.is_empty()) || shot.guides || !shot.elements.is_empty() || shot.auto {
-        return Err(format!("{file}: a machine file has no elements: its panels set only a style, and it takes no `guides`, `elements` or `auto`"));
+        return Err(format!(
+            "{file}: a machine file has no elements: its panels set only a style and `until`, and it takes no `guides`, `elements` or `auto`"
+        ));
     }
     let decoded = stitchcraft_formats::decode(&util::read_bytes(&root.join(file))?).map_err(|e| format!("{file}: {e}"))?;
-    Ok(vec![decoded.plan; shot.panels.len().max(1)])
+    if shot.panels.is_empty() {
+        return Ok(vec![decoded.plan]);
+    }
+    let until = |panel: &Panel| panel.until.map_or_else(|| decoded.plan.clone(), |last| sewn_until(&decoded.plan, last));
+    Ok(shot.panels.iter().map(until).collect())
 }
 
 /// The design a `stitch` shot draws, as read, before planning: the test sheet's, or the part of it the shot

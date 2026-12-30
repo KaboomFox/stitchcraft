@@ -99,6 +99,10 @@ fn req_cli_052_an_agent_plans_a_drawing_and_sees_it() {
     let drawn = call(&dir, "preview", &json!({ "file": "in/sheet.pes", "output": "out/sheet.png", "scale": 2, "style": "simple" }));
     let png = std::fs::read(dir.join("out").join("sheet.png")).unwrap();
     assert_eq!(picture(&drawn).unwrap().len(), png.len().div_ceil(3) * 4, "the picture asked for, and no other");
+    // The page a person watches the design sew in comes with the picture of the file it plays.
+    let played = call(&dir, "preview", &json!({ "file": "in/sheet.pes", "output": "out/sheet.html" }));
+    assert!(picture(&played).unwrap().starts_with(PNG) && played["structuredContent"]["page"]["stitches"].as_u64() > Some(0), "{played}");
+    assert!(std::fs::read_to_string(dir.join("out").join("sheet.html")).unwrap().starts_with("<!DOCTYPE html>"));
     let described = call(&dir, "describe", &json!({ "parts": ["profiles", "exit-statuses"] }));
     let described: Value = serde_json::from_str(said(&described)).unwrap();
     assert_eq!(described["profiles"][0]["id"], "brother-pe800-5x7");

@@ -21,6 +21,7 @@
     - [Put 2 designs in one file](user/how-to/join-designs.md)
     - [Embroider a VectorCraft design](user/how-to/embroider-a-vectorcraft-design.md)
     - [Open a design you bought](user/how-to/open-a-design-you-bought.md)
+    - [Watch a design sew](user/how-to/watch-a-design-sew.md)
     - [Satin columns and presets in VectorCraft](user/how-to/vectorcraft-columns-and-presets.md)
     - [Route satin columns](user/how-to/route-satin-columns.md)
     - [Route running stitches](user/how-to/route-running-stitches.md)

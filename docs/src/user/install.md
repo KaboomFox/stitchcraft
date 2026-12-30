@@ -73,6 +73,7 @@ hand too: VectorCraft stops the export of a design as large as a traced photo, a
 | `stitchcraft-lettering.wasm` | StitchCraft Lettering, which sews a text in an embroidery font | Effect › Plug-ins |
 | `stitchcraft-pes.wasm`, `stitchcraft-dst.wasm`, `stitchcraft-jef.wasm` | PES embroidery, DST embroidery and JEF embroidery (StitchCraft) | File › Export › Export As |
 | `stitchcraft-open.wasm` | StitchCraft Embroidery Files, which opens a [design you bought](how-to/open-a-design-you-bought.md) | File › Open and File › Place |
+| `stitchcraft-playback.wasm` | Stitch-by-stitch playback, which exports a page to [watch the design sew](how-to/watch-a-design-sew.md) | File › Export › Export As |
 | `stitchcraft-settings.wasm` | StitchCraft Design Settings, which keeps a design's settings and machine with the document | Object › Plug-ins |
 | `stitchcraft-testsheet.wasm` | StitchCraft Test Sheet, which draws a test sheet | Object › Plug-ins |
 | `stitchcraft-tartan.wasm` | StitchCraft Tartan, which sets a tartan's sett | Object › Plug-ins |
@@ -101,7 +102,7 @@ first. [VectorCraft compatibility](reference/compatibility.md) says which releas
 
 ### Build them yourself
 
-With the source from [Build it](#build-it), one command builds the 15 modules with their embroidery fonts and writes the
+With the source from [Build it](#build-it), one command builds the 16 modules with their embroidery fonts and writes the
 folder, here `StitchCraft`:
 
 ```sh

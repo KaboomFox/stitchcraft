@@ -7,7 +7,7 @@ use stitchcraft_plan::{FormatId, PlanBuilder, Provenance, Rgb, Role, StitchPlan}
 use super::*;
 use crate::Module;
 use crate::manifest::{open, validate};
-use crate::testing::{document, kept};
+use crate::testing::{document, kept, unbase64};
 
 /// The conformance file `path`.
 macro_rules! file {
@@ -32,17 +32,6 @@ fn exported(document: &[u8], format: FormatId) -> StitchPlan {
     let out: Value = serde_json::from_slice(&Module::Exporter(format).run(document, b"{}").unwrap()).unwrap();
     let data = out["dataBase64"].as_str().unwrap_or_else(|| panic!("not exported: {out}"));
     decode(&unbase64(data)).unwrap().plan
-}
-
-/// The bytes `text` holds in base64.
-fn unbase64(text: &str) -> Vec<u8> {
-    const DIGITS: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let digits: Vec<u32> = text.bytes().filter_map(|b| DIGITS.iter().position(|d| *d == b)).map(|d| u32::try_from(d).unwrap()).collect();
-    let bytes = |four: &[u32]| {
-        let all = four.iter().chain([&0; 4]).take(4).fold(0, |all, digit| all << 6 | digit).to_be_bytes();
-        all[1..four.len()].to_vec()
-    };
-    digits.chunks(4).flat_map(bytes).collect()
 }
 
 /// What `plan` sews: for each thread it puts on, its runs, each the stitches between 2 jumps or cuts in 0.1 mm.

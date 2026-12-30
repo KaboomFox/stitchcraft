@@ -89,6 +89,7 @@ use stitchcraft_vectorcraft::settings::SETTINGS_FILTER;
 pub use stitchcraft_vectorcraft::{PREVIEW_LEVEL, plugin_id};
 
 use crate::dialog::{self, Ui, visible_when};
+use crate::export::PLAYBACK;
 use crate::open::OPEN;
 use crate::route_runs::ROUTE_RUNS;
 use crate::route_satins::ROUTE_SATINS;
@@ -528,6 +529,22 @@ pub fn exporter(format: FormatId) -> Manifest {
         description,
         params: export::options(),
         extensions: vec![format.extension()],
+        place: false,
+        budget: BudgetClass::Light,
+    }
+}
+
+/// The manifest of the exporter that writes the page which plays the design (`REQ-VC-045`), with the options of the others.
+pub fn playback() -> Manifest {
+    Manifest {
+        id: plugin_id(PLAYBACK),
+        name: "Stitch-by-stitch playback (StitchCraft)",
+        version: env!("CARGO_PKG_VERSION"),
+        kind: "exporter",
+        author: AUTHOR,
+        description: "Writes a page that plays the design stitch by stitch, in the order the machine sews it. Open it in a browser.",
+        params: export::options(),
+        extensions: vec!["html"],
         place: false,
         budget: BudgetClass::Light,
     }

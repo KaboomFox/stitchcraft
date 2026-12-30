@@ -386,6 +386,24 @@ rationale = "A problem in a stitch or 2 can't be seen in a picture of the whole 
 milestone = "M17"
 status = "active"
 
+[[req]]
+id = "REQ-RND-008"
+area = "render"
+level = "L2"
+statement = "A playback (`Playback::of`) is every needle hole of a design in the order the machine sews it, as the picture has them (REQ-RND-001). Each says whether the thread was sewn, carried loose or cut on the way to it, and each thread the machine is given says at which hole it starts. Its page is one HTML file that holds the design and what plays it. It loads nothing, its policy forbids a connection, and no name in a design becomes a part of the page."
+rationale = "The order shows what a finished picture can't, such as a border sewn before its fill or a jump over the design. A page opens for anyone, and a design is the person's own."
+milestone = "M2"
+status = "active"
+
+[[req]]
+id = "REQ-RND-009"
+area = "render"
+level = "L2"
+statement = "A design can be cut after any of its stitches (`playback::sewn_until`): what is left is the first stitches, in their threads, with what the machine does between them."
+rationale = "A picture of a design half sewn shows its order on paper or in an answer, where nothing can play."
+milestone = "M2"
+status = "active"
+
 # ── Parameters ─────────────────────────────────────────────────────────────────────────────────────
 
 [[req]]
@@ -3571,6 +3589,15 @@ milestone = "M17"
 status = "active"
 
 [[req]]
+id = "REQ-VC-045"
+area = "vectorcraft"
+level = "L2"
+statement = "The Playback exporter (`<ns>.playback`) writes an HTML page for File › Export › Export As, with the options of the machine file exporters. It plays the stitches of the file that the document's machine is given (REQ-RND-008), in the design's own colours, and says and refuses what that file's exporter does."
+rationale = "A person who draws in VectorCraft sees there only what a design looks like, and not the order in which it sews."
+milestone = "M2"
+status = "active"
+
+[[req]]
 id = "REQ-VC-042"
 area = "vectorcraft"
 level = "L2"
@@ -4197,6 +4224,15 @@ level = "L1"
 statement = "`stitch convert --turn` turns a machine file by quarter turns, and `--scale` makes it 90 to 110 percent as large round its middle. Every stitch, jump, trim, stop and thread stays in its order, and each place is rounded once to the grid of 0.1 mm. Another percent is a usage error. Without either, no place changes."
 rationale = "A person buys a design as a machine file and has no drawing of it, so it can't be planned again. Its stitches come nearer together or farther apart as its size changes, and beyond a tenth it sews stiff or lets the cloth show."
 milestone = "M16"
+status = "active"
+
+[[req]]
+id = "REQ-CLI-071"
+area = "cli"
+level = "L1"
+statement = "`stitch preview FILE -o OUT.html` writes the page that plays the file stitch by stitch (REQ-RND-008) on the machine --profile names, under the design's name, and says how many stitches and threads it plays. `--until N` draws a picture of the first N stitches (REQ-RND-009). A page with --until, --style or --scale is a usage error. An agent asks for both through the tool preview, and its answer to a page has the picture of the file."
+rationale = "The person watches a design sew before thread is spent on it, and one command serves them and their agent."
+milestone = "M2"
 status = "active"
 
 [[req]]

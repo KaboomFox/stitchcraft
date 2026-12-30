@@ -178,3 +178,14 @@ pub(crate) fn three_threads_plan() -> stitchcraft_plan::StitchPlan {
         stitchcraft_engine::finalize::finalize(assembled.plan, stitchcraft_plan::profiles::REFERENCE, &settings, &assembled.shortest, &mut meter);
     finalized.unwrap().plan.unwrap()
 }
+
+/// The bytes `text` holds in base64.
+pub(crate) fn unbase64(text: &str) -> Vec<u8> {
+    const DIGITS: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let digits: Vec<u32> = text.bytes().filter_map(|b| DIGITS.iter().position(|d| *d == b)).map(|d| u32::try_from(d).unwrap()).collect();
+    let bytes = |four: &[u32]| {
+        let all = four.iter().chain([&0; 4]).take(4).fold(0, |all, digit| all << 6 | digit).to_be_bytes();
+        all[1..four.len()].to_vec()
+    };
+    digits.chunks(4).flat_map(bytes).collect()
+}

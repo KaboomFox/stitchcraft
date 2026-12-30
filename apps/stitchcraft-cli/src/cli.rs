@@ -860,9 +860,13 @@ pub struct CompareArgs {
 pub struct PreviewArgs {
     /// The machine file.
     pub file: PathBuf,
-    /// The picture to write (PNG).
+    /// The picture to write (PNG), or with a name that ends in `.html` a page that plays the design stitch by
+    /// stitch, in the order it sews. The page opens in any browser, also without a network.
     #[arg(long, short)]
     pub output: PathBuf,
+    /// Draw only the first N stitches: what is on the fabric by then. A page plays the design to its end.
+    #[arg(long, value_name = "N", value_parser = clap::value_parser!(u32).range(1..))]
+    pub until: Option<u32>,
     /// How the picture looks.
     #[arg(long, value_enum, default_value_t = PreviewStyle::Realistic)]
     pub style: PreviewStyle,

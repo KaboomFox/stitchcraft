@@ -41,6 +41,7 @@
 //!   the exporter words them (`REQ-VC-011`).
 //! - `kept`: a document keeps the design settings and machine the Design Settings filter was run with, as
 //!   the VectorCraft adapter reads them (`REQ-VC-013`).
+//! - `played`: a page plays the stitches of the machine file exported beside it
 //! - `stitches`: a machine file sews every stitch of another, such as a design a person bought, opened and exported again
 //!   (`REQ-VC-043`).
 //! - `differ`: 2 machine files are not the same, such as one exported before the filter ran and one after.
@@ -101,6 +102,7 @@ use stitchcraft_engine::registry::PARAMETERS;
 use stitchcraft_params::{Family, find_for};
 use stitchcraft_plan::profiles::REFERENCE;
 use stitchcraft_plan::{FormatId, StitchKind};
+use stitchcraft_render::Playback;
 use stitchcraft_svg::lettering::{self, Lettering};
 use stitchcraft_vc_plugin::{open, testsheet};
 use stitchcraft_vectorcraft::lettering::Fonts;
@@ -230,6 +232,9 @@ pub struct Expect {
     /// Pairs of machine files, of which the second sews every stitch of the first, in its order ([`sews_all_of`]).
     #[serde(default)]
     pub stitches: Vec<[String; 2]>,
+    /// Pairs of a machine file and a page exported beside it, which plays its stitches ([`plays`]).
+    #[serde(default)]
+    pub played: Vec<[String; 2]>,
     /// Pairs of machine files that are not the same.
     #[serde(default)]
     pub differ: Vec<[String; 2]>,
@@ -402,7 +407,24 @@ fn family_of(id: &str) -> Option<Family> {
 /// Whether exporting `file` draws the document, which runs its live effects: any format but VectorCraft's
 /// own and the machine formats, which StitchCraft's exporters write from the document's JSON.
 fn draws(file: &str) -> bool {
-    extension(file).is_none_or(|e| !EXTENSIONS.contains(&e) && FormatId::from_extension(e).is_none())
+    extension(file).is_none_or(|e| !EXTENSIONS.contains(&e) && e != PLAYBACK && FormatId::from_extension(e).is_none())
+}
+
+/// The extension of the page the Playback exporter writes.
+const PLAYBACK: &str = "html";
+
+/// Whether `page` plays the stitches of the machine file `file`, on the reference machine. Its threads have the design's own colours, and the
+/// file's have its palette's, so only the steps are compared.
+fn plays(file: &[u8], page: &[u8]) -> Result<(), String> {
+    let plan = stitchcraft_formats::decode(file).map_err(|e| e.to_string())?.plan;
+    let playback = Playback::of(&plan, REFERENCE.trims, &mut Budget::DEFAULT.meter()).map_err(|e| e.to_string())?;
+    let steps = |text: &str| text.split_once("\"steps\":[").and_then(|(_, rest)| rest.split_once(']')).map(|(steps, _)| steps.to_string());
+    let (json, page) = (playback.json(), String::from_utf8_lossy(page));
+    match (steps(&page), steps(&json)) {
+        (None, _) => Err("it has no steps to play".to_string()),
+        (Some(played), sewn) if Some(&played) != sewn.as_ref() => Err(format!("it doesn't play the file's {} stitches", playback.steps.len())),
+        _ => Ok(()),
+    }
 }
 
 /// The extension of `file`.
@@ -472,7 +494,7 @@ pub fn problems(scenario: &Scenario, modules: &[&str], requirements: &std::colle
     let checked = expect.applied.iter().chain(expect.same.iter().flatten()).chain(expect.elements.iter().map(|e| &e.file));
     let checked = checked.chain(expect.kept.iter().map(|kept| &kept.file)).chain(expect.differ.iter().flatten());
     let checked = checked.chain(expect.sheets.iter().map(|sheet| &sheet.file)).chain(expect.traced.iter().map(|traced| &traced.file));
-    let checked = checked.chain(expect.stitches.iter().flatten());
+    let checked = checked.chain(expect.stitches.iter().flatten()).chain(expect.played.iter().flatten());
     let checked = checked.chain(expect.within.iter().map(|within| &within.file));
     let checked = checked.chain(expect.lettered.iter().map(|lettered| &lettered.file));
     for file in checked.chain(expect.exported.iter().flatten()) {
@@ -482,6 +504,11 @@ pub fn problems(scenario: &Scenario, modules: &[&str], requirements: &std::colle
     }
     for file in expect.stitches.iter().flatten().filter(|file| machine_format(file).is_none()) {
         found.push(format!("it checks the stitches of `{file}`, which is no machine file"));
+    }
+    for [file, page] in &expect.played {
+        if machine_format(file).is_none() || extension(page) != Some(PLAYBACK) {
+            found.push(format!("it checks that `{page}` plays `{file}`, and they are no page and machine file"));
+        }
     }
     for [document, machine] in &expect.exported {
         if machine_format(machine).is_none() {
@@ -999,6 +1026,11 @@ fn check(expect: &Expect, out: &Path, ran: &Ran) -> Vec<String> {
     for [bought, made] in &expect.stitches {
         if let Err(e) = read(bought).and_then(|bought| Ok((bought, read(made)?))).and_then(|(bought, made)| sews_all_of(&bought, &made)) {
             failures.push(format!("{made}: {e}"));
+        }
+    }
+    for [file, page] in &expect.played {
+        if let Err(e) = read(file).and_then(|file| Ok((file, read(page)?))).and_then(|(file, page)| plays(&file, &page)) {
+            failures.push(format!("{page}: {e}"));
         }
     }
     for [a, b] in &expect.differ {
