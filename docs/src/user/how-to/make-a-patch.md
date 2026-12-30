@@ -39,6 +39,11 @@ An example is `--patch "outline,width=5,thread=Prussian Blue"`.
 With `fabric`, hoop a stabilizer alone, and lay the patch's fabric on it. The machine stops for you to lay it and again for you to cut it, as for
 [an appliqué](sew-an-applique.md). The border then covers the cut edge.
 
+## In the simple app
+
+Open a picture or a drawing, and press **Make it a patch**. Then choose **Around it**, **Circle** or **Square**. **Take the border off** goes back. The size shown is the
+patch's, with its border. A name can't be added while the border is on, and a design you bought can't have one yet.
+
 ## In VectorCraft
 
 1. Select the shapes that make the patch. Make text into paths first with **Type › Create Outlines**.

@@ -34,7 +34,8 @@ pub const PATCH_BORDER: &str = "patch-border";
 /// The page that says how to make a patch, which the options' help links to.
 const PAGE: &str = "user/how-to/make-a-patch.html#in-vectorcraft";
 
-/// The instructions VectorCraft's host runs for each unit of work the engine charges joining the selection, reading and writing included.
+/// The instructions a unit of the engine's work is priced at, as Stroke to Satin prices it. A traced photo of more than 100 shapes got its border within the
+/// budget so in VectorCraft 0.25.2.
 const PER_UNIT: u64 = 450;
 
 /// The dialog's rows.

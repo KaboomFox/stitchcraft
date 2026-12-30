@@ -454,8 +454,7 @@ mod tests {
             kinds,
             [
                 "effect", "effect", "effect", "effect", "effect", "exporter", "exporter", "exporter", "exporter", "exporter", "filter", "filter",
-                "filter",
-                "filter", "filter", "filter", "filter", "effect", "importer", "exporter"
+                "filter", "filter", "filter", "filter", "filter", "effect", "importer", "exporter"
             ]
         );
         assert_eq!(

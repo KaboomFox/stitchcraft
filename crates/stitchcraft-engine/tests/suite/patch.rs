@@ -54,7 +54,7 @@ fn border(plan: &StitchPlan, away: impl Fn(Point) -> f64) -> [f64; 2] {
 /// How far `p` lies from the square `side` mm a side round the origin's right and below.
 fn from_square(p: Point, side: f64) -> f64 {
     let past = |at: f64| (at - side).max(-at).max(0.0);
-    past(p.x()).hypot(past(p.y()))
+    stitchcraft_core::math::hypot(past(p.x()), past(p.y()))
 }
 
 #[test]

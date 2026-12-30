@@ -19,7 +19,9 @@ pub struct stitchcraft_vectorcraft::filter::Object
 pub stitchcraft_vectorcraft::filter::Object::id: u64
 pub stitchcraft_vectorcraft::filter::Object::name: core::option::Option<alloc::string::String>
 impl stitchcraft_vectorcraft::filter::Object
+pub fn stitchcraft_vectorcraft::filter::Object::colors(&self) -> alloc::vec::Vec<stitchcraft_plan::thread::Rgb>
 pub fn stitchcraft_vectorcraft::filter::Object::effects(&self) -> core::option::Option<alloc::vec::Vec<stitchcraft_vectorcraft::filter::Record>>
+pub fn stitchcraft_vectorcraft::filter::Object::is_filled(&self) -> bool
 pub fn stitchcraft_vectorcraft::filter::Object::middle(&self, &mut stitchcraft_core::budget::Meter) -> core::result::Result<core::option::Option<stitchcraft_core::units::Point>, stitchcraft_core::budget::Exhausted>
 pub fn stitchcraft_vectorcraft::filter::Object::path(&self, &mut stitchcraft_core::budget::Meter) -> core::result::Result<core::result::Result<stitchcraft_engine::design::Path, &'static str>, stitchcraft_core::budget::Exhausted>
 pub fn stitchcraft_vectorcraft::filter::Object::quoted_name(&self) -> core::option::Option<alloc::string::String>

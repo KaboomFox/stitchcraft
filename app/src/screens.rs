@@ -41,6 +41,7 @@ pub fn take(options: eframe::NativeOptions, folder: PathBuf) -> eframe::Result {
                 show: Box::new(|_| Ok(())),
             };
             let left = vec![
+                "15-patch",
                 "12-saved",
                 "11-both",
                 "10-add-a-name",
@@ -130,7 +131,10 @@ impl App {
                 self.write(ctx, BESIDE);
             }
             View::Look => self.save(),
-            View::Saved => {}
+            View::Saved => {
+                self.open_asked(ctx);
+                self.make_a_patch(ctx);
+            }
         }
     }
 }

@@ -36,6 +36,36 @@ pub fn letterings() -> impl Iterator<Item = (&'static str, &'static str)> {
     include_str!("../letterings.txt").lines().filter(|line| !line.starts_with('#')).filter_map(|line| line.split_once(' '))
 }
 
+/// The border that makes a design a patch.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Border {
+    /// Along the design's own outline.
+    AroundIt,
+    /// A circle.
+    Circle,
+    /// A rectangle.
+    Square,
+}
+
+impl Border {
+    /// Each with what a person reads on its button.
+    pub const ALL: [(Border, &'static str); 3] = [(Border::AroundIt, "Around it"), (Border::Circle, "Circle"), (Border::Square, "Square")];
+
+    /// Its name as `stitch plan --patch` takes it.
+    fn word(self) -> &'static str {
+        match self {
+            Border::AroundIt => "outline",
+            Border::Circle => "circle",
+            Border::Square => "rectangle",
+        }
+    }
+}
+
+/// Whether the design in the file `design` can have a border: a picture or a drawing. The stitches of a finished file are those it has.
+pub fn takes_a_border(design: &Path) -> bool {
+    matches!(kind(design), Kind::Picture | Kind::Drawing)
+}
+
 impl Programs {
     /// The programs beside the app, or the ones `STITCHCRAFT_STITCH` and `STITCHCRAFT_VECTORCRAFT` name, for whoever works on the app.
     /// `STITCHCRAFT_FONTS` names the folder of fonts, as it does for `stitch`.
@@ -99,8 +129,13 @@ impl Programs {
     /// capitals, in millimetres. Without a size a picture is as large as the hoop holds, a drawing as large as it is drawn, and
     /// words as large as their font is made for. What doesn't fit is made as large as the hoop holds.
     pub fn sew(&self, design: &Design, machine: &Machine, turn: u16, size: Option<f32>) -> Result<Sewn, Trouble> {
+        self.sew_with(design, machine, turn, size, None)
+    }
+
+    /// [`Programs::sew`], with a border that makes the design a patch, which `size` then counts. Words and finished designs get none.
+    pub fn sew_with(&self, design: &Design, machine: &Machine, turn: u16, size: Option<f32>, border: Option<Border>) -> Result<Sewn, Trouble> {
         match design {
-            Design::File(design) => self.sew_file(design, machine, turn, size),
+            Design::File(design) => self.sew_file(design, machine, turn, size, border),
             Design::Words(text, font) => match self.letter(text, font, machine, turn, size) {
                 // Words too long at the smallest their font sews at may still lie along the hoop.
                 Err(trouble) if trouble.is_too_large() => self.letter(text, font, machine, (turn + 90) % 360, size),
@@ -149,29 +184,32 @@ impl Programs {
     }
 
     /// The design in the file `design`, as [`Programs::sew`] says.
-    fn sew_file(&self, design: &Path, machine: &Machine, turn: u16, size: Option<f32>) -> Result<Sewn, Trouble> {
+    fn sew_file(&self, design: &Path, machine: &Machine, turn: u16, size: Option<f32>, border: Option<Border>) -> Result<Sewn, Trouble> {
         match kind(design) {
             Kind::Finished => return self.finished(design, machine, turn, size),
             Kind::Unread => return Err(Trouble { plain: UNREAD, details: design.display().to_string() }),
             Kind::Picture | Kind::Drawing => {}
         }
         let asked = size.map(|size| format!("{size:.1}"));
-        let sewn = match self.plan(design, machine, turn, asked.as_deref()) {
-            Err(trouble) if trouble.is_too_large() => self.plan(design, machine, turn, Some("hoop")).map(|sewn| (sewn, None)),
+        let sewn = match self.plan(design, machine, turn, asked.as_deref(), border) {
+            Err(trouble) if trouble.is_too_large() => self.plan(design, machine, turn, Some("hoop"), border).map(|sewn| (sewn, None)),
             sewn => sewn.map(|sewn| (sewn, size)),
         };
-        // A picture's border isn't drawn, so what it was given counts.
-        sewn.map(|(sewn, size)| if is_picture(design) { Sewn { whole: size, ..sewn } } else { sewn })
+        // The paper round a picture isn't sewn, so what it was given counts. A patch is as large as was asked.
+        sewn.map(|(sewn, size)| if is_picture(design) && border.is_none() { Sewn { whole: size, ..sewn } } else { sewn })
     }
 
     /// `design` planned once, with `size` as `--size` takes it.
-    fn plan(&self, design: &Path, machine: &Machine, turn: u16, size: Option<&str>) -> Result<Sewn, Trouble> {
+    fn plan(&self, design: &Path, machine: &Machine, turn: u16, size: Option<&str>, border: Option<Border>) -> Result<Sewn, Trouble> {
         let mut words = [design.as_os_str(), OsStr::new("--auto")].to_vec();
         if is_picture(design) {
             words.extend([OsStr::new("--vectorcraft-cli"), self.vectorcraft.as_os_str()]);
         }
         if let Some(size) = size {
             words.extend([OsStr::new("--size"), OsStr::new(size)]);
+        }
+        if let Some(border) = border {
+            words.extend([OsStr::new("--patch"), OsStr::new(border.word())]);
         }
         self.write("plan", machine, turn, &words, &[])
     }
