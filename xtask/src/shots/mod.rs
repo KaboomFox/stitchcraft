@@ -36,6 +36,7 @@ use std::path::Path;
 
 use serde::Deserialize;
 use stitchcraft_cli::commands::plan::Source;
+use stitchcraft_cli::rethread;
 use stitchcraft_core::{Budget, Point, Rect};
 use stitchcraft_engine::auto::rules::PRESETS;
 use stitchcraft_engine::design::{Design, Element, Path as Outline, Shape};
@@ -200,7 +201,7 @@ pub enum Layout {
 }
 
 /// One panel of a shot: what changes from the design as drawn, and the caption that says so.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Panel {
     /// Shown above the panel and added to its alternative text: "1.5 mm", say.
@@ -216,6 +217,9 @@ pub struct Panel {
     /// `stitch plan --style` sets them.
     #[serde(default)]
     pub auto_style: Option<String>,
+    /// `stitch` shots of a design: threads sewn in the place of others, each as `stitch plan --thread` takes it.
+    #[serde(default)]
+    pub threads: Vec<String>,
 }
 
 impl Shot {
@@ -542,7 +546,7 @@ fn differential(root: &Path, shot: &Shot) -> Result<Vec<u8>, String> {
 /// The plans of the design in `fixture`, read as `stitch plan` reads it: one per panel of `shot`, each with
 /// its panel's parameters set on every element, or the design as it is without panels.
 fn designs(root: &Path, fixture: &str, shot: &Shot) -> Result<Vec<StitchPlan>, String> {
-    let unchanged = [Panel { caption: String::new(), params: BTreeMap::new(), style: None, auto_style: None }];
+    let unchanged = [Panel::default()];
     planned(root, fixture, shot, if shot.panels.is_empty() { &unchanged[..] } else { &shot.panels[..] })
 }
 
@@ -579,7 +583,12 @@ fn planned(root: &Path, fixture: &str, shot: &Shot, panels: &[Panel]) -> Result<
             if !said.is_empty() {
                 return Err(format!("{fixture} {}: {}", panel.caption, said.join("; ")));
             }
-            outcome.plan.ok_or_else(|| format!("{fixture} {} has no plan", panel.caption))
+            let plan = outcome.plan.ok_or_else(|| format!("{fixture} {} has no plan", panel.caption))?;
+            let asked = panel.threads.iter().map(|thread| rethread::asked(thread)).collect::<Result<Vec<_>, _>>()?;
+            match rethread::rethreaded(plan, &rethread::on(&asked, REFERENCE.palette.palette())?, REFERENCE.trims) {
+                (plan, said) if said.is_empty() => Ok(plan),
+                (_, said) => Err(format!("{fixture} {}: {}", panel.caption, said.iter().map(ToString::to_string).collect::<Vec<_>>().join("; "))),
+            }
         })
         .collect()
 }
@@ -641,8 +650,7 @@ mod tests {
             .map(|length| Panel {
                 caption: format!("{length} mm"),
                 params: BTreeMap::from([("running_stitch_length_mm".to_string(), (*length).to_string())]),
-                style: None,
-                auto_style: None,
+                ..Panel::default()
             })
             .collect();
         Shot {
@@ -715,8 +723,7 @@ mod tests {
 
     #[test]
     fn a_panel_digitizes_in_the_style_it_names_as_stitch_plan_style_does() {
-        let panel =
-            |style: Option<&str>| Panel { caption: "probe".to_string(), params: BTreeMap::new(), style: None, auto_style: style.map(str::to_string) };
+        let panel = |style: Option<&str>| Panel { caption: "probe".to_string(), auto_style: style.map(str::to_string), ..Panel::default() };
         assert_eq!(styled(&panel(None)), Ok(Vec::new()));
         let photo = PRESETS.iter().find(|preset| preset.name == "photo").unwrap();
         let set: Vec<(String, String)> = photo.values.iter().map(|(key, value)| (key.to_string(), value.to_string())).collect();

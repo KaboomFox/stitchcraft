@@ -260,7 +260,8 @@ file a person drew (`SC-W0802`). Of a font's glyphs it counts them, and the text
 `--fit` (`REQ-FONT-072`, M16.5) sets a text a second time when the hoop doesn't hold it, at the scale at which it does. The text's drawn
 lines are measured, as for `--size hoop`, because planning refuses a text that is too large before it has a size to measure. A font's
 letters change in proportion to the scale, and one more setting is enough. The font keeps the scale in its range, and a text too long
-at the smallest is refused as any design is. The simple app then turns it.
+at the smallest is refused as any design is. The simple app then turns it. `--thread` (`REQ-CLI-068`) changes the threads of the text once
+it is planned, as it does a design's.
 
 - **Lines and words.** The text is read in Unicode's NFC, as glyphs are named. A line ends at a line feed
   and loses the spaces at its ends. Its words lie between its spaces, and between 2 spaces in a row lies an

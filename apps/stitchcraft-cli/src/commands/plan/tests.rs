@@ -34,6 +34,7 @@ fn args(design: PathBuf, output: PathBuf) -> PlanArgs {
         report: None,
         reading: ReadingArgs::default(),
         turn: None,
+        thread: Vec::new(),
         tracing: TracingArgs::default(),
         subject: SubjectArgs::default(),
     }

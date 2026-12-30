@@ -232,6 +232,11 @@ pub struct PlanArgs {
     /// for none. By default as the design's own setting says. A turned picture is fitted into the hoop as it lies turned.
     #[arg(long, value_name = "DEGREES", value_parser = crate::resize::turn, allow_hyphen_values = true)]
     pub turn: Option<Turn>,
+    /// Sew another thread in the place of one the design sews: #rrggbb=THREAD, the colour as the thread list gives it, and a
+    /// thread's name (`stitch palette` lists them) or another #rrggbb. Or N=THREAD, the thread's place in that list. No stitch
+    /// moves. Given more than once, each changes what the one before left.
+    #[arg(long, value_name = "FROM=TO", value_parser = crate::rethread::asked)]
+    pub thread: Vec<crate::rethread::Asked>,
     /// How a picture is traced.
     #[command(flatten)]
     pub tracing: TracingArgs,
@@ -332,6 +337,11 @@ pub struct LetteringArgs {
     /// With --fit it is fitted into the hoop as it lies turned.
     #[arg(long, value_name = "DEGREES", value_parser = crate::resize::turn, allow_hyphen_values = true)]
     pub turn: Option<Turn>,
+    /// Sew another thread in the place of one the design sews: #rrggbb=THREAD, the colour as the thread list gives it, and a
+    /// thread's name (`stitch palette` lists them) or another #rrggbb. Or N=THREAD, the thread's place in that list. No stitch
+    /// moves. Given more than once, each changes what the one before left.
+    #[arg(long, value_name = "FROM=TO", value_parser = crate::rethread::asked)]
+    pub thread: Vec<crate::rethread::Asked>,
     #[arg(long, value_name = glyphs::FACE.takes, default_value = glyphs::FACE.default, help = glyphs::FACE.does)]
     #[allow(missing_docs)] // Its help is the setting's own, above.
     pub face: u32,
@@ -898,6 +908,18 @@ pub struct ConvertArgs {
     /// The file format; by default the output file's extension decides.
     #[arg(long, value_enum)]
     pub format: Option<Format>,
+    /// Sew another thread in the place of one of the file's: #rrggbb=THREAD, the colour as `stitch inspect` lists it, and a
+    /// thread's name (`stitch palette` lists them) or another #rrggbb. Or N=THREAD, the thread's place in that list. No stitch
+    /// moves. Given more than once, each changes what the one before left.
+    #[arg(long, value_name = "FROM=TO", value_parser = crate::rethread::asked)]
+    pub thread: Vec<crate::rethread::Asked>,
+    /// The machine that sews the file (see `stitch profiles`), whose threads --thread names and whose cuts --preview shows; by
+    /// default the reference machine, which `stitch profiles` lists first.
+    #[arg(long, short)]
+    pub profile: Option<String>,
+    /// Also draw a picture of what the file will sew (PNG).
+    #[arg(long)]
+    pub preview: Option<PathBuf>,
     /// The report.
     #[command(flatten)]
     pub report: ReportArgs,

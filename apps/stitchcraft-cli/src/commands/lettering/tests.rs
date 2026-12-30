@@ -54,6 +54,7 @@ fn args(text: &str, font: &Path, output: PathBuf) -> LetteringArgs {
         height: None,
         fit: false,
         turn: None,
+        thread: Vec::new(),
         face: 0,
         instance: "regular".to_string(),
         axes: None,
@@ -152,6 +153,24 @@ fn told(path: &Path) -> ([f64; 2], f64) {
     let report: serde_json::Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
     let number = |value: &serde_json::Value| value.as_f64().unwrap();
     ([number(&report["size_mm"][0]), number(&report["size_mm"][1])], number(&report["height_mm"]))
+}
+
+#[test]
+fn req_cli_068_a_text_is_sewn_in_the_thread_picked() {
+    let dir = TempDir::new("lettering-thread");
+    let font = font_in(&dir, r#", "size": 10"#);
+    let sewn_in = |thread: &[&str], file: &str| {
+        let thread = thread.iter().map(|thread| crate::rethread::asked(thread).unwrap()).collect();
+        let out = run(&LetteringArgs { thread, ..args("Hi", &font, dir.join(file)) });
+        (out.status, out.stdout, out.stderr)
+    };
+    let (_, drawn, _) = sewn_in(&[], "drawn.pes");
+    let color = drawn.split("(#").nth(1).unwrap().split(')').next().unwrap();
+    let (status, picked, _) = sewn_in(&[&format!("#{color}=Prussian Blue")], "picked.pes");
+    assert!(status == Status::Done && picked.contains("1. Prussian Blue (") && !picked.contains(color), "{picked}");
+    assert_eq!(sewn(&dir.join("drawn.pes")), sewn(&dir.join("picked.pes")));
+    let (status, _, why) = sewn_in(&[&format!("#{color}=no such")], "wrong.pes");
+    assert!(status == Status::Usage && why.contains("--thread no such: ") && !dir.join("wrong.pes").exists(), "{why}");
 }
 
 #[test]
