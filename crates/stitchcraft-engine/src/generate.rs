@@ -367,9 +367,9 @@ fn sew(
     let mut underlay_points = 0;
     let stitched = match &element.shape {
         Shape::Fill { .. } => fill(&sewing, neighbours, &region, &mut rng, diagnostics, meter)?,
-        Shape::Stroke { path, width, join, .. } if sewing.stitch_type.family() == Family::Satin => {
+        Shape::Stroke { path, width, join, cap } if sewing.stitch_type.family() == Family::Satin => {
             clip_not_applied(element, diagnostics);
-            satin_column(&sewing, neighbours, (path, *width, *join), &mut rng, diagnostics, meter)?.map(|(stitched, under)| {
+            satin_column(&sewing, neighbours, (path, *width, *join, *cap), &mut rng, diagnostics, meter)?.map(|(stitched, under)| {
                 underlay_points = under;
                 stitched
             })
@@ -984,7 +984,7 @@ fn fill_pull(pull: &PullParams, diagnostics: &mut Vec<Diagnostic>) -> Pull {
 fn satin_column(
     sewing: &Sewing,
     neighbours: &Neighbours,
-    shape: (&Path, Mm, Join),
+    shape: (&Path, Mm, Join, crate::design::Cap),
     rng: &mut SplitMix64,
     diagnostics: &mut Vec<Diagnostic>,
     meter: &mut Meter,
@@ -1008,12 +1008,13 @@ impl SatinRead {
     /// centre line; `None` when it is skipped, which `diagnostics` says.
     fn read(
         sewing: &Sewing,
-        (path, width, join): (&Path, Mm, Join),
+        (path, width, join, cap): (&Path, Mm, Join, crate::design::Cap),
         diagnostics: &mut Vec<Diagnostic>,
         meter: &mut Meter,
     ) -> Result<Option<SatinRead>, Exhausted> {
         let Some(params) = sewing.read(SatinParams::from_set_as, diagnostics) else { return Ok(None) };
         let Some(rails) = satin::rails(path, width, join, diagnostics, meter)? else { return Ok(None) };
+        let rails = satin::round::rounded(rails, path, width, cap, meter)?;
         let running = sewing.read(RunningParams::from_set_as, diagnostics);
         let pull = sewing.read(PullParams::from_set_as, diagnostics);
         let (Some(Shared { min_stitch, max_stitch, jump, .. }), Some(running), Some(pull)) = (sewing.shared, running, pull) else { return Ok(None) };
