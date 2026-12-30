@@ -531,7 +531,7 @@ impl SubjectArgs {
     }
 }
 
-/// The marks that correct a cut-out, in the picture's pixels as its file stores them, from its left and top
+/// The marks that correct a cut-out, in the picture's pixels as it is seen upright, from its left and top
 /// edges.
 #[derive(Debug, Default, Args)]
 pub struct MarkArgs {

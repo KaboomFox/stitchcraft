@@ -9512,8 +9512,8 @@ colours](#a-photo-in-its-own-colours)).
 **The steps.** With `--subject`, `stitch` changes the picture before the 4 steps VectorCraft takes, in
 `stitchcraft-cutout`:
 
-1. It decodes the picture as its file stores the pixels, with the `image` crate, as VectorCraft decodes it:
-   a PNG or JPEG file by what its bytes say, at most 16,384 px on a side and 50 megapixels in all.
+1. It decodes the picture with the `image` crate, as VectorCraft decodes it:
+   a PNG or JPEG file by what its bytes say, at most 16,384 px on a side and 50 megapixels in all. A photo that a phone stored on its side is turned upright, as its metadata says (`REQ-CLI-077`).
 2. It finds the subject's box. `--subject-box X0,Y0,X1,Y1` gives it in the picture's pixels. Otherwise
    U²-Net-p maps how likely each pixel is to belong to the main subject, at 320 × 320 px, the picture
    squeezed to that square by Lanczos's filter and normalized as rembg normalizes it. The map is stretched

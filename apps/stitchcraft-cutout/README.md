@@ -6,7 +6,7 @@ before VectorCraft's command line traces it, and the background is left unsewn (
 
 ## Steps
 
-1. It decodes the picture, a PNG or JPEG file, as its file stores the pixels (`picture`).
+1. It decodes the picture, a PNG or JPEG file, upright, as its metadata says (`picture`).
 2. It finds the subject's box, the one `--subject-box` gives or else the one round the piece of U²-Net-p's
    map above a half with the most of the map in it (`salient`).
 3. MobileSAM's encoder takes the picture, and its decoder the box and the points the user marks

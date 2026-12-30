@@ -3409,6 +3409,8 @@ What a user can do with this version, before its first release. The entries belo
   scans every text file, documents included.
 
 ### Fixed
+- A photo that a phone took upright sews upright (`REQ-CLI-077`). A phone stores it on its side with a note that says how to turn it, and `stitch` didn't
+  read that note for a photo or a cut-out.
 - The compatibility gate builds its contract tests with the crates VectorCraft patches, as VectorCraft does
   ([compatibility gate](docs/src/design/compatibility-gate.md)). VectorCraft's `main` from 2026-12-26 on does not
   build without them, so the daily run failed there. The tests also fit the form in which VectorCraft's `main`
