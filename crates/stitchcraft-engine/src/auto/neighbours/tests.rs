@@ -846,6 +846,17 @@ fn req_auto_283_an_area_keeps_back_from_a_thin_line_sewn_before_it() {
 }
 
 #[test]
+fn req_auto_274_an_area_keeps_back_from_smaller_shapes_alone() {
+    // An area 20 mm wide and 40 high, and one sewn before it on its right, as wide as said.
+    let reaches = |wide: f64| {
+        let sewn = vec![area("first", (20.0, 0.0), (20.0 + wide, 40.0)), area("left", (0.0, 0.0), (20.0, 40.0))];
+        right_of(sewn, 1, edges::From::Whole, [5.0, 20.0, 35.0])
+    };
+    // A smaller one, one of its own size and a larger one.
+    assert_eq!([19.0, 20.0, 21.0].map(reaches), [[19.7; 3], [19.9; 3], [19.9; 3]]);
+}
+
+#[test]
 fn req_auto_283_the_area_keeps_back_under_a_later_shape_too_and_in_a_photo_not_at_all() {
     let line = || area("line", (20.0, 10.0), (20.3, 30.0));
     // Another area, sewn last, lies on the left one's upper half up to the line.
