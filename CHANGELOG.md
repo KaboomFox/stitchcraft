@@ -20,6 +20,8 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M13.156: a hairline whose colour is too rare in a drawing to be sewn no longer leaves scraps of another colour along it. Its place goes to the areas
+  beside it (`REQ-CLI-042`).
 - M13.155: thin lines between 2 areas show. The outlines, rings and stripes of a badge, 0.15 to 0.8 mm wide, were almost covered when the areas beside them sewed
   later. Now those areas keep back from them (`REQ-AUTO-283`). A thin line in a JPEG file is no longer painted over because of a false one
   beside it (`REQ-CLI-042`). The golden files of the pear and the 4 dogs change, since they hold thin strokes too.

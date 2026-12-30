@@ -16,6 +16,10 @@
 //! colour left there. A gold line between red and blue so lay between red and a white rim one pixel wide, gold is a blend of
 //! those 2, and the line was painted over. The run farther from its colour is judged first, and the other by what is left beside it.
 //!
+//! **A line of no traced colour.** A hairline, as the black one round a patch, may be too little of the drawing for its colour to be
+//! traced. Its pixels then take the nearest colour, however far that is, and scraps of it sewed along the line. Where most pixels of
+//! a run lie that far from its colour, they are painted over like a rim's, whatever a blend of the sides looks like.
+//!
 //! Each pixel of a rim is painted in the nearer of the 2 colours beside it. A colour that a person keeps has no rims:
 //! `--keep-colour X,Y` is how they name a thin line whose colour is a blend.
 

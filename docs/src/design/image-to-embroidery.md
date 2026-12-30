@@ -8364,6 +8364,12 @@ The gold line round a football club's badge lay between red and a white rim 1 pi
 painted over in white. So the run whose pixels lie farther from its colour is judged first, here the white one, and what it is
 painted in counts for the other. Gold is no blend of red and blue, and it stays. Of 183 files 13 sew otherwise by this, with 594 stitches less.
 
+**A line of no traced colour** (M13.156). A black hairline round a space patch was too small a part of the drawing for black to be traced.
+Its pixels took the nearest colour, a blue 60 away, and pieces of blue sewed round the white border. No blend of the colours beside it
+looks like that blue, so it was no rim by the third point. Now a run is painted over too when more than half of its pixels lie over 40 (HyAB)
+from its colour. The patch has one clean border, with 28,835 stitches for 31,674. Of the 183 logos and patches of M13.155 17 sew
+otherwise, most by a few stitches. One of the patch's stars got thinner.
+
 **What isn't found.** A thin line whose colour lies between those of its ground and of another part of the
 drawing, such as a grey line on dark green in a drawing with white in it. Its pixels are the same as those of a soft
 edge between the 2. It takes the nearest colour of the drawing. A pixel of it named with `--keep-colour X,Y` brings it back. In a large clean
