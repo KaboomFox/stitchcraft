@@ -1592,6 +1592,20 @@ panels = [
 ]
 
 [[shot]]
+id = "auto-round-ends"
+kind = "stitch"
+fixture = "docs/fixtures/round-ends.svg"
+auto = true
+scale = 7.0
+style = "realistic"
+allow = ["SC-I0901", "SC-I0907", "SC-I0912", "SC-I0909", "SC-I0504", "SC-I0931", "SC-I1119"]
+alt = "4 blue and red lines of 2 to 5.6 mm and a sun of 8 orange rays round a gold disc, all drawn with round ends. On the left every line ends square, as before M13.81, and the rays look like blocks. On the right, the default: each line ends in a half circle, as it is drawn."
+panels = [
+  { caption = "square ends, as before", params = { round_ends = "none" } },
+  { caption = "round ends, the default" },
+]
+
+[[shot]]
 id = "auto-touching-fills"
 kind = "stitch"
 fixture = "docs/fixtures/touching-fills.svg"

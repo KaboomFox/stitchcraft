@@ -37,7 +37,7 @@ use stitchcraft_core::{Exhausted, Meter, Point};
 use crate::design::Path;
 use crate::generators::pull::offset;
 use crate::generators::satin::SatinParams;
-use crate::generators::satin::column::{added_rungs, nodes_started_together, oriented, sections};
+use crate::generators::satin::column::{added_rungs, nodes_started_together, sections, square};
 use crate::generators::satin::compensation::Processor;
 use crate::generators::satin::drawn::{drawing, reads_back};
 use crate::generators::satin::pairs::{Pair, pairs};
@@ -77,7 +77,8 @@ impl Cuttable {
     /// `satin`, sewn as `params` say, ready to be cut. Turning its rails, making its rungs and placing its
     /// cuts charge `meter` as sewing it does.
     pub(crate) fn of(satin: &Satin, params: &SatinParams, meter: &mut Meter) -> Result<Cuttable, Exhausted> {
-        let (rails, turned) = oriented(satin, params, meter)?;
+        // Square, so that a piece's end closes in once, when it sews.
+        let (rails, turned) = square(satin, params, meter)?;
         let named = match params.reverse_rails {
             "automatic" | "none" => [false; 2],
             _ => turned,

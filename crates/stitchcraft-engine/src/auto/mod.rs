@@ -159,7 +159,7 @@ use crate::generate::approach;
 use crate::generators::passes::BEAN_STITCH_REPEATS;
 use crate::generators::pull::PULL_COMPENSATION;
 use crate::generators::running::TOLERANCE;
-use crate::generators::satin::{self, PUSH_COMPENSATION};
+use crate::generators::satin::{self, PUSH_COMPENSATION, ROUND_ENDS, round};
 use crate::generators::tatami::{ANGLE, CLEAR_ROW_ENDS, ROWS_ORDER, TURN_STITCHES};
 use crate::generators::{TooSmall, mm, too_small};
 use crate::normalize::region::{self, Polygon, Unjoined};
@@ -1132,13 +1132,21 @@ fn columns(
             if let Some(found) = satin::rails(&line, style.width, style.join, &mut Vec::new(), meter)? {
                 let mut params = column.clone();
                 satin_settings::even_zigzag(&mut params, &rest, drawn.width, rules, subpath.closed);
+                // A round cap that shows ends in a half circle (`REQ-AUTO-282`), unless the stroke says otherwise.
+                let capped = style.cap == Cap::Round && !subpath.closed;
+                let shows = cut.get(n).copied().unwrap_or_default().map(|cut| capped && !cut);
+                let round = rest.get(ROUND_ENDS).map_or(shows, round::which);
+                round_ends(&mut params, round);
                 // Its sharp corners mitred in its one column, and its bends closed (`REQ-AUTO-233` to `REQ-AUTO-235`).
                 let (mitred, said) = mitre::sewn((&id, &line), &found.rails, style, (rules, &rest), &mut params, meter)?;
                 made.diagnostics.extend(said);
                 // Without that rule, or where a corner can't be made so, a line that turns sharply sews a column per
                 // leg (`REQ-AUTO-178`).
-                let legs =
-                    if mitred.is_some() { Vec::new() } else { ends::mitred(element, &id, &line, &found.rails, style, (&column, &rest), meter)? };
+                let legs = if mitred.is_some() {
+                    Vec::new()
+                } else {
+                    ends::mitred(element, &id, &line, &found.rails, style, (&column, &rest, round), meter)?
+                };
                 if legs.is_empty() {
                     let shape = Shape::Stroke { path: mitred.unwrap_or(line), width: style.width, join: style.join, cap: style.cap };
                     made.add_on(n, part(element, id, shape, params));
@@ -1167,6 +1175,14 @@ fn columns(
     keep_after(&mut made.elements, &after);
     made.stitches = if satin { Some(Stitches::Satin) } else { fill.then_some(Stitches::FilledStroke) };
     Ok(made)
+}
+
+/// Makes the ends `round`, the start and the end, of the column with the settings `params` round, and no other.
+fn round_ends(params: &mut ParamSet, round: [bool; 2]) {
+    params.remove(ROUND_ENDS);
+    if round != [false; 2] {
+        params.set(ROUND_ENDS, round::named(round));
+    }
 }
 
 /// The centre line of the satin column along `subpath`, drawn with `style`, which starts and ends in the

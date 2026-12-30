@@ -59,7 +59,7 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | [Repeat parameters](params/repeat.md) | 2 | Running stitch, Ripple stitch, Zigzag stitch, Manual stitch |
 | [Ripple parameters](params/ripple.md) | 20 | Ripple stitch |
 | [Zigzag stroke parameters](params/zigzag-stroke.md) | 3 | Zigzag stitch |
-| [Satin parameters](params/satin.md) | 40 | Satin column, E-stitch, S-stitch, Zigzag satin |
+| [Satin parameters](params/satin.md) | 41 | Satin column, E-stitch, S-stitch, Zigzag satin |
 | [Pull parameters](params/pull.md) | 2 | Satin column, E-stitch, S-stitch, Zigzag satin, Tatami fill |
 | [Fill parameters](params/fill.md) | 2 | Tatami fill, Circular fill, Contour fill, Cross stitch, Guided fill, Linear gradient fill, Meander fill, Tartan fill, Legacy fill |
 | [Tatami parameters](params/tatami.md) | 19 | Tatami fill, Contour fill, Meander fill, Circular fill, Guided fill, Linear gradient fill, Tartan fill |
@@ -226,6 +226,7 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | [`reverse_rails`](params/ripple.md#reverse_rails) | Reverse rails | Ripple parameters |
 | [`reverse_rails`](params/satin.md#reverse_rails) | Reverse rails | Satin parameters |
 | [`rotate_ripples`](params/ripple.md#rotate_ripples) | Turn with the guide | Ripple parameters |
+| [`round_ends`](params/satin.md#round_ends) | Round ends | Satin parameters |
 | [`row_spacing_mm`](params/tatami.md#row_spacing_mm) | Row spacing | Tatami parameters |
 | [`rows_order`](params/tatami.md#rows_order) | Rows order | Tatami parameters |
 | [`rows_per_thread`](params/tartan.md#rows_per_thread) | Rows per thread | Tartan parameters |

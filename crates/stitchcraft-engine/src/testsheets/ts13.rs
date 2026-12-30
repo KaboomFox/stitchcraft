@@ -221,10 +221,11 @@ mod tests {
         // up to 0.8 mm smaller and sews a little less: TS-13A 23,634, TS-13B 14,353, TS-13C 9,633, TS-13D 19,518 and TS-13E 5,886.
         // With runs on their own colour (M13.132, `REQ-AUTO-053`) TS-13B sews 14,342.
         // With the areas that touch turned apart (M13.149, `REQ-AUTO-280`) TS-13A sews 23,804, TS-13B 14,520, TS-13C 9,638 and TS-13D 19,527.
+        // With its lines' round ends sewn round (M13.81, `REQ-AUTO-282`) TS-13C sews 9,633.
         let recorded = [
             ("TS-13A", [125.992, 167.88], 23_804),
             ("TS-13B", [110.053, 148.053], 14_520),
-            ("TS-13C", [110.896, 107.648], 9_638),
+            ("TS-13C", [110.896, 107.648], 9_633),
             ("TS-13D", [89.0, 100.0], 19_527),
             ("TS-13E", [23.195, 107.895], 5_886),
         ];

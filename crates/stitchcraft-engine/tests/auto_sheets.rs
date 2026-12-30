@@ -213,9 +213,10 @@ fn req_auto_014_ts13b_a_line_traced_as_an_area_runs_to_within_its_width_of_its_e
 }
 
 #[test]
-fn req_auto_003_ts13c_the_smiles_column_ends_square_where_its_round_caps_end() {
+fn req_auto_282_ts13c_the_smiles_column_ends_round_where_its_round_caps_end() {
     // The smile is 2 mm wide with round caps: its satin column reaches past each end of its line by half
-    // its width, as far as the cap does, but for the 0.1 mm that the needle lies inside every edge (`REQ-AUTO-270`).
+    // its width, as far as the cap does, but for the 0.1 mm that the needle lies inside every edge (`REQ-AUTO-270`). It
+    // closes in along the half circle there, to a last stitch 0.8 mm long, another 0.1 mm short of the tip.
     let (design, plan) = sheet("TS-13C");
     let smile = drawn(design, "ts13c:auto:face:smile");
     let Shape::Stroke { width, .. } = smile.shape else { panic!("the smile is a line") };
@@ -225,7 +226,11 @@ fn req_auto_003_ts13c_the_smiles_column_ends_square_where_its_round_caps_end() {
         let out = towards(next, end);
         let length = math::hypot(out.0, out.1);
         let past = needles.iter().map(|q| (towards(end, *q).0 * out.0 + towards(end, *q).1 * out.1) / length).fold(f64::NEG_INFINITY, f64::max);
-        assert!((past - width.get() / 2.0 + 0.1).abs() < 0.01, "{past} mm past its end at {end:?}");
+        let half = width.get() / 2.0 - 0.1;
+        assert!((past - half + 0.094).abs() < 0.01, "{past} mm past its end at {end:?}");
+        let beyond = needles.iter().map(|q| towards(end, *q)).filter(|(x, y)| x * out.0 + y * out.1 > 0.0);
+        let farthest = beyond.map(|(x, y)| math::hypot(x, y)).fold(0.0, f64::max);
+        assert!(farthest < half + 0.02, "{farthest} mm from its end at {end:?}, outside the half circle");
     }
 }
 

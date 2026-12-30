@@ -31,7 +31,7 @@ use crate::auto::numbered;
 use crate::common::{MIN_JUMP_STITCH_LENGTH, TRIM_AFTER, UNDERLAYS_FIRST};
 use crate::design::{Element, Hints, Path, Segment, Shape, Subpath};
 use crate::generators::passes::BEAN_STITCH_REPEATS;
-use crate::generators::satin::CENTER_WALK_UNDERLAY_REPEATS;
+use crate::generators::satin::{CENTER_WALK_UNDERLAY_REPEATS, ROUND_ENDS, round};
 use crate::normalize::satin::SAME_POINT;
 use crate::route::graph::{Graph, Link, Step};
 use crate::route::read::{Kind, Routable};
@@ -196,6 +196,15 @@ fn satin(
     let repeats = satin.center_walk_underlay_repeats;
     if repeats % 2 == 1 {
         params.set(CENTER_WALK_UNDERLAY_REPEATS, repeats.saturating_sub(1).max(2).to_string());
+    }
+    // Only the column's own ends are round, not those the route cuts.
+    let ends = round::which(satin.round_ends);
+    if ends != [false; 2] {
+        let mut left = [ends[0] && first == 0, ends[1] && last + 1 == routed.pieces];
+        if back {
+            left.reverse();
+        }
+        params.set(ROUND_ENDS, round::named(left));
     }
     let shape = Shape::Stroke { path: cut.path, width: *width, join: *join, cap: *cap };
     let piece = Element { id, name: None, shape, params, automatic: false, hints: Hints::default(), ..element.clone() };

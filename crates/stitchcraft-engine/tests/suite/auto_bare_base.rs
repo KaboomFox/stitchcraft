@@ -105,9 +105,9 @@ fn req_auto_220_a_base_piece_that_no_area_lies_on_is_left_out() {
     // It sews 164 stitches, where it sewed 465 under the rays too, and the plan leaves 4 jump threads where
     // it left 14, and 7 before 3 of them had a stop (`REQ-AUTO-231`, M13.105). Its thickest spot reads 2.82 fills with its
     // rays 0.2 mm narrower (M13.137), 2.74 before, where it read 3.38, and 2.80 on main before M13.83 started
-    // each ray at the end its run under itself allows (`REQ-AUTO-223`).
+    // each ray at the end its run under itself allows (`REQ-AUTO-223`). With the rays' ends round (M13.81) it reads 2.75.
     assert_eq!(base(&plan).len(), 164);
-    assert_eq!(measured(&sun, &plan), (4, "2.82".to_string(), 0, 0));
+    assert_eq!(measured(&sun, &plan), (4, "2.75".to_string(), 0, 0));
 }
 
 #[test]

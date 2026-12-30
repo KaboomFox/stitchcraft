@@ -306,7 +306,7 @@ pub(super) fn mitred(
     line: &Path,
     rails: &[Vec<Point>; 2],
     style: Style,
-    (column, rest): (&ParamSet, &ParamSet),
+    (column, rest, [start, end]): (&ParamSet, &ParamSet, [bool; 2]),
     meter: &mut Meter,
 ) -> Result<Vec<Element>, Exhausted> {
     // A ring's rails, and a corner a round join or a miter's limit cuts, don't pair the line's points one for one,
@@ -338,9 +338,17 @@ pub(super) fn mitred(
             rest.clone(),
         ));
     }
+    let legs = drawn.len();
     for (k, path) in drawn.into_iter().enumerate() {
+        // The line's own ends are the first leg's start and the last's end. A leg that runs back has them turned round.
+        let mut round = [start && k == 0, end && k + 1 == legs];
+        if once {
+            round.reverse();
+        }
+        let mut leg_params = leg_params.clone();
+        super::round_ends(&mut leg_params, round);
         let Some(leg_id) = suffixed(id, &format!("~leg{}", k + 1)) else { continue };
-        made.push(part(element, leg_id, Shape::Stroke { path, width: style.width, join: style.join, cap: style.cap }, leg_params.clone()));
+        made.push(part(element, leg_id, Shape::Stroke { path, width: style.width, join: style.join, cap: style.cap }, leg_params));
     }
     // A line that walks once sews its legs' tops from its far end back.
     if once {
