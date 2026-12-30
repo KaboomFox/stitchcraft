@@ -839,9 +839,9 @@ exports as `stitch export` sews it.
 From M17.9 a filter, StitchCraft Patch Border (`<ns>.patch-border`), draws the border of a patch round the selection (`REQ-VC-046`), with the engine function
 that `stitch plan --patch` uses ([patches](algorithms/satin.md#patches)).
 
-**A line, no setting of the document.** The border is an ordinary path with the satin effect, above the selection. A person sees it on the canvas and
-edits it there. A setting in Design Settings would follow a change to the design, and couldn't be edited. After a change the border is deleted, and
-the filter run again.
+**The border is a line.** It is an ordinary path with the satin effect, above the selection, which a person sees on the canvas and
+edits there. The other way was a setting in Design Settings. That border would follow a change to the design, but nobody could edit it. After a change
+the line is deleted, and the filter run again.
 
 **What it goes round.** The paths VectorCraft gives a filter, each by its fills and its topmost stroke. Text and pictures aren't given, so a border round them
 needs outlines first, and the refusal says so (`SC-E0826`). The border has the darkest colour of the selection's fills and strokes.

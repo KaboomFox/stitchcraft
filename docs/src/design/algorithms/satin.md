@@ -827,13 +827,13 @@ before that start, and the way on to it is then a whole lap. A border that sets 
 
 ## Patches
 
-A design's `patch` asks for one satin border round everything it sews (`REQ-PATCH-001`). It is made in `patch.rs` of the engine, after automatic digitizing and
+A design's `patch` asks for a border in satin that goes round all it sews (`REQ-PATCH-001`). It is made in `patch.rs` of the engine, after automatic digitizing and
 before planning. There the elements are the ones that sew, so paper that a picture leaves bare isn't inside the border, and every host has it.
 
 **The outline.** The elements' areas, and their lines as wide as they are drawn, join into one area without its holes. That area grows by the gap, half the
 border's width and a closing radius, and shrinks by the closing radius again. What is left is the border's middle line, whose bays are at least that round.
 
-The radius is a quarter of the design's longer side. It was chosen by eye on 6 designs: a heart, 2 dogs, a word, a word on an arc and 2 discs. With 12 mm on
+The radius is a quarter of the design's longer side. It was chosen by eye on 6 designs, drawings and photos and words. With 12 mm on
 designs 90 mm large the border followed each letter and tuft of fur, and with 48 mm the heart lost its cleft. Parts that stay apart double the radius until the
 outline is one.
 
@@ -843,9 +843,9 @@ width to fan the stitches in. A tighter corner sewed as a dark lump in the pictu
 **Its size.** `patch::factor` says how much smaller the design is drawn for the patch to have the size asked (`REQ-PATCH-002`). It goes by the design as drawn
 without its paper, and pull compensation then moves the edge by less than 0.5 mm.
 
-**Its thread** is the darkest the design sews, or the one given. A dark edge is what most patches have, and it needs no thread more.
+**Its thread** is the darkest the design sews, or the one given. Most patches have a dark edge, and the thread is on the machine already.
 
-With `fabric` the border is an [appliqué's](#appliqué), and the lines that place and hold the fabric sew before everything else.
+With `fabric` the border is an [appliqué's](#appliqué), and the 2 lines for the fabric sew before everything else.
 
 ## Variants (P2, M7)
 
