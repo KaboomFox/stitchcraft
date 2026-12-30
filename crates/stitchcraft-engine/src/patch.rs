@@ -144,10 +144,10 @@ fn covered(plan: &StitchPlan, meter: &mut Meter) -> Result<Vec<Polygon>, Exhaust
     for stitch in plan.stitches() {
         if stitch.kind == StitchKind::Normal {
             let start = from.unwrap_or(stitch.at);
-            let steps = stitch_steps(start.distance(stitch.at));
-            meter.charge(steps + 1)?;
+            let steps = stitch_steps(start.distance(stitch.at)).max(1);
+            meter.charge(steps)?;
             for step in 0..=steps {
-                let along = step as f64 / steps.max(1) as f64;
+                let along = step as f64 / steps as f64;
                 let at = |a: f64, b: f64| ((a + (b - a) * along) / CELL).round() as i64;
                 rows.entry(at(start.y(), stitch.at.y())).or_default().insert(at(start.x(), stitch.at.x()));
             }
