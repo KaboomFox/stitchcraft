@@ -82,7 +82,7 @@ against it, pair of edges whose spans along x overlap, half edge, ring compared 
 and point walked to find a ring's bounds or its place among the faces and outlines (`REQ-FILL-004`). Each
 ring's bounds are found once. A ring that bounds no face is located only in the faces whose bounds cover
 its own, and a hole apart from every outline only in the outlines whose bounds cover its own. Those faces are
-looked up by the bounds of groups of 16 that lie near each other, so a ring passes by most faces at once.
+looked up by the bounds of groups of 16 that lie near each other.
 
 The cuts cost the most where a region is shrunk again and again ([offset curves](offset.md#speed)). The
 hot points, the corners and the points where edges cross, are kept in a sorted list. For each round they
