@@ -8320,7 +8320,7 @@ of those are of 8 colours at the most. The bounds were set on 300 pictures of 30
 sizes with soft edges, as PNG files and as JPEG files at quality 90 and 70, and on 250 photos. On other
 pictures, looked at once, all 610 of drawings were told right and 247 of 250 photos. A photo taken for a
 drawing is a dark shape before a plain sky ([below](#a-photo-that-passes-for-a-drawing)). A drawing in more than 8
-flat colours, or with a gradient or a shadow, is taken for a photo.
+flat colours, or with a gradient or a shadow, is taken for a photo. One with [grain](#grain-in-a-drawing) is told without it.
 
 **The photo style decides** (`REQ-CLI-037`). With `--style photo` the picture is laid as a photo whatever its pixels
 say. Large photos need it: of 48 of 5 to 42 megapixels 6 have the flat pixels of a drawing. Traced as they are, 5 of
@@ -8676,6 +8676,64 @@ the distance from the blends of 2 colours were measured too, and part nothing.
 
 **Photos laid flat already**, by a posterizing program, stay drawings. They hold few colours on purpose, and their
 patches trace as they are.
+
+## Grain in a drawing
+
+M13.131 (`REQ-CLI-070`). Programs that make pictures leave grain, and so do scans and films: each pixel lies a few levels off its colour, by
+chance. No pixel of such a logo is [flat](#a-photo-in-its-own-colours), so it was taken for a photo. Its thin lines broke, and
+shades of that noise took threads. Now `stitch` takes the noise off and looks again. When a flat drawing lies under it, that is traced
+[in its own colours](#a-drawing-in-its-own-colours), and `SC-I1220` says so.
+
+<!-- shot: drawing-grain -->
+![A badge in navy lines on cream, 3 times: a boat with 2 sails over waves and the word HAVEN, in 2 rings. On the left it has grain, like fine sand. In the middle, laid flat as a photo, the lines of the sails, the waves and the outer ring are broken, a part of the V is grey, and pale pink clouds lie on the cream. On the right, cleaned, every line is whole and the cream is even.](../images/generated/drawing-grain.png)
+<!-- /shot -->
+
+On the left is a badge with grain, drawn by a program. In the middle it is laid flat as the photo it was taken for, and on the right it is
+as `stitch` traces it now.
+
+**The cause, proved.** Of 61 drawings in grain of 3 levels none was told a drawing. All 61 failed the test of flat pixels. Only the 2
+that fail without grain too had more than a few colours.
+
+**Taking it off** (`photo/grain.rs`). The spread of the levels is measured in squares of 11 by 11 pixels. In the calmest quarter of them it is the noise alone. From 0.8
+levels on, each pixel becomes the mean of those round it that lie within 3 times the noise of it. A pixel across an edge lies
+farther off and doesn't count, and no edge is blurred. It is done 3 times, with steps of 1, 2 and 4 pixels, since soft grain is blotches a few pixels wide.
+
+**Is it a drawing?** (`photo/drawing.rs`). A photo without noise is flatter too, so the test is stricter than for a clean picture:
+
+| Test | Bound | What it keeps out |
+|---|---|---|
+| Flat pixels in 8 colours or fewer | 99.75 % of them, where a clean picture needs 98.75 % | most photos |
+| The commonest colour and those that lead on from it, each a step of 4 levels from the last | 12 steps at the most | a sky or water that fades. Drawings had 10 at the most, and photos that passed the other tests 16 or more |
+| What lies beside that ground is flat | a quarter of it, unless it is under 1 % of the picture | a skier on snow, a bird in the sky |
+| What is flat there is in 7 colours or fewer | 99.5 % of it | what is left |
+
+Then come the [2 tests](#a-photo-that-passes-for-a-drawing) that every drawing without a style gets.
+
+**Large pictures.** Cleaning 48 million pixels takes 25 seconds, and nearly no photo hides a drawing. So of a picture over a
+million pixels tiles are looked at first, a million pixels of them at the most. The rest is cleaned only when they look like a drawing. A photo of 48
+million pixels takes under a second to tell.
+
+**Measured** on 2026-12-29 with 99 logos, patches and words, each with 8 kinds of grain:
+
+| Grain | Told drawings before | Now |
+|---|---|---|
+| none | 80 | 80 |
+| even, of 3, 6 and 10 levels | 0, 0 and 0 | 78, 76 and 74 |
+| in light and dark alone, 4 levels | 23 | 79 |
+| soft, 4 levels | 17 | 76 |
+| in blotches, 3 levels | 26 | 73 |
+| a film's, as a JPEG file | 81 | 81 |
+| soft, as a JPEG file | 53 | 65 |
+
+Of 40,805 photos none became a drawing that wasn't one before. The bounds were set on 22,335 of them, and the other 18,470 were asked once,
+with every number fixed.
+
+281 of the grainy drawings were sewn 100 mm large, before and after. 147 change, and each was looked at. They sew in 2.3 thread changes on average where
+they took 6.6, with 18 jumps where they had 37. Letters and thin lines are whole again. In one of them, in one kind of grain, the thin gold
+lines on a horse's wing are missing. The same 99 drawings enlarged to 4,000 pixels were tried too, every other one: of 40 told without grain 37 are told with it.
+
+**What isn't told.** 19 of the 99 drawings aren't told one without grain either: they have shadows, fades or more than 8 colours. Details fainter than about 3
+times the noise go with it.
 
 **`--style logo`** says that the picture is a drawing, and the pieces aren't counted. Such a photo is then traced as before M13.115. Of 2 tried, one was planned in
 175 seconds and one ended with `SC-E0004` after 405.

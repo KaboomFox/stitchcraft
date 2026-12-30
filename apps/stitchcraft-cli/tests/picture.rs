@@ -38,6 +38,8 @@ use stitchcraft_testkit::temp::TempDir;
 #[path = "picture/documents.rs"]
 mod documents;
 use documents::{colourful, letters, paper, spots, stacks};
+#[path = "picture/grain.rs"]
+mod grain;
 #[path = "picture/patches.rs"]
 mod patches;
 
@@ -192,6 +194,10 @@ const TESTS: &[(&str, fn())] = &[
     ),
     ("req_auto_274_a_picture_sews_its_spots_first_and_its_document_as_told", req_auto_274_a_picture_sews_its_spots_first_and_its_document_as_told),
     ("req_cli_042_a_drawing_is_traced_with_its_rims_painted_over", req_cli_042_a_drawing_is_traced_with_its_rims_painted_over),
+    (
+        "diag_sc_i1220_a_drawing_with_grain_is_traced_without_it_and_said_to_be",
+        diag_sc_i1220_a_drawing_with_grain_is_traced_without_it_and_said_to_be,
+    ),
     (
         "req_cli_058_a_drawing_is_traced_in_one_of_2_colours_that_look_the_same_in_thread",
         req_cli_058_a_drawing_is_traced_in_one_of_2_colours_that_look_the_same_in_thread,
@@ -1277,6 +1283,12 @@ fn req_cli_058_a_drawing_is_traced_in_one_of_2_colours_that_look_the_same_in_thr
     let (steps, said) = traced(&["--keep-colour", "#fdd527"]);
     assert!(steps.contains("252 210  19") && steps.contains("253 213  39"), "{steps}");
     assert!(said.contains("in 3 colours of its own") && !said.contains("look the same"), "{said}");
+}
+
+fn diag_sc_i1220_a_drawing_with_grain_is_traced_without_it_and_said_to_be() {
+    if cfg!(feature = "cutout") {
+        grain::told_and_cleaned();
+    }
 }
 
 fn diag_sc_i1213_a_drawing_says_each_of_its_colours_and_the_thread_nearest_it() {

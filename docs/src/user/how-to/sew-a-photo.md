@@ -126,6 +126,15 @@ been judged on fabric yet.
 A logo or a drawing in a few flat colours is traced as it is given, in the colours it is drawn in. `SC-I1213` lists them.
 Choose the spool nearest each.
 
+A logo from a program that makes pictures, or from a scan, often has grain: each pixel lies a little off its colour, like fine sand. `stitch` takes
+that noise off first, and `SC-I1220` says so:
+
+<!-- shot: drawing-grain -->
+![A badge in navy lines on cream, 3 times: a boat with 2 sails over waves and the word HAVEN, in 2 rings. On the left it has grain, like fine sand. In the middle, laid flat as a photo, the lines of the sails, the waves and the outer ring are broken, a part of the V is grey, and pale pink clouds lie on the cream. On the right, cleaned, every line is whole and the cream is even.](../../images/generated/drawing-grain.png)
+<!-- /shot -->
+
+On the left is a badge with grain, in the middle what a photo's rules make of it, and on the right what is traced.
+
 ## Without the photo style
 
 Leave out `--style photo` and `stitch` tells a photo from a drawing by its pixels. `SC-I1216` says that it took the picture

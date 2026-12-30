@@ -4118,6 +4118,15 @@ milestone = "M16"
 status = "active"
 
 [[req]]
+id = "REQ-CLI-070"
+area = "cli"
+level = "L1"
+statement = "A picture whose pixels aren't a flat drawing's (REQ-CLI-029) is looked at again without its grain, in `stitch plan`, `stitch export` and `stitch expand`, unless the photo style is asked for. The grain is the standard deviation of the levels in squares of 11 by 11 opaque pixels, the mean over the 3 channels by its square: the one that a quarter of the squares lie below. Over 0.8 levels it is taken off. Each opaque pixel becomes the mean of those of the 5 by 5 round it that lie within 3 times the grain of it in every channel, then the same with steps of 2 pixels, and then with steps of 4 within 2.5 times. What is left is a flat drawing when a quarter of its opaque pixels are flat and 99.75 % of those are of 8 colours, when its ground has at most 12 steps of 4 levels, and when less than 1 % of the picture lies beside the ground, or a quarter of what does is flat and 99.5 % of that is of 7 colours. The ground is the commonest step of the flat pixels and those that lead on from it, each beside the last and with 0.5 % of the flat pixels, and what lies within 2 steps of them. Such a drawing is traced without its grain in its own colours (REQ-CLI-038), and SC-I1220 says so. It is laid as a photo with its grain where REQ-CLI-045 or REQ-CLI-048 tell one. Of a picture over a million pixels tiles of 128 by 128 are looked at first, evenly over it, and all of it only when they pass REQ-CLI-029 without their grain."
+rationale = "Programs that make pictures leave grain, and so do scans. With 3 levels of it none of 61 drawings was told one, all for their flat pixels, and each sewed as a photo in blends of its grain. Of 99 drawings 80 are told without grain, and 73 to 79 now with 6 kinds of it, where 0 to 26 were. Of 40,805 photos none becomes a drawing, 18,470 of them looked at once with every number fixed."
+milestone = "M13"
+status = "active"
+
+[[req]]
 id = "REQ-CLI-023"
 area = "cli"
 level = "L2"

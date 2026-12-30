@@ -19,6 +19,7 @@
 //!   15 and 25 mm.
 //! - **A photo that passes for a drawing** (`picture`): [`tree`], a tree before a white sky, and a part of it as a drawing would
 //!   be traced and laid flat as a photo.
+//! - **A drawing with grain** (`picture`): [`grain`], a badge as it is given, laid flat as a photo and without its grain.
 //! - **A photo's subject given its share of the threads** (`picture`): [`subject`], a dark dog on a lawn drawn here, laid
 //!   once and as `stitch plan` sews it.
 //! - **A photo of a patch** (`picture`): [`patch`], a sewn patch on a table drawn here, laid as a photo and in its threads.
@@ -46,6 +47,7 @@ use super::Shot;
 use crate::util;
 
 mod face;
+mod grain;
 mod paper;
 mod patch;
 mod subject;
@@ -67,6 +69,7 @@ const DRAWN: &[(&str, Draw)] = &[
     ("subject-threads", subject::threads),
     ("photo-or-drawing", tree::told),
     ("photo-on-paper", paper::left_out),
+    ("drawing-grain", grain::taken_off),
     ("photo-of-a-patch", patch::laid),
 ];
 
@@ -495,7 +498,7 @@ mod tests {
         assert_eq!(
             problems(&shot("picture = \"apple\"")),
             [
-                "there is no picture `apple` drawn in code (known: `pear`, `own-colours`, `face-sizes`, `subject-threads`, `photo-or-drawing`, `photo-on-paper`, `photo-of-a-patch`)"
+                "there is no picture `apple` drawn in code (known: `pear`, `own-colours`, `face-sizes`, `subject-threads`, `photo-or-drawing`, `photo-on-paper`, `drawing-grain`, `photo-of-a-patch`)"
             ]
         );
         let scaled = problems(&shot("picture = \"pear\"\nscale = 2.0"));
