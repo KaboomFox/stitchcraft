@@ -295,6 +295,7 @@ is the same picture planned with `--text` round the word, in Ink/Stitch Small Fo
 
 - Which word reads better at 10 mm, and which at 6 mm and below?
 - Is the field whole under the lettering, with no fabric showing round a letter?
+- Does a word set smaller to fit its place (M13.150) still read, down to the smallest height the font sews at?
 
 From M14.7, sew a drawn badge with a word typed on it, as text, on the PE800. Plan the SVG file with
 `--auto` and Ink/Stitch Small Font in the font folder.

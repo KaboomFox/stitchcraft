@@ -6927,10 +6927,12 @@ measured the same way. Then:
 - **Baseline.** The text's box is centred on the traced letters' box across the line. The baseline lies
   as far above the box's bottom as the text's lowest point lies below the baseline.
 - **Width.** Every gap between 2 glyphs, a gap between words too, is widened or narrowed by one amount
-  until the text is as wide as the traced letters. The amount is at most half the letters' height wider
+  until the text is as wide as the traced letters. The amount is at most half the text's height wider
   and a tenth of it narrower. Past half a height a word reads as separate letters. Closer than a tenth,
   the strokes of neighbours sew over each other. The text is then centred on the traced letters along
   the line.
+- **Too wide.** A text that is still wider, by more than a tenth of the traced letters' height, is set smaller
+  until it is as wide as they are ([a text too wide for its place](#a-text-too-wide-for-its-place)).
 - **Along an arc.** The baseline is the marker's line moved sideways to the baseline's distance, each
   corner of it pushed out along the line that halves the corner. Lettering along a path then places each
   glyph on it and turns it whole ([along a path](fonts.md#along-a-path)).
@@ -6938,7 +6940,7 @@ measured the same way. Then:
 The scale stays within the heights the font sews at. Letters shorter or taller than that are set at the
 nearest height the font sews, centred on the traced letters, and 2 warnings say so: lettering's own
 `SC-W1106`, with the font's range, and `SC-W1115`, with both heights and both widths in millimetres.
-`SC-W1115` is also said when the text ends up more than a tenth of the letters' height from their width.
+`SC-W1115` is also said of a text set smaller to fit, and when the text ends up more than a tenth of the letters' height from their width.
 The traced letters are not kept in such a case. Text at a height the font sews well reads better than a
 blob, and the picture shows the difference.
 
@@ -6947,6 +6949,24 @@ counts against its thread, so the background, whose holes are as large as the le
 of several colours keeps its own. The lettering's elements sew after the last element a subpath was taken
 from, which puts them on the background. `SC-I1112` names each marker with the count of outlines taken
 out, both heights, the text and the font.
+
+### A text too wide for its place
+
+Built in M13.150 (`REQ-AUTO-064`). An embroidery font's letters are often wider than a logo's. Until then a
+text kept the traced letters' height whatever its width, so it ran past both ends of its place. On a badge
+the first and last letters sewed on bare cloth beside it, and the badge sewed smaller, since the letters
+counted in the design's size.
+
+A narrower word that fits reads better than a tall one that doesn't. The height gives way. The gaps close
+by a tenth of the text's own height first. Then the text is set at the scale that makes it as wide as the traced
+letters. On an arc a smaller text's baseline moves towards the middle of the band, where the arc is longer or
+shorter, so the scale is found again until it stays. The font's smallest height is the end of it: a text that is
+too wide there stays too wide, and `SC-W1115` gives both widths. A text of one letter keeps its height.
+
+Measured on 2026-12-29 on 22 words of 14 logos and patches, set in the font StitchCraft chose. Sewn 100 mm
+large, 17 were too wide before, by 46 mm at the worst. One is now, by 8 mm: letters 3.2 mm tall, where the font
+sews no smaller than 3.6 mm. Sewn 50 mm large, 18 were and 15 still are, for the same reason. A narrower font that
+sews smaller would fit those (M13.148).
 
 ### Markers that can't be used
 
