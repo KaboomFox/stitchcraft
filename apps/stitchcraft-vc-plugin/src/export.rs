@@ -46,24 +46,20 @@ use stitchcraft_engine::auto::{AutoParams, MAX_SATIN_WIDTH};
 use stitchcraft_engine::design::{DesignSettings, Reading};
 use stitchcraft_formats::{Encoded, read_back};
 use stitchcraft_params::find;
-use stitchcraft_plan::profiles::{self, BUILTIN, REFERENCE};
-use stitchcraft_plan::{FormatId, MachineProfile, StitchPlan, TrimSupport};
+use stitchcraft_plan::palette::{Palette, words};
+use stitchcraft_plan::profiles::REFERENCE;
+use stitchcraft_plan::{FormatId, StitchPlan, Thread, TrimSupport};
 use stitchcraft_render::{Settings, Style};
 use stitchcraft_vectorcraft::{AUTO_BY_DEFAULT, base64};
 
 use crate::dialog::own;
 use crate::effect::RunError;
+use crate::machine::{self, Asked, DOCUMENT};
 use crate::manifest::{Param, Schema};
 
 /// The parameter that digitizes the shapes without settings automatically, as `stitch export --auto`
 /// does.
 pub const AUTO: &str = "auto";
-/// The parameter that names the machine profile the design is planned for, as `stitch export --profile`
-/// does, and as the Design Settings filter keeps it with the document.
-pub use stitchcraft_vectorcraft::settings::PROFILE;
-/// The option of an exporter's [`PROFILE`] that plans the document for the machine it keeps, which the
-/// Design Settings filter sets, or for the reference machine when it keeps none (`REQ-VC-013`).
-pub const DOCUMENT: &str = "document";
 /// The `mode` of an export's `_context` that asks for the picture `stitch export --preview` draws of the
 /// file, in place of the file. VectorCraft's own exports say `export`, and the browser demo's page says this
 /// one when it runs the module itself.
@@ -73,14 +69,15 @@ pub const MAX_WARNINGS: usize = 100;
 /// The most characters VectorCraft shows of one warning, which the engine keeps its longest warning to.
 pub const MAX_WARNING_CHARS: usize = stitchcraft_engine::auto::WARNING_CHARS;
 
-/// An exporter's dialog: [`AUTO`], then the machine's [`PROFILE`]: [`DOCUMENT`], by default, or one of the
-/// built-in profiles.
+/// An exporter's dialog: [`AUTO`], then the machine and its hoop ([`crate::machine`]), the document's by default.
 pub(crate) fn options() -> Vec<(&'static str, Param)> {
-    let machines = std::iter::once(DOCUMENT).chain(BUILTIN.iter().map(|profile| profile.id)).collect();
-    vec![
-        (AUTO, own(Schema::Bool { default: AUTO_BY_DEFAULT }, "Digitize automatically", &auto_help(), AUTO_PAGE)),
-        (PROFILE, own(Schema::Choice { options: machines, default: DOCUMENT }, "Machine", &profile_help(), PROFILE_PAGE)),
-    ]
+    let besides = format!(
+        "`{DOCUMENT}` is the machine the document keeps, which Object › Plug-ins › StitchCraft Design Settings sets, or the {} when it \
+         keeps none, as `stitch export` plans it without `--profile`.",
+        REFERENCE.machine_and_hoop().0
+    );
+    let auto = own(Schema::Bool { default: AUTO_BY_DEFAULT }, "Digitize automatically", &auto_help(), AUTO_PAGE);
+    std::iter::once((AUTO, auto)).chain(machine::options(true, &besides)).collect()
 }
 
 /// What [`AUTO`] does, for its help, with the widths automatic digitizing goes by: the narrowest satin stroke,
@@ -104,23 +101,7 @@ const fn auto_by_default() -> bool {
 /// The page that says how objects without a StitchCraft effect are digitized.
 const AUTO_PAGE: &str = "user/how-to/embroider-a-vectorcraft-design.html#choose-each-objects-stitches";
 
-/// What a machine profile is, for the help of a dialog that names one.
-pub(crate) const MACHINE_HELP: &str =
-    "The machine and hoop the design is planned for: the design must fit its hoop, and its stitches its longest and shortest stitch.";
-
-/// What [`PROFILE`] does, for its help.
-fn profile_help() -> String {
-    format!(
-        "{MACHINE_HELP} `{DOCUMENT}` is the machine the document keeps, which Object › Plug-ins › StitchCraft Design Settings sets, or \
-         {} when it keeps none, as `stitch export` plans it without `--profile`. `stitch profiles` lists the others.",
-        REFERENCE.id
-    )
-}
-
-/// The page of the built-in machine profiles.
-pub(crate) const PROFILE_PAGE: &str = "user/reference/profiles.html";
-
-/// The parameters VectorCraft passes an exporter: its dialog's, by the names of [`AUTO`] and [`PROFILE`],
+/// The parameters VectorCraft passes an exporter: its dialog's, by the names of [`AUTO`], `machine` and `hoop`,
 /// and the file's.
 #[derive(Debug, Deserialize)]
 struct Params {
@@ -128,7 +109,9 @@ struct Params {
     #[serde(default = "auto_by_default")]
     auto: bool,
     #[serde(default)]
-    profile: Option<String>,
+    machine: Option<String>,
+    #[serde(default)]
+    hoop: Option<String>,
     #[serde(rename = "_context", default)]
     context: Context,
 }
@@ -160,14 +143,11 @@ struct Declined {
 
 /// The exporter of `format`: the document VectorCraft gives it, `input`, sewn with the parameters
 /// `params` into a file of `format` as `stitch export` sews it, or declined with the first error said.
-/// Parameters that aren't the JSON VectorCraft's checks let through, such as a profile its manifest
+/// Parameters that aren't the JSON VectorCraft's checks let through, such as a machine its manifest
 /// doesn't offer, are [`RunError::BadInput`].
 pub fn export(format: FormatId, input: &[u8], params: &[u8]) -> Result<Vec<u8>, RunError> {
     let params: Params = serde_json::from_slice(params).map_err(|_| RunError::BadInput)?;
-    let asked = match params.profile.as_deref() {
-        None | Some(DOCUMENT) => None,
-        Some(id) => Some(profiles::find(id).ok_or(RunError::BadInput)?),
-    };
+    let asked = Asked::read(params.machine.as_deref(), params.hoop.as_deref())?;
     let wanted = Wanted { name: &params.context.name, picture: params.context.mode == PICTURE };
     let out = match sewn(format, input, Reading { auto: params.auto, marked_as_drawn: params.auto, ..Reading::default() }, asked, wanted) {
         Ok((file, said)) => serde_json::to_vec(&Exported { data_base64: base64(&file), warnings: warnings(&said) }),
@@ -193,17 +173,43 @@ fn sewn(
     format: FormatId,
     input: &[u8],
     reading: Reading,
-    asked: Option<&'static MachineProfile>,
+    asked: Asked<'_>,
     wanted: Wanted<'_>,
 ) -> Result<(Vec<u8>, Vec<Diagnostic>), Vec<Diagnostic>> {
     let read = stitchcraft_vectorcraft::read_in(input, &Budget::DEFAULT, reading, &mut crate::fonts::built_in()).map_err(|unread| vec![unread])?;
-    let profile = asked.or(read.machine).unwrap_or(REFERENCE);
+    let profile = asked.profile(read.machine).map_err(|refused| vec![refused])?;
     // Planned for the format it is written in, whose limits the file then keeps.
     let outcome = stitchcraft_engine::plan(&read.design, &profile.writing(format), &Budget::DEFAULT);
     let mut said = read.warnings;
     said.extend(outcome.diagnostics);
     let Some(plan) = outcome.plan else { return Err(with_an_error(said)) };
+    if format.palette().is_none() {
+        said.splice(0..0, threads(&plan, profile.palette.palette()));
+    }
     written(&plan, format, wanted.name, said, wanted.picture.then_some(profile.trims))
+}
+
+/// How many threads one message names, so that VectorCraft shows each whole ([`MAX_WARNING_CHARS`]).
+const THREADS_NAMED: usize = 10;
+
+/// The threads of `plan` in the order the machine stops for them, which a file without colours can't say. Each is named as
+/// VectorCraft's paint names it, or by its name in `palette` when it is one of those threads, or in words.
+fn threads(plan: &StitchPlan, palette: &Palette) -> Vec<Diagnostic> {
+    let named = |thread: &Thread| {
+        let known = palette.entries.iter().find(|entry| entry.matchable && entry.color == thread.color);
+        thread.name.clone().or_else(|| known.map(|entry| entry.name.to_string())).unwrap_or_else(|| words(thread.color))
+    };
+    let entries = plan.color_entries();
+    let each: Vec<String> = (1..)
+        .zip(&entries)
+        .map(
+            |(place, entry)| {
+                if entry.stop { format!("{place} the same again") } else { format!("{place} {} ({})", named(entry.thread), entry.thread.color) }
+            },
+        )
+        .collect();
+    let said = |some: &[String]| format!("A DST file doesn't store colours. Put the threads on in this order: {}.", some.join(", "));
+    each.chunks(THREADS_NAMED).map(|some| Diagnostic::new(Code::VcThreadsOfDst, said(some))).collect()
 }
 
 /// The file of `format`, named `name`, that `plan` is written as, every thread of it, those of an element
@@ -312,10 +318,12 @@ mod tests {
     use serde_json::{Value, json};
     use stitchcraft_core::{Fix, Mm};
     use stitchcraft_engine::design::DesignSettings;
+    use stitchcraft_plan::MachineProfile;
     use stitchcraft_plan::profiles::BROTHER_PE800_SMALL;
     use stitchcraft_vectorcraft::settings::SETTINGS_FILTER;
 
     use super::*;
+    use crate::machine::{HOOP, MACHINE};
     use crate::testing::PATCH;
 
     /// A VectorCraft document whose one layer holds `objects`.
@@ -366,11 +374,21 @@ mod tests {
         (data.to_string(), warnings)
     }
 
+    /// [`file`] of an export to `format`, without the threads of a DST file, which `stitch export` lists apart from what it says.
+    fn file_and_said(format: FormatId, out: &Value) -> (String, Vec<String>) {
+        let (data, mut told) = file(out);
+        if format == FormatId::Dst {
+            assert!(told.remove(0).starts_with("info SC-I0825: "), "{told:?}");
+        }
+        (data, told)
+    }
+
     #[test]
     fn req_vc_011_an_exporter_writes_the_file_stitch_export_writes_and_says_what_it_says() {
         for format in FormatId::ALL {
             let (bytes, said) = stitch_export(PATCH, Reading::default(), REFERENCE, *format, "patch");
-            assert_eq!(file(&exported(*format, PATCH, &params("patch", &json!({})))), (base64(&bytes), said.clone()), "{format:?}");
+            let out = exported(*format, PATCH, &params("patch", &json!({})));
+            assert_eq!(file_and_said(*format, &out), (base64(&bytes), said.clone()), "{format:?}");
             // The patch's placement line and its group's paint, each naming its object, and the hint after it.
             // Its start marker is used, and says nothing.
             assert_eq!(said.len(), 2, "{format:?}: {said:?}");
@@ -383,6 +401,30 @@ mod tests {
         let (poster, _) = stitch_export(PATCH, Reading::default(), REFERENCE, FormatId::Dst, "Poster");
         assert!(poster.starts_with(b"LA:Poster          "));
         assert_eq!(dst["dataBase64"].as_str(), Some(base64(&poster).as_str()), "{dst}");
+    }
+
+    #[test]
+    fn diag_sc_i0825_a_dst_file_s_threads_are_named_in_the_order_the_machine_stops() {
+        let plan = crate::testing::three_threads_plan();
+        let told = threads(&plan, REFERENCE.palette.palette());
+        let line = "info SC-I0825: A DST file doesn't store colours. Put the threads on in this order: 1 red (#c80000), 2 green (#00a000), 3 ";
+        assert!(told.len() == 1 && told[0].one_line().starts_with(line), "{told:?}");
+        // One of the machine's threads has its name, and a stop in one thread keeps it.
+        let mut plan = plan;
+        plan.blocks[0].thread = Thread::new(REFERENCE.palette.palette().entries[1].color);
+        let first = threads(&plan, REFERENCE.palette.palette())[0].one_line();
+        assert!(first.contains(&format!("1 {} (", REFERENCE.palette.palette().entries[1].name)), "{first}");
+        // Many threads are told in more messages, each of which VectorCraft shows whole.
+        let block = plan.blocks[0].clone();
+        plan.blocks = (0..25_u8)
+            .map(|i| stitchcraft_plan::ColorBlock { thread: Thread::new(stitchcraft_plan::Rgb::new(i * 10, 0, 90)), ..block.clone() })
+            .collect();
+        let told: Vec<String> = threads(&plan, REFERENCE.palette.palette()).iter().map(Diagnostic::one_line).collect();
+        assert!(told.len() == 3 && told[2].contains("order: 21 "), "{told:?}");
+        assert!(told.iter().all(|line| line.chars().count() <= MAX_WARNING_CHARS), "{told:?}");
+        // A PES file names its threads itself.
+        let (_, said) = file(&exported(FormatId::PesV1, PATCH, &params("patch", &json!({}))));
+        assert!(said.iter().all(|line| !line.contains("SC-I0825")), "{said:?}");
     }
 
     #[test]
@@ -456,7 +498,8 @@ mod tests {
                 stitchcraft_render::preview(&read_back(&bytes, &plan).unwrap(), REFERENCE.trims, settings, &mut Budget::DEFAULT.meter()).unwrap();
             assert!(image.png.starts_with(b"\x89PNG\r\n\x1a\n"), "{format:?}");
             // The picture comes in the file's place, with what the export says.
-            assert_eq!(file(&exported(*format, PATCH, &picture_params("patch", &json!({})))), (base64(&image.png), said), "{format:?}");
+            let out = exported(*format, PATCH, &picture_params("patch", &json!({})));
+            assert_eq!(file_and_said(*format, &out), (base64(&image.png), said), "{format:?}");
             // VectorCraft's own mode, and a run that names none, give the file.
             assert_eq!(file(&exported(*format, PATCH, &params("patch", &json!({})))).0, base64(&bytes), "{format:?}");
             let unnamed = serde_json::to_vec(&json!({"_context": {"name": "patch"}})).unwrap();
@@ -467,7 +510,7 @@ mod tests {
     #[test]
     fn req_vc_025_a_design_that_writes_no_file_has_no_picture() {
         // The patch doesn't fit the small hoop, so nothing is written, and nothing is drawn.
-        let small = exported(FormatId::PesV1, PATCH, &picture_params("patch", &json!({ PROFILE: BROTHER_PE800_SMALL.id })));
+        let small = exported(FormatId::PesV1, PATCH, &picture_params("patch", &json!({ HOOP: "small" })));
         assert!(small.get("dataBase64").is_none(), "{small}");
         assert!(small["error"].as_str().is_some_and(|error| error.starts_with("error SC-E0701: ")), "{small}");
     }
@@ -478,21 +521,24 @@ mod tests {
         let help = |key: &str| options.iter().find(|(k, _)| *k == key).and_then(|(_, param)| param.ui.help.clone()).unwrap_or_default();
         let auto = help(AUTO);
         assert!(auto.contains("a line up to 1 mm wide runs, a line up to 7 mm wide is a satin column"), "{auto}");
-        let profile = help(PROFILE);
-        assert!(profile.contains(&format!("{DOCUMENT} is the machine the document keeps")) && profile.contains(REFERENCE.id), "{profile}");
-        assert_eq!(options.iter().map(|(key, _)| *key).collect::<Vec<_>>(), [AUTO, PROFILE]);
+        let machine = help(MACHINE);
+        assert!(machine.contains(&format!("{DOCUMENT} is the machine the document keeps")) && machine.contains("Brother PE800"), "{machine}");
+        assert_eq!(options.iter().map(|(key, _)| *key).collect::<Vec<_>>(), [AUTO, MACHINE, HOOP]);
     }
 
     #[test]
-    fn req_vc_011_the_design_is_planned_for_the_machine_its_profile_names() {
+    fn req_vc_011_the_design_is_planned_for_the_machine_and_hoop_its_dialog_names() {
         // The patch is 50 × 54 mm: it fits the reference machine's 5 × 7 in hoop, and not its small hoop.
-        let on = |profile: &str| exported(FormatId::PesV1, PATCH, &params("patch", &json!({ PROFILE: profile })));
-        assert_eq!(on(REFERENCE.id), exported(FormatId::PesV1, PATCH, &params("patch", &json!({}))));
-        let small = on(BROTHER_PE800_SMALL.id);
+        let on = |hoop: &str| exported(FormatId::PesV1, PATCH, &params("patch", &json!({ MACHINE: "Brother PE800", HOOP: hoop })));
+        assert_eq!(on("5 × 7 in"), exported(FormatId::PesV1, PATCH, &params("patch", &json!({}))));
+        let small = on("small");
         assert!(small.get("dataBase64").is_none(), "{small}");
         assert!(small["error"].as_str().is_some_and(|error| error.starts_with("error SC-E0701: ")), "{small}");
-        // A profile the manifest doesn't offer, which VectorCraft refuses before the export runs.
-        assert_eq!(export(FormatId::PesV1, PATCH, &params("patch", &json!({ PROFILE: "singer" }))), Err(RunError::BadInput));
+        // A hoop the machine hasn't is refused, and nothing is written.
+        let other = on("Midi");
+        assert!(other.get("dataBase64").is_none() && other["error"].as_str().is_some_and(|error| error.starts_with("error SC-E0824: ")), "{other}");
+        // A machine the manifest doesn't offer, which VectorCraft refuses before the export runs.
+        assert_eq!(export(FormatId::PesV1, PATCH, &params("patch", &json!({ MACHINE: "singer" }))), Err(RunError::BadInput));
     }
 
     #[test]
@@ -503,13 +549,13 @@ mod tests {
         let kept = stitchcraft_vectorcraft::settings::kept_data(&settings, &BROTHER_PE800_SMALL);
         file["document"]["unknown"] = json!({"pluginData": {stitchcraft_vectorcraft::plugin_id(SETTINGS_FILTER): kept}});
         let kept = serde_json::to_vec(&file).unwrap();
-        let on = |profile: &Value| exported(FormatId::PesV1, &kept, &params("patch", &json!({ PROFILE: profile })));
+        let on = |machine: &Value| exported(FormatId::PesV1, &kept, &params("patch", &json!({ MACHINE: machine })));
         for asked in [json!(DOCUMENT), Value::Null] {
             assert!(on(&asked)["error"].as_str().is_some_and(|error| error.starts_with("error SC-E0701: ")), "{asked}");
         }
         // Named, the reference machine: as `stitch export --profile` plans the document, with its settings.
         let (bytes, _) = stitch_export(&kept, Reading::default(), REFERENCE, FormatId::PesV1, "patch");
-        assert_eq!(on(&json!(REFERENCE.id))["dataBase64"], json!(base64(&bytes)));
+        assert_eq!(on(&json!("Brother PE800"))["dataBase64"], json!(base64(&bytes)));
         let (plain, _) = stitch_export(PATCH, Reading::default(), REFERENCE, FormatId::PesV1, "patch");
         assert_ne!(bytes, plain, "the shortest jump the document keeps sews the patch otherwise");
     }
@@ -603,7 +649,7 @@ mod tests {
 
     #[test]
     fn parameters_that_are_not_what_vectorcraft_passes_are_bad_input() {
-        for bad in [&b"oops"[..], br#"{"auto": "yes"}"#, br#"{"profile": 5}"#, br#"{"_context": {"name": 5}}"#] {
+        for bad in [&b"oops"[..], br#"{"auto": "yes"}"#, br#"{"machine": 5}"#, br#"{"_context": {"name": 5}}"#] {
             assert_eq!(export(FormatId::PesV1, PATCH, bad), Err(RunError::BadInput), "{}", String::from_utf8_lossy(bad));
         }
         // VectorCraft always passes the file's name; without it, the design is unnamed.

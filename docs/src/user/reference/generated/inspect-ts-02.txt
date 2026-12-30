@@ -17,4 +17,4 @@ TS-02.pes · PES (#PES0001) · "TS-02"
   thickness thickest 0.25 fills, at x 14.5, y 35.0 mm
             0.0 mm² in 0 pieces at 4 fills or more (auto_thick_warn_fills)
             0.0 % of the spots with thread at 3.25 fills or more (auto_thick_cap_fills)
-  hoops     130 × 180 mm or larger, 38 of 55 profiles
+  hoops     120 × 120 mm or larger, 67 of 93 profiles

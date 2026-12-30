@@ -4,10 +4,11 @@
 use serde_json::json;
 use stitchcraft_engine::generate::FILL_METHODS;
 use stitchcraft_params::{ChoiceOption, Condition, Origin, ParamSet, Stability};
-use stitchcraft_plan::profiles::{BUILTIN, REFERENCE};
+use stitchcraft_plan::profiles::REFERENCE;
 
 use super::*;
-use crate::export::{AUTO, DOCUMENT, PROFILE};
+use crate::export::AUTO;
+use crate::machine::{DOCUMENT, HOOP, MACHINE};
 
 fn value(manifest: &Manifest) -> Value {
     serde_json::to_value(manifest).unwrap()
@@ -66,7 +67,6 @@ fn req_vc_035_each_effect_declares_what_an_expanded_part_sets() {
 
 #[test]
 fn req_vc_011_each_exporter_s_manifest_is_one_vectorcraft_accepts() {
-    let profiles: Vec<&str> = BUILTIN.iter().map(|profile| profile.id).collect();
     for format in FormatId::ALL {
         let manifest = exporter(*format);
         assert_eq!(validate(&text(&manifest)), Ok(()), "{format:?}");
@@ -75,10 +75,12 @@ fn req_vc_011_each_exporter_s_manifest_is_one_vectorcraft_accepts() {
         // `stitch export`'s options, as they are when it is not given them: automatic digitizing, as a
         // document is digitized by default (`REQ-VC-036`), and the machine the document keeps, else the
         // reference machine, listed first after it.
-        let machines: Vec<&str> = std::iter::once(DOCUMENT).chain(profiles.iter().copied()).collect();
-        let options = vec![(AUTO, Schema::Bool { default: true }), (PROFILE, Schema::Choice { options: machines, default: DOCUMENT })];
-        assert_eq!(schemas(&manifest.params), options, "{format:?}");
-        assert_eq!(profiles.first(), Some(&REFERENCE.id));
+        let options = schemas(&manifest.params);
+        let [(AUTO, Schema::Bool { default: true }), (MACHINE, Schema::Choice { options: machines, default: DOCUMENT }), (HOOP, _)] = &options[..]
+        else {
+            panic!("{format:?}: {options:?}")
+        };
+        assert_eq!(machines[..2], [DOCUMENT, REFERENCE.machine_and_hoop().0]);
     }
     // The live effects list no extensions, which a VectorCraft before 0.14 would refuse.
     assert!(Family::ALL.iter().all(|each| value(&family(*each)).get("extensions").is_none()));

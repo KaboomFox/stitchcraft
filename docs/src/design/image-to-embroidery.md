@@ -8409,8 +8409,8 @@ bounded all the same:
 - The colours are picked from at most 130,000 averaged pixels, which a photo of 90 mm has. They hardly change with the
   size. On 2 photos those at 90 and 300 mm lay within 1 step of 255 of each other.
 - The parts that look alike are looked for in those pixels too.
-- The photo is laid at 8 pixels to the millimetre up to 250 cm², more than any built-in hoop holds. Sewn
-  larger, it is laid at fewer, and `SC-I1211` says at how many.
+- The photo is laid at 8 pixels to the millimetre up to 250 cm², more than the hoops of the reference machine hold. Sewn
+  larger, as in the largest hoops of other machines, it is laid at fewer, and `SC-I1211` says at how many.
 - Each of the 3 steps has the work budget to itself.
 
 **The pick** (`photo/pick.rs`, `REQ-CLI-031`). The 8 colours are picked together: those with the least sum of

@@ -17,8 +17,10 @@ use std::fmt::Write as _;
 use std::path::Path;
 
 use serde_json::json;
+use stitchcraft_core::Diagnostic;
 use stitchcraft_formats::{Encoded, read_back};
 use stitchcraft_plan::profiles::REFERENCE;
+use stitchcraft_plan::{FormatId, MachineProfile, StitchPlan, TrimSupport};
 
 use super::plan::picture;
 use super::report::{self, Report};
@@ -63,37 +65,66 @@ pub fn run(args: &ConvertArgs) -> Outcome {
     // The design's name goes into the file's label; a file without one is named after the output.
     let stem = args.output.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
     let name = if decoded.name.is_empty() { stem } else { decoded.name.clone() };
-    let Encoded { bytes, notes } = match stitchcraft_formats::encode(&decoded.plan, format, &name) {
+    let headline = format!("{} · {} → {}", args.file.display(), decoded.format, format.name());
+    let made = Made { plan: &decoded.plan, name: &name, headline, warnings, diagnostics, profile: None };
+    written(made, (&args.output, format), (args.preview.as_deref(), profile.trims), report)
+}
+
+/// A finished plan made of machine files, to be written as one.
+pub(super) struct Made<'a> {
+    /// The plan.
+    pub plan: &'a StitchPlan,
+    /// The name of the design, for the file's label.
+    pub name: &'a str,
+    /// The first line of the summary.
+    pub headline: String,
+    /// What the readers warned of.
+    pub warnings: String,
+    /// What was said since.
+    pub diagnostics: Vec<Diagnostic>,
+    /// The machine whose hoop the summary measures the design by.
+    pub profile: Option<&'a MachineProfile>,
+}
+
+/// `made` written to `output` in `format`, drawn to `preview` as a machine that cuts as `trims` says leaves it, and summed up from the
+/// file read back.
+pub(super) fn written(
+    mut made: Made<'_>,
+    (output, format): (&Path, FormatId),
+    (preview, trims): (Option<&Path>, TrimSupport),
+    mut report: Report<'_>,
+) -> Outcome {
+    let Encoded { bytes, notes } = match stitchcraft_formats::encode(made.plan, format, made.name) {
         Ok(encoded) => encoded,
         Err(e) => {
-            diagnostics.push(e.diagnostic());
-            return report.refuse(warnings, &diagnostics);
+            made.diagnostics.push(e.diagnostic());
+            return report.refuse(made.warnings, &made.diagnostics);
         }
     };
-    diagnostics.extend(notes);
-    let back = match read_back(&bytes, &decoded.plan) {
+    made.diagnostics.extend(notes);
+    let back = match read_back(&bytes, made.plan) {
         Ok(back) => back,
-        Err(bug) => return report.refuse(warnings, &[bug]),
+        Err(bug) => return report.refuse(made.warnings, &[bug]),
     };
-    let image = match args.preview.as_ref().map(|path| (path, picture(&back, profile.trims))) {
+    let image = match preview.map(|path| (path, picture(&back, trims))) {
         Some((path, Ok(image))) => Some((path, image)),
-        Some((_, Err(undrawn))) => return report.refuse(warnings, &[undrawn]),
+        Some((_, Err(undrawn))) => return report.refuse(made.warnings, &[undrawn]),
         None => None,
     };
-    let said = warnings + &render_diagnostics(&diagnostics);
+    let said = made.warnings + &render_diagnostics(&made.diagnostics);
     let mut out = String::new();
-    let _ = writeln!(out, "{} · {} → {}", args.file.display(), decoded.format, format.name());
-    describe_file(&mut out, &args.output, format, &bytes);
-    describe_plan(&mut out, &back, None);
-    describe_threads(&mut out, &decoded.plan, format.palette().map(|id| Entries::Written(id.palette())));
-    report.sews((&args.output, format, &bytes), (&decoded.plan, &back));
-    let mut written: Vec<(&Path, &[u8])> = vec![(&args.output, &bytes)];
+    let _ = writeln!(out, "{}", made.headline);
+    describe_file(&mut out, output, format, &bytes);
+    describe_plan(&mut out, &back, made.profile);
+    describe_threads(&mut out, made.plan, format.palette().map(|id| Entries::Written(id.palette())));
+    report.sews((output, format, &bytes), (made.plan, &back));
+    let mut files: Vec<(&Path, &[u8])> = vec![(output, &bytes)];
     if let Some((path, image)) = &image {
         let _ = writeln!(out, "  preview   {} ({} × {} pixels)", path.display(), image.width, image.height);
         report.say("preview", json!({ "path": report::text(path), "width": image.width, "height": image.height }));
-        written.push((path, &image.png));
+        files.push((path, &image.png));
     }
-    if let Err(unwritten) = report.write(&written, &diagnostics, &said) {
+    if let Err(unwritten) = report.write(&files, &made.diagnostics, &said) {
         return unwritten;
     }
     Outcome { stdout: out, stderr: said, status: Status::Done }

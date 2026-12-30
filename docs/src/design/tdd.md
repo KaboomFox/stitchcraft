@@ -10,7 +10,7 @@
 StitchCraft turns vector art into machine embroidery. It is two things that ship together:
 
 1. **An engine** — host-agnostic Rust crates that turn shapes plus embroidery parameters into a
-   *stitch plan* and encode it as machine files. PES and DST are written today, and EXP, JEF, VP3 and more
+   *stitch plan* and encode it as machine files. PES, DST and JEF are written today, and EXP, VP3 and more
    come with M11.
 2. **A VectorCraft plug-in** — the engine inside
    [VectorCraft](https://github.com/storytold/vectorcraft), an open-source vector drawing app written in

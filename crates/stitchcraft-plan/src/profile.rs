@@ -8,7 +8,7 @@
 use stitchcraft_core::units::up_to_tenth;
 use stitchcraft_core::{Code, Diagnostic, Edit, Fix, Mm, Rect, Size};
 
-use crate::palette::{BROTHER_PEC, Palette};
+use crate::palette::{BROTHER_PEC, JANOME, Palette};
 
 /// The machine-file formats StitchCraft writes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -17,17 +17,20 @@ pub enum FormatId {
     PesV1,
     /// Tajima DST.
     Dst,
+    /// Janome JEF.
+    Jef,
 }
 
 impl FormatId {
     /// Every format, in documentation order.
-    pub const ALL: &'static [FormatId] = &[FormatId::PesV1, FormatId::Dst];
+    pub const ALL: &'static [FormatId] = &[FormatId::PesV1, FormatId::Dst, FormatId::Jef];
 
     /// The name people know it by.
     pub const fn name(self) -> &'static str {
         match self {
             FormatId::PesV1 => "PES v1",
             FormatId::Dst => "DST",
+            FormatId::Jef => "JEF",
         }
     }
 
@@ -36,6 +39,7 @@ impl FormatId {
         match self {
             FormatId::PesV1 => "pes",
             FormatId::Dst => "dst",
+            FormatId::Jef => "jef",
         }
     }
 
@@ -49,15 +53,18 @@ impl FormatId {
         match self {
             FormatId::PesV1 => Some(PaletteId::BrotherPec),
             FormatId::Dst => None,
+            FormatId::Jef => Some(PaletteId::Janome),
         }
     }
 
     /// The most colour changes (stops included) the format can record. PES stores the number of colour
-    /// entries minus one in a single byte (255); DST's header has a three-digit `CO:` field (999).
+    /// entries minus one in a single byte (255); DST's header has a three-digit `CO:` field (999). JEF's count is 4
+    /// bytes long, and no source says how many its machines take, so 99 it is, more than a person threads.
     pub const fn max_color_changes(self) -> usize {
         match self {
             FormatId::PesV1 => 255,
             FormatId::Dst => 999,
+            FormatId::Jef => 99,
         }
     }
 }
@@ -78,6 +85,8 @@ pub enum TrimSupport {
 pub enum PaletteId {
     /// The 64 Brother PEC colours.
     BrotherPec,
+    /// The 78 Janome colours.
+    Janome,
 }
 
 impl PaletteId {
@@ -85,6 +94,7 @@ impl PaletteId {
     pub const fn palette(self) -> &'static Palette {
         match self {
             PaletteId::BrotherPec => &BROTHER_PEC,
+            PaletteId::Janome => &JANOME,
         }
     }
 }
@@ -96,6 +106,8 @@ pub struct MachineProfile {
     pub id: &'static str,
     /// Human name, such as "Brother PE800 with its 5 × 7 in hoop", which messages put after "the".
     pub name: &'static str,
+    /// Who makes the machine, such as "Brother": the words its name starts with.
+    pub maker: &'static str,
     /// The sewing field of the hoop.
     pub hoop: Size,
     /// The area where the machine sews most accurately; larger designs get a warning.
@@ -120,6 +132,12 @@ impl MachineProfile {
     /// are what a plan may have (REQ-PLAN-006). The machine's own limits stay its own.
     pub fn writing(&self, format: FormatId) -> MachineProfile {
         MachineProfile { format, ..self.clone() }
+    }
+
+    /// The machine's name and its hoop's, as people say them: "Brother PE800" and "5 × 7 in" (REQ-PRF-005).
+    pub fn machine_and_hoop(&self) -> (&'static str, &'static str) {
+        let (machine, hoop) = self.name.split_once(" with its ").unwrap_or((self.name, ""));
+        (machine, hoop.trim_end_matches(" hoop"))
     }
 
     /// The problems with this profile's values, empty when it is valid (REQ-PRF-001).
@@ -188,4 +206,30 @@ impl MachineProfile {
 /// `130 × 180 mm`.
 fn describe(size: Size) -> String {
     format!("{} × {} mm", size.width.get(), size.height.get())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_format_is_found_by_its_extension_and_named_as_people_know_it() {
+        for format in FormatId::ALL.iter().copied() {
+            let extension = format.extension();
+            assert_eq!([extension, &extension.to_uppercase()].map(FormatId::from_extension), [Some(format); 2]);
+            // "PES v1" is what a `.pes` file holds.
+            assert!(format.name().to_lowercase().starts_with(extension), "{} for .{extension}", format.name());
+        }
+        assert_eq!(FormatId::from_extension("png"), None);
+    }
+
+    /// A file that names its threads by their place in a maker's list has that list, and one without colours has none.
+    #[test]
+    fn a_format_names_its_threads_in_its_maker_s_list() {
+        let maker = |format: FormatId| format.palette().map(|palette| palette.palette().name);
+        assert!(
+            maker(FormatId::PesV1).is_some_and(|name| name.contains("Brother")) && maker(FormatId::Jef).is_some_and(|name| name.contains("Janome"))
+        );
+        assert_eq!(maker(FormatId::Dst), None);
+    }
 }

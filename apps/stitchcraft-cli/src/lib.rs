@@ -18,6 +18,7 @@ pub mod craft_fonts;
 pub mod files;
 pub mod fonts;
 pub mod guide;
+pub mod join;
 pub mod keep;
 pub mod param_schema;
 pub mod photo;

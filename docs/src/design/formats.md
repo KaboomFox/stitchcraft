@@ -3,8 +3,8 @@
 <!-- implements: crates/stitchcraft-formats/src/**, apps/stitchcraft-cli/src/commands/convert.rs, apps/stitchcraft-cli/src/commands/inspect.rs, apps/stitchcraft-cli/src/commands/inspect/** -->
 
 `stitchcraft-formats` encodes a `StitchPlan` into machine files and decodes machine files into plans.
-PES (Brother) and DST (Tajima) come first because the first target machine is a Brother and DST is the
-lingua franca every machine and digitizer reads.
+PES (Brother) and DST (Tajima) came first because the first target machine is a Brother and DST is the
+lingua franca every machine and digitizer reads. JEF (Janome) follows them.
 
 <!-- shot: testsheet-ts-02 -->
 ![TS-02 as it will sew on a machine that cuts no jump. It has 4 red rows of 2 dashes on the left and 4 blue ones on the right. Loose threads join the dashes and the rows on both sides, thinner than the stitches. A green line lies below them, with a gap at its stop.](../images/generated/testsheet-ts-02.png)
@@ -153,6 +153,25 @@ jumps then the final stitch for a sewn move (the thread lies the same way: the n
 end). Header extents are measured in DST axes (y up) over every position the frame visits; `ST` counts the
 records before the end record.
 
+## JEF (Janome)
+
+Most of Janome's home machines read JEF alone. Janome publishes nothing about it. Its layout comes from the EduTech Wiki's and the KDE
+Liberty project's descriptions and from pyembroidery (MIT), where they agree. The module's documentation has the table of
+its header (`crates/stitchcraft-formats/src/jef/mod.rs`, `REQ-FMT-017`).
+
+- **Threads.** The file has the index of each colour in the 78 threads of the Janome palette. The KDE page has the same threads in
+  another order. The order the other 2 sources share is taken. A wrong one would show other colours on the machine's
+  screen, and the threads a person puts on would still be right.
+- **Commands.** A stitch is 2 signed bytes of up to 12.7 mm each way, up being positive. A trim is 3 jumps to nowhere, which a machine
+  obeys when a person has set it to. Like PES, a JEF file says a stop as a change to the same colour. Some writers put colour 0 for a stop, and the
+  reader takes that too.
+- **Hoops.** The header names the hoop by a number. The sources know 5, the largest of 200 × 200 mm. A design that reaches out of it is
+  refused (`SC-E0602`). So the Memory Craft 500E has no profile for its 200 × 280 mm hoop, and the 550E gets DST.
+- **The date** in the header is always the same, so that a design makes the same file on any day.
+- **How it is told apart.** The format has no signature. A file is taken for JEF when where its stitches start fits its number of colours. A JEF+ file isn't read.
+
+No JEF file of StitchCraft's has sewn on a machine yet.
+
 ## Reading
 
 `stitch inspect` and the round-trip tests read machine files back. Readers treat every file as possibly
@@ -170,6 +189,7 @@ and size (`REQ-CLI-008`).
 |---|---|---|
 | PES / PEC | the PEC block of any PES version (`#PES0001` … `#PES0060`), and bare `#PEC0001` files; the block must start with `LA:` | A colour change to the same palette entry is a **stop**, as PEC writes stops. StitchCraft's writer gives different threads different entries, so only threads beyond the palette's 61 colours read back as a stop. Whether the stitch data starts with the **origin field** (below). |
 | DST | the header's label and every record | Three or more jumps in a row are a **trim** before them where something was sewn since the thread was last cut or changed, as DST machines read them (`REQ-FMT-008`); a trim's own spelling at the start of the run — up to 8 jumps of at most 1 mm that end where they started — moves the frame nowhere and is not kept as jumps. Colours: none — each block gets a placeholder thread, and a stop reads as a colour change. |
+| JEF | the colours and every record of a file with no more between them, as JEF+ has | Any run of jumps to nowhere is one **trim**. A change to colour 0 or to the colour that is on is a **stop**. |
 
 **The PEC origin field** (`REQ-FMT-009`). Brother's software, pystitch and StitchCraft write 4 bytes
 before the first record, shaped like a long jump on both axes. They hold the offset from the corner of
@@ -255,7 +275,6 @@ did not report (`REQ-FMT-015`, a property test).
 | Format | Machines | Milestone | Notes |
 |---|---|---|---|
 | EXP | Melco, Bernina | M11 | 2-byte records, `0x80` escape codes for commands |
-| JEF | Janome | M11 | Janome thread table indices; per-palette mapping |
 | VP3 | Husqvarna Viking, Pfaff | M11 | Nested length-prefixed sections; thread descriptions as strings |
 | XXX | Singer | M11 | |
 | U01 | Barudan | M11 | |
@@ -277,6 +296,7 @@ did not report (`REQ-FMT-015`, a property test).
 | `REQ-FMT-008` | DST is read as its machines sew it (three or more jumps in a row after sewing cut the thread), and writing DST reports where they will cut and the plan does not (`SC-I0605`) |
 | `REQ-FMT-011` | A PES design whose top-left corner lies more than 204.7 mm from the start is refused, not written with its origin field wrapped round |
 | `REQ-FMT-012` | PEC thumbnails draw stitches only inside their frames, so the stitch data's end mark is followed by `00` |
+| `REQ-FMT-017` | JEF files name their colours, their hoop and their stitches as the sources agree, and a design larger than the known hoops is refused |
 | `REQ-THREAD-002` | Different threads get different palette entries, of least total difference, and a thread read from a file keeps its entry |
 
 The pyembroidery oracle is a conformance case (`conformance/cases/formats/pyembroidery-oracle.toml`): a

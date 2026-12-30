@@ -17,5 +17,5 @@ patch.pes · PES (#PES0001) · "patch"
   thickness thickest 2.81 fills, at x 8.5, y 26.5 mm
             0.0 mm² in 0 pieces at 4 fills or more (auto_thick_warn_fills)
             0.0 % of the spots with thread at 3.25 fills or more (auto_thick_cap_fills)
-  hoops     100 × 100 mm or larger, 52 of 55 profiles
+  hoops     100 × 100 mm or larger, 90 of 93 profiles
   report    patch.json

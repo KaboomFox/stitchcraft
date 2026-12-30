@@ -890,6 +890,13 @@ macro_rules! codes {
         /// brackets and its width, or as the register's colour letters and a count of threads.
         VcSettNotSet = "SC-E0821", Error, "VectorCraft tartan's sett not set";
 
+        /// StitchCraft Design Settings and the exporters in VectorCraft have a menu of machines and one of hoops. The second
+        /// lists every machine's hoops, since a menu there can't depend on another. The machine chosen doesn't have the hoop
+        /// chosen, so nothing was changed or written: a design planned for another hoop could sew into the frame.
+        ///
+        /// The message names both, and the hint the machine's hoops. Choose one of them, or `usual`, the largest.
+        VcHoopOfAnotherMachine = "SC-E0824", Error, "Hoop of another machine";
+
         /// An element's geometry cannot be used: its path data or its list of points has an error (the path is
         /// stitched up to the error, as SVG viewers draw it), its transform is not valid (it is skipped with
         /// everything inside it), it draws nothing, or it lies more than 10 metres from the document's origin,
@@ -1007,6 +1014,12 @@ macro_rules! codes {
         ///
         /// The message names the group. To sew its strokes, rename it in VectorCraft's Layers panel.
         VcSeamFillsLeftOut = "SC-I0823", Info, "VectorCraft trace's seam fills left out";
+
+        /// A DST file doesn't store thread colours, and the machine stops for each thread. The DST exporter in VectorCraft names the
+        /// threads in that order. The design is as it was, and `stitch export` lists them with every file it writes.
+        ///
+        /// Put them on in that order. "The same again" is a stop in one thread: leave it on, and start the machine again.
+        VcThreadsOfDst = "SC-I0825", Info, "Threads of a DST file, in their order";
 
         /// A design setting that StitchCraft's Design Settings filter keeps with a VectorCraft document does not
         /// read: a length that is not a number of 0 or more, or a machine this StitchCraft doesn't have, as a

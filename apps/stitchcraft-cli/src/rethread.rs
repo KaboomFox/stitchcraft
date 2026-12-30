@@ -133,7 +133,17 @@ pub fn among(rules: &[(String, String)]) -> Vec<Change> {
 
 /// `plan` with each of `changes` made in turn, for a machine that cuts as `trims` says, and what is said of it: `SC-W0507` for a
 /// thread the design hasn't.
-pub fn rethreaded(mut plan: StitchPlan, changes: &[Change], trims: TrimSupport) -> (StitchPlan, Vec<Diagnostic>) {
+pub fn rethreaded(plan: StitchPlan, changes: &[Change], trims: TrimSupport) -> (StitchPlan, Vec<Diagnostic>) {
+    let (mut plan, said) = changed(plan, changes);
+    if !changes.is_empty() {
+        plan.blocks = joined(plan.blocks, trims);
+    }
+    (plan, said)
+}
+
+/// `plan` with each of `changes` made in turn and its parts as they were, for whoever puts them in another order first, and what is
+/// said of it.
+pub fn changed(mut plan: StitchPlan, changes: &[Change]) -> (StitchPlan, Vec<Diagnostic>) {
     let mut said = Vec::new();
     let places = places(&plan);
     for change in changes {
@@ -151,9 +161,6 @@ pub fn rethreaded(mut plan: StitchPlan, changes: &[Change], trims: TrimSupport) 
         if !sewn {
             said.push(unsewn(change, &plan));
         }
-    }
-    if !changes.is_empty() {
-        plan.blocks = joined(plan.blocks, trims);
     }
     (plan, said)
 }
@@ -189,7 +196,7 @@ fn unsewn(change: &Change, plan: &StitchPlan) -> Diagnostic {
 
 /// `blocks` with those in a row of one thread made one. Between them the thread is cut: by a trim, unless there is one, or on a
 /// machine that makes none by a stop.
-fn joined(blocks: Vec<ColorBlock>, trims: TrimSupport) -> Vec<ColorBlock> {
+pub(crate) fn joined(blocks: Vec<ColorBlock>, trims: TrimSupport) -> Vec<ColorBlock> {
     let mut joined: Vec<ColorBlock> = Vec::with_capacity(blocks.len());
     for block in blocks {
         match joined.last_mut().filter(|last| last.thread == block.thread) {

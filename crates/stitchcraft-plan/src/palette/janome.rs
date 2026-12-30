@@ -1,0 +1,100 @@
+//! The Janome palette: the 78 thread colours a JEF file refers to by index.
+//!
+//! Source: the JEF thread table as published in pyembroidery (MIT licence). `NOTICE` records the origin. The EduTech Wiki's list has the
+//! same thread at each index and other RGB values for some of them. The KDE Liberty project's older list has the same threads in another
+//! order. The two that agree are taken, and a wrong one would show on the machine's screen alone: the threads a person puts on are those
+//! StitchCraft lists. A machine shows its own rendering of the thread at an index, and these RGB values are what matching measures against. Index 0 names no thread.
+
+use crate::palette::{Palette, PaletteEntry};
+use crate::profile::PaletteId;
+use crate::thread::Rgb;
+
+const fn e(index: u8, name: &'static str, rgb: u32) -> PaletteEntry {
+    PaletteEntry { index, name, color: Rgb::from_hex(rgb), matchable: true }
+}
+
+/// The Janome palette.
+pub static JANOME: Palette = Palette {
+    id: PaletteId::Janome,
+    name: "Janome",
+    entries: &[
+        e(1, "Black", 0x000000),
+        e(2, "White", 0xFFFFFF),
+        e(3, "Yellow", 0xFFFF17),
+        e(4, "Orange", 0xFF6600),
+        e(5, "Olive Green", 0x2F5933),
+        e(6, "Green", 0x237336),
+        e(7, "Sky", 0x65C2C8),
+        e(8, "Purple", 0xAB5A96),
+        e(9, "Pink", 0xF669A0),
+        e(10, "Red", 0xFF0000),
+        e(11, "Brown", 0xB1704E),
+        e(12, "Blue", 0x0B2F84),
+        e(13, "Gold", 0xE4C35D),
+        e(14, "Dark Brown", 0x481A05),
+        e(15, "Pale Violet", 0xAC9CC7),
+        e(16, "Pale Yellow", 0xFCF294),
+        e(17, "Pale Pink", 0xF999B7),
+        e(18, "Peach", 0xFAB381),
+        e(19, "Beige", 0xC9A480),
+        e(20, "Wine Red", 0x970533),
+        e(21, "Pale Sky", 0xA0B8CC),
+        e(22, "Yellow Green", 0x7FC21C),
+        e(23, "Silver Gray", 0xE5E5E5),
+        e(24, "Gray", 0x889B9B),
+        e(25, "Pale Aqua", 0x98D6BD),
+        e(26, "Baby Blue", 0xB2E1E3),
+        e(27, "Powder Blue", 0x368BA0),
+        e(28, "Bright Blue", 0x4F83AB),
+        e(29, "Slate Blue", 0x386A91),
+        e(30, "Navy Blue", 0x071650),
+        e(31, "Salmon Pink", 0xF999A2),
+        e(32, "Coral", 0xF9676B),
+        e(33, "Burnt Orange", 0xE3311F),
+        e(34, "Cinnamon", 0xE2A188),
+        e(35, "Umber", 0xB59474),
+        e(36, "Blond", 0xE4CF99),
+        e(37, "Sunflower", 0xFFCB00),
+        e(38, "Orchid Pink", 0xE1ADD4),
+        e(39, "Peony Purple", 0xC3007E),
+        e(40, "Burgundy", 0x80004B),
+        e(41, "Royal Purple", 0x540571),
+        e(42, "Cardinal Red", 0xB10525),
+        e(43, "Opal Green", 0xCAE0C0),
+        e(44, "Moss Green", 0x899856),
+        e(45, "Meadow Green", 0x5C941A),
+        e(46, "Dark Green", 0x003114),
+        e(47, "Aquamarine", 0x5DAE94),
+        e(48, "Emerald Green", 0x4CBF8F),
+        e(49, "Peacock Green", 0x007772),
+        e(50, "Dark Gray", 0x595B61),
+        e(51, "Ivory White", 0xFFFFF2),
+        e(52, "Hazel", 0xB15818),
+        e(53, "Toast", 0xCB8A07),
+        e(54, "Salmon", 0x986C80),
+        e(55, "Cocoa Brown", 0x98692D),
+        e(56, "Sienna", 0x4D3419),
+        e(57, "Sepia", 0x4C330B),
+        e(58, "Dark Sepia", 0x33200A),
+        e(59, "Violet Blue", 0x523A97),
+        e(60, "Blue Ink", 0x0D217E),
+        e(61, "Sola Blue", 0x1E77AC),
+        e(62, "Green Dust", 0xB2DD53),
+        e(63, "Crimson", 0xF33689),
+        e(64, "Floral Pink", 0xDE649E),
+        e(65, "Wine", 0x984161),
+        e(66, "Olive Drab", 0x4C5612),
+        e(67, "Meadow", 0x4C881F),
+        e(68, "Mustard", 0xE4DE79),
+        e(69, "Yellow Ocher", 0xCB8A1A),
+        e(70, "Old Gold", 0xCBA21C),
+        e(71, "Honey Dew", 0xFF9805),
+        e(72, "Tangerine", 0xFCB257),
+        e(73, "Canary Yellow", 0xFFE505),
+        e(74, "Vermilion", 0xF0331F),
+        e(75, "Bright Green", 0x1A842D),
+        e(76, "Ocean Blue", 0x386CAE),
+        e(77, "Beige Gray", 0xE3C4B4),
+        e(78, "Bamboo", 0xE3AC81),
+    ],
+};

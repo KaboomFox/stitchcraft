@@ -68,6 +68,9 @@ The gates of a merge stay as they are, for the core and for a rule that is kept.
   dependencies; every module starts with `//!` docs explaining *why*. Update docs in the same PR as the
   behaviour. Write them plainly, as `docs/src/contributing/writing-style.md` says: `cargo xtask prose`
   checks the lines a branch adds.
+- **In the app, in VectorCraft and for an agent.** A person uses StitchCraft in the simple app, by hand with the VectorCraft plug-ins,
+  or through an agent (`stitch mcp`). What one of them can do is added to the other two in the same step. Where it doesn't fit one, the
+  pull request says why, and what is still to come gets a roadmap row.
 - **One roadmap step per PR,** titled with its id (`M3.4: running stitch even spacing`).
 
 ## Commands

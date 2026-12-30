@@ -1,7 +1,7 @@
 //! Thread palettes and nearest-colour matching.
 //!
 //! Some formats store a palette index per colour block instead of a colour (PES stores Brother PEC
-//! indices). Writing such a format means picking, for each thread, the palette entry that looks most like
+//! indices, and JEF Janome's). Writing such a format means picking, for each thread, the palette entry that looks most like
 //! it: the smallest CIEDE2000 difference ([`color`]), ties broken by the lower index so the choice never
 //! depends on iteration order.
 //!
@@ -28,8 +28,10 @@ mod least;
 mod words;
 
 mod brother_pec;
+mod janome;
 
 pub use brother_pec::BROTHER_PEC;
+pub use janome::JANOME;
 pub use words::words;
 
 use std::collections::{BTreeMap, BTreeSet};

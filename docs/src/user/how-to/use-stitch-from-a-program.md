@@ -67,7 +67,7 @@ Tell your agent's program to start the server with the folders it may use. Most 
 ```
 
 - **`--read-root`** names a folder with your designs, pictures and fonts, and **`--write-root`** one for what the agent makes.
-  It reaches no file outside them. A file in the second is replaced when the agent gives its name again, so keep your own files out of it.
+  It reaches no file outside them. Of the second folder it reads back only what it made since it started. A file in the second is replaced when the agent gives its name again, so keep your own files out of it.
 - **`--vectorcraft-cli`** names VectorCraft's command line when it isn't on the `PATH`. Tracing a PNG or JPEG picture needs it.
 
 ### Draw and sew through one server

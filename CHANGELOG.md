@@ -20,6 +20,13 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M11.1, for owners of a Janome. Its home machines read JEF files, and StitchCraft now writes them for hoops of up to 200 × 200 mm (`REQ-FMT-017`). It reads them too. The simple
+  app and the exporters in VectorCraft have it too, and the Janome Memory Craft 500E has a profile. No Janome has sewn one yet.
+- M17.14: the plug-ins' download has the machine's threads as swatches for VectorCraft, and an export of a DST file there names the
+  threads in the order the machine stops for them (`SC-I0825`, `REQ-VC-042`).
+- M16.16: 39 more machines have profiles, with 87 hoops. They are of Baby Lock, BERNINA, Brother, Husqvarna Viking, Janome and PFAFF. Each names the maker's page its size is from
+  (`REQ-PRF-005`). None has sewn for the project yet, and each says so. In the simple app a person picks the maker and then
+  the machine by its name, and is told the smallest hoop their design fits. In VectorCraft the machine and its hoop are 2 menus, in place of one of profile ids (`REQ-VC-041`). The instructions of `stitch mcp` tell the agent to find out the machine before it plans. A profile in a report names its maker, and `stitch inspect` says the smallest hoop that holds a design in place of every profile.
 - M13.153: `stitch plan` takes a fifth less time over a picture, and over a third less where it took longest. The designs are the same
   (`REQ-AUTO-274`).
 - M13.152: a letter that pokes out of a text marker sews once. It was sewn as it was traced and in the font as well, where the marker
@@ -27,9 +34,6 @@ What a user can do with this version, before its first release. The entries belo
 - M13.151: small words of a picture sew in Glacial Tiny, a font for capital letters from 2.8 to 8.4 mm, now built into the plug-ins. A
   marked word whose font is too wide for its place even at its smallest is set in the next that fits. A bold text object 4 to
   12 mm in font size sews in Glacial Tiny, where it sewed in Small Font (`REQ-AUTO-081`, `REQ-AUTO-082`, `REQ-FONT-022`).
-- M16.16: there are profiles for 27 more machines of Brother and Baby Lock, with 52 hoops. Each names the maker's page its size is from
-  (`REQ-PRF-005`). None has sewn for the project yet, and each says so. In the simple app a person picks the machine by its name and then
-  its hoop, and `stitch inspect` says the smallest hoop that holds a design in place of every profile.
 - M16.9: in the simple app a person presses a spool and picks another of the machine's threads. `stitch plan`, `stitch lettering` and
   `stitch convert` have `--thread` for it, which moves no stitch (`REQ-CLI-068`), and `stitch convert` has `--preview`.
 - M13.150: a word of a picture that is sewn in a font stays in its place. A font wider than the picture's letters is set smaller until the

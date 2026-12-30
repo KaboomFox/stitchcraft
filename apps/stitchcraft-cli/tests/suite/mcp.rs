@@ -121,6 +121,8 @@ fn req_cli_052_the_server_says_who_it_is_in_the_version_a_client_speaks() {
         (&json!("stitchcraft"), &json!({ "tools": {} }))
     );
     assert_eq!((&answers[2]["result"], &answers[3]["error"]["code"]), (&json!({}), &json!(-32602)));
+    let told = answers[0]["result"]["instructions"].as_str().unwrap();
+    assert!(told.contains("ask which embroidery machine the person has") && told.ends_with("Brother PE800 with its 5 × 7 in hoop."), "{told}");
 }
 
 #[test]
@@ -142,6 +144,7 @@ fn req_cli_053_each_command_is_a_tool_with_its_own_arguments() {
             "compare",
             "preview",
             "convert",
+            "join",
             "profiles",
             "palette",
             "cutout",
@@ -157,7 +160,7 @@ fn req_cli_053_each_command_is_a_tool_with_its_own_arguments() {
     let plan = &listed[1];
     assert_eq!(plan["inputSchema"]["required"], json!(["design", "output"]));
     let of = |name: &str| &plan["inputSchema"]["properties"][name];
-    assert_eq!((&of("auto")["type"], &of("format")["enum"]), (&json!("boolean"), &json!(["pes", "dst"])));
+    assert_eq!((&of("auto")["type"], &of("format")["enum"]), (&json!("boolean"), &json!(["pes", "dst", "jef"])));
     assert_eq!((&of("set")["type"], &of("design")["type"], &of("size")["type"]), (&json!("array"), &json!("string"), &json!(["string", "number"])));
     assert!(of("design")["description"].is_string() && listed[9]["inputSchema"]["properties"]["scale"]["default"].is_string());
     let read_only: Vec<&str> = (listed.as_array().unwrap().iter())
@@ -165,6 +168,20 @@ fn req_cli_053_each_command_is_a_tool_with_its_own_arguments() {
         .map(|tool| tool["name"].as_str().unwrap())
         .collect();
     assert_eq!(read_only, ["folders", "inspect", "profiles", "describe", "explain"]);
+}
+
+#[test]
+fn req_cli_069_an_agent_joins_a_design_it_may_only_read_with_one_it_made() {
+    let dir = folders("join");
+    let name = ("tools/call", json!({ "name": "convert", "arguments": { "file": "in/sheet.pes", "output": "out/name.pes" } }));
+    let both = json!({ "first": "in/sheet.pes", "added": "out/name.pes", "output": "out/both.pes", "at": "-2,30", "preview": "out/both.png" });
+    let join = ("tools/call", json!({ "name": "join", "arguments": both }));
+    let joined = ask(&dir, &[name, join])[1]["result"].clone();
+    assert_eq!(joined["isError"], false, "{joined}");
+    let report = |file: &str| call(&dir, "inspect", &json!({ "file": file }))["structuredContent"].clone();
+    let (one, both) = (report("in/sheet.pes"), &joined["structuredContent"]);
+    assert_eq!(both["stitches"].as_u64(), one["stitches"].as_u64().map(|stitches| 2 * stitches));
+    assert!(picture(&joined).is_some_and(|image| image.starts_with(PNG)), "the agent sees what comes out");
 }
 
 #[test]
@@ -218,6 +235,14 @@ fn req_cli_054_an_agent_reads_and_writes_only_in_the_folders_named() {
     // The folder to write in isn't one to read in.
     std::fs::write(dir.join("out").join("own.pes"), &private).unwrap();
     refused("inspect", json!({ "file": "out/own.pes" }), "read");
+    // What the server wrote itself it reads back, also under another name for its folder, and the next server doesn't.
+    let make = |file: &str| ("tools/call", json!({ "name": "convert", "arguments": { "file": file, "output": "out/made.pes" } }));
+    let look = |file: &str| ("tools/call", json!({ "name": "inspect", "arguments": { "file": file } }));
+    let answers = ask(&dir, &[look("out/made.pes"), make("in/sheet.pes"), look("in/../out/made.pes"), look("out/own.pes")]);
+    let wrong: Vec<bool> = answers.iter().map(|answer| answer["result"]["isError"] == true).collect();
+    assert_eq!(wrong, [true, false, false, true], "{answers:?}");
+    refused("inspect", json!({ "file": "out/made.pes" }), "read");
+    std::fs::remove_file(dir.join("out").join("made.pes")).unwrap();
     // Nor is a program an agent's to name.
     let program = call(&dir, "plan", &json!({ "design": "in/strokes.svg", "output": "out/a.pes", "vectorcraft_cli": "/bin/sh" }));
     assert!(program["isError"] == true && said(&program).contains("no argument `vectorcraft_cli`"));

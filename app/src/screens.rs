@@ -38,7 +38,7 @@ pub fn take(options: eframe::NativeOptions, folder: PathBuf) -> eframe::Result {
                 save: Box::new(move |name| Some(saved.join(name))),
             };
             let left =
-                vec!["10-saved", "9-in-the-hoop", "8-other-thread", "7-spools", "6-look", "5-name-sewn", "4-name", "3-start", "2-hoop", "1-machine"];
+                vec!["10-saved", "9-in-the-hoop", "8-other-thread", "7-spools", "6-look", "5-name-sewn", "4-name", "3-start", "2-machine", "1-maker"];
             Ok(Box::new(Walk { app: App::new(&cc.egui_ctx, Programs::find(), ask, None), folder, left, still: 0, asked: None }))
         }),
     )

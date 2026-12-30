@@ -22,7 +22,8 @@ const AUTO: &str = "auto";
 
 /// The machine formats, each a module of its own whose exporter writes the document in that format, from
 /// VectorCraft 0.14, and how a file of it starts.
-const FORMATS: [(&str, &[u8]); 2] = [("pes", b"#PES0001"), ("dst", b"LA:")];
+// A JEF file starts with where its stitches start: 116 and 8 for its one colour.
+const FORMATS: [(&str, &[u8]); 3] = [("pes", b"#PES0001"), ("dst", b"LA:"), ("jef", &[124, 0, 0, 0, 20])];
 
 /// The module `name`, *hello*, a stitch family's or a machine format's, which `cargo xtask compat contract`
 /// built for wasm32-unknown-unknown into the folder `STITCHCRAFT_PLUGINS` names.
@@ -502,7 +503,11 @@ fn each_exporter_installs_as_an_exporter_of_its_format() {
         // automatically (`REQ-VC-036`), and the machine is the one the document keeps, or else the
         // reference machine (`REQ-VC-013`).
         let defaults = manifest.defaults();
-        assert_eq!((defaults.get("auto"), defaults.get("profile")), (Some(&json!(true)), Some(&json!("document"))), "{format}");
+        assert_eq!(
+            (defaults.get("auto"), defaults.get("machine"), defaults.get("hoop")),
+            (Some(&json!(true)), Some(&json!("document")), Some(&json!("usual"))),
+            "{format}"
+        );
     }
 }
 
@@ -557,10 +562,10 @@ fn req_vc_011_each_exporter_writes_its_format_and_nothing_when_an_error_is_said(
         let file = base64_decoded(&out.data_base64);
         assert!(file.starts_with(start), "{format}");
         // The small hoop's field is 20 × 60 mm, too small for the square.
-        let small = export::run(&plugin, &square, &json!({"profile": "brother-pe800-small"}), target).unwrap_err().to_string();
+        let small = export::run(&plugin, &square, &json!({"hoop": "small"}), target).unwrap_err().to_string();
         assert!(small.starts_with("plug-in failed: error SC-E0701: "), "{format}: {small}");
-        // A profile the dialog doesn't offer is refused before the exporter runs.
-        assert!(matches!(export::run(&plugin, &square, &json!({"profile": "singer"}), target), Err(Error::Params(_))), "{format}");
+        // A machine the dialog doesn't offer is refused before the exporter runs.
+        assert!(matches!(export::run(&plugin, &square, &json!({"machine": "singer"}), target), Err(Error::Params(_))), "{format}");
         let nothing = export::run(&plugin, &document(&[]), &json!({}), target).unwrap_err().to_string();
         assert!(nothing.starts_with("plug-in failed: error SC-E0010: "), "{format}: {nothing}");
     }
@@ -638,15 +643,18 @@ fn req_vc_013_the_settings_filter_keeps_the_machine_each_exporter_plans_for() {
     let mut doc: Document = serde_json::from_value(file["document"].clone()).unwrap();
     let before = serde_json::to_value(&doc).unwrap();
     let inputs = objects::filter_targets(&doc, &[NodeId(2)]);
-    let dialog = manifest.resolve_params(&json!({"profile": "brother-pe800-small", "min_stitch_len_mm": 1.5, "rotate_on_export": "90"})).unwrap();
+    let dialog =
+        manifest.resolve_params(&json!({"machine": "Brother PE800", "hoop": "small", "min_stitch_len_mm": 1.5, "rotate_on_export": "90"})).unwrap();
     let mut params = dialog.clone();
     params.insert("_context".into(), json!({"mode": "filter", "bounds": null, "artboard": null, "documentData": null}));
     let out = plugin.run(&objects::encode_input(&doc, &inputs), &serde_json::to_vec(&params).unwrap()).unwrap();
     let Output { objects: changed, document_data, .. } = objects::decode_output(&out).unwrap();
-    // What it keeps is its dialog's values, the turn on export as its number of degrees rather than the id of
+    // What it keeps is its dialog's values, the machine and its hoop as the id of their profile, the turn on export as its number of degrees rather than the id of
     // its choice, and the document is as it was: the host refuses any effect records the filter would give
     // its objects.
     let mut kept = dialog.clone();
+    assert!(kept.remove("machine").is_some() && kept.remove("hoop").is_some());
+    kept.insert("profile".into(), json!("brother-pe800-small"));
     kept.insert("rotate_on_export".into(), json!(90.0));
     assert_eq!(document_data, Some(Some(Value::Object(kept))));
     let refuse = admits(|_, _| Err("the filter changes no effect".to_string()));
@@ -659,7 +667,7 @@ fn req_vc_013_the_settings_filter_keeps_the_machine_each_exporter_plans_for() {
         let target = export::Target { extension: format, name: "Poster" };
         let kept = export::run(&exporter, &saved, &json!({}), target).unwrap_err().to_string();
         assert!(kept.starts_with("plug-in failed: error SC-E0701: "), "{format}: {kept}");
-        let named = export::run(&exporter, &saved, &json!({"profile": "brother-pe800-5x7"}), target).unwrap_or_else(|e| panic!("{format}: {e}"));
+        let named = export::run(&exporter, &saved, &json!({"machine": "Brother PE800"}), target).unwrap_or_else(|e| panic!("{format}: {e}"));
         assert!(base64_decoded(&named.data_base64).starts_with(start), "{format}");
     }
 }

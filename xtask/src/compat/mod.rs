@@ -434,6 +434,7 @@ mod tests {
                 "auto",
                 "pes",
                 "dst",
+                "jef",
                 "settings",
                 "stroke-to-satin",
                 "testsheet",
@@ -447,8 +448,8 @@ mod tests {
         assert_eq!(
             kinds,
             [
-                "effect", "effect", "effect", "effect", "effect", "exporter", "exporter", "filter", "filter", "filter", "filter", "filter", "filter",
-                "effect"
+                "effect", "effect", "effect", "effect", "effect", "exporter", "exporter", "exporter", "filter", "filter", "filter", "filter",
+                "filter", "filter", "effect"
             ]
         );
         assert_eq!(modules().into_iter().filter(|name| heavy(name)).collect::<Vec<_>>(), ["stroke-to-satin", "route-satins", "route-runs"]);

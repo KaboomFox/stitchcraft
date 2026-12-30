@@ -777,3 +777,535 @@ Baby Lock Radiance with its 4 × 4 in hoop
 | Thread palette | Brother PEC |
 
 **Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `janome-memory-craft-500e-sq20b`
+
+Janome Memory Craft 500E with its SQ20b hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 200 × 200 mm |
+| File format | JEF |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Janome |
+
+**Evidence.** Not sewn yet. Hoop: https://janome.com/machines/embroidery/memory-craft-500e (2026-12-29). Reads JEF: https://janome.com/machines/embroidery/memory-craft-500e (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `janome-memory-craft-500e-re20b`
+
+Janome Memory Craft 500E with its RE20b hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 140 × 200 mm |
+| File format | JEF |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Janome |
+
+**Evidence.** Not sewn yet. Hoop: https://janome.com/machines/embroidery/memory-craft-500e (2026-12-29). Reads JEF: https://janome.com/machines/embroidery/memory-craft-500e (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `janome-memory-craft-500e-sq14b`
+
+Janome Memory Craft 500E with its SQ14b hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 140 × 140 mm |
+| File format | JEF |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Janome |
+
+**Evidence.** Not sewn yet. Hoop: https://janome.com/machines/embroidery/memory-craft-500e (2026-12-29). Reads JEF: https://janome.com/machines/embroidery/memory-craft-500e (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `janome-memory-craft-550e-re36b`
+
+Janome Memory Craft 550E with its RE36b hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 200 × 360 mm |
+| File format | DST |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://janome.com.au/product/memory-craft-550e-limited-edition/ (2026-12-29). Reads DST: https://www.janome.com/products/machines/?c=1 (2026-12-29). Its own type is JEF. The maker says that the person can set it to cut the jump threads. From which length isn't said, so it is taken not to. Stitch limits: the reference machine's.
+
+## `janome-memory-craft-550e-sq20b`
+
+Janome Memory Craft 550E with its SQ20b hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 200 × 200 mm |
+| File format | DST |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://janome.com.au/product/memory-craft-550e-limited-edition/ (2026-12-29). Reads DST: https://www.janome.com/products/machines/?c=1 (2026-12-29). Its own type is JEF. The maker says that the person can set it to cut the jump threads. From which length isn't said, so it is taken not to. Stitch limits: the reference machine's.
+
+## `janome-memory-craft-550e-re20b`
+
+Janome Memory Craft 550E with its RE20b hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 140 × 200 mm |
+| File format | DST |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://janome.com.au/product/memory-craft-550e-limited-edition/ (2026-12-29). Reads DST: https://www.janome.com/products/machines/?c=1 (2026-12-29). Its own type is JEF. The maker says that the person can set it to cut the jump threads. From which length isn't said, so it is taken not to. Stitch limits: the reference machine's.
+
+## `janome-memory-craft-550e-sq14b`
+
+Janome Memory Craft 550E with its SQ14b hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 140 × 140 mm |
+| File format | DST |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://janome.com.au/product/memory-craft-550e-limited-edition/ (2026-12-29). Reads DST: https://www.janome.com/products/machines/?c=1 (2026-12-29). Its own type is JEF. The maker says that the person can set it to cut the jump threads. From which length isn't said, so it is taken not to. Stitch limits: the reference machine's.
+
+## `bernina-b-500-midi-158`
+
+BERNINA B 500 with its Midi hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 158 × 265 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `bernina-b-500-medium`
+
+BERNINA B 500 with its Medium hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 100 × 130 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `bernina-b-535-midi-158`
+
+BERNINA B 535 with its Midi hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 158 × 265 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `bernina-b-535-medium`
+
+BERNINA B 535 with its Medium hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 100 × 130 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `bernina-b-570-qe-midi-158`
+
+BERNINA B 570 QE with its Midi hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 158 × 265 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `bernina-b-570-qe-medium`
+
+BERNINA B 570 QE with its Medium hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 100 × 130 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `bernina-b-590-midi-158`
+
+BERNINA B 590 with its Midi hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 158 × 265 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `bernina-b-590-medium`
+
+BERNINA B 590 with its Medium hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 100 × 130 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `bernina-b-700-maxi`
+
+BERNINA B 700 with its Maxi hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 210 × 400 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `bernina-b-700-midi`
+
+BERNINA B 700 with its Midi hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 165 × 265 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `bernina-b-700-medium`
+
+BERNINA B 700 with its Medium hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 100 × 130 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `bernina-b-735-maxi`
+
+BERNINA B 735 with its Maxi hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 210 × 400 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `bernina-b-735-midi`
+
+BERNINA B 735 with its Midi hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 165 × 265 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `bernina-b-735-medium`
+
+BERNINA B 735 with its Medium hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 100 × 130 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `bernina-b-770-qe-maxi`
+
+BERNINA B 770 QE with its Maxi hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 210 × 400 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `bernina-b-770-qe-midi`
+
+BERNINA B 770 QE with its Midi hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 165 × 265 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `bernina-b-770-qe-medium`
+
+BERNINA B 770 QE with its Medium hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 100 × 130 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `bernina-b-790-maxi`
+
+BERNINA B 790 with its Maxi hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 210 × 400 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `bernina-b-790-midi`
+
+BERNINA B 790 with its Midi hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 165 × 265 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `bernina-b-790-medium`
+
+BERNINA B 790 with its Medium hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 100 × 130 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `bernina-b-880-jumbo`
+
+BERNINA B 880 with its Jumbo hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 260 × 400 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `bernina-b-880-maxi`
+
+BERNINA B 880 with its Maxi hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 210 × 400 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `bernina-b-880-midi`
+
+BERNINA B 880 with its Midi hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 165 × 265 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `bernina-b-880-medium`
+
+BERNINA B 880 with its Medium hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 100 × 130 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `pfaff-creative-icon-supreme`
+
+PFAFF creative icon with its Supreme hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 260 × 360 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://www.manualslib.com/manual/1319655/Pfaff-Creative-Icon.html (2026-12-29). Reads PES: its user's guide, page 199 (2026-12-29). Its own type is VP3. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `pfaff-creative-icon-elite`
+
+PFAFF creative icon with its Elite hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 200 × 260 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://www.manualslib.com/manual/1319655/Pfaff-Creative-Icon.html (2026-12-29). Reads PES: its user's guide, page 199 (2026-12-29). Its own type is VP3. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `pfaff-creative-icon-square`
+
+PFAFF creative icon with its Square hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 120 × 120 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://www.manualslib.com/manual/1319655/Pfaff-Creative-Icon.html (2026-12-29). Reads PES: its user's guide, page 199 (2026-12-29). Its own type is VP3. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+
+## `husqvarna-viking-designer-epic-3-regal`
+
+Husqvarna Viking Designer Epic 3 with its Regal hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 260 × 465 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://cdn.shopify.com/s/files/1/1106/5488/files/Designer_Epic_3_Features_Benefits_8.5x11_Canada.pdf (2026-12-29). Reads PES: its user's guide, File Formats (2026-12-29). Its own type is VP4. The maker says that the person can set it to cut the jump threads. From which length isn't said, so it is taken not to. Stitch limits: the reference machine's.
+
+## `husqvarna-viking-designer-epic-3-royal`
+
+Husqvarna Viking Designer Epic 3 with its Royal hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 200 × 360 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://cdn.shopify.com/s/files/1/1106/5488/files/Designer_Epic_3_Features_Benefits_8.5x11_Canada.pdf (2026-12-29). Reads PES: its user's guide, File Formats (2026-12-29). Its own type is VP4. The maker says that the person can set it to cut the jump threads. From which length isn't said, so it is taken not to. Stitch limits: the reference machine's.
+
+## `husqvarna-viking-designer-epic-3-jewel`
+
+Husqvarna Viking Designer Epic 3 with its Jewel hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 150 × 240 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://cdn.shopify.com/s/files/1/1106/5488/files/Designer_Epic_3_Features_Benefits_8.5x11_Canada.pdf (2026-12-29). Reads PES: its user's guide, File Formats (2026-12-29). Its own type is VP4. The maker says that the person can set it to cut the jump threads. From which length isn't said, so it is taken not to. Stitch limits: the reference machine's.
+
+## `husqvarna-viking-designer-epic-3-square`
+
+Husqvarna Viking Designer Epic 3 with its Square hoop
+
+| Fact | Value |
+|---|---|
+| Hoop (sewing field) | 120 × 120 mm |
+| File format | PES v1 |
+| Stitch length | 0.3 mm to 12 mm (lock stitches from 0.2 mm) |
+| Trims | none: cut jump threads by hand |
+| Thread palette | Brother PEC |
+
+**Evidence.** Not sewn yet. Hoop: https://cdn.shopify.com/s/files/1/1106/5488/files/Designer_Epic_3_Features_Benefits_8.5x11_Canada.pdf (2026-12-29). Reads PES: its user's guide, File Formats (2026-12-29). Its own type is VP4. The maker says that the person can set it to cut the jump threads. From which length isn't said, so it is taken not to. Stitch limits: the reference machine's.

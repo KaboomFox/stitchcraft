@@ -224,7 +224,7 @@ pub(super) fn through(tool: &Tool, designs: &[(&str, &[u8])], output: &str, argu
         given.insert((*name).to_string(), json!(file));
     }
     given.insert("output".to_string(), json!(folder.join(output)));
-    let own = Reach { read: vec![folder.clone()], write: vec![folder.clone()], vectorcraft_cli: None };
+    let own = Reach { read: vec![folder.clone()], write: vec![folder.clone()], vectorcraft_cli: None, made: std::cell::RefCell::default() };
     let mut answer = super::called(tool, &Value::Object(given), &own);
     unnamed(&mut answer, &folder);
     Ok(answer)
