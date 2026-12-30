@@ -299,3 +299,31 @@ fn req_cli_042_two_rims_are_painted_apart_and_more_work_than_the_budget_has_is_s
     assert!(within(needs).is_ok_and(|painted| painted.is_some()));
     assert!(within(needs - 1).is_err());
 }
+
+#[test]
+fn req_cli_042_a_line_far_from_every_colour_goes_to_the_colours_beside_it() {
+    // The hairline of a patch's border: black, which isn't traced, and nearest to a blue that no blend of white and red looks like.
+    const NAVY: Pixel = [0, 70, 127, 255];
+    let traced = [WHITE, RED, NAVY];
+    let line = |line: &dyn Fn(usize) -> Pixel| {
+        drawn(|x, y| match x {
+            0..10 => WHITE,
+            10 => line(y),
+            _ => RED,
+        })
+    };
+    let away = |pixel: Pixel| apart(lab([pixel[0], pixel[1], pixel[2]]), colour(rgb(NAVY)));
+    // Greys and blues from the blue to black, on both sides of the bound.
+    let (near, far) = ([0, 31, 57, 255], [0, 25, 46, 255]);
+    assert!((FAR - 6.0..FAR).contains(&away(near)) && (FAR..FAR + 6.0).contains(&away(far)), "{} {}", away(near), away(far));
+    assert_eq!(painted_in(&line(&|_| BLACK), &traced, &[]), Some(line(&|_| WHITE)));
+    assert_eq!(painted_in(&line(&|_| far), &traced, &[]), Some(line(&|_| WHITE)));
+    assert_eq!(painted_in(&line(&|_| near), &traced, &[]), None);
+    // More than half of its pixels have to be that far, and with exactly half it stays.
+    for (black, goes) in [(12, false), (13, true)] {
+        assert_eq!(painted_in(&line(&|y| if y < black { BLACK } else { near }), &traced, &[]).is_some(), goes, "{black}");
+    }
+    // A colour a person keeps has none, and neither has a line with one ground all round, whatever its colour.
+    assert_eq!(painted_in(&line(&|_| BLACK), &traced, &[NAVY]), None);
+    assert_eq!(painted_in(&drawn(|x, _| if x == 10 { BLACK } else { WHITE }), &traced, &[]), None);
+}
