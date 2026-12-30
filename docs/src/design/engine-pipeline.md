@@ -570,7 +570,7 @@ other. The command line's starts a second thread. The second plan hears of the f
 by then and shows too little loose thread, the second isn't begun, and else it is dropped later: time decides what work is
 wasted, and never what is sewn. On 2026-12-30 the slowest patch took 60 seconds for 72, and 1.06 GB of memory for 0.85.
 
-Nothing else is built, and no roadmap step plans it. The engine plans every element on every run and keeps no cache. If more
+Nothing else is built, and no roadmap step plans it. The engine plans every element on every run, without a cache. If more
 comes, it keeps to this:
 
 - **Cache:** a group's key would hold what makes its stitches: the element's shape and parameters, its

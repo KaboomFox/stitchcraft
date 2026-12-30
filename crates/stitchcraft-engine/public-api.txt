@@ -1274,6 +1274,9 @@ pub fn stitchcraft_engine::testsheets::TestSheet::uses_file_features(&self) -> b
 pub const stitchcraft_engine::testsheets::STITCH_LEN: f64
 pub static stitchcraft_engine::testsheets::SHEETS: &[stitchcraft_engine::testsheets::TestSheet]
 pub fn stitchcraft_engine::testsheets::find(&str) -> core::option::Option<&'static stitchcraft_engine::testsheets::TestSheet>
+pub struct stitchcraft_engine::InTurn
+impl stitchcraft_engine::Two for stitchcraft_engine::InTurn
+pub fn stitchcraft_engine::InTurn::both<A, B: core::marker::Send>(&self, impl core::ops::function::FnOnce() -> A, impl core::ops::function::FnOnce() -> B + core::marker::Send) -> (A, core::option::Option<B>)
 pub struct stitchcraft_engine::Laid
 impl stitchcraft_engine::Laid
 pub fn stitchcraft_engine::Laid::in_hoop(&self, stitchcraft_core::units::Point) -> core::option::Option<stitchcraft_core::units::Point>
@@ -1296,6 +1299,10 @@ pub stitchcraft_engine::StoppedArea::over: alloc::vec::Vec<usize>
 pub stitchcraft_engine::StoppedArea::parts: alloc::vec::Vec<stitchcraft_engine::normalize::region::Polygon>
 pub stitchcraft_engine::StoppedArea::thread: stitchcraft_plan::thread::Rgb
 pub const stitchcraft_engine::MOST_CHANGES: usize
+pub trait stitchcraft_engine::Two
+pub fn stitchcraft_engine::Two::both<A, B: core::marker::Send>(&self, impl core::ops::function::FnOnce() -> A, impl core::ops::function::FnOnce() -> B + core::marker::Send) -> (A, core::option::Option<B>)
+impl stitchcraft_engine::Two for stitchcraft_engine::InTurn
+pub fn stitchcraft_engine::InTurn::both<A, B: core::marker::Send>(&self, impl core::ops::function::FnOnce() -> A, impl core::ops::function::FnOnce() -> B + core::marker::Send) -> (A, core::option::Option<B>)
 pub fn stitchcraft_engine::plan(&stitchcraft_engine::design::Design, &stitchcraft_plan::profile::MachineProfile, &stitchcraft_core::budget::Budget) -> stitchcraft_engine::PlanOutcome
-pub fn stitchcraft_engine::plan_tidy(&stitchcraft_engine::design::Design, &stitchcraft_plan::profile::MachineProfile, &stitchcraft_core::budget::Budget) -> stitchcraft_engine::PlanOutcome
-pub fn stitchcraft_engine::plan_within(&stitchcraft_engine::design::Design, &stitchcraft_plan::profile::MachineProfile, &stitchcraft_core::budget::Budget, usize) -> core::result::Result<stitchcraft_engine::PlanOutcome, stitchcraft_engine::Stopped>
+pub fn stitchcraft_engine::plan_tidy(&stitchcraft_engine::design::Design, &stitchcraft_plan::profile::MachineProfile, &stitchcraft_core::budget::Budget, &impl stitchcraft_engine::Two) -> stitchcraft_engine::PlanOutcome
+pub fn stitchcraft_engine::plan_within(&stitchcraft_engine::design::Design, &stitchcraft_plan::profile::MachineProfile, &stitchcraft_core::budget::Budget, usize, &impl stitchcraft_engine::Two) -> core::result::Result<stitchcraft_engine::PlanOutcome, stitchcraft_engine::Stopped>

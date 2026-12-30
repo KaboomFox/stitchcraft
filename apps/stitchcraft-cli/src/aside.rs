@@ -7,8 +7,8 @@ use std::sync::{Mutex, PoisonError};
 
 use stitchcraft_engine::Two;
 
-/// The stack of the second thread, in bytes: as much as a program's first thread has.
-const STACK: usize = 8 * 1024 * 1024;
+/// The stack of the second thread, in bytes: 8 MiB, as much as a program's first thread has.
+const STACK: usize = 8_388_608;
 
 /// At once, on this thread and another. Where the system starts no other thread, one after the other.
 #[derive(Clone, Copy, Debug)]
@@ -73,8 +73,8 @@ mod tests {
     }
 
     #[test]
-    #[should_panic(expected = "broken aside")]
     fn req_cli_076_a_crash_aside_is_a_crash() {
-        AtOnce.both(|| (), || panic!("broken aside"));
+        let broken = std::panic::catch_unwind(|| AtOnce.both(|| (), || panic!("broken aside"))).map(|_: ((), Option<()>)| ());
+        assert_eq!(broken.unwrap_err().downcast_ref::<&str>(), Some(&"broken aside"));
     }
 }
