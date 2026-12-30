@@ -1093,10 +1093,16 @@ fn written_as_exported(document: &[u8], machine: &str, bytes: &[u8], warnings: &
             file.len()
         ));
     }
+    // The threads of a file without colours, which `stitch export` lists apart from what it says.
+    let is_thread = |line: &&String| line.starts_with(&format!("info {}: ", Code::VcThreadsOfDst.id()));
+    if format.palette().is_none() != warnings.iter().any(|line| is_thread(&line)) {
+        return Err(format!("the export names the threads of a file with colours, or not those of one without: {warnings:?}"));
+    }
+    let warnings: Vec<String> = warnings.iter().filter(|line| !is_thread(line)).cloned().collect();
     if said != warnings {
         // Only what one says and the other doesn't: a log cuts a long line, and the lists are long.
         let only = |these: &[String], those: &[String]| these.iter().filter(|line| !those.contains(line)).cloned().collect::<Vec<_>>();
-        let (warned, said) = (only(warnings, &said), only(&said, warnings));
+        let (warned, said) = (only(&warnings, &said), only(&said, &warnings));
         return Err(format!("the export warned {warned:?}, and `stitch export` says {said:?}, where they differ"));
     }
     Ok(())
