@@ -1,6 +1,6 @@
 # Install StitchCraft
 
-The [VectorCraft plug-ins](#the-vectorcraft-plug-ins) are a download. The `stitch` command has none yet: build it from its
+There is no download yet. Build the `stitch` command and the [VectorCraft plug-ins](#the-vectorcraft-plug-ins) from their
 source on Linux, macOS or Windows. To try StitchCraft first, open the [browser demo](../browser-demo.md): there is nothing to install.
 
 You need the `stitch` command for every tutorial. The [plug-ins](#the-vectorcraft-plug-ins) and
