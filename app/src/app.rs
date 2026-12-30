@@ -7,6 +7,7 @@
 //! **Why the work runs beside the window.** Tracing a photo takes up to a minute. [`App::start`] gives it to a thread, and the window
 //! says what is going on until the answer comes.
 
+mod made;
 mod names;
 mod sewing;
 mod together;
@@ -51,6 +52,8 @@ pub enum View {
     Hoop,
     /// Which design?
     Start,
+    /// All that was made before.
+    Made,
     /// Which words, in which letters?
     Names,
     /// The design as it sews.
@@ -200,8 +203,8 @@ pub struct App {
     together: Option<together::Together>,
     /// Whether the name being typed is to go with the picture that is open.
     adding: bool,
-    /// A name to put with the design again once it is sewn for another machine.
-    kept: Option<crate::both::Name>,
+    /// A name to put with the design again once it is sewn, for another machine or on another day, and how far the 2 are turned.
+    kept: Option<(crate::both::Name, u16)>,
     drawn: Option<egui::TextureHandle>,
     trouble: Option<Trouble>,
     work: Option<Receiver<Answer>>,
@@ -218,6 +221,8 @@ pub struct App {
     /// The design as it is watched being sewn.
     sewing: Option<sewing::Sewing>,
     help: bool,
+    /// What was made before.
+    works: made::Works,
 }
 
 impl App {
@@ -258,6 +263,7 @@ impl App {
             shown: Shown::CloseUp,
             sewing: None,
             help: false,
+            works: made::Works::default(),
         };
         let programs = app.programs.clone();
         app.start(ctx, move || Answer::Machines(programs.machines()));
@@ -362,6 +368,7 @@ impl App {
 
     /// Opens `design`: a picture at the size that fills the hoop, and a drawing as large as it is drawn if it fits.
     fn open(&mut self, ctx: &egui::Context, design: Design) {
+        self.close_work();
         self.open_bordered(ctx, design, None);
     }
 
@@ -464,7 +471,10 @@ impl App {
         let ends = chosen.extension().is_some_and(|extension| extension.eq_ignore_ascii_case(&machine.extension));
         let file = if ends { chosen } else { PathBuf::from(format!("{}.{}", chosen.display(), machine.extension)) };
         match std::fs::write(&file, &sewn.file) {
-            Ok(()) => (self.saved, self.trouble, self.view) = (Some(file), None, View::Saved),
+            Ok(()) => {
+                (self.saved, self.trouble, self.view) = (Some(file), None, View::Saved);
+                self.keep_work();
+            }
             Err(error) => {
                 let plain = "The file couldn't be saved there. Is the USB stick still in the computer, and is there room on it?";
                 self.trouble = Some(Trouble { plain, details: error.to_string() });
@@ -508,6 +518,7 @@ impl App {
         // An answer still to come is of a design nobody wants now.
         (self.work, self.trouble, self.design, self.drawn) = (None, None, None, None);
         self.before_border = None;
+        self.close_work();
         (self.together, self.kept) = (None, None);
         self.view = if words { View::Names } else { View::Start };
         if words {
@@ -525,6 +536,7 @@ impl App {
     pub fn show(&mut self, ui: &mut Ui) {
         self.hear(ui.ctx());
         self.gallery.hang(ui.ctx());
+        self.hang_works(ui.ctx());
         self.lettered.hang(ui.ctx());
         ui.ctx().set_zoom_factor(if self.bigger { BIGGER } else { 1.0 });
         if matches!(self.view, View::Look | View::Saved) {
@@ -541,6 +553,7 @@ impl App {
             match self.view {
                 View::Hoop => self.page(ui, App::hoops),
                 View::Start => self.page(ui, App::designs),
+                View::Made => self.page(ui, App::made_before),
                 View::Names => self.page(ui, App::names),
                 View::Look | View::Saved => self.stage(ui),
             }
@@ -558,7 +571,7 @@ impl App {
         egui::Frame::new().inner_margin(egui::Margin::symmetric(44, 28)).show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.set_height(48.0);
-                if self.view == View::Names && ui.add(plain_button("Back").min_size(vec2(90.0, 48.0))).clicked() {
+                if matches!(self.view, View::Names | View::Made) && ui.add(plain_button("Back").min_size(vec2(90.0, 48.0))).clicked() {
                     self.back(ui.ctx());
                 }
                 ui.label(bold("StitchCraft", 24.0).color(BLUE));
@@ -740,17 +753,9 @@ impl App {
                 names = framed(ui, vec2(half, name), "Write a name", sample.unwrap_or(&Frame::Coming)).clicked();
             });
             ui.vertical(|ui| {
-                let each = vec2((half - gap) / 2.0, (height - gap) / 2.0);
-                egui::Grid::new("ours").spacing(vec2(gap, gap)).show(ui, |ui| {
-                    for (place, (name, _)) in OURS.iter().enumerate() {
-                        if framed(ui, each, name, self.gallery.frames.get(place).unwrap_or(&Frame::Coming)).clicked() {
-                            design = self.ours.as_ref().map(|folder| file_of(folder, name));
-                        }
-                        if place % 2 == 1 {
-                            ui.end_row();
-                        }
-                    }
-                });
+                if let Some(ours) = self.starting_points(ui, vec2(half, height), gap) {
+                    design = Some(ours);
+                }
             });
         });
         ui.add_space(14.0);
@@ -1079,6 +1084,9 @@ impl App {
         });
         let name = saved.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
         ui.label(quiet(format!("{name} is in {}", saved.parent().unwrap_or(Path::new("")).display())));
+        // Said here, where a person wonders whether they can change it later.
+        let again = if self.works.unkept { "It couldn't be kept here to change another day." } else { "It is kept here too, to change another day." };
+        ui.label(quiet(again));
         egui::Panel::bottom("again")
             .show_separator_line(false)
             .frame(egui::Frame::new().inner_margin(egui::Margin { top: 16, ..Default::default() }))
@@ -1196,6 +1204,7 @@ impl App {
             View::Hoop => {
                 "Press the name of your machine. The hoop is the frame that holds your cloth, and its size is printed on it. Press the picture of yours."
             }
+            View::Made => "Press what you made before, to change it or to save it again. Back leads to the first page.",
             View::Start => {
                 "Press \"Open a picture\", find your picture and click it twice. Large, clear shapes sew best. You can open a design you bought too, a PES, DST, JEF, EXP or VP3 file. Press \"Write a name\" to sew words. To see how it works first, press one of ours."
             }

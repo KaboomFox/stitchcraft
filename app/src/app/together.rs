@@ -71,22 +71,22 @@ impl App {
 
     /// Puts `words` in the letters of `font` with the picture that is open.
     pub(super) fn put_name(&mut self, ctx: &egui::Context, words: String, font: &'static str) {
-        self.put_beside(ctx, words, font, self.border);
+        let name = Name { words, font, height: None, spot: Spot::Below, thread: None };
+        self.put_beside(ctx, name, 0, self.border);
     }
 
     /// [`App::put_name`], where the picture that is open has the border `had`. A border goes round both, so the picture is planned
     /// without its own.
-    fn put_beside(&mut self, ctx: &egui::Context, words: String, font: &'static str, had: Option<Border>) {
+    fn put_beside(&mut self, ctx: &egui::Context, name: Name, turn: u16, had: Option<Border>) {
         let Some(sewn) = self.sewn.take() else { return };
         self.adding = false;
-        let name = Name { words, font, height: None, spot: Spot::Below, thread: None };
         // What is kept is the design in its own threads: the others are put in again whenever the 2 are joined.
         let alone = Alone { sewn: in_its_own_threads(sewn), size: self.size, border: had };
         if let Some(border) = had.filter(|_| self.design.as_ref().is_some_and(sized_with_its_border)) {
             // A size asked for was the whole patch's.
             self.size = self.size.map(|size| longer(border.room([size; 2])));
         }
-        self.together = Some(Together { name, turn: 0, alone, both: None, drawn: None, of_picture: false, dragged: None });
+        self.together = Some(Together { name, turn, alone, both: None, drawn: None, of_picture: false, dragged: None });
         (self.saved, self.view) = (None, View::Look);
         let changes = self.changes.clone();
         self.join(ctx, changes, had.is_none(), true);
@@ -152,14 +152,19 @@ impl App {
     }
 
     /// The name that goes with the picture, to put with it again on another machine.
-    pub(super) fn keep_name(&mut self) -> Option<Name> {
-        self.together.take().map(|together| Name { spot: Spot::Below, ..together.name })
+    pub(super) fn keep_name(&mut self) -> Option<(Name, u16)> {
+        self.together.take().map(|together| (Name { spot: Spot::Below, height: None, thread: None, ..together.name }, 0))
+    }
+
+    /// The name that goes with the picture as it is now, and how far the 2 are turned.
+    pub(super) fn name_as_it_is(&self) -> Option<(Name, u16)> {
+        self.together.as_ref().map(|together| (together.name.clone(), together.turn))
     }
 
     /// Opens the design again and puts `name` with it.
-    pub(super) fn open_with(&mut self, ctx: &egui::Context, name: Name, sewn: Sewn) {
+    pub(super) fn open_with(&mut self, ctx: &egui::Context, (name, turn): (Name, u16), sewn: Sewn) {
         self.sewn = Some(sewn);
-        self.put_beside(ctx, name.words, name.font, None);
+        self.put_beside(ctx, name, turn, None);
     }
 
     /// Gives the picture's threads `changes`, with the name in the thread it has.

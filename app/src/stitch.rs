@@ -77,6 +77,12 @@ impl Border {
         if self.fabric { format!("{edge},fabric") } else { edge.to_string() }
     }
 
+    /// The border that [`Border::asked`] wrote.
+    pub fn read(asked: &str) -> Option<Border> {
+        let every = Edge::ALL.into_iter().flat_map(|(edge, _)| [false, true].map(|fabric| Border { edge, fabric }));
+        every.into_iter().find(|border| border.asked() == asked)
+    }
+
     /// The room inside a border as large as `hoop`. A circle has a square's: whatever fits that has its corners inside the circle.
     pub fn room(self, hoop: [f32; 2]) -> [f32; 2] {
         let [across, down] = hoop.map(|side| side - TAKEN);
@@ -635,8 +641,18 @@ impl Picture {
         Picture { size: [down, across], rgba }
     }
 
+    /// It as a PNG file.
+    pub fn png(&self) -> Option<Vec<u8>> {
+        let [width, height] = self.size.map(u32::try_from);
+        let mut file = Vec::new();
+        let mut encoder = png::Encoder::new(&mut file, width.ok()?, height.ok()?);
+        encoder.set_color(png::ColorType::Rgba);
+        encoder.write_header().ok()?.write_image_data(&self.rgba).ok()?;
+        Some(file)
+    }
+
     /// The PNG `bytes`, as `stitch` writes it: 8 bits a channel, with or without alpha.
-    fn read(bytes: &[u8]) -> Option<Picture> {
+    pub fn read(bytes: &[u8]) -> Option<Picture> {
         let mut reader = png::Decoder::new(std::io::Cursor::new(bytes)).read_info().ok()?;
         let mut pixels = vec![0; reader.output_buffer_size()?];
         let frame = reader.next_frame(&mut pixels).ok()?;

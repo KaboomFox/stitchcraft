@@ -26,6 +26,10 @@ spool is added. `stitch join` makes one file of the 2, and a photo isn't planned
 the room that the border leaves in the hoop. Words and a finished design get theirs from `stitch convert --patch`, once they
 have been made. The app measures that patch and makes what is inside smaller where the hoop doesn't hold it. **Put fabric under it** adds `fabric` to what `--patch` is told.
 
+**Made before.** Whenever a design is saved, the app keeps the work too: a copy of the picture, and the size, the threads, the name and the border chosen. The first
+page shows the last 4, and a link leads to the others. A press opens one as it was, and saved again it takes its own place. The last 40 are kept, in the app's own
+folder on the computer.
+
 **Watch it sew** plays the design stitch by stitch, with the thread that is on, Pause and a slider. `stitch preview -o FILE.json` reads the file
 back and says where the needle goes. The app paints each stitch once into a picture that stays. A photo then plays as smoothly as a name.
 

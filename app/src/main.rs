@@ -9,6 +9,7 @@ mod look;
 mod screens;
 mod stitch;
 mod watch;
+mod works;
 
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
@@ -94,7 +95,12 @@ fn main() -> eframe::Result {
         options,
         Box::new(|cc| {
             let remembered = cc.storage.and_then(|storage| storage.get_string(MACHINE));
-            Ok(Box::new(Window(App::new(&cc.egui_ctx, Programs::find(), system(), remembered))))
+            let mut app = App::new(&cc.egui_ctx, Programs::find(), system(), remembered);
+            // Beside the machine that is remembered.
+            if let Some(folder) = eframe::storage_dir(NAME) {
+                app.keep_works_in(folder.join("made"));
+            }
+            Ok(Box::new(Window(app)))
         }),
     )
 }

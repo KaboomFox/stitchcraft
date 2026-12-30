@@ -20,6 +20,7 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M16.14: the simple app keeps what a person saves, and shows it on its first page under **Made before**. A press opens it as it was, to change it or to save it again.
 - M17.9: a border makes a design a patch (`REQ-PATCH-001`, `REQ-PATCH-002`). `stitch plan --patch` has it follow the design or go round it as a circle
   or a rectangle (`REQ-CLI-074`). `stitch convert --patch` and `stitch join --patch` put it round a finished file, such as a picture with a name (`REQ-CLI-075`). In VectorCraft the new filter **StitchCraft Patch Border** draws it round the selection (`REQ-VC-046`). The
   simple app has the button **Make it a patch**.
