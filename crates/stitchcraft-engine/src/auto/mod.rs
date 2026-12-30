@@ -506,7 +506,10 @@ fn digitized_again<'d>(design: &'d Design, budget: &Budget, strict: bool, mut ag
     let smoothed = smooth::outlines(design, &rules, budget, &mut diagnostics);
     let design = smoothed.as_ref().unwrap_or(design);
     // The small letters drawn in 2 shades are whole before anything goes by its colour (`REQ-AUTO-277`).
-    let whole = neighbours::letters_whole(design, &rules, budget);
+    let whole = match again.as_deref_mut() {
+        Some(again) => again.whole.once((design.clone(), rules.clone()), |(design, rules)| neighbours::letters_whole(design, rules, budget)),
+        None => neighbours::letters_whole(design, &rules, budget),
+    };
     let rules = whole.of(rules);
     diagnostics.extend(whole.said);
     let design = whole.design.as_ref().unwrap_or(design);

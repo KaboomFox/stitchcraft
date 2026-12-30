@@ -91,7 +91,7 @@ use super::letter_marks::{self, Pair};
 use super::letter_pieces::Letters;
 use super::marks::Marks;
 use super::{AutoParams, Style, edge, outline, painted};
-use crate::design::{DesignSettings, Element, FillRule, Path, Shape};
+use crate::design::{Design, DesignSettings, Element, FillRule, Path, Shape};
 use crate::generate::{jump_of, stitch_type_of, trim_or_stop_left_out};
 use crate::generators::pull::{PULL_COMPENSATION, PullParams};
 use crate::generators::satin::{self, SatinParams};
@@ -166,6 +166,7 @@ impl Past {
 }
 
 /// An element as automatic digitizing sews it.
+#[derive(Clone, PartialEq)]
 pub(super) struct Sewn {
     /// The element.
     pub(super) element: Element,
@@ -230,8 +231,15 @@ pub(super) fn beside(
         })
         .collect();
     let made: BTreeSet<ElementId> = sewn.iter().filter(|sewn| sewn.automatic).map(|sewn| sewn.element.id.clone()).collect();
-    let mut shapes = Shapes::new(sewn, settings, budget);
-    let mut said = specks::merged(&mut shapes, marks, budget);
+    let merged = |sewn: &Vec<Sewn>| {
+        let mut shapes = Shapes::new(sewn.clone(), settings, budget);
+        let said = specks::merged(&mut shapes, marks, budget);
+        (shapes, said)
+    };
+    let (mut shapes, mut said) = match whole.as_deref_mut() {
+        Some(again) => again.merged.once(sewn, merged),
+        None => merged(&sewn),
+    };
     // The base layer lies under the shapes as they are once the specks are merged, before any reaches under
     // another.
     let kept: Vec<_> = shapes.elements.iter().map(|element| (element.id.clone(), element.params.clone())).collect();
@@ -303,10 +311,37 @@ pub(crate) struct Again {
     pub(crate) stopped: Option<Stopped>,
     /// The layers flattened, which none changes either.
     pub(super) layers: Option<(layers::Flattened<'static>, Letters)>,
+    /// The small letters whole ([`shades`]), by the design and the settings of its shapes.
+    pub(super) whole: Kept<(Design, Vec<Option<AutoParams>>), paper::Cleared>,
+    /// The shapes with their specks merged ([`specks`]), and what is said of those, by the elements that digitizing made.
+    /// The settings, the budget and the marks are the design's, the same each time.
+    merged: Kept<Vec<Sewn>, (Shapes, Vec<Diagnostic>)>,
     /// How the shapes lie beside each other and how the turns are ordered, which no plan again changes.
     before: order::Before,
     /// What became of each area when the design was planned before.
     known: under::Known,
+}
+
+/// What a step last made and what it made it of. A detailed design is planned up to 14 times over, and a step that is given
+/// the same makes the same.
+pub(super) struct Kept<Given, Made>(Option<(Given, Made)>);
+
+impl<Given, Made> Default for Kept<Given, Made> {
+    fn default() -> Self {
+        Kept(None)
+    }
+}
+
+impl<Given: PartialEq, Made: Clone> Kept<Given, Made> {
+    /// What `make` makes of `given`: made now, unless it was made of the same last time.
+    pub(super) fn once(&mut self, given: Given, make: impl FnOnce(&Given) -> Made) -> Made {
+        if let Some((_, made)) = self.0.as_ref().filter(|(last, _)| *last == given) {
+            return made.clone();
+        }
+        let made = make(&given);
+        self.0 = Some((given, made.clone()));
+        made
+    }
 }
 
 /// How the neighbours are sewn ([`beside`]).
@@ -428,6 +463,7 @@ type Painted = Option<(Kind, Vec<Polygon>)>;
 type Rails = [Vec<Point>; 2];
 
 /// The elements of a design as automatic digitizing sews them, with the regions their neighbours need.
+#[derive(Clone)]
 struct Shapes {
     elements: Vec<Element>,
     /// The place in the design of the shape each element is a part of ([`Sewn::shape`]).
