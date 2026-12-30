@@ -12,11 +12,11 @@
 //!
 //! A first byte of 0x80 would be a move of -128, which no writer makes, so it starts a command.
 //!
-//! **How it is told apart.** Nothing at its start says what the file is. So [`is_exp`] takes a file for EXP when every record of it is one of
+//! **How it is told apart.** Nothing at its start says what the file is. So `is_exp` takes a file for EXP when every record of it is one of
 //! these and one of them is a command. Text has no such bytes, and in any other file a byte of 0x80 is soon followed by something else.
 //! [`encode`] puts a jump to nowhere at the start of a design that has no command, so that it is told apart too.
 //!
-//! **Threads** are made up when a file is read, as for DST ([`crate::decode::placeholder`]).
+//! **Threads** are made up when a file is read, as for DST (`decode.rs`).
 
 use stitchcraft_plan::{FormatId, StitchPlan};
 

@@ -46,7 +46,15 @@ jobs:
           cargo clippy --locked --all-targets -- -D warnings
       - name: Test
         working-directory: app
-        run: cargo test --locked
+        shell: bash
+        # The log can only be read on GitHub. What failed is said beside the check too, where an agent can read it.
+        run: |
+          set -o pipefail
+          cargo test --locked 2>&1 | tee test.log || {
+            said=$(grep -A 6 -E "panicked at|^error" test.log | head -n 30 | sed 's/%/%25/g' | awk '{ printf "%s%%0A", $0 }')
+            echo "::error title=the app's tests::$said"
+            exit 1
+          }
       - name: Its own picture of every step
         if: runner.os == 'Linux'
         run: |
