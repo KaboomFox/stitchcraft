@@ -208,9 +208,9 @@ fn req_auto_030_a_style_is_a_named_set_of_the_rules_settings() {
         // Each value reads, with nothing said, as the setting's own.
         let read = AutoParams::from_set(&preset.values.iter().copied().collect::<ParamSet>()).unwrap();
         assert!(read.warnings.is_empty() && !preset.help.is_empty(), "{}", preset.name);
-        // Each is a setting with a row in the Auto effect's dialog, but for the order of a photo's turns.
+        // Each is a setting with a row in the Auto effect's dialog, but for the order of a photo's turns and its level rows.
         let shown = |key: &str| AutoParams::SPECS.iter().any(|spec| spec.key == key && spec.group != crate::auto::ADVANCED);
-        assert!(preset.values.iter().all(|(key, _)| shown(key) != (*key == TOUR)), "{}", preset.name);
+        assert!(preset.values.iter().all(|(key, _)| shown(key) != [TOUR, TURN_FILLS].contains(key)), "{}", preset.name);
     }
     // The photo style's bounds are the rules' defaults but that every part is asked to be filled (REQ-AUTO-222),
     // and the logo style keeps the columns of a ragged part, which the defaults fill as uneven.

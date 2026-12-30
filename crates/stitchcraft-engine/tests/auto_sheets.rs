@@ -99,8 +99,9 @@ fn req_auto_007_ts13a_where_the_bar_runs_on_apart_from_the_square_the_fabric_bet
     };
     let square = beside("ts13a:auto:parted:square").into_iter().fold(f64::NEG_INFINITY, f64::max);
     let bar = beside("ts13a:auto:parted:bar").into_iter().fold(f64::INFINITY, f64::min);
-    // The needle goes down 0.1 mm inside each edge (`REQ-AUTO-270`).
-    assert!((square - side + 0.1).abs() < 1e-6 && (bar - gap - 0.1).abs() < 1e-6, "the square's rows end at {square}, the bar's at {bar}");
+    // The needle goes down 0.1 mm inside each edge (`REQ-AUTO-270`). The bar's rows slant (`REQ-AUTO-280`), and 2 of their ends lie
+    // 0.03 mm inside its edge.
+    assert!((square - side + 0.1).abs() < 1e-6 && (0.03..0.1 + 1e-6).contains(&(bar - gap)), "the square's rows end at {square}, the bar's at {bar}");
 }
 
 #[test]

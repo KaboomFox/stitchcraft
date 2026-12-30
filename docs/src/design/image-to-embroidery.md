@@ -296,18 +296,18 @@ engine records where each column is refused: at a stroke's end, along a bend or 
 - **A shape** names its stitch with `auto_stitch`. A part that can't sew so goes by the table.
 - **A design** leans the rules towards satin columns or fills with `auto_prefer`, which moves 3 bounds
   together. `auto_fill_uneven` turns the filling of uneven parts off, and `auto_fill_angle` gives every
-  fill one angle.
+  fill one angle, where [areas that touch](#areas-that-touch-sew-at-angles-apart) are turned apart otherwise.
 - **The bounds themselves** are advanced settings. No dialog shows them, and `stitch plan --set` sets one
   on every shape digitized automatically, unless the shape sets it.
 
 A style is a named set of values of these settings, and no rule of its own: `stitch plan --style logo` for
 flat art drawn in strokes, `--style photo` for a traced photo, and `--style patch` for a photo of a sewn patch, which has the logo
 style's values and is laid another way ([a photo of a patch](#a-photo-of-a-patch)). The photo style is the defaults but for
-4 values. It sews the lowest shape (`REQ-AUTO-221`, [Neighbours](#neighbours)). It fills every shape
+5 values. It sews the lowest shape (`REQ-AUTO-221`, [Neighbours](#neighbours)). It fills every shape
 (`REQ-AUTO-222`, [The photo style fills every shape](#the-photo-style-fills-every-shape)), with no outline
-(`REQ-AUTO-224`), and orders each thread's shapes together
-(`REQ-AUTO-240`, [a photo's turns ordered whole](#a-photos-turns-ordered-whole)). The Auto effect's dialog has no
-row for the last, `auto_tour`.
+(`REQ-AUTO-224`), orders each thread's shapes together
+(`REQ-AUTO-240`, [a photo's turns ordered whole](#a-photos-turns-ordered-whole)), and sews every fill in level rows
+(`REQ-AUTO-280`). The Auto effect's dialog has no row for the last 2, `auto_tour` and `auto_turn_fills`.
 
 ### The photo style fills every shape
 
@@ -1920,6 +1920,73 @@ fill's row ends mostly go.
 
 **What isn't built.** A wide piece of a broader part, a wide column of several lines, and patterned satin
 (mySewnet's patterns, Wilcom's program splits) are left out.
+
+### Areas that touch sew at angles apart
+
+Since M13.149 the rows of 2 areas that touch lie 30 degrees or more apart (`REQ-AUTO-280`, `REQ-AUTO-281`, `auto_turn_fills`, on by
+default). The code is `stitchcraft_engine::auto::angles`.
+
+Every fill used to sew level. 2 areas of like colour then ran into each other, since the light falls alike on both. All the
+fills pulled the cloth the same way too.
+
+The largest area takes its angle first. Of the angles 30 degrees or more from those of the areas it touches, an area takes the one
+whose rows break least. A row breaks at a gap in the area, such as a hole or the space between 2 teeth of a comb, and the needle has to
+travel or jump to go on. Level rows come first where several break equally often. Where no angle is far enough from every neighbour, the
+area takes the one farthest from the nearest.
+
+These keep their rows or share them:
+
+- **Areas of one colour on one ground share an angle.** The ground is the largest of the larger areas they touch, or bare cloth. Letters
+  of one word at several angles looked like a mistake.
+- **A part whose strokes are 3 mm wide or less on average keeps its rows.** Small letters have
+  [rules of their own](#the-openings-of-small-letters), and thin lines sewn on the slant got rough edges.
+- **An area with an `auto_fill_angle` other than 0 keeps it**, and so does one with `auto_turn_fills` off. Those beside it turn from it.
+- **The letters of a font file keep theirs.**
+- **None is turned where the broad parts make up less than 40 % of the fills' area.** A few turned patches among many level scraps look like
+  a mistake.
+
+Every angle is also 30 degrees or more from the rows of [the base layer](#covering-the-fabric), which stand upright. The first
+try let areas take upright rows. They sank between the rows of the base layer, and the fill came out ribbed.
+
+**Measured** on 2026-12-29 at 100 mm, on 99 logos, words and patches, and on 102 photos of people, pets and sewn patches. Each number is the
+mean of a picture:
+
+| | level, as before | all at 45° | each area apart | the default |
+|---|---:|---:|---:|---:|
+| drawings, stitches | 16,953 | 17,637 | 17,049 | 16,935 |
+| drawings, jumps | 33.7 | 36.8 | 36.5 | 33.7 |
+| drawings, stops | 2.2 | 2.2 | 2.2 | 2.2 |
+| drawings, mm² over 3.25 fills | 56.6 | 52.0 | 55.2 | 56.3 |
+| photos, stitches | 29,944 | 31,353 | 30,203 | 29,944 |
+| photos, jumps | 63.6 | 63.4 | 64.0 | 63.6 |
+| photos, mm² over 3.25 fills | 148.2 | 135.5 | 131.3 | 148.2 |
+
+"Each area apart" is the 30 degrees and the fewest breaks alone, with nothing kept and nothing shared. The 201 pictures were judged by eye too.
+
+- **All at 45°** closes the holes of small letters and roughens thin lines. 10 words take 12.9 jumps each for 8.0, and one emblem 32,802
+  stitches for 23,055. Areas side by side still look alike.
+- **Each area apart** parts the areas as well as the default does. It gives the letters of one word several angles, and takes 12.6 jumps
+  a word.
+- **The default** changes 51 of the 99 drawings and no photo. Judged by eye, the 51 look as good as before or better. The gain is in how they look, and jumps, stops
+  and thickness are within 1 % of what they were.
+
+The photo style turns the rule off. A photo has hundreds of small patches. With their rows turned it looked restless, and took 1 to 2 %
+more stitches in some.
+
+A photo traced in VectorCraft and sewn without the photo style goes by the default. Before the limit of 40 % the 4 traced dogs, whose broad parts
+make up 16 to 32 %, sewed 3 fills or more on 132 mm² for 117. 2 stitches of 2 mm crossed a neighbour. With the limit they sew as before.
+Of the drawings the limit keeps 5 more level, with 1 or 2 broad areas each. The traced pear has 3 broad areas, and they turn.
+
+**What it doesn't do.** The limit is no test for photos. Sewn as drawings, 36 of 51 photos of people and pets have more than 40 % in broad
+parts, and need the photo style to stay level. Nothing of this has been sewn on cloth yet, which alone shows the angle that pulls least.
+
+A shield whose halves are 2 blues close to each other:
+
+<!-- shot: auto-touching-fills -->
+| level rows, as before | areas that touch apart, the default |
+|:-:|:-:|
+| ![A shield whose halves are 2 blues close to each other, with a gold chevron over both and a white disc. On the left every fill has level rows, as before M13.149, and the blues look much alike. On the right, the default: the left half is level and the right half slants. The chevron and the disc slant the other way. Each area stands apart., level rows, as before](../images/generated/auto-touching-fills-1.png) | ![A shield whose halves are 2 blues close to each other, with a gold chevron over both and a white disc. On the left every fill has level rows, as before M13.149, and the blues look much alike. On the right, the default: the left half is level and the right half slants. The chevron and the disc slant the other way. Each area stands apart., areas that touch apart, the default](../images/generated/auto-touching-fills-2.png) |
+<!-- /shot -->
 
 ## Stitch types by width
 
@@ -3680,7 +3747,7 @@ before and the dogs had only 11 to 16 % less thick area.
 knockdown fill does, in 3 layers 60° apart. Each layer sews along the piece's edge from the end of one row to the next, so 3 in 10 of the base layer's millimetres of thread lay along its own edge: 894 of 2,995 mm on
 the running dog in 9 threads. There it measured 1.2 to 1.5 fills, and 2.3 at its worst, under the ends of
 the fills' rows and under the outline. It measured 1 fill or more on 106 mm² of that dog's 1,841. Every
-automatic fill has the rows of one angle, `auto_fill_angle`. So the base layer now sews one layer, its rows
+automatic fill had the rows of one angle then, `auto_fill_angle`. So the base layer now sews one layer, its rows
 across the fills' rows: the underlay a fill is usually given, once under the whole design. The setting
 `auto_base_rows` at `lattice` sews the 3 layers as before, for a fabric with pile.
 
@@ -6673,7 +6740,7 @@ its rule on this page.
 | A shape | Stitch | `auto_stitch` | the stitch the shape sews as, where its parts can: left at `auto`, the rules choose |
 | A design | Satin or fill | `auto_prefer` | leans the least slenderness, the most a width varies and the narrowest piece of a fill together, by half |
 | A design | Fill uneven parts | `auto_fill_uneven` | whether a part of several lines whose width varies is filled |
-| A design | Fill angle | `auto_fill_angle` | the angle of every fill made of the shape |
+| A design | Fill angle | `auto_fill_angle` | the angle of every fill made of the shape, and at 0 areas that touch are turned apart |
 | A design | Outline round fills | `auto_fill_outline` | whether each fill sews [an outline](#an-outline-round-a-fill), read of the lowest shape |
 | A design | Overlap | `auto_overlap_mm` | an area reaching under its neighbours and cut away under them, a satin column past a rail that a shape sewn after it runs along |
 | A design | Extra width | `auto_extra_width_mm` | how far past its drawn edge the thread of every shape ends |
@@ -7392,7 +7459,8 @@ specks too, on 2026-11-18.
 
 ## A guide on one shape
 
-Automatic digitizing chooses the rows of each fill by geometry: every fill has the rows of `auto_fill_angle`.
+Automatic digitizing chooses the rows of each fill by geometry: every fill has the rows of `auto_fill_angle`,
+or is [turned apart](#areas-that-touch-sew-at-angles-apart) from those it touches.
 No rule can know the form that the rows of fur or a ribbon follow. The person draws it. Before M13.24 a guided fill needed the shape taken out of automatic digitizing by hand,
 which lost its overlaps with its neighbours, the base layer under it and its place in the sewing order. A
 guide keeps all of them, and works on any subject without naming one.

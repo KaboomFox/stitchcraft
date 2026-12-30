@@ -13,7 +13,7 @@ Here is the top of the star on the [emblem](../stitches/automatic.md):
 ```
 
 <!-- shot: emblem-star-tip -->
-![The top of the emblem's star close up, 12 mm across. The red star's tip lies on the white disc, whose rows run across, and a red line of stitches follows its 2 sides to the point. Above the disc's round edge the navy ground shows.](../../images/generated/emblem-star-tip.png)
+![The top of the emblem's star close up, 12 mm across. The red star's tip lies on the white disc. The rows of the 2 slant apart, and a red line of stitches follows its 2 sides to the point. Above the disc's round edge the navy ground shows.](../../images/generated/emblem-star-tip.png)
 <!-- /shot -->
 
 The line `thickest` gives the spot with the most thread and says whose thread it is, in fills. One layer of an

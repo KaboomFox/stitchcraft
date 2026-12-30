@@ -38,7 +38,7 @@ fn req_vc_015_each_sheet_drawn_sews_as_its_design_moved_to_the_artboard() {
     for sheet in sheets() {
         let out = ran(sheet.id, &json!([]), &letter());
         // Each element a path, or a compound path when it has more than one subpath.
-        for object in out["objects"].as_array().unwrap() {
+        for object in out["objects"].as_array().unwrap_or_else(|| panic!("{}: {out}", sheet.id)) {
             let subpaths = object["path"]["subpaths"].as_array().unwrap().len();
             kinds.push((subpaths > 1, object["type"].as_str().unwrap().to_string()));
         }

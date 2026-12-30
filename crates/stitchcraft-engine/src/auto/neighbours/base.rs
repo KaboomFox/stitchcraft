@@ -237,8 +237,8 @@ const LATTICE: &str = "lattice";
 /// staggered over 2 rows, and it travels along its outline.
 ///
 /// - **Across**, the default: one layer and no underlay, its rows across those of the fills on it
-///   ([`across`]). Every automatic fill has the rows of `auto_fill_angle`, so one layer across them is the
-///   underlay a fill is usually given, under all of them at once.
+///   ([`across`]). So one layer is the underlay a fill is usually given, under all of them at once. Where areas that touch
+///   are turned apart, each fill's rows still cross it at 30° or more (`REQ-AUTO-281`).
 /// - **Lattice**: what Ink/Stitch's Knockdown Fill writes, rows at 0° on an underlay at 60° and −60° with
 ///   the same length and spacing. Each of the 3 layers travels along the outline, and on the traced dogs
 ///   3 in 10 of the base layer's millimetres of thread lay there: up to 2.3 fills along the design's edge,
@@ -275,6 +275,6 @@ pub(crate) fn sewn_by_default() -> ParamSet {
 }
 
 /// The angle of rows across rows at `angle` degrees: a quarter turn from it, towards 0.
-fn across(angle: f64) -> f64 {
+pub(in crate::auto) fn across(angle: f64) -> f64 {
     if angle > 0.0 { angle - 90.0 } else { angle + 90.0 }
 }

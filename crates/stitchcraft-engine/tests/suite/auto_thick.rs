@@ -10,7 +10,7 @@ use stitchcraft_core::{Budget, Code, Diagnostic, Point};
 use stitchcraft_engine::PlanOutcome;
 use stitchcraft_engine::design::{Design, DesignSettings, Element};
 use stitchcraft_plan::Thread;
-use stitchcraft_testkit::designs::{BLUE, RED, automatic, fill, in_place, planned_with};
+use stitchcraft_testkit::designs::{BLUE, RED, automatic, fill, in_place, level, planned_with};
 use stitchcraft_testkit::fabric::{self, Limits, Measure, Thickness};
 
 /// A rectangle from (`x`, `y`), `wide` by `tall`, as a fill in `thread` with the settings `params`.
@@ -55,8 +55,8 @@ fn diag_sc_w0913_a_design_digitized_automatically_is_told_where_it_sews_thick_an
     // 2 areas that meet: the first reaches 1 mm under the second, over the base layer, and each is a fill
     // with rows 0.25 mm apart, 1.6 fills of thread.
     let shapes = |params: &[(&str, &str)]| {
-        let left = automatic(rect("left", (0.0, 0.0), (20.0, 15.0), &RED, params));
-        let right = automatic(rect("right", (20.0, 0.0), (20.0, 15.0), &BLUE, &[]));
+        let left = level(automatic(rect("left", (0.0, 0.0), (20.0, 15.0), &RED, params)));
+        let right = level(automatic(rect("right", (20.0, 0.0), (20.0, 15.0), &BLUE, &[])));
         Design::new(vec![left, right], DesignSettings::default()).unwrap()
     };
     // The plan is measured as planning leaves it, where a machine file has it: the measure goes by the

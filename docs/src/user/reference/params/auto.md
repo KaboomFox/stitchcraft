@@ -56,7 +56,8 @@ its middle, as a drawing made of strokes of changing width may want.
 ### `auto_fill_angle`
 
 **Fill angle.** The angle of the rows of every fill that automatic digitizing makes, as a fill's `angle` gives
-it. One angle for the whole design lets a small filled part lie flat beside the fills round it.
+it. At 0, the default, areas that touch are turned apart from there (`auto_turn_fills`). Any other angle is
+kept as it is set, on every fill of the shape.
 
 - **Accepts:** an angle in degrees
 - **Default:** `0`
@@ -490,6 +491,21 @@ the shapes. Thickness comes first: where threading once leaves a spot above the 
 the order with each line after its fills doesn't, the design sews in that order, and `SC-W0927` says
 how many more times its threads are threaded. The design goes by the setting of its lowest automatic
 shape.
+
+- **Accepts:** true or false, in any case, or yes, y, t or 1 for true and no, n, f, 0 or off for false
+- **Default:** `true`
+- **Ink/Stitch:** none; this is StitchCraft's own
+- **Experimental:** designs that use it may stitch differently in a later version
+
+### `auto_turn_fills`
+
+**Turn fills that touch apart.** Whether areas that touch sew their rows at angles 30° or more apart. Two areas of like colour then stand
+apart, and the fills don't all pull the cloth one way. Of the angles left an area takes the one that breaks
+its rows least. Areas of one colour on the same ground share an angle, and parts with strokes up to 3 mm
+wide on average, such as small letters, keep their rows. Where the broader parts make up less than 40 % of
+the fills, none is turned. It applies to shapes whose `auto_fill_angle` is 0.
+Off, every fill sews at that angle. The photo style turns it off, since a photo's many patches look calmer
+in level rows.
 
 - **Accepts:** true or false, in any case, or yes, y, t or 1 for true and no, n, f, 0 or off for false
 - **Default:** `true`
