@@ -2,7 +2,7 @@
 // begins again only to go back, so that a long design plays as smoothly as a short one.
 "use strict";
 (() => {
-  const { threads, steps } = JSON.parse(document.getElementById("data").textContent);
+  const { threads, steps, minutes } = JSON.parse(document.getElementById("data").textContent);
   const el = (id) => document.getElementById(id);
   const count = steps.length / 3;
   const SEWN = 0, LOOSE = 1;
@@ -12,7 +12,7 @@
   const SPEEDS = { slow: [8, 120], normal: [25, 40], fast: [100, 12] };
 
   const xs = new Int32Array(count), ys = new Int32Array(count);
-  let left = 0, top = 0, right = 1, bottom = 1;
+  let left = 0, top = 0, right = 0, bottom = 0;
   for (let i = 0, x = 0, y = 0; i < count; i++) {
     x += steps[3 * i];
     y += steps[3 * i + 1];
@@ -38,13 +38,23 @@
   let scale = 1, drawn = 0, shown = count, playing = false, owed = 0, last = 0;
 
   const x = (i) => (xs[i] - left + MARGIN) * scale, y = (i) => (ys[i] - top + MARGIN) * scale;
-  const line = (i, color, width) => {
+  const line = (pen, [x1, y1, x2, y2], color, width) => {
     pen.strokeStyle = color;
-    pen.lineWidth = width * scale;
+    pen.lineWidth = width;
     pen.beginPath();
-    pen.moveTo(x(i - 1), y(i - 1));
-    pen.lineTo(x(i), y(i));
+    pen.moveTo(x1, y1);
+    pen.lineTo(x2, y2);
     pen.stroke();
+  };
+  // The step i of the thread `thread`, between its 2 ends on the picture. `flat` leaves out the darker edge that shows each stitch.
+  const stitch = (pen, i, thread, ends, scale, flat) => {
+    const how = steps[3 * i + 2];
+    if (i && how === SEWN) {
+      if (!flat) line(pen, ends, shades[thread], THREAD * scale);
+      line(pen, ends, threads[thread].color, THREAD * (flat ? 1 : 0.6) * scale);
+    } else if (i && how === LOOSE) {
+      line(pen, ends, threads[thread].color, THREAD * 0.35 * scale);
+    }
   };
   const draw = () => {
     if (shown < drawn) {
@@ -54,13 +64,7 @@
     let thread = threadAt(drawn);
     for (; drawn < shown; drawn++) {
       while (thread + 1 < threads.length && threads[thread + 1].from <= drawn) thread++;
-      const how = steps[3 * drawn + 2];
-      if (drawn && how === SEWN) {
-        line(drawn, shades[thread], THREAD);
-        line(drawn, threads[thread].color, THREAD * 0.6);
-      } else if (drawn && how === LOOSE) {
-        line(drawn, threads[thread].color, THREAD * 0.35);
-      }
+      stitch(pen, drawn, thread, [x(drawn - 1), y(drawn - 1), x(drawn), y(drawn)], scale);
     }
     over.clearRect(-needle.width, -needle.height, 3 * needle.width, 3 * needle.height);
     if (shown && shown < count) {
@@ -151,6 +155,33 @@
     event.preventDefault();
     if (!event.repeat) play(!playing);
   });
+  // On paper: the design at its real size, its size and time, and the threads to press off in the list above.
+  const inches = (tenths) => (tenths / 254).toFixed(1), millimetres = (tenths) => (tenths / 10).toFixed(0);
+  const [wide, tall] = [right - left, bottom - top];
+  const changes = threads.filter((thread) => !thread.stop).length;
+  el("facts").textContent = [
+    `${millimetres(wide)} × ${millimetres(tall)} mm (${inches(wide)} × ${inches(tall)} in)`,
+    `${number(count)} stitches`,
+    `${changes} ${changes === 1 ? "thread" : "threads"} to put on`,
+    `about ${number(minutes)} ${minutes === 1 ? "minute" : "minutes"} of sewing`,
+  ].join(", ");
+  let ready = false;
+  const onPaper = () => {
+    if (ready) return;
+    ready = true;
+    // Flat, because a printer makes dark bands of rows of fine edges.
+    const paint = (pen, fromX, fromY, scale) => {
+      pen.lineCap = "round";
+      for (let i = 0, thread = 0; i < count; i++) {
+        while (thread + 1 < threads.length && threads[thread + 1].from <= i) thread++;
+        const at = (step) => [(xs[step] - fromX) * scale, (ys[step] - fromY) * scale];
+        stitch(pen, i, thread, i ? [...at(i - 1), ...at(i)] : [], scale, true);
+      }
+    };
+    paper({ left, top, right, bottom, paint });
+  };
+  window.addEventListener("beforeprint", onPaper);
+  el("print").addEventListener("click", () => { onPaper(); window.print(); });
   window.addEventListener("resize", fit);
   fit();
   say();

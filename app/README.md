@@ -25,6 +25,9 @@ spool is added. `stitch join` makes one file of the 2, and a photo isn't planned
 **Watch it sew** plays the design stitch by stitch, with the thread that is on, Pause and a slider. `stitch preview -o FILE.json` reads the file
 back and says where the needle goes. The app paints each stitch once into a picture that stays. A photo then plays as smoothly as a name.
 
+**Print it at this size** has `stitch preview` make the page that prints the design at its real size, and opens it in the browser. The page stays in the
+system's folder for temporary files.
+
 | File | What is in it |
 |---|---|
 | `src/main.rs` | the window, the system's dialogs to open and save, and the machine remembered for next time |

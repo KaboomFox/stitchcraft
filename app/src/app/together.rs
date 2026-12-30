@@ -62,6 +62,7 @@ fn rotated([x, y]: [f32; 2], turn: u16) -> [f32; 2] {
 impl App {
     /// Goes to typing a name for the picture that is open.
     pub fn add_name(&mut self, ctx: &egui::Context) {
+        self.show_whole();
         self.adding = true;
         self.start_names(ctx);
     }

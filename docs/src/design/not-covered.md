@@ -66,7 +66,7 @@ Counted when this page was written: 2 requirement(s) of level L4, checked by a s
 
 ### render
 
-9 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
+10 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
 
 - **A-RENDER-1** A preview draws each stitch as planned, with a model of thread. It never shows fabric pulled in or thread that frays, so a good preview is not a good sew-out.
 

@@ -38,6 +38,7 @@ pub fn take(options: eframe::NativeOptions, folder: PathBuf) -> eframe::Result {
             let ask = Ask {
                 open: Box::new(|| std::env::var_os("STITCHCRAFT_DESIGN").map(PathBuf::from)),
                 save: Box::new(move |name| Some(saved.join(name))),
+                show: Box::new(|_| Ok(())),
             };
             let left = vec![
                 "12-saved",

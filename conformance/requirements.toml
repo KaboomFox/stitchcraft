@@ -404,6 +404,15 @@ rationale = "A picture of a design half sewn shows its order on paper or in an a
 milestone = "M2"
 status = "active"
 
+[[req]]
+id = "REQ-RND-010"
+area = "render"
+level = "L2"
+statement = "A playback's page prints the design at its real size, on A4 and US letter paper, with 2 lines that cross at the hoop's centre and reach out of the design, a line to measure the print by, the threads in order, and about how long it sews at 600 stitches a minute (`Playback::minutes`). A design larger than a sheet comes on several, with lines to join them at."
+rationale = "A print laid on the cloth shows where the design goes, before the cloth is in the hoop."
+milestone = "M16"
+status = "active"
+
 # ── Parameters ─────────────────────────────────────────────────────────────────────────────────────
 
 [[req]]
@@ -4230,7 +4239,7 @@ status = "active"
 id = "REQ-CLI-071"
 area = "cli"
 level = "L1"
-statement = "`stitch preview FILE -o OUT.html` writes the page that plays the file stitch by stitch (REQ-RND-008) on the machine --profile names, under the design's name, and says how many stitches and threads it plays. A name that ends in `.json` gets the numbers the page plays and nothing else. `--until N` draws a picture of the first N stitches (REQ-RND-009). A page with --until, --style or --scale is a usage error. An agent asks for both through the tool preview, and its answer to a page has the picture of the file."
+statement = "`stitch preview FILE -o OUT.html` writes the page that plays the file stitch by stitch (REQ-RND-008) on the machine --profile names, under the design's name, and says how many stitches and threads it plays. `--title` names the page. A name that ends in `.json` gets the numbers the page plays and nothing else. `--until N` draws a picture of the first N stitches (REQ-RND-009). A page with --until, --style or --scale is a usage error. An agent asks for both through the tool preview, and its answer to a page has the picture of the file."
 rationale = "The person watches a design sew before thread is spent on it, and one command serves them and their agent."
 milestone = "M2"
 status = "active"

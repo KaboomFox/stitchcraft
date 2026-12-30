@@ -63,7 +63,7 @@ fn req_rnd_008_threads_that_sew_nothing_are_left_out() {
 fn req_rnd_008_the_json_gives_each_step_from_the_one_before() {
     assert_eq!(
         played(&small(), TrimSupport::Command).json(),
-        "{\"threads\":[{\"color\":\"#c80000\",\"name\":\"Red\",\"stop\":false,\"from\":0},{\"color\":\"#c80000\",\"name\":\"Red\",\"stop\":true,\"from\":3},\
+        "{\"minutes\":1,\"threads\":[{\"color\":\"#c80000\",\"name\":\"Red\",\"stop\":false,\"from\":0},{\"color\":\"#c80000\",\"name\":\"Red\",\"stop\":true,\"from\":3},\
          {\"color\":\"#0000a0\",\"name\":\"dark blue\",\"stop\":false,\"from\":4}],\
          \"steps\":[-10,5,2,30,0,0,40,0,2,0,10,2,-60,-15,2]}"
     );
@@ -87,6 +87,18 @@ fn req_rnd_008_the_page_holds_everything_it_needs_and_no_name_breaks_out_of_it()
     for reaching in ["http:", "https:", "//cdn", "fetch(", "XMLHttp", "WebSocket", "@import", "url(", "src="] {
         assert!(!page.contains(reaching), "the page holds {reaching}");
     }
+}
+
+#[test]
+fn req_rnd_010_the_time_a_design_takes_is_counted_in_whole_minutes() {
+    let sews = |stitches: i32| {
+        let mut plan = PlanBuilder::new(Thread::new(Rgb::new(0, 0, 0)));
+        for place in 0..stitches {
+            plan.stitch(at(place % 40, 0), TOP);
+        }
+        played(&plan.finish(), TrimSupport::Command).minutes()
+    };
+    assert_eq!([0, 1, 600, 601, 6000].map(sews), [0, 1, 1, 2, 10]);
 }
 
 #[test]

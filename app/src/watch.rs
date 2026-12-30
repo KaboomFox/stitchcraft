@@ -6,7 +6,7 @@
 //! that stays, and only what is new goes to the screen. So a photo of 100,000 stitches plays as smoothly as a name.
 
 use std::ffi::OsStr;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use eframe::egui::{Color32, ColorImage, Context, TextureHandle, TextureOptions, Vec2};
 use serde_json::Value;
@@ -114,6 +114,20 @@ impl Programs {
         let words = [design.as_os_str(), OsStr::new("--output"), played.as_os_str(), OsStr::new("--profile"), OsStr::new(&machine.id)];
         self.run("preview", &words, &at("report.json"))?;
         read(&played, threads).ok_or_else(lacking)
+    }
+
+    /// The page that prints `file` at its real size, titled `title`, in a file named `name`. It stays when the app closes, for the
+    /// browser it is open in, until the system clears its folder for such files.
+    pub fn page(&self, file: &[u8], machine: &Machine, title: &str, name: &str) -> Result<PathBuf, Trouble> {
+        let (folder, pages) = (folder()?, std::env::temp_dir().join("StitchCraft pages"));
+        let (design, page) = (folder.path().join("design").with_extension(&machine.extension), pages.join(format!("{name}.html")));
+        let kept = std::fs::create_dir_all(&pages).and_then(|()| std::fs::write(&design, file));
+        kept.map_err(|error| Trouble::of("", &error.to_string()))?;
+        let title = format!("--title={title}");
+        let words =
+            [design.as_os_str(), OsStr::new("--output"), page.as_os_str(), OsStr::new("--profile"), OsStr::new(&machine.id), OsStr::new(&title)];
+        self.run("preview", &words, &folder.path().join("report.json"))?;
+        Ok(page)
     }
 }
 

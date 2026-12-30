@@ -538,11 +538,11 @@ pub fn exporter(format: FormatId) -> Manifest {
 pub fn playback() -> Manifest {
     Manifest {
         id: plugin_id(PLAYBACK),
-        name: "Stitch-by-stitch playback (StitchCraft)",
+        name: "Playback and page to print (StitchCraft)",
         version: env!("CARGO_PKG_VERSION"),
         kind: "exporter",
         author: AUTHOR,
-        description: "Writes a page that plays the design stitch by stitch, in the order the machine sews it. Open it in a browser.",
+        description: "Writes a page that plays the design stitch by stitch, in the order the machine sews it, and prints it at its real size with its threads. Open it in a browser.",
         params: export::options(),
         extensions: vec!["html"],
         place: false,

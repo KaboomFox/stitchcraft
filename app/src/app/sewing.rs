@@ -33,6 +33,13 @@ impl App {
         self.shown == Shown::Sewing && self.sewing.as_ref().is_none_or(|sewing| matches!(sewing.now, Now::Threading(_)))
     }
 
+    /// Shows the design whole when it is being watched: another one is, or a name goes with it and is to be dragged.
+    pub(super) fn show_whole(&mut self) {
+        if self.shown == Shown::Sewing {
+            (self.shown, self.sewing) = (Shown::CloseUp, None);
+        }
+    }
+
     /// Has the design watched, and once it is, stops it with the first `part` of it sewn, from 0 to 1, for a picture.
     pub fn watch_until(&mut self, part: f32) {
         if let Some(Sewing { now: Now::Watched(watch), .. }) = &mut self.sewing {
@@ -186,6 +193,14 @@ mod tests {
         harness.key_press(egui::Key::ArrowLeft);
         harness.run_steps(3);
         assert_eq!(shown(&harness), 4);
+        // A name that goes with it is seen and dragged on the whole design.
+        harness.state_mut().show_whole();
+        assert_eq!(harness.state().shown, Shown::CloseUp);
+        (harness.state_mut().shown, harness.state_mut().sewing) = (Shown::Sewing, watch(false));
+        harness.run_steps(1);
+        press(&mut harness, "Add a name");
+        assert_eq!(harness.state().shown, Shown::CloseUp);
+        (harness.state_mut().shown, harness.state_mut().sewing, harness.state_mut().view) = (Shown::Sewing, watch(false), View::Look);
         // Another thread makes it another design.
         harness.state_mut().sewn.as_mut().unwrap().threads.clear();
         harness.run_steps(1);

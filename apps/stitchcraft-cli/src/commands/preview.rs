@@ -43,6 +43,9 @@ pub fn run(args: &PreviewArgs) -> Outcome {
     if page && (args.until.is_some() || args.style != PreviewStyle::Realistic || (args.scale - Settings::DEFAULT_SCALE).abs() > f32::EPSILON) {
         return Outcome::usage("a page plays the whole design in a look of its own: --until, --style and --scale are for a picture");
     }
+    if !page && args.title.is_some() {
+        return Outcome::usage("a picture has no title: --title is for a page (`-o FILE.html`)");
+    }
     let mut report = Report::new(args.report.report.as_deref());
     if let Err(outcome) = distinct(&[&args.file], &report.among(&[&args.output])) {
         return outcome;
@@ -116,11 +119,12 @@ fn played(
         Err(e) => return report.refuse(said, &[e.diagnostic()]),
     };
     let named = || args.file.file_stem().map(|stem| stem.to_string_lossy().into_owned()).unwrap_or_default();
-    let name = if decoded.name.trim().is_empty() { named() } else { decoded.name.clone() };
+    let own = args.title.clone().filter(|title| !title.trim().is_empty());
+    let name = own.unwrap_or_else(|| if decoded.name.trim().is_empty() { named() } else { decoded.name.clone() });
     // The page is for a person. The numbers in it are for a program that plays the design itself, as the simple app does.
     let json = is_a(&args.output, "json");
     let page = if json { playback.json() } else { playback.page(&name) };
-    report.say("page", json!({ "path": report::text(&args.output), "stitches": playback.steps.len(), "threads": playback.threads.len() }));
+    report.say("page", json!({ "path": report::text(&args.output), "stitches": playback.steps.len(), "threads": playback.threads.len(), "minutes": playback.minutes() }));
     if let Err(unwritten) = report.write(&[(&args.output, page.as_bytes())], diagnostics, &said) {
         return unwritten;
     }
@@ -128,7 +132,7 @@ fn played(
     let _ = writeln!(out, "{} · plays {} stitches, {} threads", args.output.display(), playback.steps.len(), playback.threads.len());
     let _ = writeln!(out, "  from      {} · {} · \"{name}\"", args.file.display(), decoded.format);
     if !json {
-        let _ = writeln!(out, "  open it   in a browser. It works without a network");
+        let _ = writeln!(out, "  open it   in a browser, which plays it and prints it at its real size. It works without a network");
     }
     let _ = writeln!(out, "  profile   {} ({})", profile.id, profile.name);
     Outcome { stdout: out, stderr: said, status: Status::Done }
@@ -148,7 +152,7 @@ mod tests {
     }
 
     fn preview(file: PathBuf, output: PathBuf, style: PreviewStyle, scale: f32) -> Outcome {
-        run(&PreviewArgs { file, output, until: None, style, scale, profile: None, report: ReportArgs::default() })
+        run(&PreviewArgs { file, output, until: None, title: None, style, scale, profile: None, report: ReportArgs::default() })
     }
 
     #[test]
@@ -180,6 +184,7 @@ mod tests {
         assert_ne!(drawn(profiles::REFERENCE.trims), drawn(stitchcraft_plan::TrimSupport::Command));
         let out = run(&PreviewArgs {
             until: None,
+            title: None,
             file: dir.join("TS-02.png"),
             output: dir.join("x.png"),
             style: PreviewStyle::Simple,
@@ -191,7 +196,16 @@ mod tests {
     }
 
     fn asked(file: &str, output: PathBuf, until: Option<u32>) -> PreviewArgs {
-        PreviewArgs { file: golden(file), output, until, style: PreviewStyle::Realistic, scale: 8.0, profile: None, report: ReportArgs::default() }
+        PreviewArgs {
+            file: golden(file),
+            output,
+            until,
+            title: None,
+            style: PreviewStyle::Realistic,
+            scale: 8.0,
+            profile: None,
+            report: ReportArgs::default(),
+        }
     }
 
     #[test]
@@ -210,6 +224,11 @@ mod tests {
         assert!(out.stdout.contains(&told) && out.stdout.contains("works without a network"), "{}", out.stdout);
         let report: serde_json::Value = serde_json::from_slice(&std::fs::read(report).unwrap()).unwrap();
         assert_eq!((&report["page"]["stitches"], &report["page"]["threads"]), (&json!(playback.steps.len()), &json!(playback.threads.len())));
+        assert_eq!(report["page"]["minutes"], json!(playback.minutes()));
+        let named = |title: &str| PreviewArgs { title: Some(title.to_string()), ..asked("testsheets/TS-02.pes", dir.join("named.html"), None) };
+        assert_eq!(run(&named("For the quilt")).status, Status::Done);
+        assert_eq!(std::fs::read_to_string(dir.join("named.html")).unwrap(), playback.page("For the quilt"));
+        assert_eq!(run(&PreviewArgs { output: dir.join("named.png"), ..named("x") }).status, Status::Usage);
         // The numbers alone, for a program.
         let numbers = dir.join("watch.json.json");
         let out = run(&asked("testsheets/TS-02.pes", numbers.clone(), None));

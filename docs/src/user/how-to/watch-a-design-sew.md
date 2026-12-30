@@ -32,6 +32,20 @@ Open `cat.html` in any browser, on a computer or a phone. It works without a net
 It plays the design as your machine sews it when you name the machine with [`--profile`](fit-the-hoop.md), since some cut the thread at a jump
 and others don't.
 
+## Print it at its real size
+
+Press **Print at real size** on the page, or print the page from the browser's menu. The print shows where the design goes before the cloth is in the hoop.
+
+1. Print at 100 %. Turn off "fit to page". The line of 5 cm on the print has to measure 5 cm.
+2. Lay the print on the cloth where you want the design.
+3. The 2 dashed lines cross at the middle of the hoop. Mark the middle and the ends of the lines on the cloth.
+4. Put the cloth in the hoop with your mark in its middle.
+
+The print also has the size, the threads in order, and about how long the design sews. The time is an estimate at 600 stitches a minute, without the time to
+change threads. A design larger than a sheet comes on several, with lines to cut and join them at. A4 and US letter paper both work.
+
+`--title "For the quilt"` puts a name on the page.
+
 ## A picture of one moment
 
 `--until` draws only the first stitches, as many as you say:
@@ -43,8 +57,9 @@ stitch preview cat.pes --until 6200 -o half.png
 ## In the simple app, in VectorCraft and with an agent
 
 In the simple app, press **Watch it sew** under the design. **Pause** stops it, and the slider goes to any stitch.
+**Print it at this size** opens the page in your browser, where you print it.
 
-In VectorCraft, choose **File › Export › Export As** and **Stitch-by-stitch playback (StitchCraft)**. It writes the same page of the
+In VectorCraft, choose **File › Export › Export As** and **Playback and page to print (StitchCraft)**. It writes the same page of the
 [document](embroider-a-vectorcraft-design.md), with the options a machine file has.
 
 An agent has the command as the tool `preview` of [`stitch mcp`](use-stitch-from-a-program.md). Ask it to show you how the design sews.

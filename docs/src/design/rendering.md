@@ -126,10 +126,18 @@ are escaped for the place they stand in. `Playback::json` gives the same numbers
 | A person in the simple app | **Watch it sew**, which draws the numbers of `stitch preview -o FILE.json` in the app's window |
 | A person in VectorCraft | the exporter `<ns>.playback` (`REQ-VC-045`) |
 
+**On paper** the page is a worksheet (`REQ-RND-010`). The browser makes it when the page is printed, from the same numbers. The design is drawn at its
+real size with lines through the hoop's centre, where the machine starts. Those lines reach out of the design, since a person marks the cloth beside
+the paper. A browser can shrink a page to its margins, and a page can't ask whether it does. So it has a line of 5 cm to measure. Sheets hold what
+A4 and US letter both have room for. The stitches are printed flat, because fine rows of edges come out as dark bands.
+
+`Playback::minutes` counts 600 stitches a minute. No profile has a machine's speed yet, and the page says "about".
+
 `playback::sewn_until` cuts a design after one of its stitches (`REQ-RND-009`), for `--until` and for the docs, where nothing plays. A stop
 or a trim after the last of them is still to come, and is left out.
 
-**Decided against:** a video or an animated picture. It is far larger than the numbers, can't stop at a stitch and needs an encoder.
+**Decided against:** a video or an animated picture. It is far larger than the numbers, can't stop at a stitch and needs an encoder. A PDF for the print, which would be a second
+file and a second writer. A browser saves the page as a PDF.
 
 ## Determinism
 

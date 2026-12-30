@@ -45,6 +45,17 @@ fn system() -> Ask {
             let dialog = rfd::FileDialog::new().set_title("Save to my USB stick").set_file_name(name);
             stick().into_iter().fold(dialog, |dialog, stick| dialog.set_directory(stick)).save_file()
         }),
+        show: Box::new(|page| {
+            // The system opens a page with whichever browser the person has.
+            let opener = if cfg!(target_os = "macos") {
+                "open"
+            } else if cfg!(windows) {
+                "explorer"
+            } else {
+                "xdg-open"
+            };
+            std::process::Command::new(opener).arg(page).spawn().map(drop)
+        }),
     }
 }
 

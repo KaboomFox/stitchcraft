@@ -7,6 +7,8 @@
 //! it, and each time a thread is put on. So it shows what the machine does with a file, cuts and jump threads included. Whoever plays it draws one hole
 //! after the other: the page here, or the simple app.
 //!
+//! **On paper** the same page is the design at its real size, with its threads, to lay on the cloth (`REQ-RND-010`). `playback/paper.js` makes it.
+//!
 //! **The page.** [`Playback::page`] is one HTML file that opens in any browser, with everything it needs in it. It opens no connection,
 //! which its own policy forbids it. It shows the finished design first, and plays when asked, so nothing moves unasked. Its
 //! controls are a browser's own buttons, slider and menu, which work by keyboard and for a screen reader. The script is
@@ -24,7 +26,10 @@ use crate::scene::{Arrival, GridPoint, Scene};
 /// The page, with [`TITLE`], [`DATA`] and [`SCRIPT`] where what they stand for goes.
 const PAGE: &str = include_str!("playback/page.html");
 /// What the page runs.
-const PLAYER: &str = include_str!("playback/page.js");
+const PLAYER: &str = concat!(include_str!("playback/paper.js"), include_str!("playback/page.js"));
+/// How many stitches a home machine sews in a minute, for how long a design takes. An assumption: they sew 400 to 1,000, and slower where
+/// a stitch is long.
+const A_MINUTE: usize = 600;
 const TITLE: &str = "{{title}}";
 const DATA: &str = "{{data}}";
 const SCRIPT: &str = "{{script}}";
@@ -95,10 +100,15 @@ impl Playback {
         [&title(before), self.json().as_str(), &title(after).replace(SCRIPT, PLAYER)].concat()
     }
 
-    /// It as JSON: `threads`, each `{"color", "name", "stop", "from"}`, and `steps`, 3 numbers for each: how far right and down of the step
+    /// About how many minutes it sews, without the time to change threads.
+    pub fn minutes(&self) -> usize {
+        self.steps.len().div_ceil(A_MINUTE)
+    }
+
+    /// It as JSON: `minutes`, `threads`, each `{"color", "name", "stop", "from"}`, and `steps`, 3 numbers for each: how far right and down of the step
     /// before, in 0.1 mm, and 0 for a stitch, 1 for a thread carried loose and 2 for a cut.
     pub fn json(&self) -> String {
-        let mut out = String::from("{\"threads\":[");
+        let mut out = format!("{{\"minutes\":{},\"threads\":[", self.minutes());
         for (place, thread) in self.threads.iter().enumerate() {
             let comma = if place > 0 { "," } else { "" };
             let Threading { color, name, stop, from } = thread;

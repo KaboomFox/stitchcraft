@@ -41,6 +41,9 @@ const SMALLEST: f32 = 30.0;
 /// How much each press of − or + changes the longer side, in millimetres.
 const STEP: f32 = 10.0;
 
+/// What is said when no browser opens.
+const UNSHOWN: &str = "The page to print couldn't be opened. It needs a web browser, such as Safari, Edge or Chrome.";
+
 /// Which view the window shows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum View {
@@ -62,6 +65,8 @@ pub struct Ask {
     pub open: Box<dyn Fn() -> Option<PathBuf>>,
     /// Where to save a file of this name.
     pub save: Box<dyn Fn(&str) -> Option<PathBuf>>,
+    /// Opens a page in the browser, and says whether it could be asked to.
+    pub show: Box<dyn Fn(&Path) -> std::io::Result<()>>,
 }
 
 /// What a thread answers.
@@ -69,6 +74,8 @@ enum Answer {
     Machines(Result<Vec<Machine>, Trouble>),
     Sewn(Result<Box<Sewn>, Trouble>),
     Both(Result<Box<Both>, Trouble>),
+    /// The page to print.
+    Page(Result<PathBuf, Trouble>),
 }
 
 /// A picture of a gallery.
@@ -317,6 +324,12 @@ impl App {
                 }
             }
             Answer::Both(Ok(both)) => self.hear_both(ctx, *both),
+            Answer::Page(page) => {
+                let shown = page.and_then(|page| {
+                    (self.ask.show)(&page).map_err(|error| Trouble { plain: UNSHOWN, details: format!("{}: {error}", page.display()) })
+                });
+                self.trouble = shown.err();
+            }
             Answer::Machines(Err(trouble)) | Answer::Sewn(Err(trouble)) | Answer::Both(Err(trouble)) => {
                 self.let_go();
                 self.trouble = Some(trouble);
@@ -339,6 +352,7 @@ impl App {
     fn open(&mut self, ctx: &egui::Context, design: Design) {
         self.design = Some(design);
         (self.size, self.turn, self.together, self.kept) = (None, 0, None, None);
+        self.show_whole();
         self.changes.clear();
         self.sew(ctx);
     }
@@ -414,6 +428,14 @@ impl App {
     /// Shows the design in its hoop.
     pub fn show_in_hoop(&mut self) {
         self.shown = Shown::InHoop;
+    }
+
+    /// Has a page made of the design, and opens it in the browser, which prints it at its real size.
+    pub fn print(&mut self, ctx: &egui::Context) {
+        let (Some(sewn), Some(machine)) = (&self.sewn, &self.machine) else { return };
+        let (programs, file, machine) = (self.programs.clone(), sewn.file.clone(), machine.clone());
+        let (title, name) = (self.name(), self.file_name());
+        self.start(ctx, move || Answer::Page(programs.page(&file, &machine, &title, &name)));
     }
 
     /// Asks where, and saves the machine file there.
@@ -921,11 +943,16 @@ impl App {
         }
     }
 
-    /// The smallest hoop that holds the design.
-    fn fits_line(&self, ui: &mut Ui) {
+    /// The smallest hoop that holds the design, and a page to see on the cloth how large it is.
+    fn fits_line(&mut self, ui: &mut Ui) {
         if let Some(hoop) = self.fitting().map(|machine| named(machine).1) {
             ui.vertical_centered(|ui| ui.label(bold(format!("Fits your {hoop}"), 17.0)));
         }
+        ui.vertical_centered(|ui| {
+            if ui.add(link("Print it at this size").min_size(vec2(0.0, 40.0))).clicked() {
+                self.print(ui.ctx());
+            }
+        });
     }
 
     /// The size of a picture with the name that goes with it, and Turn.
@@ -995,6 +1022,16 @@ impl App {
                     words(ui.painter(), spot.center(), Align2::CENTER_CENTER, &(place + 1).to_string(), 17.0, true, BLUE);
                     ui.add(egui::Label::new(RichText::new(step).size(18.0)).wrap());
                 });
+            }
+            ui.add_space(8.0);
+            ui.label(quiet("A page to lay on your cloth shows where the design goes.").size(17.0));
+            ui.add_enabled_ui(self.work.is_none(), |ui| {
+                if wide(ui, plain_button("Print it at its real size"), 48.0).clicked() {
+                    self.print(ui.ctx());
+                }
+            });
+            if self.trouble.is_some() {
+                self.told(ui);
             }
             ui.add_space(14.0);
             threads_title(ui, &sewn);
@@ -1350,7 +1387,7 @@ mod tests {
     /// The app with a machine to choose, whose programs aren't there and whose files go to `folder`.
     pub(super) fn app(folder: &Path) -> Harness<'static, App> {
         let (open, save) = (folder.join("My cat.png"), folder.join("My cat"));
-        let ask = Ask { open: Box::new(move || Some(open.clone())), save: Box::new(move |_| Some(save.clone())) };
+        let ask = Ask { open: Box::new(move || Some(open.clone())), save: Box::new(move |_| Some(save.clone())), show: Box::new(|_| Ok(())) };
         let programs = Programs { stitch: "no/such/program".into(), vectorcraft: "none".into(), fonts: "none".into() };
         let mut app = App::new(&egui::Context::default(), programs, ask, None);
         (app.machines, app.maker, app.work) = (vec![machine()], Some("Works".into()), None);
@@ -1390,6 +1427,38 @@ mod tests {
         harness.get_by_label("Put on the 5 × 7 in hoop with your cloth in it. If the machine asks, pick that hoop.");
         press(&mut harness, "Sew something else");
         assert_eq!(harness.state().view, View::Start);
+    }
+
+    #[test]
+    fn a_person_prints_the_design_before_and_after_saving_it() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut harness = app(folder.path());
+        let shown = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+        let seen = shown.clone();
+        harness.state_mut().ask.show = Box::new(move |page| {
+            seen.borrow_mut().push(page.to_path_buf());
+            // The second time there is no browser.
+            if seen.borrow().len() > 1 { Err(std::io::ErrorKind::NotFound.into()) } else { Ok(()) }
+        });
+        let state = harness.state_mut();
+        (state.machine, state.sewn, state.view) = (Some(machine()), Some(sewn()), View::Look);
+        harness.run_steps(3);
+        press(&mut harness, "Print it at this size");
+        let made = |harness: &mut Harness<'static, App>| {
+            let (send, receive) = channel();
+            send.send(Answer::Page(Ok("page.html".into()))).unwrap();
+            (harness.state_mut().work, harness.state_mut().trouble) = (Some(receive), None);
+            harness.run_steps(3);
+        };
+        made(&mut harness);
+        assert_eq!((shown.borrow().as_slice(), harness.state().trouble.is_none()), ([PathBuf::from("page.html")].as_slice(), true));
+        (harness.state_mut().view, harness.state_mut().saved) = (View::Saved, Some("cat.pes".into()));
+        harness.run_steps(3);
+        press(&mut harness, "Print it at its real size");
+        assert!(harness.state().work.is_some() || harness.state().trouble.is_some(), "the page is being made");
+        made(&mut harness);
+        harness.get_by_label(UNSHOWN);
+        assert_eq!(harness.state().view, View::Saved);
     }
 
     #[test]
