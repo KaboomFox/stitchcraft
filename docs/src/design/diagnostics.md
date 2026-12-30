@@ -1,6 +1,6 @@
 # Diagnostics
 
-<!-- implements: crates/stitchcraft-core/src/diag.rs, crates/stitchcraft-core/src/diag/registry.rs, crates/stitchcraft-core/src/diag/registry/auto.rs, crates/stitchcraft-core/src/diag/registry/pictures.rs, crates/stitchcraft-core/src/text.rs, apps/stitchcraft-cli/src/commands/explain.rs -->
+<!-- implements: crates/stitchcraft-core/src/diag.rs, crates/stitchcraft-core/src/diag/registry.rs, crates/stitchcraft-core/src/diag/registry/auto.rs, crates/stitchcraft-core/src/diag/registry/lettering.rs, crates/stitchcraft-core/src/diag/registry/pictures.rs, crates/stitchcraft-core/src/text.rs, apps/stitchcraft-cli/src/commands/explain.rs -->
 
 A diagnostic is a problem with the user's design or input, explained in the user's terms, with a
 stable code. Diagnostics are values: the engine collects them and keeps planning whatever it can.
@@ -51,7 +51,7 @@ Codes are never reused. A retired code keeps its page with "retired in vX".
 
 The codes are one table in `stitchcraft-core`, the `registry!` block in `src/diag/registry.rs`, which
 defines the `Code` enum. Automatic digitizing's codes, `SC-x09xx`, are written in `src/diag/registry/auto.rs`,
-and those of the pictures `stitch` reads, `SC-x12xx`, in `src/diag/registry/pictures.rs`. That keeps the table's
+those of routing and lettering, `SC-x10xx` and `SC-x11xx`, in `src/diag/registry/lettering.rs`, and those of the pictures `stitch` reads, `SC-x12xx`, in `src/diag/registry/pictures.rs`. That keeps the table's
 file under the size limit. `Code` lists them in the order of their codes.
 Each entry is one line (variant, id, severity, title), and its doc comment is
 the long explanation (Markdown: what it means, why it matters for the sew-out, how to fix it), so the
