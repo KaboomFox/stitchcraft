@@ -303,3 +303,4 @@ another.
 | `SC-I1217` | Info | Photo's plain white ground left out (no style was given, and the photo is of a thing on paper) | M13 |
 | `SC-I1218` | Info | Patch laid in its threads (a photo of one, with `--style patch`; the message lists them) | M13 |
 | `SC-I1219` | Info | What lies round a patch left out (`--style patch`, on a light, plain backdrop) | M13 |
+| `SC-I1220` | Info | Drawing traced without grain (each pixel lay a little off its colour by chance, and a flat drawing was found under that) | M13 |
