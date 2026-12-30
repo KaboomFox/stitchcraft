@@ -215,6 +215,83 @@ fn req_auto_063_a_shape_that_crosses_the_markers_edge_stays() {
 }
 
 #[test]
+fn req_auto_063_a_letter_that_crosses_the_markers_edge_is_taken_out_with_the_hole_it_leaves() {
+    // The marker ends inside the second letter. A bar of another thread crosses its edge in the letters' row.
+    let ground = fill(
+        "ground",
+        vec![rect(0.0, 0.0, 50.0, 80.0), rect(10.0, 30.0, 18.0, 50.0), rect(22.0, 30.0, 32.0, 50.0), rect(19.0, 35.0, 30.0, 36.0)],
+        WHITE,
+    );
+    let bar = fill("bar", vec![rect(19.0, 35.0, 30.0, 36.0)], Rgb::new(0, 120, 0));
+    let mut elements = vec![ground, bar.clone()];
+    elements.extend(letters(32.0));
+    elements.push(marker("stitch:text ab", 28.0));
+    let (after, said) = replaced(design(elements));
+    // The background keeps the bar's hole alone, and the bar stays. The text is as wide as both letters.
+    assert_eq!(ids(&after), ["ground", "bar", A, B]);
+    assert_eq!(after.elements()[0], fill("ground", vec![rect(0.0, 0.0, 50.0, 80.0), rect(19.0, 35.0, 30.0, 36.0)], WHITE));
+    assert_eq!(after.elements()[1], bar);
+    near(&points(&after, A), &[(10.0, 30.0), (18.0, 50.0)]);
+    near(&points(&after, B), &[(20.0, 30.0), (32.0, 50.0)]);
+    assert!(said[0].contains("`m`: 4 traced outlines, 20.0 mm tall, are replaced"), "{said:?}");
+}
+
+#[test]
+fn req_auto_063_a_letter_at_the_edge_has_its_middle_inside_and_stands_in_the_row() {
+    // Whether the second shape, of `ring` in red, is taken out by a marker that ends at x `right`.
+    let goes = |ring: Subpath, right: f64| {
+        let elements = vec![fill("l1", vec![rect(10.0, 30.0, 18.0, 50.0)], RED), fill("l2", vec![ring], RED), marker("stitch:text ab", right)];
+        !ids(&replaced(design(elements)).0).contains(&"l2")
+    };
+    // Its middle lies at x 27, wherever its outline starts.
+    let turned = |x0: f64, x1: f64| rect(x1, 50.0, x0, 30.0);
+    for ring in [rect(22.0, 30.0, 32.0, 50.0), turned(22.0, 32.0)] {
+        assert!(goes(ring.clone(), 27.1) && !goes(ring, 26.9));
+    }
+    // A bar through both letters that reaches out at both ends has no point inside, and is no letter.
+    assert!(!goes(rect(2.0, 35.0, 45.0, 36.0), 40.0));
+    // It may stand a tenth of the letters' height past their row, 2 mm, above and below.
+    assert!(goes(rect(22.0, 28.01, 32.0, 50.0), 30.0) && !goes(rect(22.0, 27.99, 32.0, 50.0), 30.0));
+    assert!(goes(rect(22.0, 30.0, 32.0, 51.99), 30.0) && !goes(rect(22.0, 30.0, 32.0, 52.01), 30.0));
+}
+
+#[test]
+fn req_auto_063_the_hole_of_a_letter_at_the_edge_lies_within_a_tenth_of_a_millimetre_of_it() {
+    // The outlines left in the background when its hole lies `off` mm off the second letter's side `side`.
+    let left = |off: f64, side: usize| {
+        let mut sides = [22.0, 30.0, 32.0, 50.0];
+        sides[side] += off;
+        let hole = rect(sides[0], sides[1], sides[2], sides[3]);
+        let mut elements = vec![fill("ground", vec![rect(0.0, 0.0, 50.0, 80.0), hole], WHITE)];
+        elements.extend(letters(32.0));
+        elements.push(marker("stitch:text ab", 28.0));
+        replaced(design(elements)).0.elements()[0].shape.path().subpaths.len()
+    };
+    for side in 0..4 {
+        assert_eq!([left(0.09, side), left(-0.09, side), left(0.11, side), left(-0.11, side)], [1, 1, 2, 2], "{side}");
+    }
+}
+
+#[test]
+fn req_auto_063_a_letter_at_the_edge_stops_with_the_budget() {
+    let font = test_font();
+    let mut least = None;
+    for allowed in 0..20_000 {
+        let budget = Budget { max_work: allowed, ..Budget::DEFAULT };
+        let mut elements = letters(32.0);
+        elements.push(marker("stitch:text ab", 28.0));
+        match pictures::replace(design(elements), &[], &mut |_, _| Found::Font(Rc::clone(&font)), &mut BTreeSet::new(), &budget) {
+            Ok(_) => {
+                least = Some(allowed);
+                break;
+            }
+            Err(failed) => assert_eq!(failed.code, Code::BudgetExhausted, "{allowed}"),
+        }
+    }
+    assert!(least.is_some_and(|least| least > 50), "{least:?}");
+}
+
+#[test]
 fn req_auto_063_a_name_marks_text_and_an_object_drawn_twice_is_one_marker() {
     assert_eq!(MARKER, "stitch:text");
     assert_eq!(pictures::note("stitch:text SAMPLE PATCH"), Some("SAMPLE PATCH"));
@@ -518,11 +595,11 @@ fn req_auto_065_a_line_drawn_through_the_letters_marks_them_and_the_text_follows
         ["info SC-I1112: The text marker `m`: 2 traced outlines, 20.0 mm tall, are replaced by the text \"ab\" in the font `test`, 20.0 mm tall."]
     );
     // What lies further from the line than half its width, or past an end of it, is not inside.
-    let wide = fill("wide", vec![rect(4.9, 40.0, 30.0, 42.0)], RED);
+    let wide = fill("wide", vec![rect(4.9, 40.0, 30.0, 42.0)], WHITE);
     let edge = fill("edge", vec![rect(5.0, 44.0, 35.0, 46.0)], RED);
-    let past = fill("past", vec![rect(15.0, 90.0, 25.0, 100.1)], RED);
+    let past = fill("past", vec![rect(15.0, 90.0, 25.0, 100.1)], WHITE);
     let ends = fill("ends", vec![rect(15.0, 0.0, 25.0, 4.0), rect(15.0, 96.0, 25.0, 100.0)], RED);
-    let before = fill("before", vec![rect(15.0, -0.1, 25.0, 4.0)], RED);
+    let before = fill("before", vec![rect(15.0, -0.1, 25.0, 4.0)], WHITE);
     let mut elements = vec![wide, edge, past, ends, before];
     elements.push(down("stitch:text ab"));
     let (after, _) = replaced(design(elements));

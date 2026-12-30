@@ -95,7 +95,7 @@ The size and the spacing are found from the traced letters, so a marker doesn't 
 |---|---|
 | `SC-I1112` | Text was replaced. The message counts the traced outlines and gives their height, the text, the font and the lettering's height |
 | `SC-W1113` | A marker wasn't used, and why. The traced letters then sew as before |
-| `SC-W1114` | Shapes cross the marker's edge. They sew as traced, beside the lettering. Make the marker larger to take them in |
+| `SC-W1114` | Shapes cross the marker's edge and are not in the letters' thread and row. They sew as traced, beside the lettering. If one is a letter, make the marker larger |
 | `SC-W1115` | The lettering isn't the traced letters' size, with both sizes |
 | `SC-I1118` | The font was chosen for you. The message gives the letters' height, how bold they are, and the font |
 
