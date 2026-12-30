@@ -68,18 +68,18 @@ pub(super) fn moved(shapes: &mut Shapes, early: &[Option<Vec<Polygon>>], from: F
                 edge::moved(&region, (outlined, !before.is_empty()), far, meter)
             };
             let mut made = moved(&before, &[], meter)?;
-            if from == From::Thin && !before.is_empty() && count(&made) > region.len() {
+            let whole = count(&made) <= region.len();
+            if from == From::Thin && !whole {
                 // An area that a thin line cuts in 2 closes again where it came apart. It may fall into parts without the line too.
                 let alone = count(&moved(&[], &[], meter)?);
                 let mut apart = Vec::new();
-                while count(&made) > alone && apart.len() < TRIES {
+                for _ in 0..TRIES {
                     let Ok(parts) = &made else { break };
-                    apart.push(parts.clone());
-                    let next = moved(&before, &apart, meter)?;
-                    if next.is_err() {
+                    if parts.len() <= alone {
                         break;
                     }
-                    made = next;
+                    apart.push(parts.clone());
+                    made = moved(&before, &apart, meter)?;
                 }
             }
             Ok(made)
