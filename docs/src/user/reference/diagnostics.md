@@ -2481,11 +2481,12 @@ height. A bold font sews bold letters, and a light one light letters.
 
 The message gives the letters' height and how wide their strokes are in heights, and names the font
 with its own width. When the nearest font in weight doesn't sew that small or that large, it says
-so, and from what height that font sews. Nothing needs doing. To choose yourself, name a font with
+so, and from what height that font sews. When that font is too wide for the place of the letters, even
+at its smallest, the message says so, and the next that fits is taken. Nothing needs doing. To choose yourself, name a font with
 `font=NAME` after the text in double quotes.
 
 For a text object under automatic digitizing, which has no traced letters, a bold weight chooses
-the bold font when it sews every line at its size. The message says so, or gives the font size
+the boldest font that sews every line at its size. The message says so, or gives the font size
 from which the bold font sews.
 
 ## SC-I1119

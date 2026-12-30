@@ -1233,7 +1233,7 @@ kind = "stitch"
 file = "docs/fixtures/built-in-fonts.pes"
 style = "realistic"
 scale = 6.0
-alt = "11 embroidery fonts sewn in dark blue on cream, a page 126 mm wide. Small Font is in thin plain letters. Barstitch is in heavy block letters, and Regular beside it in lighter ones. Pacificlo is in a round joined script, with Pacificlo tiny half as tall beside it. Allegria is in a slanted script with a long swash on its A, and Auberge in an upright script. Excalibur is in heavy letters with curved feet, and Venezia in letters with square serifs. Roaring 20s is in letters half solid and half thin outline. A large B with a curl at its foot stands on the right. Thin jump threads lead from line to line."
+alt = "12 embroidery fonts sewn in dark blue on cream, a page 126 mm wide. Small Font is in thin plain letters. Glacial Tiny beside it is bold and less than half as tall. Barstitch is in heavy block letters, and Regular beside it in lighter ones. Pacificlo is in a round joined script, with Pacificlo tiny half as tall beside it. Allegria is in a slanted script with a long swash on its A, and Auberge in an upright script. Excalibur is in heavy letters with curved feet, and Venezia in letters with square serifs. Roaring 20s is in letters half solid and half thin outline. A large B with a curl at its foot stands on the right. Thin jump threads lead from line to line."
 
 [[shot]]
 id = "small-letters"

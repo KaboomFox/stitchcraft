@@ -83,7 +83,7 @@ stitch:text "MATCH" font=geneva_simple trim=word
 
 | Setting | What it does |
 |---|---|
-| `font` | The font, by its folder's name. The plug-ins hold `small_font` and `barstitch_bold`, and `stitch` has the fonts of its folder. Left out, the font is chosen by the letters' weight |
+| `font` | The font, by its folder's name. The plug-ins hold the 3 of [the table below](#which-font-the-text-is-set-in) and more, and `stitch` has the fonts of its folder. Left out, the font is chosen by the letters' weight |
 | `trim` | A trim after each `line`, `word` or `glyph`, or `off` |
 | `color_sort` | In a font of several colours, sorts them over `all` the text, each `line` or each `word`, or `off` |
 
@@ -139,15 +139,23 @@ nearest, among the fonts that sew letters that tall:
 |---|---|---|---|
 | Ink/Stitch Small Font | `small_font` | 0.13 | from 3.8 to 16.2 mm |
 | Barstitch Bold | `barstitch_bold` | 0.19 | from 12.5 to 32.5 mm |
+| Glacial Tiny 60 AGS | `glacial_tiny` | 0.21 | from 2.8 to 8.4 mm |
 
-So bold letters 15 mm tall are set in Barstitch Bold, and thin ones in Small Font. `SC-I1118` says which
-font was taken and why. Bold letters under 12.5 mm are set in Small Font, since Barstitch Bold doesn't
-sew that small, and the message says so. They look lighter than the picture.
+So bold letters 15 mm tall are set in Barstitch Bold, and thin ones in Small Font. Bold letters under 8.4 mm
+are set in Glacial Tiny. `SC-I1118` says which font was taken and why. Bold letters from 8.4 to 12.5 mm are
+set in Small Font, since neither bold font sews that height, and the message says so. They look lighter
+than the picture.
+
+A text can be too wide for the place of the letters in the nearest font, even at its smallest. The next
+nearest is then tried, and the first that fits is taken.
+
+Glacial Tiny was drawn for thin thread, 60 weight, and a thin needle, size 8/60. Sew a test piece first
+with ordinary thread.
 
 The exporters' [other fonts](letter-in-vectorcraft.md#which-fonts-there-are) are used only where a marker names
 them.
 
-`stitch` chooses the same way when its folder of fonts has both fonts. With one of them, or neither, the
+`stitch` chooses the same way among those of the 3 that its folder of fonts has. With one of them, or none, the
 text is set in `small_font`.
 
 ## Text that is still text
