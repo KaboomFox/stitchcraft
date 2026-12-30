@@ -56,7 +56,10 @@ With `fabric`, hoop a stabilizer alone, and lay the patch's fabric on it. The ma
 ## In the simple app
 
 Open a picture or a drawing, and press **Make it a patch**. Then choose **Around it**, **Circle** or **Square**. **Take the border off** goes back. The size shown is the
-patch's, with its border. A name can't be added while the border is on, and a design you bought can't have one yet.
+patch's, with its border.
+
+**Add a name** works with a patch too, and the border then goes round both. The picture gets smaller to make room for the name. A design you bought gets a border when
+it has a name.
 
 ## In VectorCraft
 

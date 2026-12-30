@@ -4,14 +4,16 @@
 //! tries it larger, waits for the name alone.
 //!
 //! **Room.** A photo opens as large as the hoop holds, which leaves none for a name under it. So the picture is made as much smaller as
-//! the name needs, once, and the window says so.
+//! the name needs, once, and the window says so. A border that makes a patch of the 2 leaves less room for both ([`Border::room`]).
 
 use std::ffi::OsStr;
 
 use serde_json::Value;
 
 use crate::look::{CLOTH, MARGIN};
-use crate::stitch::{Change, Design, Machine, Picture, Programs, Sewn, Spool, TOO_LONG, Trouble, after, as_asked, folder, lacking, longer, read};
+use crate::stitch::{
+    Border, Change, Design, Machine, Picture, Programs, Sewn, Spool, TOO_LONG, Trouble, after, as_asked, folder, lacking, longer, read,
+};
 
 /// `stitch`'s code for a design that sews thick.
 const THICK: &str = "SC-W0913";
@@ -67,6 +69,16 @@ pub struct Beside {
     pub turn: u16,
     /// The threads picked in the place of its own.
     pub changes: Vec<Change>,
+    /// The border round the design and its name, which makes them a patch.
+    pub border: Option<Border>,
+}
+
+impl Beside {
+    /// The room that `hoop`, with the 2 turned `turn` degrees in it, has for them.
+    pub fn room(border: Option<Border>, hoop: [f32; 2], turn: u16) -> [f32; 2] {
+        let hoop = turned(hoop, turn);
+        border.map_or(hoop, |border| border.room(hoop))
+    }
 }
 
 /// A picture and a name as they sew together.
@@ -86,6 +98,8 @@ pub struct Both {
     pub thread: [u8; 3],
     /// The size the picture was asked for in the end.
     pub size: Option<f32>,
+    /// The border round both.
+    pub border: Option<Border>,
     /// Whether the picture was made smaller, to leave room for the name.
     pub made_smaller: bool,
     /// Whether the name lies on so much thread of the picture that it sews stiff.
@@ -178,7 +192,7 @@ impl Programs {
     /// The picture `beside` and `name`, joined for `machine` and turned `turn` degrees together. What of them is `known` as it sews isn't
     /// planned again, unless it has to be smaller.
     pub fn both(&self, beside: &Beside, name: &Name, known: (Option<Sewn>, Option<Sewn>), machine: &Machine, turn: u16) -> Result<Both, Trouble> {
-        let hoop = turned(machine.hoop, turn);
+        let hoop = Beside::room(beside.border, machine.hoop, turn);
         let [across, _] = hoop;
         let mut picture = match known.0 {
             Some(picture) => picture,
@@ -224,7 +238,7 @@ impl Programs {
         let picked = name.thread.as_ref().filter(|spool| spool.rgb == own);
         let threads = threads_of(&picture, |thread| as_asked(after(thread, &beside.changes)))
             .chain(threads_of(&sewn, |thread| if sewn.planned.threads.len() == 1 { as_asked((own, picked)) } else { as_asked((thread, None)) }));
-        let (joined, thick) = self.join([&picture, &sewn], at, &threads.collect::<Vec<_>>(), machine, turn)?;
+        let (joined, thick) = self.join([&picture, &sewn], at, &threads.collect::<Vec<_>>(), machine, (turn, beside.border))?;
         let to = Spool { rgb: own, name: String::new(), named: picked.and_then(|spool| spool.named.clone()) };
         let of_name = match &sewn.planned.threads[..] {
             [only] if only.rgb != own => vec![Change { from: only.rgb, to }],
@@ -235,12 +249,19 @@ impl Programs {
             changes => self.coloured(part.clone(), machine, changes).map(|part| part.picture),
         };
         let shown = [shown(&picture, &beside.changes)?, shown(&sewn, &of_name)?];
-        Ok(Both { joined, shown, picture, name: sewn, at, thread: own, size, made_smaller, thick })
+        Ok(Both { joined, shown, picture, name: sewn, at, thread: own, size, border: beside.border, made_smaller, thick })
     }
 
     /// The files of a picture and a name as `stitch join` makes one of them, the name's middle `at` from the picture's, in `threads`, one for
-    /// each place in the lists of both. Says too whether so much thread lies on one spot that `stitch` warns of it.
-    fn join(&self, [picture, name]: [&Sewn; 2], [x, y]: [f32; 2], threads: &[String], machine: &Machine, turn: u16) -> Result<(Sewn, bool), Trouble> {
+    /// each place in the lists of both, turned and with a border as the last says. Says too whether so much thread lies on one spot that `stitch` warns of it.
+    fn join(
+        &self,
+        [picture, name]: [&Sewn; 2],
+        [x, y]: [f32; 2],
+        threads: &[String],
+        machine: &Machine,
+        (turn, border): (u16, Option<Border>),
+    ) -> Result<(Sewn, bool), Trouble> {
         let folder = folder()?;
         let at = |name: &str| folder.path().join(name).with_extension(&machine.extension);
         let (first, added, file, drawn) = (at("picture"), at("name"), at("both"), folder.path().join("both.png"));
@@ -251,6 +272,9 @@ impl Programs {
         let mut words = vec![first.as_os_str(), added.as_os_str(), OsStr::new(&place), OsStr::new(&degrees)];
         words.extend([OsStr::new("--profile"), OsStr::new(&machine.id)]);
         words.extend([OsStr::new("--output"), file.as_os_str(), OsStr::new("--preview"), drawn.as_os_str()]);
+        if let Some(border) = border {
+            words.extend([OsStr::new("--patch"), OsStr::new(border.word())]);
+        }
         let threads: Vec<String> = (1..).zip(threads).map(|(place, thread)| format!("--thread={place}={thread}")).collect();
         words.extend(threads.iter().map(OsStr::new));
         let report = self.run("join", &words, &folder.path().join("report.json"))?;
@@ -291,6 +315,17 @@ mod tests {
         // Beside a picture as large as the hoop there is no room, and on it there is.
         assert_eq!(held([500.0, 500.0], [129.0, 179.0], name, HOOP), [34.5, 79.5]);
         assert_eq!(held([500.0, 5.0], [20.0, 20.0], [129.0, 20.0], HOOP), [54.5, 5.0]);
+    }
+
+    #[test]
+    fn a_border_leaves_less_room_for_both_and_a_circle_holds_their_corners() {
+        let room = |border: Option<Border>, turn: u16| Beside::room(border, HOOP, turn);
+        assert_eq!(
+            (room(None, 90), room(Some(Border::AroundIt), 0), room(Some(Border::Square), 90)),
+            ([180.0, 130.0], [119.0, 169.0], [169.0, 119.0])
+        );
+        let [across, down] = room(Some(Border::Circle), 0);
+        assert!((across.hypot(down) + 11.0 - 130.0).abs() < 0.01, "{across} × {down}");
     }
 
     #[test]

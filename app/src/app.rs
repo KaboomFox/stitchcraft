@@ -347,9 +347,10 @@ impl App {
         self.machine = Some(machine);
         self.view = View::Start;
         if let Some(design) = self.design.clone() {
-            let name = self.keep_name();
-            self.open_bordered(ctx, design, self.border);
-            self.kept = name;
+            let (name, border) = (self.keep_name(), self.border);
+            // With a name the border goes round both, once the design is planned without it.
+            self.open_bordered(ctx, design, border.filter(|_| name.is_none()));
+            (self.kept, self.border) = (name, border);
         }
     }
 
@@ -942,9 +943,7 @@ impl App {
         let mut add = false;
         let turn = ui.columns(2, |columns| {
             let [left, right] = columns else { return false };
-            // A name lies beside the design, where a border would leave it out.
-            let name = right.add_enabled_ui(self.border.is_none(), |ui| wide(ui, plain_button("Add a name"), 48.0));
-            add = name.inner.clicked();
+            add = wide(right, plain_button("Add a name"), 48.0).clicked();
             wide(left, plain_button("Turn"), 48.0).clicked()
         });
         self.border_line(ui);
@@ -956,16 +955,20 @@ impl App {
         }
     }
 
-    /// Makes a patch of the design that is open, its border a circle.
+    /// Makes a patch of the design that is open and the name with it, its border a circle.
     pub fn make_a_patch(&mut self, ctx: &egui::Context) {
         self.border = Some(Border::Circle);
+        if self.together.is_some() {
+            return self.border_both(ctx);
+        }
         self.show_whole();
         self.sew(ctx);
     }
 
     /// Makes a patch of the design, with the border it goes in, or takes the border off.
     fn border_line(&mut self, ui: &mut Ui) {
-        if !matches!(&self.design, Some(Design::File(file)) if takes_a_border(file)) {
+        // A design and a name are joined with the border round both, whatever file the design came in.
+        if self.together.is_none() && !matches!(&self.design, Some(Design::File(file)) if takes_a_border(file)) {
             return;
         }
         ui.add_space(8.0);
@@ -992,7 +995,11 @@ impl App {
         }
         if chosen != self.border {
             self.border = chosen;
-            self.sew(ui.ctx());
+            if self.together.is_some() {
+                self.border_both(ui.ctx());
+            } else {
+                self.sew(ui.ctx());
+            }
         }
     }
 
@@ -1020,6 +1027,7 @@ impl App {
         if wide(ui, plain_button("Turn"), 48.0).clicked() {
             self.turn_both(ui.ctx());
         }
+        self.border_line(ui);
         self.name_lines(ui);
     }
 
@@ -1456,7 +1464,7 @@ mod tests {
     }
 
     /// Has `sewn` come as the answer waited for.
-    fn answer(harness: &mut Harness<'static, App>, sewn: Sewn) {
+    pub(in crate::app) fn answer(harness: &mut Harness<'static, App>, sewn: Sewn) {
         let (send, receive) = channel();
         send.send(Answer::Sewn(Ok(Box::new(sewn)))).unwrap();
         (harness.state_mut().work, harness.state_mut().trouble) = (Some(receive), None);
@@ -1660,10 +1668,9 @@ mod tests {
             assert!(harness.state().sewn.is_none(), "it is sewn again");
             answer(&mut harness, sewn());
         }
-        assert!(harness.get_by_label("Add a name").accesskit_node().is_disabled());
         press(&mut harness, "Take the border off");
         answer(&mut harness, sewn());
-        assert!(harness.state().border.is_none() && !harness.get_by_label("Add a name").accesskit_node().is_disabled());
+        assert!(harness.state().border.is_none());
         // Another hoop keeps the border.
         press(&mut harness, "Make it a patch");
         answer(&mut harness, sewn());

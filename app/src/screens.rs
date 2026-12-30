@@ -43,6 +43,7 @@ pub fn take(options: eframe::NativeOptions, folder: PathBuf) -> eframe::Result {
             let left = vec![
                 "15-patch",
                 "12-saved",
+                "16-both-in-a-patch",
                 "11-both",
                 "10-add-a-name",
                 "14-half-sewn",
@@ -130,6 +131,7 @@ impl App {
                 self.add_name(ctx);
                 self.write(ctx, BESIDE);
             }
+            View::Look if taken == "11-both" => self.make_a_patch(ctx),
             View::Look => self.save(),
             View::Saved => {
                 self.open_asked(ctx);

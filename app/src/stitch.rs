@@ -51,15 +51,27 @@ impl Border {
     /// Each with what a person reads on its button.
     pub const ALL: [(Border, &'static str); 3] = [(Border::AroundIt, "Around it"), (Border::Circle, "Circle"), (Border::Square, "Square")];
 
-    /// Its name as `stitch plan --patch` takes it.
-    fn word(self) -> &'static str {
+    /// Its name as `--patch` of `stitch` takes it.
+    pub fn word(self) -> &'static str {
         match self {
             Border::AroundIt => "outline",
             Border::Circle => "circle",
             Border::Square => "rectangle",
         }
     }
+
+    /// The room inside a border as large as `hoop`. A circle has a square's: whatever fits that has its corners inside the circle.
+    pub fn room(self, hoop: [f32; 2]) -> [f32; 2] {
+        let [across, down] = hoop.map(|side| side - TAKEN);
+        match self {
+            Border::Circle => [across.min(down) * std::f32::consts::FRAC_1_SQRT_2; 2],
+            Border::AroundIt | Border::Square => [across, down],
+        }
+    }
 }
+
+/// What a border takes of a hoop's side, in millimetres: on each side the 4 it is wide and the 1.5 it lies away, as `stitch` makes it.
+const TAKEN: f32 = 11.0;
 
 /// Whether the design in the file `design` can have a border: a picture or a drawing. The stitches of a finished file are those it has.
 pub fn takes_a_border(design: &Path) -> bool {
