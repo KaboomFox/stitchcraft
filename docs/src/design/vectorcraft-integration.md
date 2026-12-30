@@ -1,6 +1,6 @@
 # VectorCraft integration
 
-<!-- implements: apps/stitchcraft-vc-plugin/src/**, crates/stitchcraft-vectorcraft/src/** -->
+<!-- implements: apps/stitchcraft-vc-plugin/src/patch_border.rs, apps/stitchcraft-vc-plugin/src/**, crates/stitchcraft-vectorcraft/src/** -->
 
 How StitchCraft lives inside [VectorCraft](https://github.com/storytold/vectorcraft): what VectorCraft
 offers today, how we use it without changing VectorCraft (phase 1), what we propose upstream
@@ -113,6 +113,7 @@ parameters, which every VectorCraft release takes, and the fill's declares more 
 | `<ns>.testsheet` | filter (VectorCraft 0.16) | every family | draws a test sheet into the document, each object with its effect (M6.12, [below](#tools-stroke-to-satin-and-test-sheet)) |
 | `<ns>.route-satins` | heavy filter (VectorCraft 0.17) | satin, stroke | routes the selected satin columns, as Ink/Stitch's Auto-Route Satin Columns does (M10.4, [below](#tools-the-routing-filters)) |
 | `<ns>.route-runs` | heavy filter (VectorCraft 0.17) | stroke | routes the selected strokes, as Ink/Stitch's Auto-Route Running Stitch does (M10.13, [below](#tools-the-routing-filters)) |
+| `<ns>.patch-border` | heavy filter (VectorCraft 0.17) | satin | draws a satin border round the selection, which makes a patch of it (M17.9, [below](#tools-patch-border)) |
 | `<ns>.tartan` | filter (VectorCraft 0.15) | fill | sets the sett of the selected paths' tartan fills from a code of its stripes (M10.7, [below](#a-tartans-sett)) |
 | `<ns>.lettering` | live effect (VectorCraft 0.14) | a font's own | keeps the embroidery font a text object sews in, and returns its geometry unchanged (M14.4, [below](#lettering)) |
 
@@ -133,7 +134,7 @@ the tests before a release.
 
 **Modules.** The plug-in crate builds one module for each family, chosen by a Cargo feature named after the
 family: `stroke`, `satin` or `fill`, one for each machine format, by its extension: `pes`, `dst`, `jef`, `exp` or `vp3`, and one
-for each filter: `settings`, `stroke-to-satin`, `testsheet`, `route-satins`, `route-runs` and `tartan`.
+for each filter: `settings`, `stroke-to-satin`, `testsheet`, `route-satins`, `route-runs`, `patch-border` and `tartan`.
 The feature `lettering` builds the Lettering effect, and `open` the importer.
 Without one it builds M0.6's *hello* effect. The modules contain the same code, which the native tests run
 whichever it is, and the feature only picks the manifest and the run that `vc_manifest` and `vc_run` serve.
@@ -832,6 +833,23 @@ VectorCraft's host, a contract test routes TS-17C's letters, drawn as lines with
 another its network of lines with the stroke effect, and each prints what the route takes. With
 VectorCraft's command line, a Level B case of each filter routes 2 or 3 lines and checks that the route
 exports as `stitch export` sews it.
+
+### Tools: Patch Border
+
+From M17.9 a filter, StitchCraft Patch Border (`<ns>.patch-border`), draws the border of a patch round the selection (`REQ-VC-046`), with the engine function
+that `stitch plan --patch` uses ([patches](algorithms/satin.md#patches)).
+
+**A line, no setting of the document.** The border is an ordinary path with the satin effect, above the selection. A person sees it on the canvas and
+edits it there. A setting in Design Settings would follow a change to the design, and couldn't be edited. After a change the border is deleted, and
+the filter run again.
+
+**What it goes round.** The paths VectorCraft gives a filter, each by its fills and its topmost stroke. Text and pictures aren't given, so a border round them
+needs outlines first, and the refusal says so (`SC-E0826`). The border has the darkest colour of the selection's fills and strokes.
+
+**Its fabric.** The dialog's last row turns on the effect's `applique`. The border lies above the design, and the engine lays the fabric before what is
+drawn on it ([appliqué](algorithms/satin.md#appliqué)).
+
+**Budget.** It is a heavy filter, priced as Stroke to Satin is, since a traced picture has hundreds of areas to join.
 
 ### Live-effect previews within v1 budgets
 

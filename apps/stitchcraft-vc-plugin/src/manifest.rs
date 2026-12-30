@@ -91,6 +91,7 @@ pub use stitchcraft_vectorcraft::{PREVIEW_LEVEL, plugin_id};
 use crate::dialog::{self, Ui, visible_when};
 use crate::export::PLAYBACK;
 use crate::open::OPEN;
+use crate::patch_border::PATCH_BORDER;
 use crate::route_runs::ROUTE_RUNS;
 use crate::route_satins::ROUTE_SATINS;
 use crate::stroke_to_satin::STROKE_TO_SATIN;
@@ -442,6 +443,24 @@ pub fn route_runs() -> Manifest {
                       does: the lines cut where they cross, runs under the others where the route passes twice, and long jumps trimmed. \
                       StitchCraft Stroke must be installed.",
         params: crate::route_runs::options(),
+        extensions: Vec::new(),
+        place: false,
+        budget: BudgetClass::Heavy,
+    }
+}
+
+/// The manifest of the Patch Border filter, which draws a satin border round the selection ([`crate::patch_border`]): a heavy filter, from VectorCraft
+/// 0.17, whose dialog has the border's shape and its measures.
+pub fn patch_border() -> Manifest {
+    Manifest {
+        id: plugin_id(PATCH_BORDER),
+        name: "StitchCraft Patch Border",
+        version: env!("CARGO_PKG_VERSION"),
+        kind: "filter",
+        author: AUTHOR,
+        description: "Draws a satin border round the selected shapes, which makes a patch of them. It follows their outline, or is a circle or a \
+                      rectangle. StitchCraft Satin must be installed.",
+        params: crate::patch_border::options(),
         extensions: Vec::new(),
         place: false,
         budget: BudgetClass::Heavy,

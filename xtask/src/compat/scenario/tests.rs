@@ -38,6 +38,7 @@ fn every_scenario_checks_only_what_its_runs_export() {
             "open",
             "picture",
             "route-runs",
+            "patch-border",
             "route-satins",
             "settings",
             "stroke-to-satin",

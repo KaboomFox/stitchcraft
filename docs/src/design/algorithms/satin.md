@@ -1,6 +1,6 @@
 # Satin generators
 
-<!-- implements: crates/stitchcraft-engine/src/applique.rs, crates/stitchcraft-engine/src/normalize/satin.rs, crates/stitchcraft-engine/src/normalize/near.rs, crates/stitchcraft-engine/src/normalize/centre_line.rs, crates/stitchcraft-engine/src/generators/satin/**, crates/stitchcraft-engine/src/generators/pull.rs -->
+<!-- implements: crates/stitchcraft-engine/src/applique.rs, crates/stitchcraft-engine/src/patch.rs, crates/stitchcraft-engine/src/normalize/satin.rs, crates/stitchcraft-engine/src/normalize/near.rs, crates/stitchcraft-engine/src/normalize/centre_line.rs, crates/stitchcraft-engine/src/generators/satin/**, crates/stitchcraft-engine/src/generators/pull.rs -->
 
 A satin column is a band of closely spaced stitches that swing from one edge to the other. It is the
 signature look of lettering and borders, and the stitch type where pull compensation and underlay
@@ -824,6 +824,28 @@ first. The rule goes by the drawn points, so a curve that bulges past the edge b
 before that start, and the way on to it is then a whole lap. A border that sets `start_at_nearest_point` keeps it.
 
 **What it refuses.** A column of 2 rails and an open one don't bound a piece of fabric. They sew without the lines, and `SC-W0220` says so.
+
+## Patches
+
+A design's `patch` asks for one satin border round everything it sews (`REQ-PATCH-001`). It is made in `patch.rs` of the engine, after automatic digitizing and
+before planning. There the elements are the ones that sew, so paper that a picture leaves bare isn't inside the border, and every host has it.
+
+**The outline.** The elements' areas, and their lines as wide as they are drawn, join into one area without its holes. That area grows by the gap, half the
+border's width and a closing radius, and shrinks by the closing radius again. What is left is the border's middle line, whose bays are at least that round.
+
+The radius is a quarter of the design's longer side. It was chosen by eye on 6 designs: a heart, 2 dogs, a word, a word on an arc and 2 discs. With 12 mm on
+designs 90 mm large the border followed each letter and tuft of fur, and with 48 mm the heart lost its cleft. Parts that stay apart double the radius until the
+outline is one.
+
+**A circle and a rectangle** go round the middle of the design's box. A rectangle's corners turn in 1.5 widths of the border, which leaves its inner edge a whole
+width to fan the stitches in. A tighter corner sewed as a dark lump in the pictures.
+
+**Its size.** `patch::factor` says how much smaller the design is drawn for the patch to have the size asked (`REQ-PATCH-002`). It goes by the design as drawn
+without its paper, and pull compensation then moves the edge by less than 0.5 mm.
+
+**Its thread** is the darkest the design sews, or the one given. A dark edge is what most patches have, and it needs no thread more.
+
+With `fabric` the border is an [appliqué's](#appliqué), and the lines that place and hold the fabric sew before everything else.
 
 ## Variants (P2, M7)
 

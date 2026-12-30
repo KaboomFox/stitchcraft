@@ -8,7 +8,7 @@
 //! Tartan (VectorCraft 0.15).
 //! Which plug-in a module is is chosen when it is built, by a feature: `stroke`, `satin`, `fill` or `auto`
 //! for a live effect, `pes`, `dst`, `jef`, `exp` or `vp3` for an exporter, and `settings`, `stroke-to-satin`, `testsheet`,
-//! `route-satins`, `route-runs` or `tartan` for a filter, and `lettering` for the effect that keeps a text
+//! `route-satins`, `route-runs`, `patch-border` or `tartan` for a filter, and `lettering` for the effect that keeps a text
 //! object's embroidery font, `open` for the importer of machine files, and `playback` for the page that plays a design ([`MODULE`]). Without one it is the M0.6 *hello* effect,
 //! which the contract tests measure the host's costs with. Everything a module does is ordinary code,
 //! built into every module and tested natively, whichever it is.
@@ -46,6 +46,7 @@ pub mod lettering;
 pub mod machine;
 pub mod manifest;
 pub mod open;
+pub mod patch_border;
 pub mod preview;
 pub mod route_runs;
 pub mod route_satins;
@@ -89,6 +90,8 @@ pub enum Module {
     /// The Auto-Route Running Stitch filter, a heavy one, which replaces the selected running stitches with one
     /// route.
     RouteRuns,
+    /// The Patch Border filter ([`patch_border`]).
+    PatchBorder,
     /// The Tartan filter, which sets the sett of the selected paths' tartan fills from a code of its stripes.
     Tartan,
     /// The Embroidery Files importer, which opens a machine file as lines that sew as the file has them (`REQ-VC-043`).
@@ -101,7 +104,7 @@ pub enum Module {
 }
 
 /// What this build of the module is, by its features: the first of `fill`, `satin`, `stroke`, `auto`, `pes`,
-/// `dst`, `jef`, `exp`, `vp3`, `settings`, `stroke-to-satin`, `testsheet`, `route-satins`, `route-runs`, `tartan`, `lettering`,
+/// `dst`, `jef`, `exp`, `vp3`, `settings`, `stroke-to-satin`, `testsheet`, `route-satins`, `route-runs`, `patch-border`, `tartan`, `lettering`,
 /// `open` and `playback`, or *hello* without any.
 pub const MODULE: Module = if cfg!(feature = "fill") {
     Module::Family(Family::Fill)
@@ -131,6 +134,8 @@ pub const MODULE: Module = if cfg!(feature = "fill") {
     Module::RouteSatins
 } else if cfg!(feature = "route-runs") {
     Module::RouteRuns
+} else if cfg!(feature = "patch-border") {
+    Module::PatchBorder
 } else if cfg!(feature = "tartan") {
     Module::Tartan
 } else if cfg!(feature = "lettering") {
@@ -149,7 +154,8 @@ impl Module {
     pub fn all() -> Vec<Module> {
         let families = Family::ALL.iter().map(|family| Module::Family(*family));
         let exporters = FormatId::ALL.iter().map(|format| Module::Exporter(*format));
-        let filters = [Module::Settings, Module::StrokeToSatin, Module::TestSheet, Module::RouteSatins, Module::RouteRuns, Module::Tartan];
+        let filters =
+            [Module::Settings, Module::StrokeToSatin, Module::TestSheet, Module::RouteSatins, Module::RouteRuns, Module::PatchBorder, Module::Tartan];
         std::iter::once(Module::Hello)
             .chain(families)
             .chain([Module::Auto])
@@ -172,6 +178,7 @@ impl Module {
             Module::TestSheet => testsheet::TESTSHEET,
             Module::RouteSatins => route_satins::ROUTE_SATINS,
             Module::RouteRuns => route_runs::ROUTE_RUNS,
+            Module::PatchBorder => patch_border::PATCH_BORDER,
             Module::Tartan => tartan::TARTAN,
             Module::Lettering => stitchcraft_vectorcraft::lettering::LETTERING,
             Module::Open => open::OPEN,
@@ -191,6 +198,7 @@ impl Module {
             Module::TestSheet => manifest::testsheet(),
             Module::RouteSatins => manifest::route_satins(),
             Module::RouteRuns => manifest::route_runs(),
+            Module::PatchBorder => manifest::patch_border(),
             Module::Tartan => manifest::tartan(),
             Module::Lettering => manifest::lettering(),
             Module::Open => manifest::open(),
@@ -212,6 +220,7 @@ impl Module {
             Module::TestSheet => testsheet::run(input, params),
             Module::RouteSatins => route_satins::run(input, params),
             Module::RouteRuns => route_runs::run(input, params),
+            Module::PatchBorder => patch_border::run(input, params),
             Module::Tartan => tartan::run(input, params),
             Module::Lettering => lettering::run(input, params),
             Module::Open => open::run(input),
@@ -242,6 +251,7 @@ mod tests {
         feature = "testsheet",
         feature = "route-satins",
         feature = "route-runs",
+        feature = "patch-border",
         feature = "tartan",
         feature = "lettering",
         feature = "open",
@@ -303,6 +313,7 @@ mod tests {
                 "testsheet",
                 "route-satins",
                 "route-runs",
+                "patch-border",
                 "tartan",
                 "lettering",
                 "open",

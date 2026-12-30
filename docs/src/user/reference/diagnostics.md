@@ -106,6 +106,7 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-I0818`](#sc-i0818) | Info | Ink/Stitch file from an older version, read as Ink/Stitch updates it |
 | [`SC-E0819`](#sc-e0819) | Error | More than one origin or stop position |
 | [`SC-E0820`](#sc-e0820) | Error | VectorCraft selection not routed |
+| [`SC-E0826`](#sc-e0826) | Error | VectorCraft patch border not drawn |
 | [`SC-E0821`](#sc-e0821) | Error | VectorCraft tartan's sett not set |
 | [`SC-E0824`](#sc-e0824) | Error | Hoop of another machine |
 | [`SC-W0804`](#sc-w0804) | Warning | Element geometry invalid or out of range |
@@ -1377,6 +1378,15 @@ commands.
 The message says which. Select the satin columns or the running stitches to route, and put
 StitchCraft's Satin or Stroke effect on the paths themselves rather than on their group. Keep one start
 marker and one end marker in the selection.
+
+## SC-E0826
+
+**Error** — VectorCraft patch border not drawn
+
+StitchCraft Patch Border, a filter in VectorCraft, draws a satin border round the selected shapes. It drew nothing: no shape was selected
+that it can go round. VectorCraft gives a filter the selected paths, and no text and no picture.
+
+Select the shapes that make the patch. Make text into paths with Type › Create Outlines and a picture with Image Trace first.
 
 ## SC-E0821
 

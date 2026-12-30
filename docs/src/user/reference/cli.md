@@ -115,6 +115,9 @@ Options:
       --thread <FROM=TO>
           Sew another thread in the place of one the design sews: #rrggbb=THREAD, the colour as the thread list gives it, and a thread's name (`stitch palette` lists them) or another #rrggbb. Or N=THREAD, the thread's place in that list. No stitch moves. Given more than once, each changes what the one before left
 
+      --patch <SHAPE>
+          Make the design a patch, with a satin border round it: `outline` follows the design, `circle` and `rectangle` go round it. Its measures may follow, with commas between: width=MM (4), gap=MM between the design and the border (1.5), thread=THREAD (the darkest of the design), and `fabric`, which has the machine first show where the patch's fabric goes and hold it, with a stop after each. `--size` is then the size of the whole patch
+
       --vectorcraft-cli <PROGRAM>
           VectorCraft's command line, which traces a picture; by default `vectorcraft-cli` on the PATH
 

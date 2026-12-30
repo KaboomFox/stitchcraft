@@ -893,6 +893,12 @@ macro_rules! codes {
         /// marker and one end marker in the selection.
         VcNotRouted = "SC-E0820", Error, "VectorCraft selection not routed";
 
+        /// StitchCraft Patch Border, a filter in VectorCraft, draws a satin border round the selected shapes. It drew nothing: no shape was selected
+        /// that it can go round. VectorCraft gives a filter the selected paths, and no text and no picture.
+        ///
+        /// Select the shapes that make the patch. Make text into paths with Type › Create Outlines and a picture with Image Trace first.
+        VcPatchNotDrawn = "SC-E0826", Error, "VectorCraft patch border not drawn";
+
         /// StitchCraft Tartan, a filter in VectorCraft, sets the sett of the selected paths' tartan fills from a code: a palette code, a
         /// threadcount of colour letters, or the threadcount the Scottish Register of Tartans' search gives. A path takes the sett when its own
         /// first StitchCraft effect is the fill effect, or when it has none, and the filter then gives it the fill effect. It changed nothing:

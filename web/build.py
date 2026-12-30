@@ -34,7 +34,7 @@ PINS = ROOT / 'compat/vectorcraft.toml'
 OUT = ROOT / 'target/web'
 # The filters that ask for a heavy budget, which VectorCraft installs only once a person allows it. The page
 # offers them as downloads. The browser check installs every other module, so a wrong entry fails it.
-HEAVY = ('stroke-to-satin', 'route-satins', 'route-runs')
+HEAVY = ('stroke-to-satin', 'route-satins', 'route-runs', 'patch-border')
 # The scripts a preview brings with it. `start.mjs` belongs to the editor's page alone.
 SCRIPTS = ('boot.mjs', 'loader.mjs', 'starter.mjs', 'exports.mjs', 'engine.mjs', 'engine-worker.mjs')
 TITLE = 'StitchCraft in VectorCraft'

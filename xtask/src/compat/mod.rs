@@ -442,6 +442,7 @@ mod tests {
                 "testsheet",
                 "route-satins",
                 "route-runs",
+                "patch-border",
                 "tartan",
                 "lettering",
                 "open",
@@ -456,7 +457,10 @@ mod tests {
                 "filter", "filter", "filter", "filter", "effect", "importer", "exporter"
             ]
         );
-        assert_eq!(modules().into_iter().filter(|name| heavy(name)).collect::<Vec<_>>(), ["stroke-to-satin", "route-satins", "route-runs"]);
+        assert_eq!(
+            modules().into_iter().filter(|name| heavy(name)).collect::<Vec<_>>(),
+            ["stroke-to-satin", "route-satins", "route-runs", "patch-border"]
+        );
         let sizes = [("hello", 1024), ("fill", 5000)];
         assert_eq!(sizes_line(&sizes), "hello 1 KiB, fill 5 KiB (4 KiB more)");
     }

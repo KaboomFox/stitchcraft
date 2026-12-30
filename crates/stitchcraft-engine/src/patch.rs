@@ -10,7 +10,7 @@
 
 use stitchcraft_core::{Budget, ElementId, Exhausted, Meter, Mm, Point};
 use stitchcraft_params::ParamSet;
-use stitchcraft_plan::Thread;
+use stitchcraft_plan::{Rgb, Thread};
 
 use crate::applique;
 use crate::auto;
@@ -58,8 +58,23 @@ pub struct Patch {
     pub fabric: bool,
 }
 
+impl PatchShape {
+    /// The shapes by their names, as a person gives them.
+    pub const NAMED: [(&str, PatchShape); 3] =
+        [("outline", PatchShape::Outline), ("circle", PatchShape::Circle), ("rectangle", PatchShape::Rectangle)];
+}
+
+/// How wide a border is by default, in millimetres.
+pub const WIDTH: f64 = 4.0;
+/// The widths a border may have, in millimetres: a satin stitch longer than the most lies loose.
+pub const WIDTHS: [f64; 2] = [1.5, 7.0];
+/// How far outside the design a border starts by default, in millimetres: the cloth shows between them, so neither covers the other's edge.
+pub const GAP: f64 = 1.5;
+/// How far outside it may start, in millimetres.
+pub const GAPS: [f64; 2] = [0.0, 50.0];
+
 /// The border `patch` asks for round `elements`; none round nothing.
-pub(crate) fn border(elements: &[Element], patch: &Patch, meter: &mut Meter) -> Result<Option<Element>, Exhausted> {
+pub fn border(elements: &[Element], patch: &Patch, meter: &mut Meter) -> Result<Option<Element>, Exhausted> {
     let sewn = joined(elements, meter)?;
     let away = patch.gap.get() + patch.width.get() / 2.0;
     let Some(ring) = (match patch.shape {
@@ -69,7 +84,7 @@ pub(crate) fn border(elements: &[Element], patch: &Patch, meter: &mut Meter) -> 
     }) else {
         return Ok(None);
     };
-    let darkest = || elements.iter().map(|element| &element.thread).min_by_key(|thread| light(thread)).cloned();
+    let darkest = || elements.iter().map(|element| &element.thread).min_by_key(|thread| light(thread.color)).cloned();
     let Some((thread, id)) = patch.thread.clone().or_else(darkest).zip(ElementId::new(ID).ok()) else { return Ok(None) };
     let mut params = ParamSet::new();
     params.set(SATIN_COLUMN, "true");
@@ -87,9 +102,9 @@ pub(crate) fn border(elements: &[Element], patch: &Patch, meter: &mut Meter) -> 
     }))
 }
 
-/// How light a thread is, from its colour.
-fn light(thread: &Thread) -> u32 {
-    let [r, g, b] = [thread.color.r, thread.color.g, thread.color.b].map(u32::from);
+/// How light `color` is.
+pub fn light(color: Rgb) -> u32 {
+    let [r, g, b] = [color.r, color.g, color.b].map(u32::from);
     299 * r + 587 * g + 114 * b
 }
 

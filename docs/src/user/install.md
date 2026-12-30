@@ -48,7 +48,7 @@ There is no download of them yet, and you build them from source.
 1. [Build the plug-ins](#build-them-yourself) into a folder that can stay where it is.
 2. In VectorCraft's desktop app, open **Edit › Preferences › Plug-ins & Scratch Disks**. Choose the `plugins` folder in it
    as the **Additional Plug-ins Folder**, and start VectorCraft again. It installs the plug-ins in it whenever it starts.
-3. For Stroke to Satin and the 2 Auto-Route filters, choose **Object › Plug-ins › Install Plug-in…** and pick each file
+3. For Stroke to Satin, Patch Border and the 2 Auto-Route filters, choose **Object › Plug-ins › Install Plug-in…** and pick each file
    in the `install-by-hand` folder. They ask for more work than a filter usually may do, so VectorCraft asks you first. Once you
    allow one, VectorCraft keeps it.
 
@@ -57,7 +57,7 @@ folder. Each swatch has the name its thread has on the machine. [Sew in the thre
 design that is finished.
 
 To update, build them into the same folder again, and
-install the 3 filters once more. In VectorCraft on the web, open each file with **File › Open** instead, once each time
+install the 4 filters once more. In VectorCraft on the web, open each file with **File › Open** instead, once each time
 VectorCraft is opened.
 
 [Embroider a VectorCraft design](how-to/embroider-a-vectorcraft-design.md) shows how to use the plug-ins. Keep the `stitch` program at
@@ -78,13 +78,14 @@ hand too: VectorCraft stops the export of a design as large as a traced photo, a
 | `stitchcraft-testsheet.wasm` | StitchCraft Test Sheet, which draws a test sheet | Object › Plug-ins |
 | `stitchcraft-tartan.wasm` | StitchCraft Tartan, which sets a tartan's sett | Object › Plug-ins |
 | `stitchcraft-stroke-to-satin.wasm` | StitchCraft Stroke to Satin, which makes lines into satin columns | Object › Plug-ins |
+| `stitchcraft-patch-border.wasm` | StitchCraft Patch Border, which draws a satin border round the selection to [make a patch](how-to/make-a-patch.md) | Object › Plug-ins |
 | `stitchcraft-route-satins.wasm`, `stitchcraft-route-runs.wasm` | StitchCraft Auto-Route Satin Columns and Auto-Route Running Stitch | Object › Plug-ins |
 
 The exporters and the Fill and Lettering effects need VectorCraft 0.14 or later, Tartan 0.15, Design Settings and Test
-Sheet 0.16, Stroke to Satin and the 2 Auto-Route filters 0.17, and Embroidery Files 0.25. [VectorCraft
+Sheet 0.16, Stroke to Satin, Patch Border and the 2 Auto-Route filters 0.17, and Embroidery Files 0.25. [VectorCraft
 compatibility](reference/compatibility.md) lists the releases they are tested with.
 
-### Allow the 3 filters
+### Allow the 4 filters
 
 When VectorCraft asks about installing a filter "which asks for a heavy budget", choose **OK**. From
 VectorCraft 0.24.1 the **OK** button is grey for half a second after the question appears, and a
@@ -102,7 +103,7 @@ first. [VectorCraft compatibility](reference/compatibility.md) says which releas
 
 ### Build them yourself
 
-With the source from [Build it](#build-it), one command builds the 18 modules with their embroidery fonts and writes the
+With the source from [Build it](#build-it), one command builds the 19 modules with their embroidery fonts and writes the
 folder, here `StitchCraft`:
 
 ```sh

@@ -70,7 +70,7 @@ pub const SATIN_METHODS: &[ChoiceOption] =
 /// it out of its dialogs.
 pub const SATIN_COLUMN: &str = "satin_column";
 /// The key of the setting that has a border sew an appliqué ([`crate::applique`]).
-pub(crate) const APPLIQUE: &str = "applique";
+pub const APPLIQUE: &str = "applique";
 /// The key of the distance between a satin column's stitches along it.
 pub(crate) const ZIGZAG_SPACING: &str = "zigzag_spacing_mm";
 

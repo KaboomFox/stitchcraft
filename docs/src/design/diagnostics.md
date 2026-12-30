@@ -211,6 +211,7 @@ another.
 | `SC-E0821` | Error | VectorCraft tartan's sett not set (StitchCraft Tartan's code can't be read, names letters the register uses for no colour, lacks a stripe or makes a setting longer than the fill's Sett holds, or no selected path takes a sett: nothing changes) | M10 |
 | `SC-W0822` | Warning | Kept thread left out of the picture's trace (no part of the picture is nearer the colour `--keep-colour` kept than the other threads') | M13 |
 | `SC-I0823` | Info | VectorCraft trace's seam fills left out (the clip group named `Seam Fills` that Image Trace's Abutting method draws under its shapes, from the VectorCraft that follows 0.24.1) | M13 |
+| `SC-E0826` | Error | VectorCraft patch border not drawn (StitchCraft Patch Border has nothing selected to go round: nothing changes) | M17 |
 | `SC-E0824` | Error | Hoop of another machine (the Hoop menu of StitchCraft Design Settings or of an exporter lists every machine's hoops, and the machine chosen hasn't that one) | M16 |
 | `SC-I0825` | Info | Threads of a file without colours, in their order (DST and EXP files don't store colours. VectorCraft's exporter names each thread the machine stops for, 10 to a message) | M17 |
 | `SC-I0826` | Info | Needle holes without thread left out (each alone between 2 jumps of a machine file opened in VectorCraft) | M17 |

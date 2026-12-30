@@ -28,6 +28,7 @@ Each guide solves one problem.
   routes them
 - [Route running stitches](route-running-stitches.md) in VectorCraft, as Ink/Stitch's Auto-Route Running
   Stitch routes them
+- [Make a patch](make-a-patch.md): a satin border round a whole design
 - [Sew an appliqué](sew-an-applique.md): a piece of fabric under a satin border
 - [Sew underlays first](sew-underlays-first.md) where satin columns cross, or a border lies over a fill
 

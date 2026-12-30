@@ -11,7 +11,7 @@
 //! records it and its replay sews the same.
 
 use stitchcraft_core::{Code, Diagnostic, Mm};
-use stitchcraft_engine::patch::{Patch, PatchShape};
+use stitchcraft_engine::patch::{self, Patch, PatchShape};
 use stitchcraft_plan::Thread;
 use stitchcraft_plan::palette::Palette;
 
@@ -20,16 +20,6 @@ use crate::rethread;
 
 /// The key a patch's border has among the rules' settings, which is no rule's.
 pub const PATCH: &str = "--patch";
-/// The shapes by their names.
-const SHAPES: [(&str, PatchShape); 3] = [("outline", PatchShape::Outline), ("circle", PatchShape::Circle), ("rectangle", PatchShape::Rectangle)];
-/// How wide a border is without `width`, in millimetres.
-const WIDTH: f64 = 4.0;
-/// How far outside the design it starts without `gap`, in millimetres.
-const GAP: f64 = 1.5;
-/// The widths a satin border may have, in millimetres.
-const WIDTHS: [f64; 2] = [1.5, 7.0];
-/// The most a gap may be, in millimetres.
-const WIDEST_GAP: f64 = 50.0;
 
 /// `--patch` as a person gives it.
 #[derive(Clone, Debug, PartialEq)]
@@ -45,9 +35,9 @@ pub struct Asked {
 pub fn asked(text: &str) -> Result<Asked, String> {
     let mut words = text.split(',').map(str::trim);
     let named = words.next().unwrap_or_default();
-    let shape = SHAPES.iter().find(|(name, _)| name.eq_ignore_ascii_case(named)).map(|(_, shape)| *shape);
+    let shape = PatchShape::NAMED.iter().find(|(name, _)| name.eq_ignore_ascii_case(named)).map(|(_, shape)| *shape);
     let shape = shape.ok_or_else(|| format!("`{named}` isn't a patch's shape: give outline, circle or rectangle"))?;
-    let (mut width, mut gap, mut fabric, mut thread) = (WIDTH, GAP, false, None);
+    let (mut width, mut gap, mut fabric, mut thread) = (patch::WIDTH, patch::GAP, false, None);
     let length = |key: &str, value: &str, [least, most]: [f64; 2]| {
         let mm = value.trim().parse::<f64>().ok().filter(|mm| (least..=most).contains(mm));
         mm.ok_or_else(|| format!("`{value}` isn't a {key} for a patch's border: give {least} to {most} mm"))
@@ -55,8 +45,8 @@ pub fn asked(text: &str) -> Result<Asked, String> {
     for word in words {
         match word.split_once('=').map_or((word, None), |(key, value)| (key.trim(), Some(value))) {
             ("fabric", None) => fabric = true,
-            ("width", Some(value)) => width = length("width", value, WIDTHS)?,
-            ("gap", Some(value)) => gap = length("gap", value, [0.0, WIDEST_GAP])?,
+            ("width", Some(value)) => width = length("width", value, patch::WIDTHS)?,
+            ("gap", Some(value)) => gap = length("gap", value, patch::GAPS)?,
             ("thread", Some(value)) => thread = Some(colours::colour(value)?),
             _ => return Err(format!("`{word}` isn't part of a patch: give width=MM, gap=MM, thread=THREAD or fabric")),
         }
@@ -71,12 +61,17 @@ pub fn option(text: &str) -> Result<Box<Asked>, String> {
 }
 
 impl Asked {
+    /// The patch, on a machine with the threads of `palette`; or why its thread is none.
+    pub fn on(&self, palette: &Palette) -> Result<Patch, String> {
+        let thread = self.thread.as_ref().map(|thread| rethread::named(thread, PATCH, palette)).transpose()?;
+        Ok(Patch { shape: self.shape, width: self.width, gap: self.gap, thread, fabric: self.fabric })
+    }
+
     /// The setting that carries it, on a machine with the threads of `palette`; or why its thread is none.
     pub fn rule(&self, palette: &Palette) -> Result<(String, String), String> {
-        let Asked { shape, width, gap, fabric, .. } = self;
-        let shape = SHAPES.iter().find(|(_, each)| each == shape).map_or("outline", |(name, _)| name);
-        let thread = self.thread.as_ref().map(|thread| rethread::named(thread, PATCH, palette)).transpose()?;
-        let fabric = if *fabric { ",fabric" } else { "" };
+        let Patch { shape, width, gap, thread, fabric } = self.on(palette)?;
+        let shape = PatchShape::NAMED.iter().find(|(_, each)| *each == shape).map_or("outline", |(name, _)| name);
+        let fabric = if fabric { ",fabric" } else { "" };
         let thread = thread.map(|Thread { color, name }| format!(";{color}{}", name.map(|name| format!(" {name}")).unwrap_or_default()));
         Ok((PATCH.to_string(), format!("{shape},width={},gap={}{fabric}{}", width.get(), gap.get(), thread.unwrap_or_default())))
     }

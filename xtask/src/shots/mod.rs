@@ -36,7 +36,7 @@ use std::path::Path;
 
 use serde::Deserialize;
 use stitchcraft_cli::commands::plan::Source;
-use stitchcraft_cli::rethread;
+use stitchcraft_cli::{patch, rethread};
 use stitchcraft_core::{Budget, Point, Rect};
 use stitchcraft_engine::auto::rules::PRESETS;
 use stitchcraft_engine::design::{Design, Element, Path as Outline, Shape};
@@ -224,6 +224,9 @@ pub struct Panel {
     /// `stitch` shots of a design: threads sewn in the place of others, each as `stitch plan --thread` takes it.
     #[serde(default)]
     pub threads: Vec<String>,
+    /// `stitch` shots of a design: the border that makes it a patch, as `stitch plan --patch` takes it.
+    #[serde(default)]
+    pub patch: Option<String>,
 }
 
 impl Shot {
@@ -586,6 +589,7 @@ fn planned(root: &Path, fixture: &str, shot: &Shot, panels: &[Panel]) -> Result<
             let mut design = Design::new(elements, read.settings).map_err(|d| format!("{fixture}: {d}"))?.automatic_with(&styled(panel)?);
             design.marks.clone_from(&read.marks);
             design.guides.clone_from(&read.guides);
+            design.patch = panel.patch.as_deref().map(|patch| patch::asked(patch)?.on(REFERENCE.palette.palette())).transpose()?;
             let outcome = stitchcraft_engine::plan(&design, REFERENCE, &Budget::DEFAULT);
             let said: Vec<String> = warnings
                 .iter()

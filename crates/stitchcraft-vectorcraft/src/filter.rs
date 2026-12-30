@@ -50,7 +50,7 @@ use crate::document::quoted;
 use crate::effect::{followed, refused_plugin};
 use crate::geometry::{self, Unusable};
 use crate::values::settings;
-use crate::wire::{EffectStroke, PathData, yes};
+use crate::wire::{EffectStroke, Paint, PathData, yes};
 use crate::{color, effect_id, effect_name};
 
 /// What a filter is given, read.
@@ -120,6 +120,9 @@ pub struct Object {
     pub name: Option<String>,
     #[serde(default)]
     path: Option<PathData>,
+    /// Its fills, bottom first, each as VectorCraft gave it.
+    #[serde(default)]
+    fills: Vec<Box<RawValue>>,
     /// Its strokes, bottom first, each as VectorCraft gave it.
     #[serde(default)]
     strokes: Vec<Box<RawValue>>,
@@ -158,6 +161,19 @@ impl Object {
         let (at, width, join, cap) = followed(&strokes)?;
         let painted: Painted<'_> = serde_json::from_str(self.strokes.get(at)?.get()).ok()?;
         Some(Stroke { width, join, cap, paint: Json::given(painted.paint?) })
+    }
+
+    /// The colours it is painted in, its fills' and then its strokes', bottom first. A gradient or a pattern has none.
+    pub fn colors(&self) -> Vec<Rgb> {
+        // A fill is its paint, and a stroke has one.
+        let fills = self.fills.iter().map(|raw| Some(&**raw));
+        let strokes = self.strokes.iter().map(|raw| serde_json::from_str::<Painted<'_>>(raw.get()).ok()?.paint);
+        fills.chain(strokes).flatten().filter_map(|paint| color::rgb(serde_json::from_str::<Paint>(paint.get()).ok()?.color.as_ref()?)).collect()
+    }
+
+    /// Whether something fills it.
+    pub fn is_filled(&self) -> bool {
+        !self.fills.is_empty()
     }
 
     /// Its effect records, in order; `None` when VectorCraft gave it none, as before 0.15, which keeps no

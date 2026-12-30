@@ -1168,6 +1168,21 @@ panels = [
 ]
 
 [[shot]]
+id = "patch-shapes"
+kind = "stitch"
+fixture = "docs/fixtures/bird.svg"
+auto = true
+allow = ["SC-I0923", "SC-I0931", "SC-I0901", "SC-I0912", "SC-W0906", "SC-I0908", "SC-I0904", "SC-I0909", "SC-I0504", "SC-I0907", "SC-W0607", "SC-I1119", "SC-W0913"]
+style = "realistic"
+scale = 5.0
+alt = "A green bird with a yellow beak and yellow legs, 3 times. The first dark blue border follows the bird's outline and bridges its bays. The second is a rectangle with round corners. The third is a circle with more cloth inside it."
+panels = [
+  { caption = "outline", patch = "outline" },
+  { caption = "rectangle", patch = "rectangle" },
+  { caption = "circle,width=6,gap=3", patch = "circle,width=6,gap=3" },
+]
+
+[[shot]]
 id = "applique"
 kind = "stitch"
 file = "docs/fixtures/applique-heart.pes"

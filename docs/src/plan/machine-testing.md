@@ -733,6 +733,12 @@ M17.9 adds [appliqué](../user/how-to/sew-an-applique.md). At MC-3, sew `docs/fi
 - Cut 1 mm outside the line. Does the border cover the cut edge all round, and the line inside it?
 - Does the fabric pull away from the border, or pucker under the star? The lines lie 1 mm inside the middle of a border 4 mm wide.
 
+It also adds [patches](../user/how-to/make-a-patch.md). At MC-3, sew `docs/fixtures/bird.svg` with `--patch outline` on twill and cut it out:
+
+- Does the border lie flat where it bends, inside the tail's bay and round the beak?
+- Is a border 4 mm wide enough to cut beside without cutting a stitch?
+- Does the design pull in so much that the gap of 1.5 mm is uneven round it?
+
 ## Report template
 
 The GitHub issue form *Sew-out report* asks for these fields; this is the same template for notes kept
