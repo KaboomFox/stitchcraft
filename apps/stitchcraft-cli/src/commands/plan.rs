@@ -280,9 +280,9 @@ fn read_counted(
         let (design, said) =
             if marks.is_empty() { (design, Vec::new()) } else { crate::text::replaced(design, &marks, &mut FolderFonts::from_env())? };
         warnings.extend(said);
-        let mut design = resize::resized(design.automatic_with(&rules), &sizes, &turns, patch.as_ref())?;
+        let mut design = design.automatic_with(&rules);
         design.patch = patch;
-        Ok((design, warnings, counted))
+        Ok((resize::resized(design, &sizes, &turns)?, warnings, counted))
     })
 }
 

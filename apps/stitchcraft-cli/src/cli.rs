@@ -244,8 +244,8 @@ pub struct PlanArgs {
     /// it. Its measures may follow, with commas between: width=MM (4), gap=MM between the design and the border (1.5),
     /// thread=THREAD (the darkest of the design), and `fabric`, which has the machine first show where the patch's fabric goes
     /// and hold it, with a stop after each. `--size` is then the size of the whole patch.
-    #[arg(long, value_name = "SHAPE", value_parser = crate::patch::asked)]
-    pub patch: Option<crate::patch::Asked>,
+    #[arg(long, value_name = "SHAPE", value_parser = crate::patch::option)]
+    pub patch: Option<Box<crate::patch::Asked>>,
     /// How a picture is traced.
     #[command(flatten)]
     pub tracing: TracingArgs,

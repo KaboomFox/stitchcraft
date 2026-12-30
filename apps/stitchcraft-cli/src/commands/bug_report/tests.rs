@@ -252,6 +252,7 @@ fn req_cli_002_a_bug_found_while_planning_writes_a_bundle() {
         reading: ReadingArgs::default(),
         turn: None,
         thread: Vec::new(),
+        patch: None,
         tracing: TracingArgs::default(),
         subject: crate::cli::SubjectArgs::default(),
     };
@@ -556,6 +557,7 @@ fn req_cli_013_a_picture_is_bundled_as_the_document_vectorcraft_traces() {
         reading: ReadingArgs::default(),
         turn: None,
         thread: Vec::new(),
+        patch: None,
         tracing: TracingArgs::default(),
         subject: crate::cli::SubjectArgs::default(),
     };
@@ -594,6 +596,21 @@ fn req_cli_068_a_bundle_records_the_threads_picked_and_replays_them() {
     let bundle = dir.join("strokes.bug-report.json");
     write(&bundle, &super::bundle(&run, borrowed(&guarded_sew(&run, Phase::Plan)))).unwrap();
     assert!(json(&bundle)["rules"][0][1].as_str().unwrap().ends_with(" Prussian Blue"));
+    assert!(replayed(&bundle).stdout.ends_with("\nreproduced\n"), "{}", replayed(&bundle).stdout);
+    let without = changed(&bundle, "other.json", |v| drop(v["rules"].as_array_mut().unwrap().remove(0)));
+    assert!(!replayed(&without).stdout.ends_with("\nreproduced\n"));
+}
+
+#[test]
+fn req_cli_074_a_bundle_records_a_patch_and_replays_it() {
+    let dir = TempDir::new("bug-report-patch");
+    let design = strokes();
+    let asked = crate::patch::asked("rectangle,fabric,gap=2.5,thread=Prussian Blue").unwrap();
+    let rules = [asked.rule(REFERENCE.palette.palette()).unwrap()];
+    let run = Run { rules: &rules, ..pes(Path::new("strokes.svg"), "strokes", &design) };
+    let bundle = dir.join("strokes.bug-report.json");
+    write(&bundle, &super::bundle(&run, borrowed(&guarded_sew(&run, Phase::Plan)))).unwrap();
+    assert_eq!(json(&bundle)["rules"], serde_json::json!([["--patch", "rectangle,width=4,gap=2.5,fabric;#0e1f7c Prussian Blue"]]));
     assert!(replayed(&bundle).stdout.ends_with("\nreproduced\n"), "{}", replayed(&bundle).stdout);
     let without = changed(&bundle, "other.json", |v| drop(v["rules"].as_array_mut().unwrap().remove(0)));
     assert!(!replayed(&without).stdout.ends_with("\nreproduced\n"));

@@ -91,6 +91,7 @@ mod locks;
 mod manual;
 mod names;
 mod passes;
+mod patch;
 mod positions;
 mod ripple;
 mod ripple_guided;

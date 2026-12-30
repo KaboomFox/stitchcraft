@@ -34,7 +34,10 @@ const WIDEST_GAP: f64 = 50.0;
 /// `--patch` as a person gives it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Asked {
-    patch: Patch,
+    shape: PatchShape,
+    width: Mm,
+    gap: Mm,
+    fabric: bool,
     thread: Option<Colour>,
 }
 
@@ -44,33 +47,33 @@ pub fn asked(text: &str) -> Result<Asked, String> {
     let named = words.next().unwrap_or_default();
     let shape = SHAPES.iter().find(|(name, _)| name.eq_ignore_ascii_case(named)).map(|(_, shape)| *shape);
     let shape = shape.ok_or_else(|| format!("`{named}` isn't a patch's shape: give outline, circle or rectangle"))?;
-    let mut patch = Patch { shape, width: Mm::ZERO, gap: Mm::ZERO, thread: None, fabric: false };
-    let (mut width, mut gap, mut thread) = (WIDTH, GAP, None);
+    let (mut width, mut gap, mut fabric, mut thread) = (WIDTH, GAP, false, None);
     let length = |key: &str, value: &str, [least, most]: [f64; 2]| {
         let mm = value.trim().parse::<f64>().ok().filter(|mm| (least..=most).contains(mm));
         mm.ok_or_else(|| format!("`{value}` isn't a {key} for a patch's border: give {least} to {most} mm"))
     };
     for word in words {
         match word.split_once('=').map_or((word, None), |(key, value)| (key.trim(), Some(value))) {
-            ("fabric", None) => patch.fabric = true,
+            ("fabric", None) => fabric = true,
             ("width", Some(value)) => width = length("width", value, WIDTHS)?,
             ("gap", Some(value)) => gap = length("gap", value, [0.0, WIDEST_GAP])?,
-            ("thread", Some(value)) => match colours::colour(value)? {
-                Colour::Pixel { .. } => return Err(format!("`{value}` isn't a thread's name or a colour as #rrggbb")),
-                named => thread = Some(named),
-            },
+            ("thread", Some(value)) => thread = Some(colours::colour(value)?),
             _ => return Err(format!("`{word}` isn't part of a patch: give width=MM, gap=MM, thread=THREAD or fabric")),
         }
     }
     let mm = |value: f64| Mm::new(value).map_err(|why| why.to_string());
-    (patch.width, patch.gap) = (mm(width)?, mm(gap)?);
-    Ok(Asked { patch, thread })
+    Ok(Asked { shape, width: mm(width)?, gap: mm(gap)?, fabric, thread })
+}
+
+/// [`asked`] for the options of a command, which hold it apart: few plans have one.
+pub fn option(text: &str) -> Result<Box<Asked>, String> {
+    asked(text).map(Box::new)
 }
 
 impl Asked {
     /// The setting that carries it, on a machine with the threads of `palette`; or why its thread is none.
     pub fn rule(&self, palette: &Palette) -> Result<(String, String), String> {
-        let Patch { shape, width, gap, fabric, .. } = &self.patch;
+        let Asked { shape, width, gap, fabric, .. } = self;
         let shape = SHAPES.iter().find(|(_, each)| each == shape).map_or("outline", |(name, _)| name);
         let thread = self.thread.as_ref().map(|thread| rethread::named(thread, PATCH, palette)).transpose()?;
         let fabric = if *fabric { ",fabric" } else { "" };
@@ -84,7 +87,7 @@ pub fn read(values: &[&str]) -> Result<Option<Patch>, Diagnostic> {
     let Some(value) = values.last() else { return Ok(None) };
     let unread = || Diagnostic::new(Code::InternalCheckFailed, format!("`{value}` isn't a patch."));
     let (border, thread) = value.split_once(';').map_or((*value, None), |(border, thread)| (border, Some(thread)));
-    let Asked { patch, .. } = asked(border).map_err(|_| unread())?;
+    let Asked { shape, width, gap, fabric, .. } = asked(border).map_err(|_| unread())?;
     let thread = thread.map(|thread| rethread::carried(thread).ok_or_else(unread)).transpose()?;
-    Ok(Some(Patch { thread, ..patch }))
+    Ok(Some(Patch { shape, width, gap, thread, fabric }))
 }
