@@ -221,6 +221,7 @@ mod tests {
             assert!(!is_exp(other) && crate::decode(other) == Err(DecodeError::UnknownFormat), "{other:?}");
         }
         assert!(matches!(decode(&[1, 1, 0x80, 2, 1, 1]), Err(DecodeError::BadRecord { byte: 2, at: 3, format: "EXP" })));
+        assert!(matches!(decode(&[1, 1, 0x80, 2, 1, 1, 1, 1]), Err(DecodeError::BadRecord { at: 3, .. })), "with a stitch after it");
         assert_eq!(decode(&[1, 1, 0x80, 4, 1]), Err(DecodeError::Truncated { part: "EXP records" }));
         assert_eq!(decode_up_to(&[1, 1, 1, 1], 1), Err(DecodeError::TooLong { max: 1 }));
     }

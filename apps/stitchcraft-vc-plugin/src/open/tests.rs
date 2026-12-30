@@ -136,6 +136,25 @@ fn req_vc_043_each_stretch_between_2_cuts_is_an_object_named_for_its_thread() {
 }
 
 #[test]
+fn req_vc_043_the_machine_stops_once_between_2_threads_that_look_the_same() {
+    let top = Provenance::plan(Role::Top);
+    let red = |name: &str| Thread::named(Rgb::new(237, 23, 31), name);
+    let mut plan = PlanBuilder::new(red("One red"));
+    let line = |plan: &mut PlanBuilder, y: i32| {
+        plan.jump(Point::from_tenths(0, y), top);
+        (0..4).for_each(|i| plan.stitch(Point::from_tenths(20 * i, y), top));
+    };
+    line(&mut plan, 0);
+    plan.trim(None);
+    line(&mut plan, 50);
+    plan.change_thread(red("Another red"));
+    line(&mut plan, 100);
+    let out = opened(&encode(&plan.finish(), FormatId::Vp3, "reds").unwrap().bytes);
+    let stops: Vec<bool> = out["objects"].as_array().unwrap().iter().map(|object| object["effects"][0]["params"].get(STOP_AFTER).is_some()).collect();
+    assert_eq!(stops, [false, true, false], "after the last part in the first of them");
+}
+
+#[test]
 fn req_vc_043_what_a_file_can_t_say_and_what_can_t_be_read_is_said() {
     let said = |out: &Value| out["warnings"].as_array().unwrap().iter().map(|w| w.as_str().unwrap().to_string()).collect::<Vec<_>>();
     assert!(said(&opened(file!("golden/plans/patch.pes"))).is_empty());

@@ -1,5 +1,5 @@
 //! A border that makes a design a patch, from the command line: `--patch` of `stitch plan` and `stitch export` (roadmap step M17.9,
-//! `REQ-CLI-072`).
+//! `REQ-CLI-074`, `REQ-CLI-075`).
 //!
 //! **Why one option.** The border is one thing with a few measures, and most people give none of them. So they follow the shape in one
 //! text, `circle,width=5,thread=Black`, and an agent or the simple app has one word to add.
@@ -10,9 +10,8 @@
 //! It travels with the settings of the rules under a key of its own, as `--turn` does ([`crate::resize`]), so that a bug-report bundle
 //! records it and its replay sews the same.
 
-use stitchcraft_core::units::MACHINE_LIMIT;
-use stitchcraft_core::{Budget, Code, Diagnostic, Mm, Point, Severity};
-use stitchcraft_engine::design::{Design, DesignSettings};
+use stitchcraft_core::{Budget, Code, Diagnostic, Mm, Point};
+use stitchcraft_engine::design::{Design, DesignSettings, WORKING_LIMIT_MM};
 use stitchcraft_engine::patch::{self, Patch, PatchShape};
 use stitchcraft_plan::palette::Palette;
 use stitchcraft_plan::{ColorBlock, MachineProfile, StitchKind, StitchPlan, Thread};
@@ -97,15 +96,16 @@ pub fn round(plan: StitchPlan, patch: &Patch, profile: &MachineProfile) -> Resul
     if made.is_empty() {
         return Ok(plan);
     }
-    // The hoop is as wide as a machine file's coordinates go to both sides, in tenths of a millimetre. The border is planned where the design lies, which needn't be the middle of the hoop: the whole is measured by whoever asked.
-    let anywhere = Mm::new(f64::from(MACHINE_LIMIT) / 5.0).unwrap_or(profile.hoop.width);
+    // The hoop is as wide as a machine file's coordinates go. The border is planned where the design lies, which needn't be the middle of the hoop: the whole is measured by whoever asked.
+    let anywhere = Mm::new(WORKING_LIMIT_MM).unwrap_or(profile.hoop.width);
     let mut room = profile.clone();
     (room.hoop.width, room.hoop.height) = (anywhere, anywhere);
     let design = Design::new(made, DesignSettings { origin: Some(Point::ORIGIN), ..DesignSettings::default() })?;
     let outcome = stitchcraft_engine::plan(&design, &room, &Budget::DEFAULT);
     let refused = || Diagnostic::new(Code::InternalCheckFailed, "The border of the patch couldn't be planned.");
     let Some(border) = outcome.plan else {
-        return Err(outcome.diagnostics.into_iter().find(|said| said.code.severity() == Severity::Error).unwrap_or_else(refused));
+        // An error is the least severity, and there is one where there is no plan.
+        return Err(outcome.diagnostics.into_iter().min_by_key(Diagnostic::severity).unwrap_or_else(refused));
     };
     let (lines, border) = parted(border);
     let bordered = if lines.blocks.is_empty() { plan } else { joined(lines, plan, false, profile.trims) };

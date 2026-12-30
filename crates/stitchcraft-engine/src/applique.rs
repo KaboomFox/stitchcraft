@@ -155,3 +155,36 @@ fn refused(element: &Element) -> Diagnostic {
     let hint = "Draw the edge of the fabric as one closed line with a stroke as wide as the border.";
     Diagnostic::new(Code::AppliqueNeedsClosedLine, message).with_element(element.id.clone()).with_fix(Fix::Hint(hint.to_string()))
 }
+
+#[cfg(test)]
+mod tests {
+    use stitchcraft_core::{Budget, ElementId, Mm, Point};
+    use stitchcraft_plan::{Rgb, Thread};
+
+    use super::*;
+    use crate::design::{Cap, Join, Lettered, Path, Segment};
+
+    #[test]
+    fn the_lines_of_a_fabric_are_named_for_their_border_and_are_elements_of_their_own() {
+        let p = |x: f64, y: f64| Point::new(x, y).unwrap();
+        let sides = [(30.0, 0.0), (30.0, 30.0), (0.0, 30.0)].map(|(x, y)| Segment::Line(p(x, y))).to_vec();
+        let path = Path { subpaths: vec![Subpath { start: p(0.0, 0.0), segments: sides, closed: true }] };
+        let border = Element {
+            id: ElementId::new("heart").unwrap(),
+            name: Some("Heart".to_string()),
+            shape: Shape::Stroke { path, width: Mm::new(4.0).unwrap(), join: Join::Round, cap: Cap::Butt },
+            thread: Thread::new(Rgb::new(0, 0, 0)),
+            params: ParamSet::new(),
+            automatic: false,
+            lettered: Some(Lettered::Set),
+            hints: Hints { start: Some(p(30.0, 30.0)), ..Hints::default() },
+            clips: Vec::new(),
+        };
+        let lines = fabric(&border, &[], &mut Budget::DEFAULT.meter()).unwrap().unwrap().lines;
+        assert_eq!(lines.len(), LINES.len());
+        for (line, (_, called)) in lines.iter().zip(LINES) {
+            assert_eq!(line.name, Some(format!("Heart, {called}")));
+            assert!(line.lettered.is_none() && line.hints == Hints::default(), "{line:?}");
+        }
+    }
+}

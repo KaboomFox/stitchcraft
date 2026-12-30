@@ -156,6 +156,19 @@ fn req_fmt_020_a_thread_starts_where_the_file_says_and_has_its_name_brand_and_nu
 }
 
 #[test]
+fn req_fmt_020_a_thread_that_sews_nothing_leaves_the_needle_where_it_was() {
+    use StitchKind::{Jump, Normal};
+    // The first thread starts 3 mm right of the design's start and 5 mm lower, and the second at the start.
+    let read = decode(&file(1, &[([2000, -7000], ["", "", ""], &[]), (HOME, ["1147", "", ""], &[1, 1])])).unwrap();
+    assert_eq!(said(&read), [(Jump, (1, 1)), (Normal, (1, 1))]);
+    // The first thread's start 3.06 mm to the right is the nearest tenth, 3.1 mm.
+    let read = decode(&file(1, &[([2060, -2000], ["", "", ""], &[0, 0])])).unwrap();
+    assert_eq!(said(&read).last(), Some(&(Normal, (31, 0))));
+    // As many trims as there may be records are read.
+    assert!(decode_up_to(&file(1, &[(HOME, ["", "", ""], &[0, 0, 0x80, 3])]), 1).is_ok());
+}
+
+#[test]
 fn req_fmt_020_a_damaged_vp3_file_is_refused_wherever_it_ends() {
     let good = encode(&small()).unwrap().bytes;
     assert!(decode(&good).is_ok());
@@ -165,6 +178,10 @@ fn req_fmt_020_a_damaged_vp3_file_is_refused_wherever_it_ends() {
     let one = |records: &[u8]| decode(&file(1, &[(HOME, ["", "", ""], records)]));
     let bad = file(1, &[(HOME, ["", "", ""], &[1, 1, 0x80, 7])]);
     assert_eq!(one(&[1, 1, 0x80, 7]), Err(DecodeError::BadRecord { format: "VP3", at: bad.len() - 1, byte: 7 }));
+    // Where it is counts what comes after it, in its own thread and the next.
+    let early = file(1, &[(HOME, ["", "", ""], &[1, 1, 0x80, 7, 9, 9, 9, 9]), (HOME, ["", "", ""], &[1, 1])]);
+    let at = early.windows(6).position(|bytes| bytes == [0x80, 7, 9, 9, 9, 9]).unwrap() + 1;
+    assert_eq!(decode(&early), Err(DecodeError::BadRecord { format: "VP3", at, byte: 7 }));
     assert_eq!(one(&[0x80, 1, 0, 1, 0]), Err(DecodeError::Truncated { part: "VP3 stitches" }));
     // A stray end of a long stitch, and a byte left over, say nothing.
     assert_eq!(one(&[1, 1, 0x80, 2, 1, 1, 0]).unwrap().plan.stats().stitches, 2);

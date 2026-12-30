@@ -821,6 +821,7 @@ mod tests {
     use stitchcraft_plan::Rgb;
 
     use super::*;
+    use crate::patch::PatchShape;
 
     fn p(x: f64, y: f64) -> Point {
         Point::new(x, y).unwrap()
@@ -933,6 +934,11 @@ mod tests {
         let moved = design.moved([3.0, -2.0]).unwrap();
         assert_eq!(moved.marks, [Mark { id: ElementId::new("m").unwrap(), shape: Shape::stroke(line(p(4.0, -1.0), p(5.0, 0.0))) }]);
         assert_eq!(moved.guides, [Mark { id: ElementId::new("g").unwrap(), shape: Shape::stroke(line(p(4.0, 0.0), p(5.0, -1.0))) }]);
+        // A patch goes round the design wherever it is.
+        let border = Patch { shape: PatchShape::Circle, width: Mm::new(4.0).unwrap(), gap: Mm::new(1.0).unwrap(), thread: None, fabric: true };
+        let patched = Design { patch: Some(border.clone()), ..design.clone() };
+        assert_eq!(patched.moved([3.0, -2.0]).unwrap().patch, Some(border.clone()));
+        assert_eq!(patched.with_elements(Vec::new()).unwrap().patch, Some(border));
         // Given other elements, a design keeps its marks, its settings and its sorting of colours.
         let sorted = Design { sort_colours: true, ..design.clone() };
         let other = sorted.with_elements(vec![element("x", line(p(0.0, 0.0), p(1.0, 0.0)))]).unwrap();

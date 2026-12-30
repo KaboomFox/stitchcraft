@@ -157,20 +157,25 @@ fn covered(plan: &StitchPlan, meter: &mut Meter) -> Result<Vec<Polygon>, Exhaust
     }
     let mut rings = Vec::new();
     for (row, cells) in &rows {
-        let mut runs: Vec<[i64; 2]> = Vec::new();
-        for &cell in cells {
-            match runs.last_mut() {
-                Some([_, last]) if *last + 1 == cell => *last = cell,
-                _ => runs.push([cell, cell]),
-            }
-        }
         let edge = |cell: i64, side: f64| (cell as f64 + side) * CELL;
-        rings.extend(runs.into_iter().filter_map(|[first, last]| {
+        rings.extend(runs(cells).into_iter().filter_map(|[first, last]| {
             let (x0, y0, x1, y1) = (edge(first, -0.5), edge(*row, -0.5), edge(last, 0.5), edge(*row, 0.5));
             [(x0, y0), (x0, y1), (x1, y1), (x1, y0)].into_iter().map(|(x, y)| Point::new(x, y).ok()).collect::<Option<Vec<Point>>>()
         }));
     }
     Ok(whole(region::area(&rings, |w| w != 0, meter)?.parts.unwrap_or_default()))
+}
+
+/// The first and the last of each run of `cells` side by side.
+fn runs(cells: &BTreeSet<i64>) -> Vec<[i64; 2]> {
+    let mut runs: Vec<[i64; 2]> = Vec::new();
+    for &cell in cells {
+        match runs.last_mut() {
+            Some([_, last]) if *last + 1 == cell => *last = cell,
+            _ => runs.push([cell, cell]),
+        }
+    }
+    runs
 }
 
 /// How many steps of a cell a stitch `length` millimetres long takes. A stitch is no longer than a design, 10 m.
@@ -228,11 +233,11 @@ fn outline(sewn: &[Polygon], away: f64, width: f64, meter: &mut Meter) -> Result
     loop {
         let Ok(grown) = ops::buffered(sewn, away + close, meter)? else { return Ok(None) };
         let Ok(back) = ops::buffered(&whole(grown), -close, meter)? else { return Ok(None) };
-        match back.as_slice() {
-            [] => return Ok(None),
-            [one] => return Ok(line(&simplify(&one.outline, TOLERANCE, meter)?)),
-            _ => close *= 2.0,
+        if back.len() < 2 {
+            let Some(one) = back.first() else { return Ok(None) };
+            return Ok(line(&simplify(&one.outline, TOLERANCE, meter)?));
         }
+        close *= 2.0;
     }
 }
 
@@ -303,3 +308,6 @@ pub(crate) fn bordered(elements: &[Element], patch: &Patch, meter: &mut Meter) -
     let lines = if patch.fabric { applique::fabric(&border, &[], meter)?.map(|fabric| fabric.lines) } else { None };
     Ok(Some(lines.into_iter().flatten().chain(elements.iter().cloned()).chain([border]).collect()))
 }
+
+#[cfg(test)]
+mod tests;

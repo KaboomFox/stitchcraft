@@ -885,7 +885,7 @@ fn top_stitches(
 
 #[cfg(test)]
 mod tests {
-    use stitchcraft_params::Family;
+    use stitchcraft_params::{Family, ParamSet};
 
     use super::*;
 
@@ -894,6 +894,19 @@ mod tests {
         let of = |families: &[Family]| -> Vec<StitchType> { StitchType::ALL.iter().copied().filter(|t| families.contains(&t.family())).collect() };
         assert_eq!(STROKES_AND_SATINS, of(&[Family::Stroke, Family::Satin]));
         assert_eq!(SATINS, of(&[Family::Satin]));
+    }
+
+    #[test]
+    fn one_underlay_that_is_on_is_enough_and_none_is_not() {
+        let with = |key: Option<&str>| {
+            let mut params = ParamSet::new();
+            for underlay in [CENTER_WALK_UNDERLAY, CONTOUR_UNDERLAY, ZIGZAG_UNDERLAY] {
+                params.set(underlay, if key == Some(underlay) { "true" } else { "false" });
+            }
+            SatinParams::from_set(&params).unwrap().params.underlaid()
+        };
+        assert_eq!([CENTER_WALK_UNDERLAY, CONTOUR_UNDERLAY, ZIGZAG_UNDERLAY].map(|key| with(Some(key))), [true; 3]);
+        assert!(!with(None));
     }
 
     #[test]

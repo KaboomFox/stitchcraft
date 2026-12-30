@@ -610,6 +610,21 @@ mod tests {
         assert!(refused(r#"{"objects": []}"#, "7").starts_with(&format!("{start} Its parameters do not read: invalid type: integer `7`")));
     }
 
+    #[test]
+    fn an_object_s_colours_are_its_fills_and_then_its_strokes_and_a_gradient_has_none() {
+        let solid = |r: f64, g: f64| json!({"type": "solid", "color": {"model": "rgb", "r": r, "g": g, "b": 0.0}});
+        let read = given(
+            &json!([
+                {"id": 1, "fills": [solid(1.0, 0.0), {"type": "gradient"}], "strokes": [{"paint": solid(0.0, 1.0), "width": 1}, {"paint": null, "width": 1}]},
+                {"id": 2, "strokes": [{"paint": solid(0.0, 1.0), "width": 1}]},
+            ]),
+            &json!({"mode": "filter", "bounds": null, "artboard": null}),
+        );
+        let [both, stroked] = read.objects.as_slice() else { panic!("{} objects", read.objects.len()) };
+        assert_eq!((both.colors(), both.is_filled()), (vec![Rgb::new(255, 0, 0), Rgb::new(0, 255, 0)], true));
+        assert_eq!((stroked.colors(), stroked.is_filled()), (vec![Rgb::new(0, 255, 0)], false));
+    }
+
     /// A stroke as VectorCraft gives a filter one, of `paint`, `width` points wide.
     fn stroke_of(paint: &Value, width: f64) -> Value {
         json!({"paint": paint, "width": width, "join": "round", "cap": "square", "miterLimit": 10})

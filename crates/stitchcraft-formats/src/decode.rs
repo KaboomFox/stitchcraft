@@ -153,6 +153,20 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_file_without_thread_colours_says_that_they_are_made_up() {
+        let read = |colors: bool| Decoded {
+            format: "EXP".to_string(),
+            palette: None,
+            colors,
+            name: String::new(),
+            plan: StitchPlan::default(),
+            warnings: Vec::new(),
+        };
+        assert_eq!(read(false).unknown_colors().map(|said| said.code), Some(Code::ThreadColorsUnknown));
+        assert_eq!(read(true).unknown_colors(), None);
+    }
+
+    #[test]
     fn req_fmt_018_neighbouring_threads_are_shown_in_colours_that_differ() {
         let shown: Vec<Thread> = (1..=20).map(placeholder).collect();
         assert!(shown.windows(8).all(|next| (1..8).all(|i| next[i..].iter().all(|thread| thread.color != next[i - 1].color))), "{shown:?}");

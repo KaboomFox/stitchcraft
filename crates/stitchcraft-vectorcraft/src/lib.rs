@@ -143,6 +143,15 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_toggle_that_starts_on_is_named_for_a_satin_that_does_not_set_it() {
+        let mut set = ParamSet::new();
+        let off = |family, set: &ParamSet| left_off(family, set).collect::<Vec<_>>();
+        assert_eq!((off(Family::Satin, &set), off(Family::Fill, &set)), (vec![UNDERLAY_BY_WIDTH], vec![]));
+        set.set(UNDERLAY_BY_WIDTH, "true");
+        assert_eq!(off(Family::Satin, &set), Vec::<&str>::new());
+    }
+
+    #[test]
     fn an_effect_s_id_names_its_plug_in() {
         assert_eq!(plugin_id("hello"), "dev.stitchcraft.hello");
         assert_eq!(effect_id("fill"), "plugin.dev.stitchcraft.fill");

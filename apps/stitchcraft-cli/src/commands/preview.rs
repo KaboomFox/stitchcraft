@@ -40,7 +40,7 @@ pub fn run(args: &PreviewArgs) -> Outcome {
         Err(outcome) => return outcome,
     };
     let page = is_page(&args.output);
-    if page && (args.until.is_some() || args.style != PreviewStyle::Realistic || (args.scale - Settings::DEFAULT_SCALE).abs() > f32::EPSILON) {
+    if page && (args.until.is_some() || args.style != PreviewStyle::Realistic || args.scale.to_bits() != Settings::DEFAULT_SCALE.to_bits()) {
         return Outcome::usage("a page plays the whole design in a look of its own: --until, --style and --scale are for a picture");
     }
     if !page && args.title.is_some() {

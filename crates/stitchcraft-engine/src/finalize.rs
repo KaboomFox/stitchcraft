@@ -351,3 +351,26 @@ fn stop_outside(plan: &StitchPlan, profile: &MachineProfile, meter: &mut Meter) 
         Diagnostic::new(Code::OutsideHoop, message).with_fix(Fix::Hint("Move the stop position nearer the design.".to_string()))
     }))
 }
+
+#[cfg(test)]
+mod tests {
+    use stitchcraft_plan::{PlanBuilder, Provenance, Rgb, Thread};
+
+    use super::*;
+
+    #[test]
+    fn a_finished_design_between_2_steps_of_the_grid_moves_to_the_nearest() {
+        let placed = |role: Role| {
+            let mut plan = PlanBuilder::new(Thread::new(Rgb::new(0, 0, 0)));
+            for (x, y) in [(1.03, 2.08), (4.03, 7.08)] {
+                plan.stitch(Point::new(x, y).unwrap(), Provenance::plan(role));
+            }
+            on_grid(plan.finish()).stitches().map(|stitch| (stitch.at.x(), stitch.at.y())).collect::<Vec<_>>()
+        };
+        let near = |found: Vec<(f64, f64)>, wanted: [(f64, f64); 2]| {
+            found.len() == 2 && found.iter().zip(wanted).all(|(a, b)| (a.0 - b.0).abs() < 1e-9 && (a.1 - b.1).abs() < 1e-9)
+        };
+        assert!(near(placed(Role::Kept), [(1.0, 2.1), (4.0, 7.1)]));
+        assert!(near(placed(Role::Top), [(1.03, 2.08), (4.03, 7.08)]), "a plan of its own stays");
+    }
+}
