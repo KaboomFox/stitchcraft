@@ -2004,7 +2004,8 @@ A stroke is a line as wide as it is drawn (M13.1):
   so a stroke of several sews a column for each, in order. The second and later columns are named after
   the stroke with `#2`, `#3` and so on. A traced line's ends are round or square, and its caps are part of
   the line drawn. An open end with a round or square cap reaches half the stroke's width past the path's
-  end, straight on, as far as the cap does. A round cap's end is then square, which covers its corners too.
+  end, straight on, as far as the cap does. A round cap that shows ends the column in a half circle
+  ([round ends of lines](#round-ends-of-lines), `REQ-AUTO-282`).
   A column cannot follow a subpath that turns more tightly than the stroke is wide, such as a small ring
   traced from a dot. Nor can it follow a subpath shorter than a CSS pixel. Its rails would fold over
   themselves, or vanish. The rails the satin column would make tell whether it can follow a subpath. A
@@ -2653,6 +2654,39 @@ stitches over 20° where it had 2, its most lean the same. The rules leave curve
 cusp sews 3.73 fills as on `main`. The sew-out at the next
 machine checkpoint sews the bands and lines as `main` plans them and with M13.60 ([machine
 testing](../plan/machine-testing.md)).
+
+### Round ends of lines
+
+A line drawn with round caps sewed as a column with square ends until M13.81, 2 corners past the half circle that
+was drawn at each. The rays of a sun looked like blocks. Such an end is now a
+[round end](algorithms/satin.md#round-ends) of its column (`REQ-AUTO-282`), where the cap shows. An end cut away
+under what hides it has no cap. Traced pictures sew as before, since VectorCraft traces areas and draws no line:
+48 of them, a quarter of those kept for this, sew the same file.
+
+<!-- shot: auto-round-ends -->
+| square ends, as before | round ends, the default |
+|:-:|:-:|
+| ![4 blue and red lines of 2 to 5.6 mm and a sun of 8 orange rays round a gold disc, all drawn with round ends. On the left every line ends square, as before M13.81, and the rays look like blocks. On the right, the default: each line ends in a half circle, as it is drawn., square ends, as before](../images/generated/auto-round-ends-1.png) | ![4 blue and red lines of 2 to 5.6 mm and a sun of 8 orange rays round a gold disc, all drawn with round ends. On the left every line ends square, as before M13.81, and the rays look like blocks. On the right, the default: each line ends in a half circle, as it is drawn., round ends, the default](../images/generated/auto-round-ends-2.png) |
+<!-- /shot -->
+
+Measured on 2026-12-30 against `main` at `f6fb5172`, on 480 drawings of OpenMoji (CC BY-SA 4.0), taken evenly from
+the 4,302 that draw round caps. 425 to 429 of them change. Each drawing was laid over the picture of what sews, where they fit best:
+
+| Measure, before and now | 40 mm | 90 mm | 120 mm |
+|---|---:|---:|---:|
+| thread outside the drawing, mm² | 12,713, 12,452 | 18,828, 17,956 | 25,032, 23,853 |
+| drawing left bare, mm² | 3,501, 3,509 | 18,708, 18,705 | 32,131, 31,900 |
+| moves without sewing | 4,555, 4,621 | 5,213, 5,273 | 5,381, 5,400 |
+| their length, m | 33.2, 33.7 | 71.2, 72.4 | 99.1, 100.8 |
+| points of satin that planning pulled in | 3,874, 3,495 | | 4,930, 4,440 |
+
+- **The moves are longer, by up to half a line's width each.** The thread left a square end at a corner, which stuck
+  out towards the next line. It leaves a round end near its tip. On the sun, 7 moves add up to 146 mm for 134.
+  Some then pass 3 mm, the length up to which a move is sewn on.
+- **Planning pulls in a tenth fewer points of satin,** since no corner lies on what is beside the line. A few small
+  drawings at the limit of thickness have more pulled in. A stack of books 40 mm wide has 53 points, for 20.
+- **The first try went wrong on 2 of 72 drawings.** It made a rung at the foot of each round end. On a line
+  that comes back to its own start that rung found the rails of the other end, and stitches ran along the line.
 
 ### A line's corners
 
@@ -6461,11 +6495,11 @@ TS-13C 20 jump threads where `main` leaves 18.
 
 The sun drawn crossing the disc and the sun drawn round it now sew alike. Both pictures show the plan, the
 moves dashed. Each ray starts and ends at its end nearer the rays before and after it
-([a column's nearer end](#a-columns-nearer-end)), and the rays end square where they were drawn round,
-which M13.81 takes up.
+([a column's nearer end](#a-columns-nearer-end)). The rays end round, as they were drawn
+([round ends of lines](#round-ends-of-lines)).
 
 <!-- shot: sun-order-crossing -->
-![The sun drawn crossing its disc in the simple style: 8 orange rays, one path drawn top, bottom, left, right and then the diagonals, round a gold disc that sews first as a tatami fill. The rays sew as satin columns in order round the disc, and dashes show the short moves between them, each from the end of a ray to the next ray beside it. Small blue squares mark the stops before the 3 longest, where the machine cuts the thread. No move crosses the disc. The rays end square where they were drawn round.](../images/generated/sun-order-crossing.png)
+![The sun drawn crossing its disc in the simple style: 8 orange rays, one path drawn top, bottom, left, right and then the diagonals, round a gold disc that sews first as a tatami fill. The rays sew as satin columns in order round the disc, and dashes show the short moves between them, each from the end of a ray to the next ray beside it. Small blue squares mark the stops before the 3 longest, where the machine cuts the thread. No move crosses the disc. The rays end round, as they were drawn.](../images/generated/sun-order-crossing.png)
 <!-- /shot -->
 
 <!-- shot: sun-order-round -->

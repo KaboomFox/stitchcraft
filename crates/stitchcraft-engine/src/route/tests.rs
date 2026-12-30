@@ -219,6 +219,32 @@ fn req_route_002_runs_take_the_column_s_lengths_and_a_piece_its_settings_but_odd
 }
 
 #[test]
+fn req_sat_038_a_column_cut_in_pieces_is_round_at_its_own_ends_alone() {
+    for (round_ends, asked) in [("both", [true, true]), ("start", [true, false]), ("end", [false, true]), ("none", [false, false])] {
+        let mut elements = two();
+        elements[0].params.set("round_ends", round_ends);
+        let routed = routed(&elements, Tool::Satins.defaults(), [None, None]);
+        let pieces: Vec<&Element> = routed.pieces.iter().filter(|piece| piece.from == 0 && !piece.under).map(|piece| &piece.element).collect();
+        // The upright runs from y = 5 to 25: each piece's 2 ends, and which of them are round.
+        let mut ends = Vec::new();
+        for piece in &pieces {
+            let [first, second] = [&lines_of(piece)[0], &lines_of(piece)[1]];
+            let round = crate::generators::satin::round::which(piece.params.get("round_ends").unwrap());
+            for (at, round) in [(0, round[0]), (first.len() - 1, round[1])] {
+                // Its rails are drawn square, so that an end closes in once, when it sews.
+                assert!((first[at].x(), second[at].x()) == (5.0, 8.0) && first[at].y() == second[at].y(), "{first:?} {second:?}");
+                ends.push((first[at].y(), round));
+            }
+        }
+        assert_eq!((pieces.len(), ends.len()), (2, 4), "{round_ends}: cut in 2");
+        for (y, round) in ends {
+            assert_eq!(round, (y == 5.0 && asked[0]) || (y == 25.0 && asked[1]), "{round_ends} at {y}");
+        }
+        assert_eq!(routed.pieces.last().unwrap().element.params.get("round_ends"), None, "another column");
+    }
+}
+
+#[test]
 fn req_route_002_a_stroke_among_the_columns_runs_each_time_the_route_passes_it() {
     // A stroke from the upright's foot to the bar's left end shows the needle's way, and the route runs
     // along it, with its own length, instead of jumping.

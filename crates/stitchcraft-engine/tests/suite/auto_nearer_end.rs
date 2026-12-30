@@ -29,7 +29,8 @@ fn at(degrees: f64, radius: f64) -> (f64, f64) {
     (MIDDLE.0 + radius * cos, MIDDLE.1 + radius * sin)
 }
 
-/// The sun: the disc, and 8 rays round it drawn as one path, outwards and inwards by turns.
+/// The sun: the disc, and 8 rays round it drawn as one path, outwards and inwards by turns. The rays end square, since a round
+/// end's 2 rails lie 0.8 mm apart, and it hardly matters which of them the thread leaves (`REQ-AUTO-282`).
 fn sun() -> Design {
     let ring: Vec<(f64, f64)> = (0..64).map(|k| at(f64::from(k) * 360.0 / 64.0, 17.6)).collect();
     let rays: Vec<[(f64, f64); 2]> = (0..8)
@@ -40,7 +41,7 @@ fn sun() -> Design {
         })
         .collect();
     let lines: Vec<&[(f64, f64)]> = rays.iter().map(<[(f64, f64); 2]>::as_slice).collect();
-    let rays = outlined(capped(widened(along("rays", polylines(&lines), &RED, &[]), 5.6), Cap::Round));
+    let rays = outlined(capped(widened(along("rays", polylines(&lines), &RED, &[("round_ends", "none")]), 5.6), Cap::Round));
     Design::new(vec![outlined(fill("disc", &[&ring], &GOLD, &[])), rays], DesignSettings::default()).unwrap()
 }
 

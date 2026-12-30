@@ -225,7 +225,8 @@ fn req_auto_003_round_and_square_caps_reach_half_the_width_past_an_open_end() {
         assert_eq!(path, &Path { subpaths: vec![reach] }, "{cap:?}");
         let xs: Vec<f64> = needle_points(&planned(vec![automatic(capped(line.clone(), cap))])).iter().map(|q| q.x()).collect();
         let (least, most) = (xs.iter().copied().fold(f64::MAX, f64::min), xs.iter().copied().fold(f64::MIN, f64::max));
-        assert!((least + 1.5).abs() < 0.05 && (most - 21.5).abs() < 0.05, "{cap:?}: {least} to {most}");
+        // A round end's last stitch is 0.8 mm long, 0.06 mm short of the cap's tip (`REQ-AUTO-282`).
+        assert!((least + 1.5).abs() < 0.06 && (most - 21.5).abs() < 0.06, "{cap:?}: {least} to {most}");
     }
     // A butt cap ends at the path's end, and a closed line has no end.
     assert_eq!(made(&line), vec![as_satin(line.clone(), 3.0)]);

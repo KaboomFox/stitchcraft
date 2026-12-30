@@ -161,7 +161,9 @@ fn req_auto_003_a_line_traced_in_vectorcraft_sews_as_wide_and_as_long_as_drawn()
     // (REQ-AUTO-270).
     let pull = auto::rules(&stitchcraft_params::ParamSet::new()).unwrap().auto_extra_width_mm.get() - 0.2;
     assert!((top + 1.25 + pull).abs() < 0.05 && (bottom - 1.25 - pull).abs() < 0.05, "as wide as drawn: {top} to {bottom}");
-    assert!((left + 1.25 + pull).abs() < 0.05 && (right - length - 1.25 - pull).abs() < 0.05, "caps included: {left} to {right}");
+    // Its round caps sew round, up to where a stitch across is 0.8 mm long (REQ-AUTO-282, REQ-SAT-038).
+    let tip = ((1.25 + pull) * (1.25 + pull) - 0.4 * 0.4).sqrt();
+    assert!((left + tip).abs() < 0.01 && (right - length - tip).abs() < 0.01, "caps included: {left} to {right}");
     assert_eq!(read.warnings.len(), 0, "{:?}", read.warnings);
     let said: Vec<String> = outcome.diagnostics.iter().map(ToString::to_string).collect();
     let rule = "info SC-I0912: This shape sews by the rule column (2.5 mm wide).";

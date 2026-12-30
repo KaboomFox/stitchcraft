@@ -58,6 +58,7 @@ use stitchcraft_params::StitchType;
 
 use crate::generators::satin::SatinParams;
 use crate::generators::satin::compensation::pushed;
+use crate::generators::satin::round;
 use crate::normalize::along::Along;
 use crate::normalize::near::{Look, along_to_segment};
 use crate::normalize::region::geom::{Hit, hit};
@@ -80,18 +81,19 @@ pub(crate) type Section = [Vec<Point>; 2];
 /// onto a rail one per side of it, measuring a rung that misses a rail against it one per pair of their
 /// sides, and measuring an added rung against a rail 2 per side.
 pub(crate) fn sections(satin: &Satin, params: &SatinParams, warnings: &mut Vec<Diagnostic>, meter: &mut Meter) -> Result<Vec<Section>, Exhausted> {
-    let (rails, turned) = oriented(satin, params, meter)?;
+    let (rails, turned) = square(satin, params, meter)?;
     let [first, second] = &rails;
     let push = params.push_compensation_mm.map(|mm| mm.get());
     let ((first, kept_a), (second, kept_b)) = (pushed(first, push, meter)?, pushed(second, push, meter)?);
     if kept_a || kept_b {
         warnings.push(too_long(push));
     }
+    let ([first, second], ends) = round::rounded([first, second], round::which(params.round_ends), meter)?;
     let [rail_a, rail_b] = [Along::new(&first, meter)?, Along::new(&second, meter)?];
     let (mut cuts_a, mut cuts_b) = (Vec::new(), Vec::new());
     match &satin.pairing {
         Pairing::Rungs(rungs) => {
-            for rung in rungs {
+            for rung in outside(rungs, ends) {
                 let [a, b] = sides(rung);
                 let [a, b] = if params.swap_satin_rails { [b, a] } else { [a, b] };
                 cuts_a.push(cut(a, &first, &rail_a, meter)?);
@@ -111,6 +113,16 @@ pub(crate) fn sections(satin: &Satin, params: &SatinParams, warnings: &mut Vec<D
     }
     let (parts_a, parts_b) = (parts(&rail_a, &mut cuts_a), parts(&rail_b, &mut cuts_b));
     Ok(parts_a.into_iter().zip(parts_b).filter_map(|(a, b)| Some([a?, b?])).collect())
+}
+
+/// Those of `rungs` that lie in neither of the round `ends`, the column's start and its end. Both rails close in
+/// alike there, so the points as far along each pair without a rung. One of its rungs would look for its points
+/// on rails that have moved, and find another part of a line that passes there.
+fn outside(rungs: &[Rung], [start, end]: [Option<round::End>; 2]) -> &[Rung] {
+    let within = |end: Option<round::End>, rung: &&Rung| end.is_some_and(|end| end.holds(rung.points));
+    let first = rungs.iter().take_while(|rung| within(start, rung)).count();
+    let last = rungs.len() - rungs.iter().skip(first).rev().take_while(|rung| within(end, rung)).count();
+    rungs.get(first..last).unwrap_or_default()
 }
 
 /// A rung's sides, the first rail's and the second's: on each, its point on the rail as drawn, and, where
@@ -167,6 +179,13 @@ pub(crate) fn sewn_rails(satin: &Satin, params: &SatinParams, meter: &mut Meter)
 
 /// `satin`'s rails swapped and turned as `params` say, and which places, first and second, were turned.
 pub(super) fn oriented(satin: &Satin, params: &SatinParams, meter: &mut Meter) -> Result<([Vec<Point>; 2], [bool; 2]), Exhausted> {
+    let (rails, turned) = square(satin, params, meter)?;
+    let (rails, _) = round::rounded(rails, round::which(params.round_ends), meter)?;
+    Ok((rails, turned))
+}
+
+/// [`oriented`] before its round ends close in: the rails that the column is cut along.
+pub(super) fn square(satin: &Satin, params: &SatinParams, meter: &mut Meter) -> Result<([Vec<Point>; 2], [bool; 2]), Exhausted> {
     let mut rails = satin.rails.clone();
     if params.swap_satin_rails {
         rails.swap(0, 1);

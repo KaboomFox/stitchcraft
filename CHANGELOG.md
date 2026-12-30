@@ -20,6 +20,9 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M13.81: a line drawn with round ends sews round ends, where it sewed square ones. A satin column has the setting `round_ends`
+  for it, which a person can also set on a column of their own (`REQ-SAT-038`, `REQ-AUTO-282`). Traced pictures sew as before.
+  Golden file: `testsheets/TS-13C.pes`, whose face is drawn in lines, in 9,633 stitches for 9,638.
 - M13.154: `stitch plan` of a picture takes a fifth less time where it is slowest, since its 2 plans are made at once on 2 cores.
   The designs are the same (`REQ-CLI-076`).
 - M11.1, for owners of a Janome. Its home machines read JEF files, and StitchCraft now writes them for hoops of up to 200 × 200 mm (`REQ-FMT-017`). It reads them too. The simple

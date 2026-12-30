@@ -114,7 +114,8 @@ Ink/Stitch's Auto-Route Satin Columns routes a selection in these steps:
    starts and the last ends ([cut in 2](algorithms/satin.md#cut-in-2)) and turned to run the way the
    route runs. A piece ends at the cut at the same fraction of the column's pairs as its end's fraction of
    the centre line. Runs in a row along one element are one running stitch. A column's piece keeps the
-   column's settings, but an odd number of centre walk repeats is lowered by 1, to no fewer than 2, so that
+   column's settings. Its [round ends](algorithms/satin.md#round-ends) are only those of the column's own that it
+   has, never an end the route cuts. An odd number of centre walk repeats is lowered by 1, to no fewer than 2, so that
    the piece sews from its start ([underlays](algorithms/satin.md#underlays)). A run under a column takes the
    column's running stitch length, or else its centre walk's or its contour's stitch length, its
    shortest jump, its bean stitch repeats and its `underlays_first`, where the column sets them. A
