@@ -76,13 +76,28 @@ pub fn painted(picture: Pixels<'_>, colours: &[Rgb], kept: &[Rgb], meter: &mut M
     let mut thin: Vec<bool> = (0..is.len()).map(|at| of(at).is_some() && !covered(at)).collect();
     let mut blends: BTreeMap<(usize, [Option<usize>; 2]), bool> = BTreeMap::new();
     let mut out: Option<Vec<u8>> = None;
+    // The runs of thin pixels, those farthest from their colour first: of 2 beside each other it is the likelier rim, and what it is
+    // painted in says what the other lies between.
+    let mut runs: Vec<(f64, usize, Vec<usize>, Vec<usize>)> = Vec::new();
     for start in 0..is.len() {
         let Some(own) = of(start).filter(|_| thin.get(start) == Some(&true)) else { continue };
         let (run, round) = run(start, &area, &mut thin, |at| of(at) == Some(own));
-        let Some(sides) = sides(round.into_iter().map(of)) else { continue };
         let drawn = run.iter().filter(|at| is.get(**at).copied().flatten().is_some_and(|(_, drawn)| drawn)).count();
-        let line = run.len() < LEAST || number(drawn) > DRAWN * number(run.len()) || colours.get(own).is_some_and(|own| kept.contains(own));
-        if line || !*blends.entry((own, sides)).or_insert_with(|| blend(own, sides, colours, &known)) {
+        if run.len() < LEAST || number(drawn) > DRAWN * number(run.len()) || colours.get(own).is_some_and(|own| kept.contains(own)) {
+            continue;
+        }
+        let off = |at: &usize| {
+            let [r, g, b] = *rgba.get(at * 4..).and_then(<[u8]>::first_chunk)?;
+            Some(apart(lab([r, g, b]), *known.get(own)?))
+        };
+        let far = run.iter().filter_map(off).sum::<f64>() / number(run.len());
+        runs.push((far, own, run, round));
+    }
+    runs.sort_by(|a, b| b.0.total_cmp(&a.0));
+    let mut now: Vec<Option<usize>> = (0..is.len()).map(of).collect();
+    for (_, own, run, round) in runs {
+        let Some(sides) = sides(round.into_iter().map(|at| now.get(at).copied().flatten()).filter(|of| *of != Some(own))) else { continue };
+        if !*blends.entry((own, sides)).or_insert_with(|| blend(own, sides, colours, &known)) {
             continue;
         }
         let out = out.get_or_insert_with(|| rgba.to_vec());
@@ -93,6 +108,9 @@ pub fn painted(picture: Pixels<'_>, colours: &[Rgb], kept: &[Rgb], meter: &mut M
             let nearer = sides.into_iter().flatten().min_by(|one, other| far(one).total_cmp(&far(other)));
             if let Some(Rgb { r: red, g: green, b: blue }) = nearer.and_then(|side| colours.get(side)) {
                 [*r, *g, *b, *a] = [*red, *green, *blue, u8::MAX];
+                if let Some(now) = now.get_mut(at) {
+                    *now = nearer;
+                }
             }
         }
     }

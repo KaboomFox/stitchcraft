@@ -190,14 +190,16 @@ pub(super) fn laid(parts: &[Polygon], by: f64, thin: bool, meter: &mut Meter) ->
         let pieces: Vec<Vec<Piece>> = part.rings().map(pieces).collect();
         let dot = is_dot(part);
         let widths = widths(&pieces, meter)?;
-        found.extend(pieces.iter().flatten().zip(widths).filter(|(_, width)| !thin || width.is_some_and(|(width, _)| width >= HAIR)).map(|(piece, width)| {
-            let own = if dot { 0.0 } else { share(by, width, false) };
-            // A tip or a hairline shows as wide as its thread, not as wide as its stitches are made.
-            let own = if thin { own.max(0.0) } else { own };
-            // Beside a line nearly as wide as the widest looked at, an area keeps back little by little less.
-            let whole = width.filter(|_| thin).map_or(1.0, |(width, _)| ((WIDEST - width) / FADES).clamp(0.0, 1.0));
-            (piece.middle(), own * whole + (2.0 * HALF_THREAD - by) * (1.0 - whole))
-        }));
+        found.extend(pieces.iter().flatten().zip(widths).filter(|(_, width)| !thin || width.is_some_and(|(width, _)| width >= HAIR)).map(
+            |(piece, width)| {
+                let own = if dot { 0.0 } else { share(by, width, false) };
+                // A tip or a hairline shows as wide as its thread, not as wide as its stitches are made.
+                let own = if thin { own.max(0.0) } else { own };
+                // Beside a line nearly as wide as the widest looked at, an area keeps back little by little less.
+                let whole = width.filter(|_| thin).map_or(1.0, |(width, _)| ((WIDEST - width) / FADES).clamp(0.0, 1.0));
+                (piece.middle(), own * whole + (2.0 * HALF_THREAD - by) * (1.0 - whole))
+            },
+        ));
     }
     Ok(found)
 }
