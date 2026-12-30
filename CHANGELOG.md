@@ -26,12 +26,21 @@ What a user can do with this version, before its first release. The entries belo
   word fits, where it ran past both ends, off the edge of a badge (`REQ-AUTO-064`).
 - M17.10, its list of fonts: the dialog of StitchCraft Lettering has the 11 fonts to choose from. **Another font** takes a name, as
   **Font** did, and a document made before sews as it did (`REQ-VC-040`).
+- M13.146: `stitch plan --style patch` sews a photo of a sewn patch in the few threads the patch was sewn in. It tells light and shade
+  from thread and leaves out the table round the patch ([how](docs/src/user/how-to/sew-a-photo.md#a-photo-of-a-patch), `REQ-CLI-059`,
+  `REQ-CLI-060`, `REQ-CLI-061`).
 - M16.5: the simple app sews a name. A person types it, sees it sewn in 8 letterings at once and presses one. `stitch lettering` has
   `--fit`, which makes a text too large for the hoop smaller, and `--turn` (`REQ-FONT-072`), and its report says the letters' height
   and the heights the font sews at. The app's installers bring the fonts.
 - M6.20: the browser demo's editor is VectorCraft 0.27.0, the web editor VectorCraft publishes with its release, checked against
   its SHA-256. It stayed at 0.24.1 before. Its module is published packed, and the page unpacks it as it arrives
   ([browser distribution](docs/src/design/vectorcraft-integration.md#browser-distribution)).
+- M13.149: areas of a drawing that touch sew their rows at angles 30 degrees or more apart, so 2 areas of like colour are told apart.
+  Letters and thin lines keep their rows, and so do photos. `--set auto_turn_fills=false` sews every fill level, as before
+  (`REQ-AUTO-280`, `REQ-AUTO-281`, `SC-I0937`).
+  Golden files: `testsheets/TS-13A.pes` to `TS-13D.pes` change, since the digitized halves' fills that touch are turned apart. TS-13A
+  sews 23,804 stitches for 23,634, TS-13B 14,520 for 14,342, TS-13C 9,638 for 9,633 and TS-13D 19,527 for 19,518.
+  The traced pear changes too, whose 3 greens touch.
 - M13.144: a flat drawing with 2 yellows or 2 blacks that look the same in thread sews them in one, and needs a spool less.
   `--keep-colour` with one of them keeps both (`REQ-CLI-058`).
 - M13.141: the plain paper round a photographed patch is left out when the patch fills the picture to its sides and the paper

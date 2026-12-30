@@ -296,17 +296,18 @@ engine records where each column is refused: at a stroke's end, along a bend or 
 - **A shape** names its stitch with `auto_stitch`. A part that can't sew so goes by the table.
 - **A design** leans the rules towards satin columns or fills with `auto_prefer`, which moves 3 bounds
   together. `auto_fill_uneven` turns the filling of uneven parts off, and `auto_fill_angle` gives every
-  fill one angle.
+  fill one angle, where [areas that touch](#areas-that-touch-sew-at-angles-apart) are turned apart otherwise.
 - **The bounds themselves** are advanced settings. No dialog shows them, and `stitch plan --set` sets one
   on every shape digitized automatically, unless the shape sets it.
 
 A style is a named set of values of these settings, and no rule of its own: `stitch plan --style logo` for
-flat art drawn in strokes, and `--style photo` for a traced photo. The photo style is the defaults but for
-4 values. It sews the lowest shape (`REQ-AUTO-221`, [Neighbours](#neighbours)). It fills every shape
+flat art drawn in strokes, `--style photo` for a traced photo, and `--style patch` for a photo of a sewn patch, which has the logo
+style's values and is laid another way ([a photo of a patch](#a-photo-of-a-patch)). The photo style is the defaults but for
+5 values. It sews the lowest shape (`REQ-AUTO-221`, [Neighbours](#neighbours)). It fills every shape
 (`REQ-AUTO-222`, [The photo style fills every shape](#the-photo-style-fills-every-shape)), with no outline
-(`REQ-AUTO-224`), and orders each thread's shapes together
-(`REQ-AUTO-240`, [a photo's turns ordered whole](#a-photos-turns-ordered-whole)). The Auto effect's dialog has no
-row for the last, `auto_tour`.
+(`REQ-AUTO-224`), orders each thread's shapes together
+(`REQ-AUTO-240`, [a photo's turns ordered whole](#a-photos-turns-ordered-whole)), and sews every fill in level rows
+(`REQ-AUTO-280`). The Auto effect's dialog has no row for the last 2, `auto_tour` and `auto_turn_fills`.
 
 ### The photo style fills every shape
 
@@ -1919,6 +1920,73 @@ fill's row ends mostly go.
 
 **What isn't built.** A wide piece of a broader part, a wide column of several lines, and patterned satin
 (mySewnet's patterns, Wilcom's program splits) are left out.
+
+### Areas that touch sew at angles apart
+
+Since M13.149 the rows of 2 areas that touch lie 30 degrees or more apart (`REQ-AUTO-280`, `REQ-AUTO-281`, `auto_turn_fills`, on by
+default). The code is `stitchcraft_engine::auto::angles`.
+
+Every fill used to sew level. 2 areas of like colour then ran into each other, since the light falls alike on both. All the
+fills pulled the cloth the same way too.
+
+The largest area takes its angle first. Of the angles 30 degrees or more from those of the areas it touches, an area takes the one
+whose rows break least. A row breaks at a gap in the area, such as a hole or the space between 2 teeth of a comb, and the needle has to
+travel or jump to go on. Level rows come first where several break equally often. Where no angle is far enough from every neighbour, the
+area takes the one farthest from the nearest.
+
+These keep their rows or share them:
+
+- **Areas of one colour on one ground share an angle.** The ground is the largest of the larger areas they touch, or bare cloth. Letters
+  of one word at several angles looked like a mistake.
+- **A part whose strokes are 3 mm wide or less on average keeps its rows.** Small letters have
+  [rules of their own](#the-openings-of-small-letters), and thin lines sewn on the slant got rough edges.
+- **An area with an `auto_fill_angle` other than 0 keeps it**, and so does one with `auto_turn_fills` off. Those beside it turn from it.
+- **The letters of a font file keep theirs.**
+- **None is turned where the broad parts make up less than 40 % of the fills' area.** A few turned patches among many level scraps look like
+  a mistake.
+
+Every angle is also 30 degrees or more from the rows of [the base layer](#covering-the-fabric), which stand upright. The first
+try let areas take upright rows. They sank between the rows of the base layer, and the fill came out ribbed.
+
+**Measured** on 2026-12-29 at 100 mm, on 99 logos, words and patches, and on 102 photos of people, pets and sewn patches. Each number is the
+mean of a picture:
+
+| | level, as before | all at 45° | each area apart | the default |
+|---|---:|---:|---:|---:|
+| drawings, stitches | 16,953 | 17,637 | 17,049 | 16,935 |
+| drawings, jumps | 33.7 | 36.8 | 36.5 | 33.7 |
+| drawings, stops | 2.2 | 2.2 | 2.2 | 2.2 |
+| drawings, mm² over 3.25 fills | 56.6 | 52.0 | 55.2 | 56.3 |
+| photos, stitches | 29,944 | 31,353 | 30,203 | 29,944 |
+| photos, jumps | 63.6 | 63.4 | 64.0 | 63.6 |
+| photos, mm² over 3.25 fills | 148.2 | 135.5 | 131.3 | 148.2 |
+
+"Each area apart" is the 30 degrees and the fewest breaks alone, with nothing kept and nothing shared. The 201 pictures were judged by eye too.
+
+- **All at 45°** closes the holes of small letters and roughens thin lines. 10 words take 12.9 jumps each for 8.0, and one emblem 32,802
+  stitches for 23,055. Areas side by side still look alike.
+- **Each area apart** parts the areas as well as the default does. It gives the letters of one word several angles, and takes 12.6 jumps
+  a word.
+- **The default** changes 51 of the 99 drawings and no photo. Judged by eye, the 51 look as good as before or better. The gain is in how they look, and jumps, stops
+  and thickness are within 1 % of what they were.
+
+The photo style turns the rule off. A photo has hundreds of small patches. With their rows turned it looked restless, and took 1 to 2 %
+more stitches in some.
+
+A photo traced in VectorCraft and sewn without the photo style goes by the default. Before the limit of 40 % the 4 traced dogs, whose broad parts
+make up 16 to 32 %, sewed 3 fills or more on 132 mm² for 117. 2 stitches of 2 mm crossed a neighbour. With the limit they sew as before.
+Of the drawings the limit keeps 5 more level, with 1 or 2 broad areas each. The traced pear has 3 broad areas, and they turn.
+
+**What it doesn't do.** The limit is no test for photos. Sewn as drawings, 36 of 51 photos of people and pets have more than 40 % in broad
+parts, and need the photo style to stay level. Nothing of this has been sewn on cloth yet, which alone shows the angle that pulls least.
+
+A shield whose halves are 2 blues close to each other:
+
+<!-- shot: auto-touching-fills -->
+| level rows, as before | areas that touch apart, the default |
+|:-:|:-:|
+| ![A shield whose halves are 2 blues close to each other, with a gold chevron over both and a white disc. On the left every fill has level rows, as before M13.149, and the blues look much alike. On the right, the default: the left half is level and the right half slants. The chevron and the disc slant the other way. Each area stands apart., level rows, as before](../images/generated/auto-touching-fills-1.png) | ![A shield whose halves are 2 blues close to each other, with a gold chevron over both and a white disc. On the left every fill has level rows, as before M13.149, and the blues look much alike. On the right, the default: the left half is level and the right half slants. The chevron and the disc slant the other way. Each area stands apart., areas that touch apart, the default](../images/generated/auto-touching-fills-2.png) |
+<!-- /shot -->
 
 ## Stitch types by width
 
@@ -3679,7 +3747,7 @@ before and the dogs had only 11 to 16 % less thick area.
 knockdown fill does, in 3 layers 60° apart. Each layer sews along the piece's edge from the end of one row to the next, so 3 in 10 of the base layer's millimetres of thread lay along its own edge: 894 of 2,995 mm on
 the running dog in 9 threads. There it measured 1.2 to 1.5 fills, and 2.3 at its worst, under the ends of
 the fills' rows and under the outline. It measured 1 fill or more on 106 mm² of that dog's 1,841. Every
-automatic fill has the rows of one angle, `auto_fill_angle`. So the base layer now sews one layer, its rows
+automatic fill had the rows of one angle then, `auto_fill_angle`. So the base layer now sews one layer, its rows
 across the fills' rows: the underlay a fill is usually given, once under the whole design. The setting
 `auto_base_rows` at `lattice` sews the 3 layers as before, for a fabric with pile.
 
@@ -6672,7 +6740,7 @@ its rule on this page.
 | A shape | Stitch | `auto_stitch` | the stitch the shape sews as, where its parts can: left at `auto`, the rules choose |
 | A design | Satin or fill | `auto_prefer` | leans the least slenderness, the most a width varies and the narrowest piece of a fill together, by half |
 | A design | Fill uneven parts | `auto_fill_uneven` | whether a part of several lines whose width varies is filled |
-| A design | Fill angle | `auto_fill_angle` | the angle of every fill made of the shape |
+| A design | Fill angle | `auto_fill_angle` | the angle of every fill made of the shape, and at 0 areas that touch are turned apart |
 | A design | Outline round fills | `auto_fill_outline` | whether each fill sews [an outline](#an-outline-round-a-fill), read of the lowest shape |
 | A design | Overlap | `auto_overlap_mm` | an area reaching under its neighbours and cut away under them, a satin column past a rail that a shape sewn after it runs along |
 | A design | Extra width | `auto_extra_width_mm` | how far past its drawn edge the thread of every shape ends |
@@ -7411,7 +7479,8 @@ specks too, on 2026-11-18.
 
 ## A guide on one shape
 
-Automatic digitizing chooses the rows of each fill by geometry: every fill has the rows of `auto_fill_angle`.
+Automatic digitizing chooses the rows of each fill by geometry: every fill has the rows of `auto_fill_angle`,
+or is [turned apart](#areas-that-touch-sew-at-angles-apart) from those it touches.
 No rule can know the form that the rows of fur or a ribbon follow. The person draws it. Before M13.24 a guided fill needed the shape taken out of automatic digitizing by hand,
 which lost its overlaps with its neighbours, the base layer under it and its place in the sewing order. A
 guide keeps all of them, and works on any subject without naming one.
@@ -8685,6 +8754,59 @@ no other, both patches cropped to their rims, with 74 and 79 % of their edge pap
 `--keep-colour` or `--drop-colour` the models don't run, so a white thing on white can lose parts. On 1 of the 122 photos the second
 picture costs a dog the tan spots over its eyes, as it does with `--style photo`. The 24 things were cut out of photos by the same models that hold
 the subject here, so a white thing in a real photo may fare worse than the white dog did.
+
+## A photo of a patch
+
+M13.146 (`REQ-CLI-059` to `REQ-CLI-061`, `SC-I1218`, `SC-I1219`). A patch is sewn in 2 to 8 threads, and its photo shows each of them in light, in
+shade and in the shine of satin. Laid as [a photo](#a-photo-in-its-own-colours), those lights are colours of their own, so a patch of 2 threads sews in
+8, and each of its letters in ragged pieces of 3 of them. `stitch plan --style patch` tells the light from the thread, and lays the
+patch flat in its threads. VectorCraft then traces a flat drawing, which sews with the logo style's settings.
+
+<!-- shot: photo-of-a-patch -->
+![On the left, a photo of a round sewn patch on a cream table. A white peak stands on green ground before a navy sky with a gold sun, and the border is gold. Its threads are lighter and darker by turns, and it throws a soft shadow. In the middle, the photo laid flat as a photo. The table is a grey square, the border is striped in 2 golds, and thin dark lines run along the peak. On the right, the patch laid in the patch style, on blue fabric, larger, without the table. It has 4 flat colours: navy, gold, white and green.](../images/generated/photo-of-a-patch.png)
+<!-- /shot -->
+
+**The steps** (`apps/stitchcraft-cli/src/photo/patch/`):
+
+1. **The table goes** (`backdrop.rs`). A light, nearly grey colour round half of the picture's edge is a backdrop. A lamp lights it from one side, so
+   its colour is a smooth surface over the picture, fitted to what was found of it a few times over. The patch's soft shadow goes with it. It is
+   told by being grey without an edge, and by darkening towards the patch. The patch then fills the size asked for.
+2. **The texture goes** (`smooth.rs`). Each pixel takes the middle value of the 25 round it, and then twice the mean of those near it that look like it.
+   That spares the edges. A patch is laid 800 pixels along its longer side at every size, since its stitches are as fine as its photo.
+3. **The threads are found** (`threads.rs`). Thread in shade is the same colour with less light: its lightness and its strength fall together. So a place is measured
+   against a thread in the light that brings the 2 nearest. What is left over counts in full, a change of light a little, and the shine along
+   a strong hue by a quarter. 28 colours far apart are found first. The one that is missed least goes, again and again, until the next would
+   be missed.
+4. **It is laid** (`flat.rs`). How badly each thread explains a place is averaged over half a millimetre, along the picture's edges and not across them.
+   Then 2 threads that are one in other light are joined by how they lie: shade and shine run along a thread in strips. Patches of thread
+   under 0.8 mm² take the thread they touch.
+
+A picture that is [a flat drawing](#a-drawing-in-its-own-colours) by its pixels is traced as one in this style too, since a drawing has no light and shade. On
+20 drawn emblems the steps above lost white lines and small letters.
+
+**Measured** on 2026-12-29, 100 mm large, against the same photos without a style:
+
+| Photos | How many | Thread changes | At the most | Stitches, on average |
+|---|---|---|---|---|
+| that the bounds were chosen on | 58 | 8.7 → 3.7 | 11 → 7 | 36,250 → 21,602 |
+| of patches, never used for that | 16 | 9.1 → 5.8 | 12 → 15 | 30,530 → 22,569 |
+| the same 16, with what they led to | 16 | 9.1 → 5.2 | 12 → 9 | 30,530 → 21,912 |
+
+The 16 led to 2 changes. A drawing is traced as a drawing, and a patch that takes more than 9 thread changes is laid again more simply, as
+[a photo](#a-photo-in-its-own-colours) is. The 74 were looked at side by side on a screen. None has been sewn from.
+
+**Tried and dropped.** Counting only the places that are flat lost thin letters and small figures. Joining threads by their hue alone turned the
+dark brown letters of a gold badge gold, so neither may be far darker than the other. Joined threads take the richer of
+their 2 colours: the middle of both turned gold olive.
+
+**What it doesn't do.**
+
+- **A dark or speckled backdrop** stays, such as a jacket or a table of stone, and sews.
+- **A white border on white,** or a grey one as light as the table, can go with the table in part or whole.
+- **2 threads of nearly one hue** can be read as one, such as 2 blues. So can a colour that only a few tiny details have. `--keep-colour X,Y` keeps one.
+- **Words under about 3 mm** run together, as in every style.
+- **A small change of the picture can change the threads found.** On 2 of the 58 a small figure sewed or didn't by a few pixels more or less in the crop.
+- **It isn't chosen by itself.** `stitch` doesn't tell a photo of a patch from other photos.
 
 ## A picture in 6 threads
 

@@ -66,6 +66,8 @@ pub const GLYPH_ROUTE: &str = "auto_glyph_route";
 pub const LETTERING_COLUMN: &str = "auto_min_lettering_column_mm";
 /// The key of the fills' angle.
 pub const FILL_ANGLE: &str = "auto_fill_angle";
+/// The key of the switch that turns the rows of areas that touch apart (`REQ-AUTO-280`).
+pub const TURN_FILLS: &str = "auto_turn_fills";
 /// The key of the widest satin column.
 pub const MAX_SATIN_WIDTH: &str = "auto_max_satin_width_mm";
 /// The key of the widest split satin column.
@@ -178,7 +180,8 @@ params! {
             origin Origin::StitchCraft, stability Stability::Experimental;
 
         /// The angle of the rows of every fill that automatic digitizing makes, as a fill's `angle` gives
-        /// it. One angle for the whole design lets a small filled part lie flat beside the fills round it.
+        /// it. At 0, the default, areas that touch are turned apart from there (`auto_turn_fills`). Any other angle is
+        /// kept as it is set, on every fill of the shape.
         auto_fill_angle: Angle = "0", label "Fill angle",
             origin Origin::StitchCraft, stability Stability::Experimental;
 
@@ -455,6 +458,16 @@ params! {
         auto_thread_once: Toggle = "true", label "Thread each colour once",
             origin Origin::StitchCraft, stability Stability::Experimental;
 
+        /// Whether areas that touch sew their rows at angles 30° or more apart. Two areas of like colour then stand
+        /// apart, and the fills don't all pull the cloth one way. Of the angles left an area takes the one that breaks
+        /// its rows least. Areas of one colour on the same ground share an angle, and parts with strokes up to 3 mm
+        /// wide on average, such as small letters, keep their rows. Where the broader parts make up less than 40 % of
+        /// the fills, none is turned. It applies to shapes whose `auto_fill_angle` is 0.
+        /// Off, every fill sews at that angle. The photo style turns it off, since a photo's many patches look calmer
+        /// in level rows.
+        auto_turn_fills: Toggle = "true", label "Turn fills that touch apart",
+            origin Origin::StitchCraft, stability Stability::Experimental;
+
         /// Whether the shapes that a thread sews one after another are put in order together. The gaps between the
         /// shapes themselves count, a run hidden under shapes sewn later is known, and each fill starts and ends
         /// where it serves the shapes before and after it. That leaves about 4 in 10 fewer loose threads to cut
@@ -715,6 +728,7 @@ mod tests {
                     DETAILS_LAST,
                     DETAILS_FIRST,
                     THREAD_ONCE,
+                    TURN_FILLS,
                     TOUR,
                     TOLERANCE,
                     "auto_smooth_mm",
@@ -741,7 +755,7 @@ mod tests {
             ]
             .concat()
         );
-        // The bounds, the base layer's offset and rows, the 2 limits of the cover's check, the 4 limits of the thickness and its cap, the switches of the details and of one threading, the tolerance of one threading, the turns ordered whole, the smoothing, the overlap under a column and the reach under one, the row ends kept clear, the stops before jumps, letters sewn onward, the corners mitred, small letters kept open, the smallest sewn as lines, those in 2 shades whole, frames in satin, letters joined at their foot, and thin letters kept,
+        // The bounds, the base layer's offset and rows, the 2 limits of the cover's check, the 4 limits of the thickness and its cap, the switches of the details and of one threading, the tolerance of one threading, the fills turned apart, the turns ordered whole, the smoothing, the overlap under a column and the reach under one, the row ends kept clear, the stops before jumps, letters sewn onward, the corners mitred, small letters kept open, the smallest sewn as lines, those in 2 shades whole, frames in satin, letters joined at their foot, and thin letters kept,
         // are the advanced settings, which no dialog shows.
         let advanced: Vec<&str> = AutoParams::SPECS.iter().filter(|spec| spec.group == ADVANCED).map(|spec| spec.key).collect();
         assert_eq!(
@@ -754,6 +768,7 @@ mod tests {
                     DETAILS_LAST,
                     DETAILS_FIRST,
                     THREAD_ONCE,
+                    TURN_FILLS,
                     TOUR,
                     TOLERANCE,
                     "auto_smooth_mm",

@@ -27,6 +27,7 @@ pub mod lay;
 pub mod look;
 pub mod own;
 pub mod paper;
+pub mod patch;
 pub mod pick;
 pub mod rough;
 pub mod second;

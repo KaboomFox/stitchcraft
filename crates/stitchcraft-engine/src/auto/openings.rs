@@ -55,7 +55,7 @@ const LOOKED: f64 = 0.25;
 
 /// The widest strokes on average, in millimetres, of a letter that the rules fill whole for its uneven strokes and that
 /// turns with its word: about what a satin column would sew. A wider shape is no letter of a small word.
-const WIDEST: f64 = 3.0;
+pub(super) const WIDEST: f64 = 3.0;
 
 /// A piece more than this many times as wide as it is high is a rule under a word or a long dash. It lies along level
 /// rows, and upright ones as short as it is thick would sew it half as thick again.

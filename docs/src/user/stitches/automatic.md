@@ -464,7 +464,10 @@ in 6 steps:
    shape sewn after it runs along. Any other edge sews 0.1 mm wider than drawn
    ([how wide a shape sews](#how-wide-a-shape-sews)). A drawing's lines sew only where they show, and a
    fill lies 0.6 mm under the edge of a line on it. Turn **Clean lines** off (`auto_clean_lines`) to sew every line whole.
-6. **The base layer.** One open underlay sews first under the whole design
+6. **The angle of the rows.** The rows of areas that touch lie 30 degrees or more apart, so that 2 like colours side by side are
+   told apart. Letters of one colour share an angle, and small letters and thin lines keep level rows. A photo's fills are all level.
+   `--set auto_turn_fills=false` sews every fill level, and an `auto_fill_angle` other than 0 sews every fill at that angle.
+7. **The base layer.** One open underlay sews first under the whole design
    ([covering the fabric](#covering-the-fabric)).
 
 The pictures are drawn from `docs/fixtures/traced-badge.svg`, a badge traced on white with its colours
@@ -887,7 +890,7 @@ of `stitch plan --report`). The settings that change the choice come in 3 tiers:
   fill. A part that can't sew so goes by the rules.
 - **For a design**, **Satin or fill** (`auto_prefer`) leans the rules towards satin columns or towards
   fills, **Fill uneven parts** (`auto_fill_uneven`) turns the filling of ragged patches off, **Fill
-  angle** (`auto_fill_angle`) turns every fill's rows, and **Outline round fills** (`auto_fill_outline`)
+  angle** (`auto_fill_angle`) gives every fill's rows one angle, and **Outline round fills** (`auto_fill_outline`)
   turns the outlines off. In VectorCraft, apply StitchCraft's Auto effect to
   the layer or the group, and set them in its dialog.
 - **Advanced**, each rule's bound is a setting too, such as the least slenderness of a column, and so is
@@ -896,7 +899,8 @@ of `stitch plan --report`). The settings that change the choice come in 3 tiers:
 
 A style is a named set of these settings. `stitch plan --style logo` suits flat art drawn in strokes: it
 merges no thin line and fills no uneven part whole. With `--set auto_narrow_rows=false` its strokes sew as satin. `--style photo` suits a traced
-photo. It fills every shape. It also sews a white or light grey lowest shape, which the defaults leave out as paper. The
+photo. It fills every shape. It also sews a white or light grey lowest shape, which the defaults leave out as paper. `--style patch` suits
+[a photo of a sewn patch](../how-to/sew-a-photo.md#a-photo-of-a-patch): it has the logo style's settings, and reads which threads the patch was sewn in first. The
 [rules' reference](../reference/auto-rules.md) lists what each style sets, and every setting with its tier.
 
 Which style a design needs is your choice. `stitch plan` gives a picture that it takes for a photo

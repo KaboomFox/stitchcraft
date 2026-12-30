@@ -28,7 +28,7 @@ use super::letters::{HAIRLINE, Lettering, Strokes, hairline};
 use super::neighbours::speck;
 use super::params::{
     EXTRA_WIDTH, FILL_OUTLINE, FILL_UNEVEN, IGNORE_BACKGROUND, LONGEST_SATIN_STITCH, MAX_REACH, MAX_SATIN_WIDTH, MAX_SPLIT_SATIN_WIDTH,
-    MAX_UNEVENNESS, MIN_AREA, MIN_FILL_WIDTH, MIN_SLENDERNESS, MIN_TRIPLE_RUN_WIDTH, NARROW_ROWS, PREFER, SATIN_FRAMES, STITCH, TOUR,
+    MAX_UNEVENNESS, MIN_AREA, MIN_FILL_WIDTH, MIN_SLENDERNESS, MIN_TRIPLE_RUN_WIDTH, NARROW_ROWS, PREFER, SATIN_FRAMES, STITCH, TOUR, TURN_FILLS,
 };
 use super::{AutoParams, frames, micrometres, narrow};
 use crate::design::DesignSettings;
@@ -233,7 +233,7 @@ pub struct Preset {
 }
 
 /// The presets. Each names values of the settings that lean the rules, and no rule of its own.
-pub const PRESETS: [Preset; 2] = [
+pub const PRESETS: [Preset; 3] = [
     Preset {
         name: "logo",
         help: "Flat art drawn in strokes, such as a logo, lettering or an ink drawing: more parts sew as satin columns, a part of \
@@ -246,7 +246,7 @@ pub const PRESETS: [Preset; 2] = [
                filled whole, its thin lines too, with no part of it sewn as a line or a satin column on top (`REQ-AUTO-222`), and the \
                lowest shape sewn though it covers the whole picture (`REQ-AUTO-221`), with no outline round its fills \
                (`REQ-AUTO-224`), and each thread's shapes put in order together, so that fewer threads are cut by hand \
-               (`REQ-AUTO-240`).",
+               (`REQ-AUTO-240`), and all its rows level (`REQ-AUTO-280`).",
         values: &[
             (PREFER, "balanced"),
             (FILL_UNEVEN, "true"),
@@ -254,9 +254,18 @@ pub const PRESETS: [Preset; 2] = [
             (STITCH, "fill"),
             (FILL_OUTLINE, "false"),
             (TOUR, "true"),
+            // Level rows: a sky and a wall of patches look calmer in them than at many angles (`REQ-AUTO-280`).
+            (TURN_FILLS, "false"),
             // The needle on the drawn edge: patches side by side have no edge of their own to keep.
             (EXTRA_WIDTH, "0.2"),
         ],
+    },
+    Preset {
+        name: "patch",
+        help: "A photo of a sewn patch: it is first laid flat in the few threads that explain it, light and shade apart, without what \
+               lies round the patch. Its letters and borders then sew as satin columns, as in the logo style, and so does a flat \
+               drawing of a patch.",
+        values: &[(PREFER, "satin"), (FILL_UNEVEN, "false")],
     },
 ];
 

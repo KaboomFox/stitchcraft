@@ -220,11 +220,12 @@ mod tests {
         // With its lines sewn clean and widened less (M13.127) it sews 9,796. As wide as drawn (M13.137, `REQ-AUTO-270`) each sheet is
         // up to 0.8 mm smaller and sews a little less: TS-13A 23,634, TS-13B 14,353, TS-13C 9,633, TS-13D 19,518 and TS-13E 5,886.
         // With runs on their own colour (M13.132, `REQ-AUTO-053`) TS-13B sews 14,342.
+        // With the areas that touch turned apart (M13.149, `REQ-AUTO-280`) TS-13A sews 23,804, TS-13B 14,520, TS-13C 9,638 and TS-13D 19,527.
         let recorded = [
-            ("TS-13A", [125.992, 167.88], 23_634),
-            ("TS-13B", [110.058, 148.053], 14_342),
-            ("TS-13C", [110.896, 107.648], 9_633),
-            ("TS-13D", [89.0, 100.0], 19_518),
+            ("TS-13A", [125.992, 167.88], 23_804),
+            ("TS-13B", [110.053, 148.053], 14_520),
+            ("TS-13C", [110.896, 107.648], 9_638),
+            ("TS-13D", [89.0, 100.0], 19_527),
             ("TS-13E", [23.195, 107.895], 5_886),
         ];
         let found: Vec<(&str, [f64; 2], usize)> = recorded
@@ -326,8 +327,8 @@ mod tests {
 
     #[test]
     fn ts13a_says_which_of_the_square_and_the_bar_reaches_under_the_other() {
-        // Digitized, the bar sews first of the shapes and reaches 1 mm, the overlap, under the square where
-        // they meet. The square, sewn after it, keeps its edge (REQ-AUTO-007). As drawn, neither
+        // Digitized, the bar sews first of the shapes and reaches under the square where they meet: 1 mm along
+        // its rows, the overlap, and 0.5 mm across them, which is 0.79 mm straight on for rows at 45° (`REQ-AUTO-280`). The square, sewn after it, keeps its edge (REQ-AUTO-007). As drawn, neither
         // reaches under the other.
         let sheet = find("TS-13A").unwrap();
         let plan = sheet.plan().unwrap();
@@ -344,7 +345,7 @@ mod tests {
         let (bar, square) = (extent("ts13a:auto:parted:bar"), extent("ts13a:auto:parted:square"));
         let (drawn_bar, drawn_square) = (extent("ts13a:drawn:parted:bar"), extent("ts13a:drawn:parted:square"));
         assert!(bar.0 < square.0, "the bar sews first");
-        assert!((drawn_bar.1 - bar.1 - 1.0).abs() < 0.01, "the bar reaches 1 mm under the square: {bar:?}, drawn {drawn_bar:?}");
+        assert!((drawn_bar.1 - bar.1 - 0.79).abs() < 0.01, "the bar reaches 0.79 mm under the square: {bar:?}, drawn {drawn_bar:?}");
         // Its needle goes down 0.1 mm inside its edges (`REQ-AUTO-270`).
         assert!(
             (square.1 - drawn_square.1 - 0.1).abs() < 1e-6 && (drawn_square.2 - square.2 - 0.1).abs() < 1e-6,
