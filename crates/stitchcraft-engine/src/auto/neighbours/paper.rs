@@ -73,6 +73,7 @@ const CORNER: f64 = 1.1716;
 const GAP: f64 = 1.0;
 
 /// A design without its paper ([the module](self)), or with its small letters whole ([`super::shades`]).
+#[derive(Clone)]
 pub(in crate::auto) struct Cleared {
     /// The design as it sews, when it differs.
     pub(in crate::auto) design: Option<Design>,

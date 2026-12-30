@@ -20,6 +20,8 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M13.153: `stitch plan` takes a fifth less time over a picture, and over a third less where it took longest. The designs are the same
+  (`REQ-AUTO-274`).
 - M13.152: a letter that pokes out of a text marker sews once. It was sewn as it was traced and in the font as well, where the marker
   was drawn a little tight (`REQ-AUTO-063`).
 - M13.151: small words of a picture sew in Glacial Tiny, a font for capital letters from 2.8 to 8.4 mm, now built into the plug-ins. A

@@ -192,7 +192,12 @@ fn req_auto_274_the_second_plan_isnt_made_where_the_order_is_told_or_the_machine
 #[test]
 fn req_auto_274_a_second_plan_that_saves_no_thread_isnt_kept() {
     // 3 letters in a row are a word, which stays on top, and the thread lies loose between the 2 rows of them.
-    let letters: Vec<Spot> = (0..8).map(|k| ((4.0 + 7.0 * f64::from(k % 4), 5.0 + 45.0 * f64::from(k / 4)), (2.0, 6.0))).collect();
-    let tidy = planned(ground(&letters), &[]);
-    assert_eq!((said(&tidy), tidy), (None, plan(&design(ground(&letters), &[]), profiles::REFERENCE, &Budget::DEFAULT)));
+    let rows: Vec<Spot> = (0..8).map(|k| ((4.0 + 7.0 * f64::from(k % 4), 5.0 + 45.0 * f64::from(k / 4)), (2.0, 6.0))).collect();
+    // Between 9 words 98 mm lie loose. A fifth less would save enough, so the second plan is made to its end.
+    let word = |k: i32| (3.0 + 20.0 * f64::from(k % 3), 5.0 + 22.0 * f64::from(k / 3));
+    let words: Vec<Spot> = (0..27).map(|k| ((word(k / 3).0 + 5.0 * f64::from(k % 3), word(k / 3).1), (2.0, 6.0))).collect();
+    for letters in [rows, words] {
+        let tidy = planned(ground(&letters), &[]);
+        assert_eq!((said(&tidy), tidy), (None, plan(&design(ground(&letters), &[]), profiles::REFERENCE, &Budget::DEFAULT)));
+    }
 }

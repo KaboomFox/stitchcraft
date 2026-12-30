@@ -32,6 +32,7 @@
 
 mod arrange;
 mod assemble;
+mod boxes;
 pub(crate) mod cut;
 pub(crate) mod geom;
 pub(crate) mod ops;
