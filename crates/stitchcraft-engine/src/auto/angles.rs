@@ -138,9 +138,7 @@ fn found(layers: &Flattened<'_>, rules: &[Option<AutoParams>], base: f64, meter:
                 break;
             }
         }
-        if let Some((_, angle)) = best {
-            angles.extend(group.into_iter().map(|index| (index, angle)));
-        }
+        angles.extend(group.into_iter().filter_map(|index| best.map(|(_, angle)| (index, angle))));
     }
     angles.retain(|index, _| areas.get(index).is_some_and(|area| area.kept.is_none()));
     Ok(angles)
