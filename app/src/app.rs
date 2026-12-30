@@ -1447,8 +1447,10 @@ mod tests {
         Harness::builder().with_context_setup(dress).with_size(vec2(1180.0, 800.0)).build_ui_state(|ui, app: &mut App| app.show(ui), app)
     }
 
-    /// Presses the button `name`.
+    /// Presses the button `name`, scrolled to first as a person does: how far down it lies goes by the system's own letters.
     pub(super) fn press(harness: &mut Harness<'static, App>, name: &str) {
+        harness.get_by_label(name).scroll_to_me();
+        harness.run_steps(20);
         harness.get_by_label(name).click();
         harness.run_steps(3);
     }
