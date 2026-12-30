@@ -1,4 +1,4 @@
-//! Underlays' conformance cases (`REQ-SAT-004`, `REQ-SAT-010` to `REQ-SAT-012`, `REQ-SAT-038`) and `SC-W0206`: a
+//! Underlays' conformance cases (`REQ-SAT-004`, `REQ-SAT-010` to `REQ-SAT-012`, `REQ-SAT-040`) and `SC-W0206`: a
 //! satin column's centre walk, contour and zigzag, sewn before its top stitches as Ink/Stitch sews them.
 //!
 //! Most cases sew a straight column 10 mm long and 6 mm wide along x, between rails at y = 0 and y = 6.
@@ -352,7 +352,7 @@ fn req_sat_012_stitches_longer_than_its_longest_are_split_into_equal_parts() {
 }
 
 #[test]
-fn req_sat_038_a_column_s_width_chooses_the_underlay_automatic_digitizing_gives_it() {
+fn req_sat_040_a_column_s_width_chooses_the_underlay_automatic_digitizing_gives_it() {
     let by_width = ("underlay_by_width", "true");
     let bands: [(f64, &[(&str, &str)]); 5] = [
         (1.5, &[("center_walk_underlay", "true")]),
@@ -375,7 +375,7 @@ fn req_sat_038_a_column_s_width_chooses_the_underlay_automatic_digitizing_gives_
 }
 
 #[test]
-fn req_sat_038_most_of_a_column_s_stitches_say_how_wide_it_is() {
+fn req_sat_040_most_of_a_column_s_stitches_say_how_wide_it_is() {
     // A leaf, pointed at both ends and 5 mm wide in the middle: its points are under 2 mm wide, and most of it is over 2.
     let side = |y: f64| [(0.0, 0.0), (5.0, y), (15.0, y), (20.0, 0.0)];
     let leaf = |up: f64, down: f64| polylines(&[&side(-up), &side(down)]);
@@ -385,7 +385,7 @@ fn req_sat_038_most_of_a_column_s_stitches_say_how_wide_it_is() {
 }
 
 #[test]
-fn req_sat_038_only_a_satin_column_reads_it_and_its_underlay_goes_first_with_its_run() {
+fn req_sat_040_only_a_satin_column_reads_it_and_its_underlay_goes_first_with_its_run() {
     let e_stitch = |params: &[(&str, &str)]| column(&[&[("satin_method", "e_stitch")], params].concat());
     assert_eq!(e_stitch(&[("underlay_by_width", "true")]), e_stitch(&[]));
     // 2 columns that cross, their underlays first: as with the underlay of their width turned on.

@@ -75,7 +75,7 @@ pub const APPLIQUE: &str = "applique";
 /// The key of the distance between a satin column's stitches along it.
 pub(crate) const ZIGZAG_SPACING: &str = "zigzag_spacing_mm";
 
-/// The key of the setting that has a satin column's width choose its underlay (`REQ-SAT-038`), on in VectorCraft for a new column.
+/// The key of the setting that has a satin column's width choose its underlay (`REQ-SAT-040`), on in VectorCraft for a new column.
 pub const UNDERLAY_BY_WIDTH: &str = "underlay_by_width";
 
 /// The keys of the settings that turn on a satin column's centre walk, contour and zigzag underlays, which
@@ -141,7 +141,7 @@ pub const RANDOM_SPLIT_PHASE: &str = "random_split_phase";
 pub const MITRED_CORNERS: &str = "mitred_corners";
 /// The value of [`MITRED_CORNERS`] for corners that come to a point outside, as a miter join's do.
 pub const SHARP_OUTSIDE: &str = "sharp";
-/// The key of the setting that keeps a bend's outside closed (`REQ-SAT-038`).
+/// The key of the setting that keeps a bend's outside closed (`REQ-SAT-037`).
 pub const CLOSED_BENDS: &str = "closed_bends";
 /// The value of [`MITRED_CORNERS`] for corners round or cut flat outside, as a round or a bevel join's are.
 pub const ROUND_OUTSIDE: &str = "round";

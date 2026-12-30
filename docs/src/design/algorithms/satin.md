@@ -604,7 +604,7 @@ underlay on leaves the top stitches as they were.
 | Contour | `contour_underlay`, `_stitch_length_mm`, `_stitch_tolerance_mm`, `_inset_mm`, `_inset_percent` | Pairs every `_stitch_tolerance_mm`, inset by `_inset_mm` plus `_inset_percent` of the width on each side, and a running stitch along each side. Each side then stops short of the column's start by the first rail's inset in millimetres and of its end by the second's, as push compensation shortens a rail. A side too short for that keeps its length (`SC-W0206`). The first rail's side goes towards the column's end, and the second's back |
 | Zigzag | `zigzag_underlay`, `_spacing_mm`, `_inset_mm`, `_inset_percent`, `_max_stitch_length_mm` | Pairs every half `_spacing_mm`, inset by its own insets, which are half the contour's when left empty. It zigzags to the column's end through one end of each pair, the rails taking turns. It comes back through the other ends. Each way, a rail's points lie the spacing apart. A stitch longer than `_max_stitch_length_mm` is split into equal parts |
 
-**The underlay of a column's width.** `underlay_by_width` is StitchCraft's own setting (`REQ-SAT-038`). With none of the 3 underlays on, the
+**The underlay of a column's width.** `underlay_by_width` is StitchCraft's own setting (`REQ-SAT-040`). With none of the 3 underlays on, the
 column's width chooses, as in [automatic digitizing](../image-to-embroidery.md). Under 2 mm the column has a centre walk and up to 4 mm a contour. A wider
 one has a contour with a zigzag. The width is the middle one of all its stitches', so a pointed end doesn't decide for the
 whole column. An underlay that a person turns on takes its place. The setting is off where a file doesn't set it, since Ink/Stitch sews such a
