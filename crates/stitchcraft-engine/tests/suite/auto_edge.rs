@@ -1,4 +1,4 @@
-//! Where the thread of an automatic shape ends (`REQ-AUTO-270` to `REQ-AUTO-273`, M13.137): as far past its drawn edge whatever
+//! Where the thread of an automatic shape ends (`REQ-AUTO-270` to `REQ-AUTO-273`, M13.137, and `REQ-AUTO-283`): as far past its drawn edge whatever
 //! stitch sews it, the letters of a small word a little less far inside, and a run round the edge of a bold piece.
 //!
 //! Design: `docs/src/design/image-to-embroidery.md` › Where the thread ends.
@@ -9,10 +9,12 @@
 use stitchcraft_core::{Budget, Code, Diagnostic, Point};
 use stitchcraft_engine::auto::{EXTRA_WIDTH, NARROW_ROWS, digitized};
 use stitchcraft_engine::design::{Design, DesignSettings, Element, Shape};
+use stitchcraft_plan::{Rgb, Thread};
 use stitchcraft_testkit::designs::{BLUE, RED, along, fill, letter, outlined, planned, polylines, unbased, widened};
 
 const OLD: &str = "auto_pull_compensation_mm";
 const RUN: &str = "edge_run";
+const BLACK: Thread = Thread::new(Rgb::new(20, 20, 20));
 
 type Pt = (f64, f64);
 
@@ -210,4 +212,44 @@ fn req_auto_273_a_saved_pull_compensation_is_read_as_the_extra_width_it_comes_to
     assert_eq!(square(&[(OLD, "0")]), (0.2, told("0", "0")));
     // Beside the new one it says nothing.
     assert_eq!(square(&[(OLD, "0.6"), (EXTRA_WIDTH, "0.1")]), (0.1, Vec::new()));
+}
+
+/// How wide the thread `colour` shows on top across `(x, y)`, in tenths of a millimetre, of `elements` planned, and in which block
+/// of the plan it sews.
+fn shows(elements: Vec<Element>, colour: Rgb, (x, y): Pt) -> (usize, usize) {
+    let plan = planned(unbased(elements)).plan.unwrap();
+    // Each thread painted 0.4 mm wide on cells of 0.1 mm of the row at `y`, the later over the earlier.
+    let mut row = [None; 40];
+    for stitch in plan.sewn_stitches() {
+        let steps = (stitch.from.distance(stitch.to) * 20.0).ceil().max(1.0);
+        let mut k = 0.0;
+        while k <= steps {
+            let at = stitch.from.lerp(stitch.to, k / steps);
+            for (place, cell) in (0_u32..).zip(row.iter_mut()) {
+                let across = x - 2.0 + (f64::from(place) + 0.5) / 10.0 - at.x();
+                if stitchcraft_core::math::hypot(across, y - at.y()) <= 0.2 {
+                    *cell = Some((stitch.block, plan.blocks[stitch.block].thread.color));
+                }
+            }
+            k += 1.0;
+        }
+    }
+    let block = row.iter().flatten().filter(|(_, is)| *is == colour).map(|(block, _)| *block).max().unwrap_or(usize::MAX);
+    (row.iter().flatten().filter(|(_, is)| *is == colour).count(), block)
+}
+
+#[test]
+fn req_auto_283_a_thin_line_between_two_areas_sewn_after_it_shows() {
+    // A black field with a red square on it sews its thread first. A line of the same black, 0.4 mm wide, parts a red area from a
+    // blue one below.
+    let sewn = [
+        outlined(fill("field", &[&rect((0.0, 0.0), (40.0, 20.0))], &BLACK, &[])),
+        outlined(fill("square", &[&rect((10.0, 5.0), (30.0, 15.0))], &RED, &[])),
+        outlined(fill("line", &[&rect((20.0, 24.0), (20.4, 54.0))], &BLACK, &[])),
+        outlined(fill("left", &[&rect((0.0, 24.0), (20.0, 54.0))], &RED, &[])),
+        outlined(fill("right", &[&rect((20.4, 24.0), (40.0, 54.0))], &BLUE, &[])),
+    ];
+    let found = [30.0, 35.2, 40.4, 45.6].map(|y| shows(sewn.to_vec(), BLACK.color, (20.2, y)));
+    // It shows as wide as sewn last: its needles lie on its edges, and half a thread past each.
+    assert_eq!(found, [(8, 0); 4]);
 }

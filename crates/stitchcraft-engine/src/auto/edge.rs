@@ -78,6 +78,12 @@ const BOLD: f64 = 1.15;
 /// The longest piece of an edge that moves by one distance, in millimetres.
 const STEP: f64 = 0.4;
 
+/// The widest place of a stroke looked for, in millimetres: the sides of a wider one move by the whole distance however far that is.
+const LOOKED: f64 = LEAST + 2.0 * HALF_THREAD;
+
+/// Over how much of its width, in millimetres, a stroke up to [`LOOKED`] wide counts little by little less as a thin one.
+const FADES: f64 = 0.25;
+
 /// How much farther than its sides a corner between 2 that move by different ways goes at the most, in times.
 const EVEN: f64 = 1.05;
 
@@ -185,12 +191,35 @@ fn is_dot(part: &Polygon) -> bool {
 /// The middle of each piece of the edges of `parts`, with how far inside the drawn edge its needle would lie on top, for
 /// all to lie `by` inside, where no run is sewn along the edge.
 pub(super) fn laid(parts: &[Polygon], by: f64, meter: &mut Meter) -> Result<Vec<(Point, f64)>, Exhausted> {
+    let laid = |piece: &Piece, width, dot| Some((piece.middle(), if dot { 0.0 } else { share(by, width, false) }));
+    each(parts, laid, meter)
+}
+
+/// The same of the thin strokes of `parts` alone, narrower than [`LOOKED`] and no sliver. A hairline shows as its thread lies on its
+/// edge, not as wide as its stitches have to be. A stroke nearly as wide as the widest counts little by little less, up to
+/// where the area beside it moves as it would without the stroke.
+pub(super) fn laid_thin(parts: &[Polygon], by: f64, meter: &mut Meter) -> Result<Vec<(Point, f64)>, Exhausted> {
+    let laid = |piece: &Piece, width: Option<(f64, bool)>, dot| {
+        let (wide, _) = width.filter(|(wide, _)| *wide >= HAIR)?;
+        let own = if dot { 0.0 } else { share(by, width, false).max(0.0) };
+        let whole = ((LOOKED - wide) / FADES).min(1.0);
+        Some((piece.middle(), own * whole + (2.0 * HALF_THREAD - by) * (1.0 - whole)))
+    };
+    each(parts, laid, meter)
+}
+
+/// What `laid` says of each piece of the edges of `parts`, of the width there ([`widths`]) and of whether its part is a dot.
+fn each(
+    parts: &[Polygon],
+    laid: impl Fn(&Piece, Option<(f64, bool)>, bool) -> Option<(Point, f64)>,
+    meter: &mut Meter,
+) -> Result<Vec<(Point, f64)>, Exhausted> {
     let mut found = Vec::new();
     for part in parts {
         let pieces: Vec<Vec<Piece>> = part.rings().map(pieces).collect();
         let dot = is_dot(part);
         let widths = widths(&pieces, meter)?;
-        found.extend(pieces.iter().flatten().zip(widths).map(|(piece, width)| (piece.middle(), if dot { 0.0 } else { share(by, width, false) })));
+        found.extend(pieces.iter().flatten().zip(widths).filter_map(|(piece, width)| laid(piece, width, dot)));
     }
     Ok(found)
 }
@@ -230,8 +259,6 @@ fn pieces(ring: &[Point]) -> Vec<Piece> {
 /// For each of `pieces`, how wide the area is there, and whether the edge across runs along it, where that is under
 /// [`LOOKED`]. A unit of `meter` for each piece looked at.
 fn widths(pieces: &[Vec<Piece>], meter: &mut Meter) -> Result<Vec<Option<(f64, bool)>>, Exhausted> {
-    /// The widest place looked for: a wider one moves by the whole distance however far that is.
-    const LOOKED: f64 = LEAST + 2.0 * HALF_THREAD;
     /// The side of a cell that pieces are looked up by: from a cell, those within reach lie in it and the 8 round it.
     const CELL: f64 = LOOKED + STEP;
     #[allow(clippy::cast_possible_truncation)] // A design lies within 10 m of the origin.
@@ -317,7 +344,7 @@ mod tests {
 
     use stitchcraft_core::{Budget, Point};
 
-    use super::{HAIR, Piece, joined, laid, moved, pieces, widths};
+    use super::{HAIR, Piece, joined, laid, laid_thin, moved, pieces, widths};
     use crate::normalize::region::geom::Envelope;
     use crate::normalize::region::{Polygon, area};
 
@@ -502,5 +529,38 @@ mod tests {
         };
         assert_eq!([lies(0.75, 0.75), lies(1.0, 0.75), lies(0.75, 3.0), lies(3.0, 3.0)].map(|by| by > 0.0), [false, true, true, true]);
         assert!((lies(3.0, 3.0) - 0.1).abs() < 1e-9);
+    }
+
+    /// `REQ-AUTO-283`: how far inside its edge a thin stroke's needle counts, by its width.
+    #[test]
+    fn req_auto_283_a_thin_stroke_counts_as_its_thread_lies_and_a_wide_one_and_a_sliver_dont() {
+        let counts = |wide: f64| {
+            let shape = part(&[&[(0.0, 0.0), (20.0, 0.0), (20.0, wide), (0.0, wide)]]);
+            let laid = laid_thin(&shape, 0.1, &mut Budget::default().meter()).unwrap();
+            // Along its sides, away from its ends.
+            let sides: Vec<f64> = laid.iter().filter(|(at, _)| (2.0..18.0).contains(&at.x())).map(|(_, by)| (by * 1000.0).round() / 1000.0).collect();
+            assert!(sides.iter().all(|by| *by == sides[0]), "{wide}: {sides:?}");
+            (sides.len(), sides.first().copied())
+        };
+        for (wide, by) in [
+            // A sliver under 0.15 mm is none, and a hairline lies on its edge.
+            (0.14, None),
+            (0.16, Some(0.0)),
+            (0.4, Some(0.0)),
+            // Its needles 0.4 mm apart.
+            (0.5, Some(0.05)),
+            // From 0.55 mm on it counts less: 0.1 as on top, and 0.3 where the area moves by 0.1 as if alone.
+            (0.55, Some(0.075)),
+            (0.6, Some(0.14)),
+            (0.7, Some(0.22)),
+            (0.78, Some(0.284)),
+            (0.81, None),
+        ] {
+            assert_eq!(counts(wide), (if by.is_some() { 80 } else { 0 }, by), "{wide}");
+        }
+        // A dot lies where it is drawn, whatever its width says.
+        let dot = part(&[&[(0.0, 0.0), (0.75, 0.0), (0.75, 0.5), (0.0, 0.5)]]);
+        let laid = laid_thin(&dot, 0.1, &mut Budget::default().meter()).unwrap();
+        assert!(laid.iter().any(|(_, by)| *by == 0.0), "{laid:?}");
     }
 }

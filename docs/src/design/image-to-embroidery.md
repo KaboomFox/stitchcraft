@@ -3686,6 +3686,43 @@ widened every satin column on both sides, which laid stitches astray, so these a
 At 1 mm the pictures sewed 2.2 to 4.7 % more stitches, and at 1.5 mm 3.9 to 9.5 % more. At 1 mm one gap of
 the running dog in 6 threads was new, 2.0 mm² at (40.9, 42.4): the skewed end of the blaze's column.
 
+### Thin lines sewn before their neighbours
+
+Each thread is sewn once where that can be, so the thread of a badge's black ground often sews first, and the badge's black
+outlines with it. The areas on both sides of such a line come later. Each ends [0.1 mm past its edge](#the-sewn-edge),
+which is on the line, and a line 0.4 mm wide showed 0.2 mm. Outlines of figures, the rings of a flag and the rigging in a park's
+logo were all but gone. Since M13.155 an area ends a little before the thin strokes of a smaller shape sewn earlier
+(`REQ-AUTO-283`, `auto::edge::laid_thin`):
+
+- **A stroke is thin from 0.15 to under 0.8 mm.** A narrower one is most often a false line that a JPEG file leaves along an edge. A
+  wider one shows well enough, and up to 0.8 mm the rule fades out over 0.25 mm. Without that, a line whose width goes to and fro across the
+  bound had steps along its edge.
+- **The area's needle lies a thread's width from the line's.** The line then shows as wide as if it were sewn on top. The needle of a hairline
+  goes down past its edge, since a stitch has a least length. Its neighbours keep back from the edge, or the points of a star turn blunt.
+- **It holds under a later shape too.** An edge under a shape sewn later otherwise stays as drawn. Beside a line that made a notch where the later shape
+  began.
+- **An area isn't cut in 2.** Between 2 lines a narrow place could close, and the area fell into parts with a jump between them. Such an area is
+  moved again and covers the lines within 1 mm of the break, in up to 3 tries. Along the rest of its edge it still keeps back.
+- **A photo sews as before,** because its needle lies on the edge ([the sewn edge](#the-sewn-edge)).
+
+<!-- shot: auto-thin-lines -->
+![A black band with a red bar on it, over a flag whose red and blue halves meet at a gold disc. A black line 0.5 mm wide parts the halves and runs round the disc. Its thread sews first, with the band, and the line shows all along between the 3 areas sewn after it.](../images/generated/auto-thin-lines.png)
+<!-- /shot -->
+
+Measured on 2026-12-30 against `main` at `f6fb5172`, on 183 files of logos and patches 100 mm large. The PNG files among them were also saved as
+JPEG. 70 files sew otherwise, with 1,158,787 stitches for 1,158,021 and 1,989 jumps for 1,959. How much of a thin line's area shows its own thread, on the 36
+drawings whose sewing could be laid over the picture closely enough:
+
+| Line, mm | sewn before all its neighbours, before and now | sewn after them |
+|---|---:|---:|
+| 0.2 to 0.5 | 43 %, 49 % | 95 % |
+| 0.5 to 0.8 | 54 %, 63 % | 77 % |
+| 0.8 to 1.1 | 62 %, 63 % | 90 % |
+
+**What is left.** The slits of a large ground between the strokes on it, such as the red between golden feathers, still close. They are part of
+a shape larger than the one that covers them, and the rule is for smaller ones. A dot inside a thin ring gets smaller, since it keeps back
+from the ring all round. A few more jumps cross the badge where such dots are.
+
 ### Less thread where areas overlap
 
 An overlap is thread under thread. M13.29 measured that the overlaps cause most of the thread where a
@@ -8321,6 +8358,11 @@ Each pixel of a rim is painted in the nearer of the 2 colours. The fourth point 
 were drawn by a program with a thin ring between a border and a patch. In clean pictures the first 3 points alone, looked for in the traced shapes, lost
 19 of the 45 rings under 1 mm wide. With the fourth none is lost. A colour named with
 `--keep-colour` has no rims: with it a person names a thin line whose colour is a blend.
+
+**A rim beside a drawn line** (M13.155). A JPEG file also leaves a rim along a thin line, and leaves the line few pixels of its own colour.
+The gold line round a football club's badge lay between red and a white rim 1 pixel wide. Gold is a blend of red and white, and the line was
+painted over in white. So the run whose pixels lie farther from its colour is judged first, here the white one, and what it is
+painted in counts for the other. Gold is no blend of red and blue, and it stays. Of 183 files 13 sew otherwise by this, with 594 stitches less.
 
 **What isn't found.** A thin line whose colour lies between those of its ground and of another part of the
 drawing, such as a grey line on dark green in a drawing with white in it. Its pixels are the same as those of a soft

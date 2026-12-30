@@ -85,7 +85,7 @@ pub(super) fn reached(sewn: Vec<Sewn>, budget: &Budget) -> (Vec<Element>, Vec<Di
 fn edged(sewn: Vec<Sewn>, budget: &Budget) -> (Vec<Element>, Vec<Diagnostic>) {
     let settings = DesignSettings::default();
     let mut shapes = Shapes::new(sewn, &settings, &Budget::DEFAULT);
-    let (_, said) = edges::moved(&mut shapes, None, budget);
+    let (_, said) = edges::moved(&mut shapes, &[], edges::From::Whole, budget);
     (shapes.into_elements(), said)
 }
 
@@ -773,7 +773,7 @@ fn req_auto_274_an_area_keeps_back_from_the_details_sewn_before_it() {
     let settings = DesignSettings::default();
     let mut shapes = Shapes::new(details.into_iter().chain([angle, last]).collect(), &settings, &Budget::DEFAULT);
     let early: Vec<_> = (0..shapes.len()).map(|index| shapes.paint(index).map(|(_, parts)| parts.to_vec())).collect();
-    let (_, said) = edges::moved(&mut shapes, Some(&early), &Budget::DEFAULT);
+    let (_, said) = edges::moved(&mut shapes, &early, edges::From::Whole, &Budget::DEFAULT);
     assert!(said.is_empty(), "{said:?}");
     let [ground] = shapes.region(4).unwrap() else { panic!("the ground is one part") };
     let sides = |ring: &[Point]| {
@@ -804,11 +804,85 @@ fn req_auto_274_the_corner_where_a_detail_sewn_first_ends_stays_near() {
     let settings = DesignSettings::default();
     let mut shapes = Shapes::new(vec![area("detail", (10.0, 40.0), (29.7, 45.0)), last], &settings, &Budget::DEFAULT);
     let early: Vec<_> = (0..shapes.len()).map(|index| shapes.paint(index).map(|(_, parts)| parts.to_vec())).collect();
-    let (_, said) = edges::moved(&mut shapes, Some(&early), &Budget::DEFAULT);
+    let (_, said) = edges::moved(&mut shapes, &early, edges::From::Whole, &Budget::DEFAULT);
     assert!(said.is_empty(), "{said:?}");
     // The level half moves by 0.3 mm and the other by 0.1 mm. Their lines cross 0.6 mm from the corner, along the edge.
     let near = shapes.region(1).unwrap()[0].outline.iter().map(|at| at.distance(p(30.0, 40.0))).fold(f64::MAX, f64::min);
     assert!((near - 0.32).abs() < 0.02, "{near}");
+}
+
+/// How far to the right the area `name` of `sewn`, 20 mm wide, reaches at each of `heights` once the edges have moved, `from` what it
+/// keeps back.
+fn right_of(sewn: Vec<Sewn>, name: usize, from: edges::From, heights: [f64; 3]) -> [f64; 3] {
+    let settings = DesignSettings::default();
+    let mut shapes = Shapes::new(sewn, &settings, &Budget::DEFAULT);
+    let early: Vec<_> = (0..shapes.len()).map(|index| shapes.paint(index).map(|(_, parts)| parts.to_vec())).collect();
+    let (_, said) = edges::moved(&mut shapes, &early, from, &Budget::DEFAULT);
+    assert!(said.is_empty(), "{said:?}");
+    let ring = shapes.region(name).unwrap()[0].outline.clone();
+    heights.map(|y| {
+        let across = ring.windows(2).filter(|side| (side[0].y() - y) * (side[1].y() - y) <= 0.0 && side[0].y() != side[1].y());
+        let at = across.map(|side| side[0].lerp(side[1], (y - side[0].y()) / (side[1].y() - side[0].y())).x()).fold(f64::MIN, f64::max);
+        (at * 100.0).round() / 100.0
+    })
+}
+
+#[test]
+fn req_auto_283_an_area_keeps_back_from_a_thin_line_sewn_before_it() {
+    // A line from 10 to 30 mm up, and beside it an area 40 mm high.
+    let sewn = |wide: f64| vec![area("line", (20.0, 10.0), (20.0 + wide, 30.0)), area("left", (0.0, 0.0), (20.0, 40.0))];
+    let reaches = |wide: f64, from| right_of(sewn(wide), 1, from, [5.0, 20.0, 35.0]);
+    // A thread's width from where the line's needle would lie, on its edge, and as if alone past the line's ends.
+    assert_eq!(reaches(0.3, edges::From::Thin), [19.9, 19.6, 19.9]);
+    assert_eq!(reaches(0.6, edges::From::Thin), [19.9, 19.74, 19.9]);
+    // A wide line and a sliver change nothing.
+    assert_eq!([1.5, 0.1].map(|wide| reaches(wide, edges::From::Thin)), [[19.9; 3]; 2]);
+    // Where the details sew first, the area keeps back from the whole of every smaller shape, as wide as it sews.
+    assert_eq!([0.3, 1.5].map(|wide| reaches(wide, edges::From::Whole)[1]), [19.55, 19.7]);
+    // A line sewn after the area lies on it.
+    let mut after = sewn(0.3);
+    after.reverse();
+    assert!(right_of(after, 0, edges::From::Thin, [5.0, 20.0, 35.0])[1] > 19.89);
+}
+
+#[test]
+fn req_auto_283_the_area_keeps_back_under_a_later_shape_too_and_in_a_photo_not_at_all() {
+    let line = || area("line", (20.0, 10.0), (20.3, 30.0));
+    // Another area, sewn last, lies on the left one's upper half up to the line.
+    let late = || area("late", (10.0, 20.0), (20.0, 40.0));
+    let sewn = || vec![line(), area("left", (0.0, 0.0), (20.0, 40.0)), late()];
+    assert_eq!(right_of(sewn(), 1, edges::From::Thin, [15.0, 25.0, 35.0]), [19.6, 19.6, 20.0]);
+    // Where the details sew first, what lies under it stays.
+    assert_eq!(right_of(sewn(), 1, edges::From::Whole, [15.0, 25.0, 35.0]), [19.55, 20.0, 20.0]);
+    // With the needle on the edge, as a photo sews, every edge stays.
+    let left = area_with("left", (0.0, 0.0), (20.0, 40.0), &[(super::super::EXTRA_WIDTH, "0.2")]);
+    assert_eq!(right_of(vec![line(), left], 1, edges::From::Thin, [5.0, 20.0, 35.0]), [20.0; 3]);
+}
+
+#[test]
+fn req_auto_283_an_area_that_lines_would_cut_in_2_closes_where_it_came_apart() {
+    // 2 squares that share a corner 0.5 mm across, and a line along each of the 4 sides that meet there.
+    let ring = [(0.0, 0.0), (0.0, 20.0), (19.5, 20.0), (19.5, 40.0), (40.0, 40.0), (40.0, 19.5), (20.0, 19.5), (20.0, 0.0), (0.0, 0.0)];
+    let squares = Polygon { outline: ring.iter().map(|&(x, y)| p(x, y)).collect(), holes: Vec::new() };
+    let mut sewn = vec![
+        area("above", (5.0, 20.0), (19.2, 20.3)),
+        area("left", (19.2, 20.0), (19.5, 35.0)),
+        area("right", (20.0, 5.0), (20.3, 19.2)),
+        area("below", (20.0, 19.2), (35.0, 19.5)),
+        area("squares", (0.0, 0.0), (40.0, 40.0)),
+    ];
+    sewn[4].element = filled("squares", &[squares]);
+    let settings = DesignSettings::default();
+    let mut shapes = Shapes::new(sewn, &settings, &Budget::DEFAULT);
+    let early: Vec<_> = (0..shapes.len()).map(|index| shapes.paint(index).map(|(_, parts)| parts.to_vec())).collect();
+    let (_, said) = edges::moved(&mut shapes, &early, edges::From::Thin, &Budget::DEFAULT);
+    assert!(said.is_empty(), "{said:?}");
+    let made = shapes.region(4).unwrap();
+    assert_eq!(made.len(), 1, "{made:?}");
+    // It still keeps back from the lines farther along: the first square's right side at 10 mm up, and its top at 10 mm across.
+    let near =
+        |x: f64, y: f64| made[0].outline.windows(2).any(|side| crate::normalize::stroke::distance_to_segment(p(x, y), side[0], side[1]) < 0.01);
+    assert!(near(19.6, 10.0) && near(10.0, 19.6) && near(19.9, 30.0) && near(30.0, 19.9), "{made:?}");
 }
 
 #[test]
