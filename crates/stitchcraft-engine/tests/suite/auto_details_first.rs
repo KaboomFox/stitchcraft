@@ -14,7 +14,7 @@
 use stitchcraft_core::{Budget, Code};
 use stitchcraft_engine::auto::{DETAILS_FIRST, DETAILS_LAST, digitized};
 use stitchcraft_engine::design::{Design, DesignSettings, Element};
-use stitchcraft_engine::{InTurn, PlanOutcome, plan, plan_tidy};
+use stitchcraft_engine::{InTurn, PlanOutcome, Two, plan, plan_tidy};
 use stitchcraft_plan::{MachineProfile, Rgb, Thread, TrimSupport, profiles};
 use stitchcraft_testkit::designs::{BLUE, automatic, fill};
 
@@ -200,4 +200,46 @@ fn req_auto_274_a_second_plan_that_saves_no_thread_isnt_kept() {
         let tidy = planned(ground(&letters), &[]);
         assert_eq!((said(&tidy), tidy), (None, plan(&design(ground(&letters), &[]), profiles::REFERENCE, &Budget::DEFAULT)));
     }
+}
+
+/// The second piece of work on a thread of its own, begun before the first.
+struct Ahead;
+
+impl Two for Ahead {
+    #[allow(clippy::disallowed_methods)] // a test may start a thread
+    fn both<A, B: Send>(&self, here: impl FnOnce() -> A, aside: impl FnOnce() -> B + Send) -> (A, Option<B>) {
+        let begun = std::sync::Barrier::new(2);
+        std::thread::scope(|scope| {
+            let other = scope.spawn(|| {
+                begun.wait();
+                aside()
+            });
+            begun.wait();
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            (here(), other.join().ok())
+        })
+    }
+}
+
+/// The first piece of work alone.
+struct Alone;
+
+impl Two for Alone {
+    fn both<A, B: Send>(&self, here: impl FnOnce() -> A, _: impl FnOnce() -> B + Send) -> (A, Option<B>) {
+        (here(), None)
+    }
+}
+
+#[test]
+fn req_cli_076_2_plans_made_at_once_give_what_they_give_in_turn() {
+    // One that keeps its second plan, one that drops it, and one whose thread doesn't show enough for a second.
+    for elements in [spots(), ground(&[((10.0, 27.0), (5.0, 5.0)), ((45.0, 27.0), (2.0, 9.0))]), eyes()] {
+        let design = design(elements, &[]);
+        let by = |two| plan_tidy(&design, profiles::REFERENCE, &Budget::DEFAULT, &two);
+        assert_eq!(by(InTurn), plan_tidy(&design, profiles::REFERENCE, &Budget::DEFAULT, &Ahead));
+    }
+    // A second plan that wasn't made is none: the first sews.
+    let design = design(spots(), &[]);
+    let alone = plan_tidy(&design, profiles::REFERENCE, &Budget::DEFAULT, &Alone);
+    assert_eq!(alone, plan(&design, profiles::REFERENCE, &Budget::DEFAULT));
 }

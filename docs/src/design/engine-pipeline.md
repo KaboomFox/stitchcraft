@@ -563,8 +563,15 @@ that finding it anew would give.
 
 ## 7. Incremental and parallel planning
 
-Neither is built, and no roadmap step plans them. The engine plans every element on every run: it keeps no
-cache, and `stitch` has no `parallel` feature. If they come, they keep to this:
+**The 2 plans of a picture are made at once** (M13.154, `REQ-CLI-076`). `plan_tidy` and `plan_within` make a plan with the details
+last and one with them first. All that the second needs of the first is how much loose thread it shows, which says whether the
+second goes on. So a caller gives them a `Two`, which does 2 pieces of work. The engine's own, `InTurn`, does one after the
+other. The command line's starts a second thread. The second plan hears of the first by a channel. When the first has ended
+by then and shows too little loose thread, the second isn't begun, and else it is dropped later: time decides what work is
+wasted, and never what is sewn. On 2026-12-30 the slowest patch took 60 seconds for 72, and 1.06 GB of memory for 0.85.
+
+Nothing else is built, and no roadmap step plans it. The engine plans every element on every run and keeps no cache. If more
+comes, it keeps to this:
 
 - **Cache:** a group's key would hold what makes its stitches: the element's shape and parameters, its
   neighbours, the seed and the engine's version.
