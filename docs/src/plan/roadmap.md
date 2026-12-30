@@ -564,7 +564,7 @@ The owner asked for it on 2026-12-27.
 | M16.13 | The design plays stitch by stitch in the app. It follows M2.12 | a person sees the order before sewing |
 | M16.14 | The work saved to open again another day, with the picture, the size, the text and the colours | a design saved one day is changed and saved again on another |
 | M16.15 | The app says when there is a newer one, if the person allows it to look, and a page on the web to get it from | an old version leads to the new one |
-| M16.16 | More machines and hoops to pick from, by maker and model, each with the source of its hoop sizes. The machines that read PES come first, and the others follow the formats of M11 | the machines of the 3 people of M16.3 are in the list |
+| M16.16 | More machines and hoops to pick from, by maker and model, each with the source of its hoop sizes. The machines that read PES come first, and the others follow the formats of M11. Built: 27 machines of Brother and Baby Lock with 52 hoops (`REQ-PRF-005`), and in the app a person picks the machine and then its hoop. Left: the other makers, whose machines read other files | the machines of the 3 people of M16.3 are in the list |
 | M16.17 | One design in several sizes, or with a list of names, saved as one file each | 5 names make 5 files |
 
 M16.5 to M16.17 were added on 2026-12-28, after the owner found that the roadmap missed things. It had grown from the engine, and
