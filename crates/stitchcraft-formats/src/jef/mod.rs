@@ -210,6 +210,18 @@ mod tests {
     }
 
     #[test]
+    fn req_fmt_017_a_jump_that_goes_nowhere_is_no_trim() {
+        let bytes = |jumps: usize| {
+            let mut plan = PlanBuilder::new(Thread::new(Rgb::new(0, 0, 0)));
+            plan.stitch(at(1.0, 0.0), TOP);
+            (0..jumps).for_each(|_| plan.jump(at(1.0, 0.0), TOP));
+            plan.stitch(at(2.0, 0.0), TOP);
+            encode(&plan.finish()).unwrap().bytes
+        };
+        assert_eq!(bytes(3), bytes(0));
+    }
+
+    #[test]
     fn req_fmt_017_a_jef_file_reads_back_as_it_was_written() {
         let plan = small();
         let back = decode(&encode(&plan).unwrap().bytes).unwrap();
