@@ -2683,8 +2683,8 @@ the 4,302 that draw round caps. 425 to 429 of them change. Each drawing was laid
 - **The moves are longer, by up to half a line's width each.** The thread left a square end at a corner, which stuck
   out towards the next line. It leaves a round end near its tip. On the sun, 7 moves add up to 146 mm for 134.
   Some then pass 3 mm, the length up to which a move is sewn on.
-- **Planning pulls in a tenth fewer points of satin,** since no corner lies on what is beside the line. In a few small
-  drawings at the limit of thickness it pulls in more: a stack of books 40 mm wide has 53 points pulled in for 20.
+- **Planning pulls in a tenth fewer points of satin,** since no corner lies on what is beside the line. A few small
+  drawings at the limit of thickness have more pulled in. A stack of books 40 mm wide has 53 points, for 20.
 - **The first try went wrong on 2 of 72 drawings.** It made a rung at the foot of each round end. On a line
   that comes back to its own start that rung found the rails of the other end, and stitches ran along the line.
 
@@ -6495,11 +6495,11 @@ TS-13C 20 jump threads where `main` leaves 18.
 
 The sun drawn crossing the disc and the sun drawn round it now sew alike. Both pictures show the plan, the
 moves dashed. Each ray starts and ends at its end nearer the rays before and after it
-([a column's nearer end](#a-columns-nearer-end)), and the rays end square where they were drawn round,
-which M13.81 takes up.
+([a column's nearer end](#a-columns-nearer-end)). The rays end round, as they were drawn
+([round ends of lines](#round-ends-of-lines)).
 
 <!-- shot: sun-order-crossing -->
-![The sun drawn crossing its disc in the simple style: 8 orange rays, one path drawn top, bottom, left, right and then the diagonals, round a gold disc that sews first as a tatami fill. The rays sew as satin columns in order round the disc, and dashes show the short moves between them, each from the end of a ray to the next ray beside it. Small blue squares mark the stops before the 3 longest, where the machine cuts the thread. No move crosses the disc. The rays end square where they were drawn round.](../images/generated/sun-order-crossing.png)
+![The sun drawn crossing its disc in the simple style: 8 orange rays, one path drawn top, bottom, left, right and then the diagonals, round a gold disc that sews first as a tatami fill. The rays sew as satin columns in order round the disc, and dashes show the short moves between them, each from the end of a ray to the next ray beside it. Small blue squares mark the stops before the 3 longest, where the machine cuts the thread. No move crosses the disc. The rays end round, as they were drawn.](../images/generated/sun-order-crossing.png)
 <!-- /shot -->
 
 <!-- shot: sun-order-round -->

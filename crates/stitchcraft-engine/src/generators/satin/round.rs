@@ -102,12 +102,11 @@ impl End {
         };
         let mut closed: Vec<Point> = (1..=PLACES).rev().filter_map(on_circle).filter(|point| self.along(*point) < foot - SAME).collect();
         // Where it closes in the rail keeps its own point, so that the rest of it stays where it was.
-        if let (Some(&before), Some(&after)) = (next.checked_sub(1).and_then(|before| rail.get(before)), rail.get(next)) {
-            let (from, to) = (self.along(before), self.along(after));
-            if to > foot + SAME {
-                closed.push(before.lerp(after, (foot - from) / (to - from)));
-            }
-        }
+        let around = next.checked_sub(1).and_then(|before| rail.get(before)).zip(rail.get(next));
+        closed.extend(around.filter(|(_, after)| self.along(**after) > foot + SAME).map(|(before, after)| {
+            let (from, to) = (self.along(*before), self.along(*after));
+            before.lerp(*after, (foot - from) / (to - from))
+        }));
         closed.extend(rail.iter().skip(next));
         closed
     }
@@ -118,13 +117,12 @@ impl End {
     }
 }
 
+/// A column's 2 rails, and its ends that are round, the start and the end.
+type Rounded = ([Vec<Point>; 2], [Option<End>; 2]);
+
 /// `rails` with those of their ends closed in that `round` asks for, the start and the end, and the ends that
 /// are. A ring has none. A unit of `meter`'s work for each point.
-pub(super) fn rounded(
-    [mut first, mut second]: [Vec<Point>; 2],
-    round: [bool; 2],
-    meter: &mut Meter,
-) -> Result<([Vec<Point>; 2], [Option<End>; 2]), Exhausted> {
+pub(super) fn rounded([mut first, mut second]: [Vec<Point>; 2], round: [bool; 2], meter: &mut Meter) -> Result<Rounded, Exhausted> {
     let mut ends = [None, None];
     if first.first() == first.last() || second.first() == second.last() {
         return Ok(([first, second], ends));
