@@ -52,4 +52,4 @@ mod underlays_first;
 
 pub use auto::{Stopped, StoppedArea};
 pub use laid::Laid;
-pub use pipeline::{MOST_CHANGES, PlanOutcome, plan, plan_tidy, plan_within};
+pub use pipeline::{InTurn, MOST_CHANGES, PlanOutcome, Two, plan, plan_tidy, plan_within};

@@ -43,6 +43,8 @@ What a user can do with this version, before its first release. The entries belo
   - A manual stitch can keep every stitch of a finished design, however short (`keep_stitches`, `REQ-RUN-014`). Its knots are its shortest
     stitches, and they were left out before. The design also keeps the 0.1 mm grid of machine files (`REQ-FIN-004`).
   - The threads of a DST file come in 8 made-up colours (`REQ-FMT-018`). They were all black, in pictures and in a PES file made from one.
+- M13.154: `stitch plan` of a picture takes a fifth less time where it is slowest, since its 2 plans are made at once on 2 cores.
+  The designs are the same (`REQ-CLI-076`).
 - M11.1, for owners of a Janome. Its home machines read JEF files, and StitchCraft now writes them for hoops of up to 200 × 200 mm (`REQ-FMT-017`). It reads them too. The simple
   app and the exporters in VectorCraft have it too, and the Janome Memory Craft 500E has a profile. No Janome has sewn one yet.
 - M17.14: the plug-ins' download has the machine's threads as swatches for VectorCraft, and an export of a DST file there names the
