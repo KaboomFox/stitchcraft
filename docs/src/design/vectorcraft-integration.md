@@ -107,6 +107,7 @@ parameters, which every VectorCraft release takes, and the fill's declares more 
 | `<ns>.fill` | live effect | tatami (P1); contour, meander, circular (P2) | `fill_method` choice |
 | `<ns>.auto` | live effect | the stitches automatic digitizing chooses by its rules (M13.7, M13.21) | on a group, previews each path inside ([image to embroidery](image-to-embroidery.md)) |
 | `<ns>.pes`, `<ns>.dst`, `<ns>.jef` | exporter (VectorCraft 0.14) | every family | File › Export › Export As writes the same machine file as `stitch export` (M6.9, [below](#exporters-file--export-writes-pes-and-dst)) |
+| `<ns>.open` | importer (VectorCraft 0.25) | manual | opens a machine file, or places it, as lines that sew as the file has them (M17.6, [below](#a-bought-design)) |
 | `<ns>.settings` | filter (VectorCraft 0.16) | none | keeps the design settings and the machine with the document (M6.11, [below](#design-settings-and-machine-kept-with-the-document)) |
 | `<ns>.stroke-to-satin` | heavy filter (VectorCraft 0.17) | satin | makes each selected line into a satin column drawn with its rails and rungs (M6.12, [below](#tools-stroke-to-satin-and-test-sheet)) |
 | `<ns>.testsheet` | filter (VectorCraft 0.16) | every family | draws a test sheet into the document, each object with its effect (M6.12, [below](#tools-stroke-to-satin-and-test-sheet)) |
@@ -133,7 +134,7 @@ the tests before a release.
 **Modules.** The plug-in crate builds one module for each family, chosen by a Cargo feature named after the
 family: `stroke`, `satin` or `fill`, one for each machine format, by its extension: `pes`, `dst` or `jef`, and one
 for each filter: `settings`, `stroke-to-satin`, `testsheet`, `route-satins`, `route-runs` and `tartan`.
-The feature `lettering` builds the Lettering effect.
+The feature `lettering` builds the Lettering effect, and `open` the importer.
 Without one it builds M0.6's *hello* effect. The modules contain the same code, which the native tests run
 whichever it is, and the feature only picks the manifest and the run that `vc_manifest` and `vc_run` serve.
 `cargo xtask compat contract` builds every module, notes their sizes and loads them into VectorCraft's host.
@@ -1276,6 +1277,33 @@ sews as the sheet's design (`apps/stitchcraft-vc-plugin/src/testsheet/tests.rs`)
 the first colour, which would sew the fade of `SC-W0329`. A gradient without its `geom` was rejected too:
 VectorCraft would fit it to the object's bounds at its angle, not where the sheet puts it. The filter draws
 TS-17B, which holds gradients from M10.12, and its draw-every-sheet case sews them as the sheet does.
+
+### A bought design
+
+StitchCraft Embroidery Files (`<ns>.open`) is an importer, a kind VectorCraft has from 0.25 (`REQ-VC-043`). Its manifest lists `pes`, `pec`,
+`dst` and `jef`, and sets `place`. File › Open and File › Place hand it the file's bytes. It returns objects, and VectorCraft makes a
+document or a group of them.
+
+**What a design becomes.** `stitchcraft_formats::decode` reads the file. Each stretch of stitches between 2 cuts of the thread is an object: a line
+with an anchor for each needle point, and a subpath for each run between 2 jumps. It has StitchCraft Stroke's record with Manual stitch
+and `keep_stitches`, which sews [every stitch of a finished design](algorithms/strokes.md#the-stitches-of-a-finished-design), its knots
+among them. The cut is the record's `trim_after` and a stop its `stop_after`.
+
+**A change to a thread of the same colour.** An exporter takes both for one thread, and the machine would no longer stop between them, as it has to
+for an appliqué. The object before the change so gets `stop_after`.
+
+**Decided against:**
+
+- *Making fills and satins of the stitches.* The file doesn't say which shape a stitch came from. A guess would sew otherwise than the design a
+  person paid for. It is a step of its own on the [roadmap](../plan/roadmap.md), to be scoped.
+- *One object for the whole design.* A person couldn't change one thread or leave out one part.
+- *A text or a picture that stands for the file.* A person couldn't see its stitches in VectorCraft, and each program would need the file beside it.
+
+**What it costs.** A PES file of 120,000 stitches in one object opened, drew and exported in 3.7 seconds with the command line of VectorCraft
+0.25.2, within the budgets of an import, a live effect and an export.
+
+The scenario `compat/scenarios/open.toml` opens a PES and a DST file in each VectorCraft release and places one beside a drawing. It compares every
+stitch of what is exported ([compatibility gate](compatibility-gate.md)).
 
 ### Lettering
 

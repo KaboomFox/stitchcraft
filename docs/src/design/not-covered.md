@@ -15,7 +15,7 @@ A green run of `cargo xtask ci` says that every case passed. This page lists wha
 7. **Ink/Stitch parity on a pull request.** The cases of level L3 compare StitchCraft with Ink/Stitch, and they run each night, not on a pull request. A pull request can change what Ink/Stitch's parity depends on and still pass.
 8. **Other compilers and builds.** CI builds with the toolchain `rust-toolchain.toml` pins. Rust 1.97 at opt-level 3 sews a satin column's closed path wrongly, and the pin avoids it. Another toolchain is not tested.
 
-Counted when this page was written: 1 requirement(s) of level L4, checked by a sew-out, of which 0 active. The docs show 0 photo(s) of a sew-out. Line coverage may stay below 100 % in 11 crate(s): `stitchcraft-cli` 91 %, `stitchcraft-core` 96 %, `stitchcraft-cutout` 98 %, `stitchcraft-formats` 97 %, `stitchcraft-outlines` 95 %, `stitchcraft-params` 96 %, `stitchcraft-plan` 98 %, `stitchcraft-render` 96 %, `stitchcraft-svg` 97 %, `stitchcraft-vc-plugin` 94 %, `stitchcraft-vectorcraft` 99 %. `conformance/reach.toml` excuses 0 code(s) or rule(s) that no input can run and 2 case(s) that don't run their own.
+Counted when this page was written: 2 requirement(s) of level L4, checked by a sew-out, of which 1 active. The docs show 0 photo(s) of a sew-out. Line coverage may stay below 100 % in 11 crate(s): `stitchcraft-cli` 91 %, `stitchcraft-core` 96 %, `stitchcraft-cutout` 98 %, `stitchcraft-formats` 97 %, `stitchcraft-outlines` 95 %, `stitchcraft-params` 96 %, `stitchcraft-plan` 98 %, `stitchcraft-render` 96 %, `stitchcraft-svg` 97 %, `stitchcraft-vc-plugin` 94 %, `stitchcraft-vectorcraft` 99 %. `conformance/reach.toml` excuses 0 code(s) or rule(s) that no input can run and 2 case(s) that don't run their own.
 
 ![The same letters s, v, 7, i and H sewn from a font file at capitals 25 mm tall: the s as one satin column that fans round its bends, and the v, 7, i with its dot, and H as satin columns, joined left to right by thin grey jump threads.](../images/generated/glyphs-sewn.png)
 
@@ -59,7 +59,7 @@ Counted when this page was written: 1 requirement(s) of level L4, checked by a s
 
 ### vectorcraft
 
-42 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
+43 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
 
 - **A-VECTORCRAFT-1** VectorCraft keeps ABI v1 and its `.vectorcraft` format as documented, also in the versions between 2 that the compatibility gate tests.
 - **A-VECTORCRAFT-2** A picture traced by VectorCraft's command line is VectorCraft's work. Cases check the stitches made from a trace, not the trace.

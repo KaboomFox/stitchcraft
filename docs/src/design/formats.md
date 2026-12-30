@@ -226,7 +226,7 @@ StitchCraft has a trim flag on every jump already, so only PES files with plain 
 Records carry over
 literally (a DST file's 12 mm jump pieces stay separate jumps in a PES file), and what the new format
 cannot say is reported instead of guessed. A DST file's threads are placeholders, in
-8 made-up colours in turn (`SC-W0604`). A PES file made from one names each by the nearest Brother colour that is still free.
+8 made-up colours, one after the other (`SC-W0604`). A PES file made from one names each by the nearest Brother colour that is still free.
 
 ### Judging a file
 

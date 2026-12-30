@@ -41,6 +41,8 @@
 //!   the exporter words them (`REQ-VC-011`).
 //! - `kept`: a document keeps the design settings and machine the Design Settings filter was run with, as
 //!   the VectorCraft adapter reads them (`REQ-VC-013`).
+//! - `stitches`: a machine file sews every stitch of another, such as a design a person bought, opened and exported again
+//!   (`REQ-VC-043`).
 //! - `differ`: 2 machine files are not the same, such as one exported before the filter ran and one after.
 //! - `sheets`: a document sews as the test sheet the Test Sheet filter drew into it: the sheet's design,
 //!   moved by the whole millimetres that bring it nearest to where the document has it, as the filter
@@ -99,7 +101,7 @@ use stitchcraft_params::Family;
 use stitchcraft_plan::profiles::REFERENCE;
 use stitchcraft_plan::{FormatId, StitchKind};
 use stitchcraft_svg::lettering::{self, Lettering};
-use stitchcraft_vc_plugin::testsheet;
+use stitchcraft_vc_plugin::{open, testsheet};
 use stitchcraft_vectorcraft::lettering::Fonts;
 use stitchcraft_vectorcraft::{EXTENSIONS, effect_id, effect_name, param_text, plugin_id};
 
@@ -181,6 +183,12 @@ pub struct Step {
     /// A command's id, such as `shape.rectangle`.
     #[serde(default)]
     pub cmd: Option<String>,
+    /// A machine file of the scenario's to open as the document, with StitchCraft's importer (`document.open`).
+    #[serde(default)]
+    pub read: Option<String>,
+    /// A machine file of the scenario's to place in the open document, with the same (`file.place`).
+    #[serde(default)]
+    pub place: Option<String>,
     /// A stitch family whose live effect `effect.apply` applies to the whole of each selected object.
     #[serde(default)]
     pub apply: Option<String>,
@@ -218,6 +226,9 @@ pub struct Expect {
     /// Documents, each with the design settings and the machine it keeps.
     #[serde(default)]
     pub kept: Vec<Kept>,
+    /// Pairs of machine files, of which the second sews every stitch of the first, in its order ([`sews_all_of`]).
+    #[serde(default)]
+    pub stitches: Vec<[String; 2]>,
     /// Pairs of machine files that are not the same.
     #[serde(default)]
     pub differ: Vec<[String; 2]>,
@@ -321,12 +332,14 @@ enum Action<'a> {
     Command(&'a str, Value),
     Apply(Family, Value),
     Export(&'a str),
+    /// The command that reads a machine file, and the file.
+    Read(&'static str, &'a str),
 }
 
 impl Step {
     /// The step that exports `file`, in the format its extension names.
     pub(crate) fn exporting(file: &str) -> Self {
-        Step { cmd: None, apply: None, params: None, export: Some(file.to_string()), fails: None }
+        Step { cmd: None, read: None, place: None, apply: None, params: None, export: Some(file.to_string()), fails: None }
     }
 
     /// The command the step runs and its parameters, when it is a command, as VectorCraft's control channel
@@ -334,8 +347,13 @@ impl Step {
     pub(crate) fn command(&self) -> Result<(&str, Value), String> {
         match self.action()? {
             Action::Command(id, params) => Ok((id, params)),
-            Action::Apply(..) | Action::Export(_) => Err("a step VectorCraft's window runs is a command, `cmd`".to_string()),
+            Action::Apply(..) | Action::Export(_) | Action::Read(..) => Err("a step VectorCraft's window runs is a command, `cmd`".to_string()),
         }
+    }
+
+    /// The machine file the step opens or places, if it does.
+    pub(crate) fn machine_file(&self) -> Option<&str> {
+        self.read.as_deref().or(self.place.as_deref())
     }
 
     /// Whether the step reads: exactly one of `cmd`, `apply` and `export`, a family that is one, parameters
@@ -354,6 +372,14 @@ impl Step {
             && !Code::ALL.iter().any(|known| known.id() == code && known.severity() == Severity::Error)
         {
             return Err(format!("`fails = \"{code}\"` names no error StitchCraft says"));
+        }
+        let read = self.read.as_deref().map(|file| ("document.open", file)).xor(self.place.as_deref().map(|file| ("file.place", file)));
+        if self.read.is_some() || self.place.is_some() {
+            let alone = self.cmd.is_none() && self.apply.is_none() && self.export.is_none() && self.params.is_none() && self.fails.is_none();
+            return read
+                .filter(|_| alone)
+                .map(|(command, file)| Action::Read(command, file))
+                .ok_or_else(|| "a step that has `read` or `place` has nothing else".to_string());
         }
         match (&self.cmd, &self.apply, &self.export) {
             (Some(cmd), None, None) if self.fails.is_none() => Ok(Action::Command(cmd, params()?)),
@@ -445,12 +471,16 @@ pub fn problems(scenario: &Scenario, modules: &[&str], requirements: &std::colle
     let checked = expect.applied.iter().chain(expect.same.iter().flatten()).chain(expect.elements.iter().map(|e| &e.file));
     let checked = checked.chain(expect.kept.iter().map(|kept| &kept.file)).chain(expect.differ.iter().flatten());
     let checked = checked.chain(expect.sheets.iter().map(|sheet| &sheet.file)).chain(expect.traced.iter().map(|traced| &traced.file));
+    let checked = checked.chain(expect.stitches.iter().flatten());
     let checked = checked.chain(expect.within.iter().map(|within| &within.file));
     let checked = checked.chain(expect.lettered.iter().map(|lettered| &lettered.file));
     for file in checked.chain(expect.exported.iter().flatten()) {
         if !exported.contains(&file.as_str()) {
             found.push(format!("it checks `{file}`, which no run exports"));
         }
+    }
+    for file in expect.stitches.iter().flatten().filter(|file| machine_format(file).is_none()) {
+        found.push(format!("it checks the stitches of `{file}`, which is no machine file"));
     }
     for [document, machine] in &expect.exported {
         if machine_format(machine).is_none() {
@@ -534,6 +564,14 @@ fn vectorcraft_problems<'a>(run: &'a Run, modules: &[&str], exported: &mut Vec<&
                     undrawn.push(family);
                 }
                 applied = true;
+            }
+            Ok(Action::Read(_, file)) => {
+                if !exported.contains(&file) {
+                    found.push(format!("it reads `{file}`, which no file before it is"));
+                }
+                if !run.plugins.iter().any(|m| m == open::OPEN) {
+                    found.push(format!("it reads `{file}` without installing the `{}` module", open::OPEN));
+                }
             }
             Ok(Action::Command(..)) => {}
             Err(e) => found.push(e),
@@ -622,6 +660,7 @@ fn arguments(run: &Run, plugins: &Path, out: &Path, grants: bool) -> Result<Vec<
     for step in &run.steps {
         match step.action()? {
             Action::Command(id, params) => args.extend(command(id, params)),
+            Action::Read(id, file) => args.extend(command(id, json!({ "path": path(out, file) }))),
             Action::Apply(family, params) => {
                 args.extend(command("effect.apply", json!({ "effect": effect_id(family.id()), "item": null, "params": params })));
             }
@@ -784,6 +823,13 @@ fn run_once(run: &Run, number: usize, cli: &Path, plugins: &Path, out: &Path, ra
                     ran.listed.extend(result.pointer("/result/plugins").and_then(Value::as_array).cloned().unwrap_or_default());
                 }
             }
+            Action::Read(id, file) => {
+                let result = next(&format!("{id} of {file}"))?;
+                let format = result.pointer("/result/format").and_then(Value::as_str);
+                if format != Some(&effect_id(open::OPEN)) {
+                    return Err(format!("run {number}: {file} was read as {format:?}, not with StitchCraft's importer: {result}"));
+                }
+            }
             Action::Apply(family, params) => {
                 let result = next(&format!("applying {}", family.id()))?;
                 let ids: Vec<u64> = result
@@ -860,6 +906,38 @@ fn launch(cli: &Path, args: &[String], stem: &Path, profile: Option<&Path>) -> R
     Ok((results, failed))
 }
 
+/// Whether the machine file `made` sews every stitch of `bought`, run after run in its order, whatever else it sews before or after.
+fn sews_all_of(bought: &[u8], made: &[u8]) -> Result<(), String> {
+    /// The runs of stitches between 2 jumps, cuts or threads, each by its moves in 0.1 mm.
+    fn runs(bytes: &[u8]) -> Result<Vec<Vec<(i32, i32)>>, String> {
+        let plan = stitchcraft_formats::decode(bytes).map_err(|e| e.to_string())?.plan;
+        let mut runs = Vec::new();
+        for block in &plan.blocks {
+            for run in block.stitches.split(|stitch| stitch.kind != StitchKind::Normal) {
+                let at: Vec<(i32, i32)> = run.iter().filter_map(|stitch| stitch.at.to_tenths()).collect();
+                let moves = at.iter().zip(at.iter().skip(1)).map(|(from, to)| (to.0 - from.0, to.1 - from.1)).collect::<Vec<_>>();
+                if !moves.is_empty() {
+                    runs.push(moves);
+                }
+            }
+        }
+        Ok(runs)
+    }
+    let (bought, made) = (runs(bought)?, runs(made)?);
+    if !bought.is_empty() && made.windows(bought.len()).any(|some| some == bought) {
+        return Ok(());
+    }
+    let count = |runs: &[Vec<(i32, i32)>]| runs.iter().map(Vec::len).sum::<usize>();
+    let first = bought.iter().zip(&made).position(|(a, b)| a != b);
+    Err(format!(
+        "its {} runs of {} stitches don't hold the design's {} runs of {} as they were (the first run that differs: {first:?})",
+        made.len(),
+        count(&made),
+        bought.len(),
+        count(&bought)
+    ))
+}
+
 /// What fails of `expect`, with the files in `out` and what the runs left.
 fn check(expect: &Expect, out: &Path, ran: &Ran) -> Vec<String> {
     let mut failures = Vec::new();
@@ -904,6 +982,11 @@ fn check(expect: &Expect, out: &Path, ran: &Ran) -> Vec<String> {
     for kept in &expect.kept {
         if let Err(e) = read(&kept.file).and_then(|bytes| keeps(&bytes, &kept.settings)) {
             failures.push(format!("{}: {e}", kept.file));
+        }
+    }
+    for [bought, made] in &expect.stitches {
+        if let Err(e) = read(bought).and_then(|bought| Ok((bought, read(made)?))).and_then(|(bought, made)| sews_all_of(&bought, &made)) {
+            failures.push(format!("{made}: {e}"));
         }
     }
     for [a, b] in &expect.differ {
@@ -1052,6 +1135,7 @@ fn kind_name(module: &str) -> &'static str {
     match kind(module) {
         "effect" => "a live effect",
         "exporter" => "an exporter",
+        "importer" => "an importer",
         _ => "a filter",
     }
 }

@@ -248,6 +248,19 @@ fn make(root: &Path, shots: &[&Shot], check_only: bool, findings: &mut Findings)
         let mut steps = shot.steps.clone();
         steps.push(Step::exporting(&document));
         steps.push(Step::exporting(if shot.kind == RENDER { &picture } else { CANVAS }));
+        // A machine file a step reads is the repository's, and a run's files are in its folder.
+        let brought = shot.steps.iter().filter_map(Step::machine_file).try_for_each(|file| {
+            let to = dir.join(file);
+            to.parent()
+                .map_or(Ok(()), std::fs::create_dir_all)
+                .and_then(|()| std::fs::copy(root.join(file), &to))
+                .map(drop)
+                .map_err(|e| format!("{file}: {e}"))
+        });
+        if let Err(e) = brought {
+            findings.error(format!("shot `{}`: {e}", shot.id));
+            continue;
+        }
         let run = Run { open, plugins: shot.plugins.clone(), steps, scale: shot.scale.map(f64::from), ..Run::default() };
         if let Err(e) = scenario::draw(&run, &cli, &modules, &dir) {
             findings.error(format!("shot `{}`: {e}", shot.id));

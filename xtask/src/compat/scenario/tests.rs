@@ -35,6 +35,7 @@ fn every_scenario_checks_only_what_its_runs_export() {
             "install-and-list",
             "lettering",
             "missing-plugin",
+            "open",
             "picture",
             "route-runs",
             "route-satins",

@@ -8,6 +8,8 @@ pub stitchcraft_formats::decode::Decoded::name: alloc::string::String
 pub stitchcraft_formats::decode::Decoded::palette: core::option::Option<stitchcraft_plan::profile::PaletteId>
 pub stitchcraft_formats::decode::Decoded::plan: stitchcraft_plan::plan::StitchPlan
 pub stitchcraft_formats::decode::Decoded::warnings: alloc::vec::Vec<alloc::string::String>
+impl stitchcraft_formats::decode::Decoded
+pub fn stitchcraft_formats::decode::Decoded::unknown_colors(&self) -> core::option::Option<stitchcraft_core::diag::Diagnostic>
 pub const stitchcraft_formats::decode::MAX_RECORDS: usize
 pub mod stitchcraft_formats::dst
 pub const stitchcraft_formats::dst::JUMPS_FOR_TRIM: usize
@@ -114,6 +116,8 @@ pub stitchcraft_formats::Decoded::name: alloc::string::String
 pub stitchcraft_formats::Decoded::palette: core::option::Option<stitchcraft_plan::profile::PaletteId>
 pub stitchcraft_formats::Decoded::plan: stitchcraft_plan::plan::StitchPlan
 pub stitchcraft_formats::Decoded::warnings: alloc::vec::Vec<alloc::string::String>
+impl stitchcraft_formats::decode::Decoded
+pub fn stitchcraft_formats::decode::Decoded::unknown_colors(&self) -> core::option::Option<stitchcraft_core::diag::Diagnostic>
 pub struct stitchcraft_formats::Encoded
 pub stitchcraft_formats::Encoded::bytes: alloc::vec::Vec<u8>
 pub stitchcraft_formats::Encoded::notes: alloc::vec::Vec<stitchcraft_core::diag::Diagnostic>

@@ -2280,6 +2280,24 @@ steps = [
 alt = "A gold satin column in VectorCraft's canvas, its stitches across the band between 2 curved rails that make one compound path, as StitchCraft Satin shows them."
 
 [[shot]]
+id = "vectorcraft-bought-design"
+kind = "vectorcraft-render"
+plugins = ["open", "stroke", "satin"]
+scale = 2.0
+# docs/src/user/how-to/open-a-design-you-bought.md: a border a person draws, and the machine file placed in it, which `place` names
+# from the repository's folder. Coordinates are points.
+steps = [
+  { cmd = "file.new", params = { width = 300, height = 390 } },
+  { cmd = "shape.ellipse", params = { x = 8, y = 8, width = 284, height = 374 } },
+  { cmd = "paint.setFill", params = { none = true } },
+  { cmd = "paint.setStroke", params = { color = "#1f7a4c" } },
+  { cmd = "stroke.set", params = { weight = 9 } },
+  { apply = "satin" },
+  { place = "docs/fixtures/cat-and-name.pes" },
+]
+alt = "VectorCraft's canvas with an orange cat's face on a beige disc in a blue ring and the name Biscuit under it, a finished design placed from its machine file, inside an oval green satin border drawn around it."
+
+[[shot]]
 id = "vectorcraft-stroke-to-satin-menu"
 kind = "vectorcraft-ui"
 plugins = ["satin", "stroke-to-satin"]

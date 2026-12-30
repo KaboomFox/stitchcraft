@@ -212,6 +212,7 @@ pub stitchcraft_core::diag::Code::VcCliNotStarted
 pub stitchcraft_core::diag::Code::VcEffectUnchanged
 pub stitchcraft_core::diag::Code::VcFeatureIgnored
 pub stitchcraft_core::diag::Code::VcGeometryUnusable
+pub stitchcraft_core::diag::Code::VcHolesAlone
 pub stitchcraft_core::diag::Code::VcHoopOfAnotherMachine
 pub stitchcraft_core::diag::Code::VcKeptThreadUntraced
 pub stitchcraft_core::diag::Code::VcNewerFormat
@@ -558,6 +559,7 @@ pub stitchcraft_core::Code::VcCliNotStarted
 pub stitchcraft_core::Code::VcEffectUnchanged
 pub stitchcraft_core::Code::VcFeatureIgnored
 pub stitchcraft_core::Code::VcGeometryUnusable
+pub stitchcraft_core::Code::VcHolesAlone
 pub stitchcraft_core::Code::VcHoopOfAnotherMachine
 pub stitchcraft_core::Code::VcKeptThreadUntraced
 pub stitchcraft_core::Code::VcNewerFormat

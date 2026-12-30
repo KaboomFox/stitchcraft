@@ -235,7 +235,7 @@ the golden files was left out, the knots among them. Without them the thread can
 |---|---|---|
 | A stitch under the shortest | left out (`SC-W0403`) | sewn |
 | A node where the needle already is | sews nothing | sewn |
-| Bean stitch, `max_stitch_length_mm` | apply | change nothing |
+| Bean stitch, `max_stitch_length_mm` | apply | are ignored |
 | Between its parts, and to the next element | sewn on where they are near | a jump |
 | Longer than the machine sews | split | split |
 

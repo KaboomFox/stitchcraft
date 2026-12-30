@@ -211,6 +211,7 @@ another.
 | `SC-I0823` | Info | VectorCraft trace's seam fills left out (the clip group named `Seam Fills` that Image Trace's Abutting method draws under its shapes, from the VectorCraft that follows 0.24.1) | M13 |
 | `SC-E0824` | Error | Hoop of another machine (the Hoop menu of StitchCraft Design Settings or of an exporter lists every machine's hoops, and the machine chosen hasn't that one) | M16 |
 | `SC-I0825` | Info | Threads of a DST file, in their order (a DST file doesn't store colours. VectorCraft's DST exporter names each thread the machine stops for, 10 to a message) | M17 |
+| `SC-I0826` | Info | Needle holes without thread left out (each alone between 2 jumps of a machine file opened in VectorCraft) | M17 |
 | `SC-I0901` | Info | Shapes digitized automatically (`--auto`, a VectorCraft document by default, or VectorCraft's Auto effect), counted by their stitches (running stitches, satin columns or tatami fills) | M13 |
 | `SC-I0902` | Info | Satin column can't be made; filled (a part of an automatic line that turns more tightly than it is wide, is shorter than a CSS pixel or is a dot its cap draws, or a part of an automatic area whose triangles don't make a column round one of its lines or whose column would be read back otherwise) | M13 |
 | `SC-W0903` | Warning | Line too wide to fill; left out (an automatic line whose filled area would reach more than 10 m from the origin) | M13 |

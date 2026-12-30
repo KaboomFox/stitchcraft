@@ -20,6 +20,7 @@ Each guide solves one problem.
 
 - [Embroider a VectorCraft design](embroider-a-vectorcraft-design.md) with the plug-ins and
   `stitch export`
+- [Open a design you bought](open-a-design-you-bought.md), with every stitch it has
 - [Make satin columns and keep presets in VectorCraft](vectorcraft-columns-and-presets.md) with
   VectorCraft's own commands and Graphic Styles
 - [Route satin columns](route-satin-columns.md) in VectorCraft, as Ink/Stitch's Auto-Route Satin Columns

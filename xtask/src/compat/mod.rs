@@ -441,7 +441,8 @@ mod tests {
                 "route-satins",
                 "route-runs",
                 "tartan",
-                "lettering"
+                "lettering",
+                "open"
             ]
         );
         let kinds: Vec<&str> = modules().into_iter().map(kind).collect();
@@ -449,7 +450,7 @@ mod tests {
             kinds,
             [
                 "effect", "effect", "effect", "effect", "effect", "exporter", "exporter", "exporter", "filter", "filter", "filter", "filter",
-                "filter", "filter", "effect"
+                "filter", "filter", "effect", "importer"
             ]
         );
         assert_eq!(modules().into_iter().filter(|name| heavy(name)).collect::<Vec<_>>(), ["stroke-to-satin", "route-satins", "route-runs"]);

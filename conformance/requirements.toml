@@ -3544,6 +3544,15 @@ milestone = "M16"
 status = "active"
 
 [[req]]
+id = "REQ-VC-043"
+area = "vectorcraft"
+level = "L4"
+statement = "File › Open and File › Place in VectorCraft read a PES, PEC, DST or JEF file with StitchCraft's importer. Each stretch of its stitches between 2 cuts of the thread is an object in sewing order, a line through every needle point, in the colour of its thread and named for it. It has StitchCraft Stroke's effect with Manual stitch and keep_stitches, its cut as trim_after and its stop, or a change to a thread of the same colour, as stop_after. Exported again, alone or beside a drawing, the design sews every stitch the file has, to the last 0.1 mm, in the same threads. What the file doesn't say, its threads' colours, and a needle hole alone, which lays no thread, are said. A file that can't be read is declined with the reader's error."
+rationale = "A person buys most designs, and wants a name or a border of their own with them. The stitches are what they paid for, so they stay as they are."
+milestone = "M17"
+status = "active"
+
+[[req]]
 id = "REQ-VC-042"
 area = "vectorcraft"
 level = "L2"

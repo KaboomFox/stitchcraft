@@ -700,21 +700,18 @@ macro_rules! codes {
         /// Check the design's size and remove stray objects.
         TooLargeForFormat = "SC-E0602", Error, "Design too large for the file format";
 
-        /// The machine file could not be read: it is not in the format its name or first bytes suggest, it
-        /// ends early, or a record in it makes no sense. StitchCraft reads every file as if it could be
-        /// damaged or hostile, so a bad file is reported, never half-read in silence.
+        /// The machine file could not be read: it is not in the format its name or first bytes suggest, it ends early, or a record in it makes no
+        /// sense. StitchCraft reads every file as if it could be damaged or hostile, so a bad file is reported, never half-read in silence.
         ///
-        /// The message says where reading stopped. If the machine sews the file, it may be a format variant
-        /// StitchCraft does not know yet: please report it with the file.
+        /// The message says where reading stopped. If the machine sews the file, it may be a format variant StitchCraft does not know yet: please
+        /// report it with the file.
         UnreadableFile = "SC-E0603", Error, "Machine file could not be read";
 
-        /// The file stores no thread colours (DST files never do: they only say where the machine pauses for
-        /// the next thread), so StitchCraft shows each thread in a colour made up for it, red first and then blue. A PES file
-        /// converted from this one names each thread by the Brother colour nearest that. The colours say which stitches
-        /// sew in one thread, and nothing of the threads the design needs.
+        /// The file stores no thread colours (DST files never do: they only say where the machine pauses for the next thread), so StitchCraft shows
+        /// each thread in a colour made up for it, red first and then blue. A PES file converted from this one names each thread by the Brother
+        /// colour nearest that. The colours say which stitches sew in one thread, and nothing of the threads the design needs.
         ///
-        /// The stitches are not affected. Load the threads the design needs, in the order the design's
-        /// author gives; StitchCraft cannot know them.
+        /// The stitches are not affected. Load the threads the design needs, in the order the design's author gives; StitchCraft cannot know them.
         ThreadColorsUnknown = "SC-W0604", Warning, "Thread colours unknown";
 
         /// DST has no trim command: machines cut the thread when they meet three or more jump records in a
@@ -878,25 +875,21 @@ macro_rules! codes {
         /// marker and one end marker in the selection.
         VcNotRouted = "SC-E0820", Error, "VectorCraft selection not routed";
 
-        /// StitchCraft Tartan, a filter in VectorCraft, sets the sett of the selected paths' tartan fills from a
-        /// code: a palette code, a threadcount of colour letters, or the threadcount the Scottish Register of
-        /// Tartans' search gives. A path takes the sett when its own first StitchCraft effect is the fill effect,
-        /// or when it has none, and the filter then gives it the fill effect. It changed nothing: nothing was
-        /// selected, no selected path takes a sett, or the code can't be read, names letters the register uses
-        /// for no colour, which the fill would leave unsewn, gives no stripe, or makes a setting longer than the
-        /// fill's Sett holds.
+        /// StitchCraft Tartan, a filter in VectorCraft, sets the sett of the selected paths' tartan fills from a code: a palette code, a
+        /// threadcount of colour letters, or the threadcount the Scottish Register of Tartans' search gives. A path takes the sett when its own
+        /// first StitchCraft effect is the fill effect, or when it has none, and the filter then gives it the fill effect. It changed nothing:
+        /// nothing was selected, no selected path takes a sett, or the code can't be read, names letters the register uses for no colour, which the
+        /// fill would leave unsewn, gives no stripe, or makes a setting longer than the fill's Sett holds.
         ///
-        /// The message says which. Select the paths to sew as a tartan, and write each stripe as a colour in
-        /// brackets and its width, or as the register's colour letters and a count of threads.
+        /// The message says which. Select the paths to sew as a tartan, and write each stripe as a colour in brackets and its width, or as the
+        /// register's colour letters and a count of threads.
         VcSettNotSet = "SC-E0821", Error, "VectorCraft tartan's sett not set";
 
-        /// StitchCraft Design Settings and the exporters in VectorCraft have a menu of machines and one of hoops. The
-        /// second lists the hoops of every machine, since a menu there can't depend on another. The machine
-        /// chosen hasn't the hoop chosen, so nothing was changed or written: a design planned for another hoop
-        /// could sew into the frame.
+        /// StitchCraft Design Settings and the exporters in VectorCraft have a menu of machines and one of hoops. The second lists the hoops of
+        /// every machine, since a menu there can't depend on another. The machine chosen hasn't the hoop chosen, so nothing was changed or written:
+        /// a design planned for another hoop could sew into the frame.
         ///
-        /// The message names both, and the hint the hoops the machine has. Choose one of them, or `usual`, the
-        /// machine's largest.
+        /// The message names both, and the hint the hoops the machine has. Choose one of them, or `usual`, the machine's largest.
         VcHoopOfAnotherMachine = "SC-E0824", Error, "Hoop of another machine";
 
         /// An element's geometry cannot be used: its path data or its list of points has an error (the path is
@@ -1007,37 +1000,35 @@ macro_rules! codes {
         /// The message names what was left out. To stitch it, rename it in VectorCraft's Layers panel.
         VcObjectIgnored = "SC-I0811", Info, "VectorCraft object left out, as its name asks";
 
-        /// A picture traced in VectorCraft by Image Trace's Abutting method, with fills, holds a clip group named
-        /// `Seam Fills` under its shapes, from the VectorCraft that follows 0.24.1. Its strokes run along the
-        /// edges the shapes share, in the colour of the lower shape, and cover the light hairline a screen shows
-        /// there. Stitches are not anti-aliased, so the group is left out with everything in it.
-        /// Sewn, each stroke would be a running stitch along every edge, and the picture's background, which
-        /// automatic digitizing leaves out (`SC-W0906`), would no longer be its lowest shape.
+        /// A picture traced in VectorCraft by Image Trace's Abutting method, with fills, holds a clip group named `Seam Fills` under its shapes,
+        /// from the VectorCraft that follows 0.24.1. Its strokes run along the edges the shapes share, in the colour of the lower shape, and cover
+        /// the light hairline a screen shows there. Stitches are not anti-aliased, so the group is left out with everything in it. Sewn, each
+        /// stroke would be a running stitch along every edge, and the picture's background, which automatic digitizing leaves out (`SC-W0906`),
+        /// would no longer be its lowest shape.
         ///
         /// The message names the group. To sew its strokes, rename it in VectorCraft's Layers panel.
         VcSeamFillsLeftOut = "SC-I0823", Info, "VectorCraft trace's seam fills left out";
 
-        /// A DST file doesn't store thread colours. The machine stops for each thread, and shows colours of its own or
-        /// none. The DST exporter in VectorCraft names the threads in the order the machine stops for them. The
-        /// design is as it was, and `stitch export` lists them with every file it writes.
+        /// A DST file doesn't store thread colours. The machine stops for each thread, and shows colours of its own or none. The DST exporter in
+        /// VectorCraft names the threads in the order the machine stops for them. The design is as it was, and `stitch export` lists them with
+        /// every file it writes.
         ///
         /// Put them on in that order. "The same again" is a stop in one thread: leave it on, and start the machine again.
         VcThreadsOfDst = "SC-I0825", Info, "Threads of a DST file, in their order";
 
-        /// A machine file opened in VectorCraft has a needle hole alone between 2 jumps, where the needle goes down once
-        /// and lays no thread. VectorCraft draws no line of one point, so the hole is left out.
+        /// A machine file opened in VectorCraft has a needle hole alone between 2 jumps, where the needle goes down once and lays no thread.
+        /// VectorCraft draws no line of one point, so the hole is left out.
         ///
         /// The message counts them. Nothing is missing from what the design sews.
         VcHolesAlone = "SC-I0826", Info, "Needle holes without thread left out";
 
-        /// A design setting that StitchCraft's Design Settings filter keeps with a VectorCraft document does not
-        /// read: a length that is not a number of 0 or more, or a machine this StitchCraft doesn't have, as a
-        /// document from a newer one may name. The setting keeps its default, and the design is planned for
-        /// the machine `--profile` or the export names, or else for the reference machine, the Brother PE800's
-        /// 5 × 7 in hoop.
+        /// A design setting that StitchCraft's Design Settings filter keeps with a VectorCraft document does not read: a length that is not a
+        /// number of 0 or more, or a machine this StitchCraft doesn't have, as a document from a newer one may name. The setting keeps its default,
+        /// and the design is planned for the machine `--profile` or the export names, or else for the reference machine, the Brother PE800's 5 × 7
+        /// in hoop.
         ///
-        /// The message names the setting and what it holds. To set it again, choose Object › Plug-ins ›
-        /// StitchCraft Design Settings in VectorCraft, which keeps every setting anew.
+        /// The message names the setting and what it holds. To set it again, choose Object › Plug-ins › StitchCraft Design Settings in VectorCraft,
+        /// which keeps every setting anew.
         VcSettingIgnored = "SC-W0812", Warning, "VectorCraft design setting ignored";
 
         /// A StitchCraft filter needs what the VectorCraft that ran it doesn't give a filter, so it declined to
