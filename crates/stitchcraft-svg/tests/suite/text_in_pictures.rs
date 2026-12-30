@@ -364,6 +364,9 @@ fn req_auto_064_a_text_too_wide_with_its_gaps_closed_is_set_smaller_until_it_fit
     let (after, said) = fitted(22.1, "stitch:text aaaaa");
     near(&points(&after, A), &[(10.0, 36.975), (12.42, 43.025)]);
     assert!(said.len() == 2 && said[1].contains("is 6.0 mm tall and 12.1 mm wide"), "{said:?}");
+    // Letters that start 2 mm along sew as wide, and fit as the others do: by what they sew.
+    let (after, _) = fitted(22.1, "stitch:text vvvvv");
+    near(&points(&after, "m:0-svg:pv:stroke"), &[(10.0, 36.975), (12.42, 43.025)]);
     let (after, said) = fitted(22.1, "stitch:text aaaaaaa");
     near(&points(&after, A), &[(9.05, 37.5), (11.05, 42.5)]);
     assert!(said.len() == 2 && said[1].contains("is 5.0 mm tall and 14.0 mm wide"), "{said:?}");
