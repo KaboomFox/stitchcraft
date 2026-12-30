@@ -1,5 +1,5 @@
 //! `stitch preview FILE -o FILE.png`: a picture of what a machine file will sew, and with `-o FILE.html` a page that plays it stitch by
-//! stitch (`REQ-CLI-071`).
+//! stitch (`REQ-CLI-073`).
 //!
 //! Reads any PES, PEC or DST file the way `stitch inspect` does and draws it with `stitchcraft-render`
 //! (`docs/src/design/rendering.md`). The realistic style shows the finished embroidery, including jump
@@ -209,7 +209,7 @@ mod tests {
     }
 
     #[test]
-    fn req_cli_071_an_output_that_ends_in_html_plays_the_design() {
+    fn req_cli_073_an_output_that_ends_in_html_plays_the_design() {
         let dir = TempDir::new("preview");
         let output = dir.join("watch.HTML");
         let report = dir.join("watch.json");
@@ -251,7 +251,7 @@ mod tests {
     }
 
     #[test]
-    fn req_cli_071_until_draws_the_first_stitches() {
+    fn req_cli_073_until_draws_the_first_stitches() {
         let dir = TempDir::new("preview");
         let decoded = stitchcraft_formats::decode(&std::fs::read(golden("testsheets/TS-02.pes")).unwrap()).unwrap();
         let settings = Settings::new(stitchcraft_render::Style::Realistic, 8.0).unwrap();

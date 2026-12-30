@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="44mm" height="50mm" viewBox="0 0 44 50">
+  <!-- A shield 40 mm wide with no StitchCraft settings (M13.149, areas that touch sew at angles apart): 2 halves in blues close to
+       each other, a gold chevron over both and a white disc. -->
+  <path fill="#24508c" d="M2 2 H22 V48 C10 42 2 33 2 22 Z"/>
+  <path fill="#1c3f70" d="M22 2 H42 V22 C42 33 34 42 22 48 Z"/>
+  <path fill="#d9a521" d="M2 14 L22 26 L42 14 V22 L22 34 L2 22 Z"/>
+  <circle fill="#f4f4f0" cx="22" cy="12" r="6"/>
+</svg>

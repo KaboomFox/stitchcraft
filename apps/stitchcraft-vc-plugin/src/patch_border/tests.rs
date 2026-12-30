@@ -77,10 +77,10 @@ fn req_vc_046_a_patch_with_a_fabric_sews_as_an_applique() {
 }
 
 #[test]
-fn diag_sc_e0826_a_selection_with_nothing_to_go_round_is_declined() {
+fn diag_sc_e0827_a_selection_with_nothing_to_go_round_is_declined() {
     for selected in [vec![], vec![object(1, &square(0.0), None, None)]] {
         let said = ran(&selected, &json!({}))["error"].as_str().unwrap().to_string();
-        assert!(said.contains("SC-E0826") && said.contains("Create Outlines"), "{said}");
+        assert!(said.contains("SC-E0827") && said.contains("Create Outlines"), "{said}");
     }
 }
 

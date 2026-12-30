@@ -63,6 +63,7 @@ that order back: the thread of each turn, and which area lies over which (`REQ-C
 
 `plan_tidy` is for a caller that can wait, as `stitch plan` can with a picture. It plans a design a second time with its
 details sewn first where the first plan leaves loose thread that shows, and gives back the better plan (`REQ-AUTO-274`).
+The second plan isn't planned again for thinner spots where its loose thread is too much for it to be kept.
 `plan_within` does the same with a photo.
 
 ## 1. Normalize
@@ -559,7 +560,9 @@ check then reads the plan with its stops.
 
 A photo with a spot above 3.75 fills, a quarter under the warning's limit, is planned again, up to 6 times (`pipeline::again`,
 [a photo's turns ordered whole](image-to-embroidery.md#a-photos-turns-ordered-whole)). Each element is generated
-again only where it changed itself.
+again only where it changed itself. What no plan again changes is found once, such as the small letters made whole and the
+shapes with their specks merged. The step that finds it is given the same each time, which is compared, so the plans are those
+that finding it anew would give.
 
 ## 7. Incremental and parallel planning
 

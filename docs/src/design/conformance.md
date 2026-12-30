@@ -151,7 +151,8 @@ width, `capped` a cap, `clipped` one clip path more, and `automatic` makes any e
 StitchCraft chooses, by the settings of the rules that `rules` gives at their defaults but the outline and
 the rows: its narrow parts sew satin columns and lines, as the cases of those rules were written for
 (`auto_narrow_rows` off, M13.97), and its lines sew whole, as before M13.127 (`auto_clean_lines` off, which
-`whole_lines` alone gives an element). `columns` asks for them alone, `in_rows` sews the rows, and `outlined`
+`whole_lines` alone gives an element). `level` keeps an element's fills in level rows, as before M13.149
+(`auto_turn_fills` off), for a case that measures them. `columns` asks for them alone, `in_rows` sews the rows, and `outlined`
 keeps every default. The traced pictures of `stitchcraft_testkit::pictures` sew the defaults, and
 `pictures::in_columns` gives the cases of columns their satin. Its fills are
 closed rings filled by the nonzero rule (`fill`, through `rings`), so a hole is drawn the other way round

@@ -19,14 +19,16 @@
 //!   15 and 25 mm.
 //! - **A photo that passes for a drawing** (`picture`): [`tree`], a tree before a white sky, and a part of it as a drawing would
 //!   be traced and laid flat as a photo.
+//! - **A drawing with grain** (`picture`): [`grain`], a badge as it is given, laid flat as a photo and without its grain.
 //! - **A photo's subject given its share of the threads** (`picture`): [`subject`], a dark dog on a lawn drawn here, laid
 //!   once and as `stitch plan` sews it.
+//! - **A photo of a patch** (`picture`): [`patch`], a sewn patch on a table drawn here, laid as a photo and in its threads.
 //! - **A PNG file** (`fixture` ending in `.png`): its pixels on white ([`on_white`]), as a drawing program
 //!   shows a picture with a transparent background. The owner's dog, cut out of her photos, is such a file,
 //!   and the dogs VectorCraft traced keep the hash of the cut-out each was traced from, as the pear does.
 //!
 //! All are compared byte for byte, as `stitch` shots are. The photo is computed with additions,
-//! multiplications, divisions, square roots and `stitchcraft_core::math::exp`, and its grain comes from
+//! multiplications, divisions, square roots and `stitchcraft_core::math`, and its grain comes from
 //! `SplitMix64`. The areas' curves are flattened by the engine, so that tiny-skia fills only polygons, and
 //! tiny-skia writes the PNG file. A PNG file's pixels are drawn on white with additions of bytes. So every
 //! platform makes the same bytes (`docs/src/design/determinism.md`).
@@ -45,7 +47,9 @@ use super::Shot;
 use crate::util;
 
 mod face;
+mod grain;
 mod paper;
+mod patch;
 mod subject;
 mod tree;
 
@@ -65,6 +69,8 @@ const DRAWN: &[(&str, Draw)] = &[
     ("subject-threads", subject::threads),
     ("photo-or-drawing", tree::told),
     ("photo-on-paper", paper::left_out),
+    ("drawing-grain", grain::taken_off),
+    ("photo-of-a-patch", patch::laid),
 ];
 
 /// What is wrong with the picture shot `shot`'s declaration: it draws a design, a PNG file or a picture drawn
@@ -492,7 +498,7 @@ mod tests {
         assert_eq!(
             problems(&shot("picture = \"apple\"")),
             [
-                "there is no picture `apple` drawn in code (known: `pear`, `own-colours`, `face-sizes`, `subject-threads`, `photo-or-drawing`, `photo-on-paper`)"
+                "there is no picture `apple` drawn in code (known: `pear`, `own-colours`, `face-sizes`, `subject-threads`, `photo-or-drawing`, `photo-on-paper`, `drawing-grain`, `photo-of-a-patch`)"
             ]
         );
         let scaled = problems(&shot("picture = \"pear\"\nscale = 2.0"));

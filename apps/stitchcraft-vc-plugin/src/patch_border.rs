@@ -10,7 +10,7 @@
 //!
 //! **Its colour** is the darkest of the selection's, as the engine's own border has, or black where there is none.
 //!
-//! **What it refuses** (`SC-E0826`): a selection with nothing to go round. Before VectorCraft 0.15, which keeps no effect record a filter gives, it
+//! **What it refuses** (`SC-E0827`): a selection with nothing to go round. Before VectorCraft 0.15, which keeps no effect record a filter gives, it
 //! declines with `SC-E0813`. It is a heavy filter, as Stroke to Satin is: a traced picture has hundreds of paths to join.
 
 use serde_json::{Map, Value};
@@ -144,7 +144,7 @@ fn elements(objects: &[Object], meter: &mut Meter) -> Result<Result<Vec<Element>
     Ok(Ok(drawn))
 }
 
-/// `SC-E0826` for `message`.
+/// `SC-E0827` for `message`.
 fn refused(message: &str) -> Diagnostic {
     let hint = "Select the shapes that make the patch, and make text and pictures into paths first (Type › Create Outlines, Object › Image Trace).";
     Diagnostic::new(Code::VcPatchNotDrawn, message).with_fix(Fix::Hint(hint.to_string()))

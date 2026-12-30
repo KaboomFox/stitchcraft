@@ -55,8 +55,11 @@ pub struct Held {
 /// The numbers are written here because a plug-in chooses a font before it reads one, and reading a font
 /// to measure it costs most of what reading it to sew costs. The test `req_font_022_…` measures each font
 /// built in and fails when a number here is not the font's.
-pub const HELD: [Held; 2] =
-    [Held { folder: DEFAULT_FONT, weight: 0.13, heights: (3.79, 16.24) }, Held { folder: "barstitch_bold", weight: 0.19, heights: (12.51, 32.52) }];
+pub const HELD: [Held; 3] = [
+    Held { folder: DEFAULT_FONT, weight: 0.13, heights: (3.79, 16.24) },
+    Held { folder: "barstitch_bold", weight: 0.19, heights: (12.51, 32.52) },
+    Held { folder: "glacial_tiny", weight: 0.21, heights: (2.81, 8.43) },
+];
 
 /// The fonts of [`HELD`] that `has` says are there, as text in pictures chooses among them.
 pub fn choices(has: impl Fn(&str) -> bool) -> Vec<Choice> {

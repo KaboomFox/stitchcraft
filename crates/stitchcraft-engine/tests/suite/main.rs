@@ -16,6 +16,7 @@
 mod applique;
 mod assembly;
 mod auto;
+mod auto_angles;
 mod auto_bare_base;
 mod auto_cap;
 mod auto_clean_lines;

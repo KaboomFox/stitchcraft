@@ -211,7 +211,7 @@ another.
 | `SC-E0821` | Error | VectorCraft tartan's sett not set (StitchCraft Tartan's code can't be read, names letters the register uses for no colour, lacks a stripe or makes a setting longer than the fill's Sett holds, or no selected path takes a sett: nothing changes) | M10 |
 | `SC-W0822` | Warning | Kept thread left out of the picture's trace (no part of the picture is nearer the colour `--keep-colour` kept than the other threads') | M13 |
 | `SC-I0823` | Info | VectorCraft trace's seam fills left out (the clip group named `Seam Fills` that Image Trace's Abutting method draws under its shapes, from the VectorCraft that follows 0.24.1) | M13 |
-| `SC-E0826` | Error | VectorCraft patch border not drawn (StitchCraft Patch Border has nothing selected to go round: nothing changes) | M17 |
+| `SC-E0827` | Error | VectorCraft patch border not drawn (StitchCraft Patch Border has nothing selected to go round: nothing changes) | M17 |
 | `SC-E0824` | Error | Hoop of another machine (the Hoop menu of StitchCraft Design Settings or of an exporter lists every machine's hoops, and the machine chosen hasn't that one) | M16 |
 | `SC-I0825` | Info | Threads of a file without colours, in their order (DST and EXP files don't store colours. VectorCraft's exporter names each thread the machine stops for, 10 to a message) | M17 |
 | `SC-I0826` | Info | Needle holes without thread left out (each alone between 2 jumps of a machine file opened in VectorCraft) | M17 |
@@ -251,6 +251,7 @@ another.
 | `SC-I0934` | Info | Details sewn first (`stitch plan` planned a picture both ways and kept the one that shows less loose thread: the message gives both lengths, `REQ-AUTO-274`) | M13 |
 | `SC-I0935` | Info | Small letters sewn as lines (the letters of a word up to `auto_line_letters_mm` high, along the middle of their strokes: the message counts them, `REQ-AUTO-276`) | M13 |
 | `SC-I0936` | Info | Small letters sewn in one shade (the letters of a word drawn in 2 shades of a colour, each narrower than a thread: the message counts them). The smallest sew without the thin line round them (`REQ-AUTO-278`). It also says so when the search needed more work than the budget (`REQ-AUTO-277`) | M13 |
+| `SC-I0937` | Info | Fills not turned apart: finding an angle for each area needed more work than the budget. Every fill sews at the angle its shape sets (`REQ-AUTO-280`) | M13 |
 | `SC-E1001` | Error | Nothing to route (no element the tool can take among those given, a satin column for Auto-Route Satin Columns or a stroke for Auto-Route Running Stitch: they stay as they were) | M10 |
 | `SC-I1002` | Info | Element left out of the route (a fill, a shape digitized automatically, settings that don't read, rails that can't be made, no length, a stroke whose first subpath ends where it starts, or a satin column among running stitches: kept as it is) | M10 |
 | `SC-W1003` | Warning | Piece of a routed satin column may sew otherwise (read back, it has other rails or pairs other points: it is kept) | M10 |
@@ -269,7 +270,7 @@ another.
 | `SC-I1112` | Info | Traced letters replaced by lettering (what lay inside a text marker of a picture, with both heights, the text and the font) | M14 |
 | `SC-W1113` | Warning | Text marker not used (without text, without an area, with every shape partly outside it, or with a font that is missing or unreadable), or one of its settings left unread | M14 |
 | `SC-W1114` | Warning | Shape crosses a text marker's edge (more than half inside it, and sewn as traced beside the lettering) | M14 |
-| `SC-W1115` | Warning | Lettering not the traced letters' size (set at the nearest height the font sews, or over a tenth of their height from their width) | M14 |
+| `SC-W1115` | Warning | Lettering not the traced letters' size (set at the nearest height the font sews, set smaller to fit their width, or over a tenth of their height from their width) | M14 |
 | `SC-I1116` | Info | Text sewn in an embroidery font (a text object under automatic digitizing, whose own typeface can't be read. The message has the font used, the height with its reason, and the longest line's length) | M14 |
 | `SC-W1117` | Warning | Lettering longer than its text's place (a line of a text object under automatic digitizing that is longer than the length its text most likely had, at the smallest height the font sews at) | M14 |
 | `SC-I1118` | Info | Font chosen by the letters' weight (a text marker without a font, set in the font nearest in weight to its traced letters among those that sew at their height, or a bold text object sewn in the bold font where it can. The message names the font and says why) | M14 |
@@ -307,3 +308,6 @@ another.
 | `SC-I1215` | Info | Photo has no subject to favour (none was found, or the search for it failed, and why) | M13 |
 | `SC-I1216` | Info | Picture taken for a photo (no style was given, so it is planned in the photo style) | M13 |
 | `SC-I1217` | Info | Photo's plain white ground left out (no style was given, and the photo is of a thing on paper) | M13 |
+| `SC-I1218` | Info | Patch laid in its threads (a photo of one, with `--style patch`; the message lists them) | M13 |
+| `SC-I1219` | Info | What lies round a patch left out (`--style patch`, on a light, plain backdrop) | M13 |
+| `SC-I1220` | Info | Drawing traced without grain (each pixel lay a little off its colour by chance, and a flat drawing was found under that) | M13 |

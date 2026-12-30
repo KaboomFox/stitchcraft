@@ -170,7 +170,7 @@ the bounds of the rules and the 2 limits of the cover's measure (M13.21), the ba
 the 4 limits of how thick a design sews (M13.29), how far outlines are smoothed (M13.52), how far an
 area lies under a part's satin column (M13.55), whether each thread is threaded once (M13.63), whether the
 pieces sewn as rows keep their rows' ends clear (M13.102), the stops before the longest jump threads (M13.105), whether a line's
-corners are mitred (M13.90), whether small letters keep their openings (M13.117), how tall the letters are that sew as lines (M13.142), whether small letters drawn in 2 shades sew in one (M13.143), whether frames sew as satin (M13.121), whether letters are joined at their foot (M13.122), whether thin letters and dots are kept (M13.126), whether lines sew clean (M13.127), how much of the plain paper is left out (M13.129), and whether each thread's shapes are ordered together (M13.108). The
+corners are mitred (M13.90), whether small letters keep their openings (M13.117), how tall the letters are that sew as lines (M13.142), whether small letters drawn in 2 shades sew in one (M13.143), whether fills that touch are turned apart (M13.149), whether frames sew as satin (M13.121), whether letters are joined at their foot (M13.122), whether thin letters and dots are kept (M13.126), whether lines sew clean (M13.127), how much of the plain paper is left out (M13.129), and whether each thread's shapes are ordered together (M13.108). The
 smoothing and the area under a column are off unless `--set` asks for them.
 The switch that sews an outline round each fill has a row since M13.28, in the offset's place. The switch that sews a shape's narrow parts as rows has a row since M13.97, after it. The dialog
 opens with
@@ -844,7 +844,7 @@ edits there. The other way was a setting in Design Settings. That border would f
 the line is deleted, and the filter run again.
 
 **What it goes round.** The paths VectorCraft gives a filter, each by its fills and its topmost stroke. Text and pictures aren't given, so a border round them
-needs outlines first, and the refusal says so (`SC-E0826`). The border has the darkest colour of the selection's fills and strokes.
+needs outlines first, and the refusal says so (`SC-E0827`). The border has the darkest colour of the selection's fills and strokes.
 
 **Its fabric.** The dialog's last row turns on the effect's `applique`. The border lies above the design, and the engine lays the fabric before what is
 drawn on it ([appliqué](algorithms/satin.md#appliqué)).
@@ -1383,7 +1383,7 @@ sections:
 
 | Row | Setting | Default |
 |---|---|---|
-| Font | `listed_font`, one of the 11 fonts listed for the plug-ins | Ink/Stitch Small Font |
+| Font | `listed_font`, one of the 12 fonts listed for the plug-ins | Ink/Stitch Small Font |
 | Size | `scale`, in percent of the font's size | 100 |
 | Align | `text_align` | `left` |
 | Letter, word and line spacing | `letter_spacing`, `word_spacing`, `line_height`, in millimetres | 0 |

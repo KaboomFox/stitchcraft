@@ -32,9 +32,9 @@ What a user can do with this version, before its first release. The entries belo
 - M16.12: the page that plays a design prints it at its real size (`REQ-RND-010`), to lay on the cloth. Its threads and its sewing time are on the print. The
   simple app opens it with **Print it at this size**. `stitch preview --title` names it.
 - M16.13: the simple app plays a design stitch by stitch with **Watch it sew**. `stitch preview -o OUT.json` gives a program the numbers for it
-  (`REQ-CLI-071`).
+  (`REQ-CLI-073`).
 - M2.12: a design plays stitch by stitch before it sews (`REQ-RND-008`). `stitch preview FILE -o OUT.html` writes a page that opens in any browser
-  without a network (`REQ-CLI-071`). An agent makes it with its tool `preview`, and VectorCraft exports it (`REQ-VC-045`). `--until N` draws a
+  without a network (`REQ-CLI-073`). An agent makes it with its tool `preview`, and VectorCraft exports it (`REQ-VC-045`). `--until N` draws a
   picture of the first N stitches (`REQ-RND-009`).
 - M17.5: a satin column drawn in VectorCraft starts with the underlay that suits its width (`REQ-VC-044`), as an automatic one has it. It had
   none before. `underlay_by_width` does it in any design (`REQ-SAT-038`), and a design that doesn't set it sews as it did.
@@ -50,20 +50,40 @@ What a user can do with this version, before its first release. The entries belo
 - M16.16: 39 more machines have profiles, with 87 hoops. They are of Baby Lock, BERNINA, Brother, Husqvarna Viking, Janome and PFAFF. Each names the maker's page its size is from
   (`REQ-PRF-005`). None has sewn for the project yet, and each says so. In the simple app a person picks the maker and then
   the machine by its name, and is told the smallest hoop their design fits. In VectorCraft the machine and its hoop are 2 menus, in place of one of profile ids (`REQ-VC-041`). The instructions of `stitch mcp` tell the agent to find out the machine before it plans. A profile in a report names its maker, and `stitch inspect` says the smallest hoop that holds a design in place of every profile.
+- M13.153: `stitch plan` takes a fifth less time over a picture, and over a third less where it took longest. The designs are the same
+  (`REQ-AUTO-274`).
+- M13.152: a letter that pokes out of a text marker sews once. It was sewn as it was traced and in the font as well, where the marker
+  was drawn a little tight (`REQ-AUTO-063`).
+- M13.151: small words of a picture sew in Glacial Tiny, a font for capital letters from 2.8 to 8.4 mm, now built into the plug-ins. A
+  marked word whose font is too wide for its place even at its smallest is set in the next that fits. A bold text object 4 to
+  12 mm in font size sews in Glacial Tiny, where it sewed in Small Font (`REQ-AUTO-081`, `REQ-AUTO-082`, `REQ-FONT-022`).
 - M16.9: in the simple app a person presses a spool and picks another of the machine's threads. `stitch plan`, `stitch lettering` and
   `stitch convert` have `--thread` for it, which moves no stitch (`REQ-CLI-068`), and `stitch convert` has `--preview`.
-- M17.10, its list of fonts: the dialog of StitchCraft Lettering has the 11 fonts to choose from. **Another font** takes a name, as
+- M13.150: a word of a picture that is sewn in a font stays in its place. A font wider than the picture's letters is set smaller until the
+  word fits, where it ran past both ends, off the edge of a badge (`REQ-AUTO-064`).
+- M17.10, its list of fonts: the dialog of StitchCraft Lettering has the 12 fonts to choose from. **Another font** takes a name, as
   **Font** did, and a document made before sews as it did (`REQ-VC-040`).
+- M13.146: `stitch plan --style patch` sews a photo of a sewn patch in the few threads the patch was sewn in. It tells light and shade
+  from thread and leaves out the table round the patch ([how](docs/src/user/how-to/sew-a-photo.md#a-photo-of-a-patch), `REQ-CLI-059`,
+  `REQ-CLI-060`, `REQ-CLI-061`).
 - M16.5: the simple app sews a name. A person types it, sees it sewn in 8 letterings at once and presses one. `stitch lettering` has
   `--fit`, which makes a text too large for the hoop smaller, and `--turn` (`REQ-FONT-072`), and its report says the letters' height
   and the heights the font sews at. The app's installers bring the fonts.
 - M6.20: the browser demo's editor is VectorCraft 0.27.0, the web editor VectorCraft publishes with its release, checked against
   its SHA-256. It stayed at 0.24.1 before. Its module is published packed, and the page unpacks it as it arrives
   ([browser distribution](docs/src/design/vectorcraft-integration.md#browser-distribution)).
+- M13.149: areas of a drawing that touch sew their rows at angles 30 degrees or more apart, so 2 areas of like colour are told apart.
+  Letters and thin lines keep their rows, and so do photos. `--set auto_turn_fills=false` sews every fill level, as before
+  (`REQ-AUTO-280`, `REQ-AUTO-281`, `SC-I0937`).
+  Golden files: `testsheets/TS-13A.pes` to `TS-13D.pes` change, since the digitized halves' fills that touch are turned apart. TS-13A
+  sews 23,804 stitches for 23,634, TS-13B 14,520 for 14,342, TS-13C 9,638 for 9,633 and TS-13D 19,527 for 19,518.
+  The traced pear changes too, whose 3 greens touch.
 - M13.144: a flat drawing with 2 yellows or 2 blacks that look the same in thread sews them in one, and needs a spool less.
   `--keep-colour` with one of them keeps both (`REQ-CLI-058`).
 - M13.141: the plain paper round a photographed patch is left out when the patch fills the picture to its sides and the paper
   shows only in the corners (`REQ-CLI-047`).
+- M13.131: `stitch` no longer takes a logo with grain for a photo. Programs that make pictures leave such noise, and so do scans. It is taken off, and the
+  logo is traced in its own few colours. `SC-I1220` says so (`REQ-CLI-070`, [grain in a drawing](docs/src/design/image-to-embroidery.md#grain-in-a-drawing)).
 - M16.4: `stitch plan --size` sews a drawing at another size too, `--size hoop` as large as the hoop holds, and `--turn` turns the
   design in the hoop (`REQ-CLI-056`, `REQ-CLI-057`). The simple app offers both for every design.
 - M16.2: the simple app has a disk to install from on macOS and a setup program on Windows. The `installer` workflow makes both.

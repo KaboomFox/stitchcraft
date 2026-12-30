@@ -9,6 +9,6 @@ sheet = "TS-13B"
 profile = "brother-pe800-5x7"
 
 [expect]
-size_mm = [110.057520, 148.052917]
+size_mm = [110.052917, 148.052917]
 diagnostics = []
 golden = ["golden/testsheets/TS-13B.pes"]

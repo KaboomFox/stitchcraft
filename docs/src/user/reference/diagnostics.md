@@ -106,7 +106,7 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-I0818`](#sc-i0818) | Info | Ink/Stitch file from an older version, read as Ink/Stitch updates it |
 | [`SC-E0819`](#sc-e0819) | Error | More than one origin or stop position |
 | [`SC-E0820`](#sc-e0820) | Error | VectorCraft selection not routed |
-| [`SC-E0826`](#sc-e0826) | Error | VectorCraft patch border not drawn |
+| [`SC-E0827`](#sc-e0827) | Error | VectorCraft patch border not drawn |
 | [`SC-E0821`](#sc-e0821) | Error | VectorCraft tartan's sett not set |
 | [`SC-E0824`](#sc-e0824) | Error | Hoop of another machine |
 | [`SC-W0804`](#sc-w0804) | Warning | Element geometry invalid or out of range |
@@ -163,6 +163,7 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-I0934`](#sc-i0934) | Info | Details sewn first |
 | [`SC-I0935`](#sc-i0935) | Info | Small letters sewn as lines |
 | [`SC-I0936`](#sc-i0936) | Info | Small letters sewn in one shade |
+| [`SC-I0937`](#sc-i0937) | Info | Fills not turned apart |
 | [`SC-E1001`](#sc-e1001) | Error | Nothing to route |
 | [`SC-I1002`](#sc-i1002) | Info | Element left out of the route |
 | [`SC-W1003`](#sc-w1003) | Warning | Piece of a routed satin column may sew otherwise |
@@ -219,6 +220,9 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-I1215`](#sc-i1215) | Info | Photo has no subject to favour |
 | [`SC-I1216`](#sc-i1216) | Info | Picture taken for a photo |
 | [`SC-I1217`](#sc-i1217) | Info | Photo's plain white ground left out |
+| [`SC-I1218`](#sc-i1218) | Info | Patch laid in its threads |
+| [`SC-I1219`](#sc-i1219) | Info | What lies round a patch left out |
+| [`SC-I1220`](#sc-i1220) | Info | Drawing traced without grain |
 
 ## SC-E0004
 
@@ -1379,7 +1383,7 @@ The message says which. Select the satin columns or the running stitches to rout
 StitchCraft's Satin or Stroke effect on the paths themselves rather than on their group. Keep one start
 marker and one end marker in the selection.
 
-## SC-E0826
+## SC-E0827
 
 **Error** — VectorCraft patch border not drawn
 
@@ -1405,11 +1409,11 @@ register's colour letters and a count of threads.
 
 **Error** — Hoop of another machine
 
-StitchCraft Design Settings and the exporters in VectorCraft have a menu of machines and one of hoops. The second lists the hoops of
-every machine, since a menu there can't depend on another. The machine chosen hasn't the hoop chosen, so nothing was changed or written:
-a design planned for another hoop could sew into the frame.
+StitchCraft Design Settings and the exporters in VectorCraft have a menu of machines and one of hoops. The second
+lists every machine's hoops, since a menu there can't depend on another. The machine chosen doesn't have the hoop
+chosen, so nothing was changed or written: a design planned for another hoop could sew into the frame.
 
-The message names both, and the hint the hoops the machine has. Choose one of them, or `usual`, the machine's largest.
+The message names both, and the hint the machine's hoops. Choose one of them, or `usual`, the largest.
 
 ## SC-W0804
 
@@ -2233,6 +2237,16 @@ It also says so when finding such letters needed more than the work budget: then
 Nothing needs doing. To see both shades, make the design larger. To sew each shade as it is drawn, set
 `auto_whole_letters` to `false`.
 
+## SC-I0937
+
+**Info** — Fills not turned apart
+
+Areas that touch sew their rows at angles 30° or more apart. Finding those angles needed more work than the
+budget allows, so every fill sews at the angle its shape sets, level unless `auto_fill_angle` says otherwise.
+
+Nothing needs doing: the design sews as it would with `auto_turn_fills` off. A picture traced in fewer colours
+has fewer shapes and needs less work.
+
 ## SC-E1001
 
 **Error** — Nothing to route
@@ -2466,8 +2480,9 @@ and name a font that is there with `font=NAME` after the text in double quotes.
 **Warning** — Shape crosses a text marker's edge
 
 Shapes lie more than half inside a text marker and cross its edge. Only what lies wholly inside a
-marker is replaced, so they sew as they were traced, beside the lettering. They may be letters the
-marker doesn't reach round, or letters the tracing joined to something outside it.
+marker is replaced, and a letter at its edge in the thread and the row of the others. So these sew as they
+were traced, beside the lettering. They may be letters the tracing joined to something outside the marker,
+letters in another thread, or parts of the picture behind the text.
 
 The message counts them. Draw the marker round every letter of the text and round nothing else,
 or part the joined shapes in the drawing first.
@@ -2478,12 +2493,13 @@ or part the joined shapes in the drawing first.
 
 The lettering that replaced a picture's traced letters isn't their size. The letters are shorter
 or taller than the font sews, and the text is set at the nearest height it does sew. Or the font's
-letters are much narrower or wider than the traced ones, and spreading them by up to half their
-height, or closing them up by a tenth, didn't make the text as wide.
+letters are much narrower than the traced ones, and spreading them by up to half their height didn't
+make the text as wide. Or they are much wider, and closing them up by a tenth wasn't enough, so the
+text is set smaller to fit, down to the smallest height the font sews.
 
 The message gives both heights and both widths. The lettering is centred on the traced letters,
-and may reach past them or leave room. Choose a font that sews at the letters' height, or sew the
-design larger.
+and may reach past them or leave room. Choose a font that sews at the letters' height and is about as
+wide, or sew the design larger.
 
 ## SC-I1116
 
@@ -2525,11 +2541,12 @@ height. A bold font sews bold letters, and a light one light letters.
 
 The message gives the letters' height and how wide their strokes are in heights, and names the font
 with its own width. When the nearest font in weight doesn't sew that small or that large, it says
-so, and from what height that font sews. Nothing needs doing. To choose yourself, name a font with
+so, and from what height that font sews. When that font is too wide for the place of the letters, even
+at its smallest, the message says so, and the next that fits is taken. Nothing needs doing. To choose yourself, name a font with
 `font=NAME` after the text in double quotes.
 
 For a text object under automatic digitizing, which has no traced letters, a bold weight chooses
-the bold font when it sews every line at its size. The message says so, or gives the font size
+the boldest font that sews every line at its size. The message says so, or gives the font size
 from which the bold font sews.
 
 ## SC-I1119
@@ -2928,7 +2945,7 @@ Nothing to do for a photo of a place, which has no subject. If yours has one, cr
 The picture was given without a style and `stitch` took it for a photo, so it is laid and planned as with
 `--style photo`: every shape is filled, its largest area is sewn too, and it is planned again where it sews thick.
 
-If it is a logo, give `--style logo`.
+If it is a logo, give `--style logo`. If it is a photo of a sewn patch, `--style patch` sews it in the patch's own few threads.
 
 ## SC-I1217
 
@@ -2941,3 +2958,35 @@ the paper isn't sewn, nor its soft shadows. All the colours are picked from the 
 Paper that the thing encloses sews. A white thing can lose parts to the paper: look at the preview.
 
 To sew the paper too, give `--style photo`. If it is a logo, give `--style logo`.
+
+## SC-I1218
+
+**Info** — Patch laid in its threads
+
+With `--style patch` a picture is read as a patch that was sewn: light, shade and the shine of satin are told from its
+threads, and it is laid flat in those. The message lists them, the one that covers most first. A photo of a patch
+has many more colours than the patch has threads.
+
+2 threads of nearly one hue can be read as one, and so can a colour that only a few tiny details have. Name a pixel of
+what is missing with `--keep-colour X,Y`. Ask for fewer threads with `--colours`.
+
+## SC-I1219
+
+**Info** — What lies round a patch left out
+
+With `--style patch` what lies round the patch isn't sewn: a light, nearly grey backdrop that reaches the picture's edge, and
+the patch's soft shadow on it. The patch then fills the size asked for.
+
+A white border on a white backdrop can go with it: look at the preview. Crop the picture to the patch, or
+give `--style logo`.
+
+## SC-I1220
+
+**Info** — Drawing traced without grain
+
+Each pixel of the picture lies a little off its colour, by chance. Programs that make pictures leave such grain, and so do
+scans. `stitch` took it off, found a flat drawing under it, such as a logo, and traced that in the colours it is drawn in
+(`SC-I1213`). With the grain left on, the drawing would have been taken for a photo and sewn in blends of its grain.
+
+Details fainter than about 3 times the grain go with it: compare the preview with the picture. If it is a photo, give
+`--style photo`.

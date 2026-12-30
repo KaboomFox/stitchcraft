@@ -12,7 +12,7 @@
 //!
 //! `--thread` sews other threads than the file's (`REQ-CLI-068`), and `--preview` draws what comes out. So a finished design takes
 //! the threads a person has without being planned again, which a photo needs up to a minute for.
-//! `--turn` and `--scale` fit a design that a person bought to their hoop (`REQ-CLI-070`).
+//! `--turn` and `--scale` fit a design that a person bought to their hoop (`REQ-CLI-072`).
 
 use std::fmt::Write as _;
 use std::path::Path;
@@ -231,7 +231,7 @@ mod tests {
     }
 
     #[test]
-    fn req_cli_070_a_finished_file_is_turned_and_made_smaller_stitch_for_stitch() {
+    fn req_cli_072_a_finished_file_is_turned_and_made_smaller_stitch_for_stitch() {
         let dir = TempDir::new("convert");
         let source = conformance("golden/plans/patch.pes");
         let made = |scale: Option<f64>, turn: Option<Turn>| {

@@ -215,6 +215,83 @@ fn req_auto_063_a_shape_that_crosses_the_markers_edge_stays() {
 }
 
 #[test]
+fn req_auto_063_a_letter_that_crosses_the_markers_edge_is_taken_out_with_the_hole_it_leaves() {
+    // The marker ends inside the second letter. A bar of another thread crosses its edge in the letters' row.
+    let ground = fill(
+        "ground",
+        vec![rect(0.0, 0.0, 50.0, 80.0), rect(10.0, 30.0, 18.0, 50.0), rect(22.0, 30.0, 32.0, 50.0), rect(19.0, 35.0, 30.0, 36.0)],
+        WHITE,
+    );
+    let bar = fill("bar", vec![rect(19.0, 35.0, 30.0, 36.0)], Rgb::new(0, 120, 0));
+    let mut elements = vec![ground, bar.clone()];
+    elements.extend(letters(32.0));
+    elements.push(marker("stitch:text ab", 28.0));
+    let (after, said) = replaced(design(elements));
+    // The background keeps the bar's hole alone, and the bar stays. The text is as wide as both letters.
+    assert_eq!(ids(&after), ["ground", "bar", A, B]);
+    assert_eq!(after.elements()[0], fill("ground", vec![rect(0.0, 0.0, 50.0, 80.0), rect(19.0, 35.0, 30.0, 36.0)], WHITE));
+    assert_eq!(after.elements()[1], bar);
+    near(&points(&after, A), &[(10.0, 30.0), (18.0, 50.0)]);
+    near(&points(&after, B), &[(20.0, 30.0), (32.0, 50.0)]);
+    assert!(said[0].contains("`m`: 4 traced outlines, 20.0 mm tall, are replaced"), "{said:?}");
+}
+
+#[test]
+fn req_auto_063_a_letter_at_the_edge_has_its_middle_inside_and_stands_in_the_row() {
+    // Whether the second shape, of `ring` in red, is taken out by a marker that ends at x `right`.
+    let goes = |ring: Subpath, right: f64| {
+        let elements = vec![fill("l1", vec![rect(10.0, 30.0, 18.0, 50.0)], RED), fill("l2", vec![ring], RED), marker("stitch:text ab", right)];
+        !ids(&replaced(design(elements)).0).contains(&"l2")
+    };
+    // Its middle lies at x 27, wherever its outline starts.
+    let turned = |x0: f64, x1: f64| rect(x1, 50.0, x0, 30.0);
+    for ring in [rect(22.0, 30.0, 32.0, 50.0), turned(22.0, 32.0)] {
+        assert!(goes(ring.clone(), 27.1) && !goes(ring, 26.9));
+    }
+    // A bar through both letters that reaches out at both ends has no point inside, and is no letter.
+    assert!(!goes(rect(2.0, 35.0, 45.0, 36.0), 40.0));
+    // It may stand a tenth of the letters' height past their row, 2 mm, above and below.
+    assert!(goes(rect(22.0, 28.01, 32.0, 50.0), 30.0) && !goes(rect(22.0, 27.99, 32.0, 50.0), 30.0));
+    assert!(goes(rect(22.0, 30.0, 32.0, 51.99), 30.0) && !goes(rect(22.0, 30.0, 32.0, 52.01), 30.0));
+}
+
+#[test]
+fn req_auto_063_the_hole_of_a_letter_at_the_edge_lies_within_a_tenth_of_a_millimetre_of_it() {
+    // The outlines left in the background when its hole lies `off` mm off the second letter's side `side`.
+    let left = |off: f64, side: usize| {
+        let mut sides = [22.0, 30.0, 32.0, 50.0];
+        sides[side] += off;
+        let hole = rect(sides[0], sides[1], sides[2], sides[3]);
+        let mut elements = vec![fill("ground", vec![rect(0.0, 0.0, 50.0, 80.0), hole], WHITE)];
+        elements.extend(letters(32.0));
+        elements.push(marker("stitch:text ab", 28.0));
+        replaced(design(elements)).0.elements()[0].shape.path().subpaths.len()
+    };
+    for side in 0..4 {
+        assert_eq!([left(0.09, side), left(-0.09, side), left(0.11, side), left(-0.11, side)], [1, 1, 2, 2], "{side}");
+    }
+}
+
+#[test]
+fn req_auto_063_a_letter_at_the_edge_stops_with_the_budget() {
+    let font = test_font();
+    let mut least = None;
+    for allowed in 0..20_000 {
+        let budget = Budget { max_work: allowed, ..Budget::DEFAULT };
+        let mut elements = letters(32.0);
+        elements.push(marker("stitch:text ab", 28.0));
+        match pictures::replace(design(elements), &[], &mut |_, _| Found::Font(Rc::clone(&font)), &mut BTreeSet::new(), &budget) {
+            Ok(_) => {
+                least = Some(allowed);
+                break;
+            }
+            Err(failed) => assert_eq!(failed.code, Code::BudgetExhausted, "{allowed}"),
+        }
+    }
+    assert!(least.is_some_and(|least| least > 50), "{least:?}");
+}
+
+#[test]
 fn req_auto_063_a_name_marks_text_and_an_object_drawn_twice_is_one_marker() {
     assert_eq!(MARKER, "stitch:text");
     assert_eq!(pictures::note("stitch:text SAMPLE PATCH"), Some("SAMPLE PATCH"));
@@ -314,13 +391,6 @@ fn req_auto_064_the_letters_spread_and_close_up_within_limits_and_are_centred() 
     near(&points(&after, B), &[(34.0, 30.0), (46.0, 50.0)]);
     assert_eq!(said.len(), 2, "{said:?}");
     assert!(said[1].contains("is 20.0 mm tall and 32.0 mm wide, where the traced letters are 20.0 mm tall and 40.0 mm wide"), "{said:?}");
-    // Traced 17.9 mm wide, they close up by the 2 mm allowed, to 20 mm, and reach 1.05 mm past each side.
-    let mut elements = letters(27.9);
-    elements.push(marker("stitch:text ab", 40.0));
-    let (after, said) = replaced(design(elements));
-    near(&points(&after, A), &[(8.95, 30.0), (16.95, 50.0)]);
-    near(&points(&after, B), &[(16.95, 30.0), (28.95, 50.0)]);
-    assert!(said.len() == 2 && said[1].starts_with("warning SC-W1115: "), "{said:?}");
     // A letter of no width stands in the middle of the traced letters.
     let mut elements = letters(32.0);
     elements.push(marker("stitch:text i", 40.0));
@@ -338,6 +408,45 @@ fn req_auto_064_the_letters_spread_and_close_up_within_limits_and_are_centred() 
     let (after, said) = replaced(design(elements));
     near(&points(&after, "m:0-svg:pa:stroke"), &[(17.0, 30.0), (25.0, 50.0)]);
     assert_eq!(said.len(), 1, "{said:?}");
+}
+
+#[test]
+fn req_auto_064_a_text_too_wide_with_its_gaps_closed_is_set_smaller_until_it_fits() {
+    // Traced 18.1 mm wide, "ab" closes up by the 2 mm allowed to 20 mm, a tenth of the letters' height too
+    // wide at the most: it stays as tall as they are.
+    let fitted = |right: f64, text: &str| {
+        let mut elements = letters(right);
+        elements.push(marker(text, 40.0));
+        replaced(design(elements))
+    };
+    let (after, said) = fitted(28.1, "stitch:text ab");
+    near(&points(&after, A), &[(9.05, 30.0), (17.05, 50.0)]);
+    assert_eq!(said.len(), 1, "{said:?}");
+    // Traced 17.9 mm wide, that is too wide. With gaps a tenth of its own height closer it is as wide as it is
+    // tall, so it is set 17.9 mm tall, and stands in the middle of the traced letters.
+    let (after, said) = fitted(27.9, "stitch:text ab");
+    near(&points(&after, A), &[(10.0, 31.05), (17.16, 48.95)]);
+    near(&points(&after, B), &[(17.16, 31.05), (27.9, 48.95)]);
+    assert_eq!(said.len(), 2, "{said:?}");
+    assert!(
+        said[1].starts_with("warning SC-W1115: ")
+            && said[1].contains("is 17.9 mm tall and 17.9 mm wide, where the traced letters are 20.0 mm tall and 17.9 mm wide"),
+        "{said:?}"
+    );
+    // The scale is cut to a tenth of a percent, 177.7 % for 17.777 mm, and the gaps take what is left.
+    let (after, _) = fitted(27.777, "stitch:text ab");
+    near(&points(&after, A), &[(10.0, 31.115), (17.108, 48.885)]);
+    // 5 letters are 24 mm wide at the font's size and close up by 4: 12.1 mm needs 60.5 %. 7 need 43.2 %,
+    // and the font sews no smaller than 50 %: they reach past both ends of the traced letters.
+    let (after, said) = fitted(22.1, "stitch:text aaaaa");
+    near(&points(&after, A), &[(10.0, 36.975), (12.42, 43.025)]);
+    assert!(said.len() == 2 && said[1].contains("is 6.0 mm tall and 12.1 mm wide"), "{said:?}");
+    // Letters that start 2 mm along sew as wide, and fit as the others do: by what they sew.
+    let (after, _) = fitted(22.1, "stitch:text vvvvv");
+    near(&points(&after, "m:0-svg:pv:stroke"), &[(10.0, 36.975), (12.42, 43.025)]);
+    let (after, said) = fitted(22.1, "stitch:text aaaaaaa");
+    near(&points(&after, A), &[(9.05, 37.5), (11.05, 42.5)]);
+    assert!(said.len() == 2 && said[1].contains("is 5.0 mm tall and 14.0 mm wide"), "{said:?}");
 }
 
 #[test]
@@ -380,9 +489,9 @@ fn req_auto_064_letters_the_font_cannot_sew_as_tall_are_set_at_its_nearest_heigh
     let mut elements = vec![fill("l1", vec![rect(10.0, 30.0, 10.8, 32.0)], RED), fill("l2", vec![rect(11.0, 30.0, 12.2, 32.0)], RED)];
     elements.push(marker("stitch:text ab", 40.0));
     let (after, said) = replaced(design(elements));
-    near(&points(&after, A)[..1], &[(8.45, 28.5)]);
+    near(&points(&after, A)[..1], &[(8.6, 28.5)]);
     assert!(
-        said[0].starts_with("warning SC-W1106: The scale 20 % is outside") && said[2].contains("is 5.0 mm tall and 5.3 mm wide, where"),
+        said[0].starts_with("warning SC-W1106: The scale 20 % is outside") && said[2].contains("is 5.0 mm tall and 5.0 mm wide, where"),
         "{said:?}"
     );
     // The scale is found to a tenth of a percent.
@@ -486,11 +595,11 @@ fn req_auto_065_a_line_drawn_through_the_letters_marks_them_and_the_text_follows
         ["info SC-I1112: The text marker `m`: 2 traced outlines, 20.0 mm tall, are replaced by the text \"ab\" in the font `test`, 20.0 mm tall."]
     );
     // What lies further from the line than half its width, or past an end of it, is not inside.
-    let wide = fill("wide", vec![rect(4.9, 40.0, 30.0, 42.0)], RED);
+    let wide = fill("wide", vec![rect(4.9, 40.0, 30.0, 42.0)], WHITE);
     let edge = fill("edge", vec![rect(5.0, 44.0, 35.0, 46.0)], RED);
-    let past = fill("past", vec![rect(15.0, 90.0, 25.0, 100.1)], RED);
+    let past = fill("past", vec![rect(15.0, 90.0, 25.0, 100.1)], WHITE);
     let ends = fill("ends", vec![rect(15.0, 0.0, 25.0, 4.0), rect(15.0, 96.0, 25.0, 100.0)], RED);
-    let before = fill("before", vec![rect(15.0, -0.1, 25.0, 4.0)], RED);
+    let before = fill("before", vec![rect(15.0, -0.1, 25.0, 4.0)], WHITE);
     let mut elements = vec![wide, edge, past, ends, before];
     elements.push(down("stitch:text ab"));
     let (after, _) = replaced(design(elements));
@@ -539,6 +648,26 @@ fn req_auto_065_on_an_arc_each_letter_is_turned_and_stands_between_the_traced_le
     // The foot of the last letter is on the baseline to a hundredth of a millimetre: the baseline goes on
     // past the text, and no glyph stands past its end on a straight line.
     assert!((radius(points(&after, B)[1]) - 35.0).abs() < 0.015, "{}", radius(points(&after, B)[1]));
+    // Too wide for its place, a text is set smaller and its feet move out, where the arc has more room. "aaaaa"
+    // is 24 mm wide at the font's size and closes up to 20, and the traced letters have 18 degrees. It ends
+    // where they do, and is as tall as fits a baseline between their edges.
+    let narrow = |letters: [Element; 2], arc: &[(f64, f64)]| {
+        let [first, second] = letters;
+        let (after, said) = replaced(design(vec![first, second, line("m", Some("stitch:text aaaaa"), vec![subpath(arc, false)], 12.0, BLUE)]));
+        assert!(said.len() == 2 && said[1].starts_with("warning SC-W1115: "), "{said:?}");
+        let (first, last) = (points(&after, A), points(&after, "m:4-svg:pa:stroke"));
+        (radius(first[0]), radius(first[1]), round(first[0]), round(last[1]))
+    };
+    let (top, foot, from, to) = narrow([fill("l1", vec![bent(20, 26)], RED), fill("l2", vec![bent(28, 38)], RED)], &arc);
+    // A height h fits when 2 h is the length of 18 degrees at the radius 40 - h / 2: h is 5.83.
+    assert!((top - foot - 5.83).abs() < 0.1 && ((top + foot) / 2.0 - 40.0).abs() < 0.1, "{top} {foot}");
+    assert!((from - 20.0).abs() < 1.5 && (to - 38.0).abs() < 1.5, "{from} {to}");
+    // Drawn the other way the letters' tops point inwards, and a smaller text's feet move in, where the arc has
+    // less room: 18 degrees at the radius 40 + h / 2, so h is 6.82.
+    let back: Vec<(f64, f64)> = arc.iter().rev().copied().collect();
+    let (top, foot, from, to) = narrow([fill("l1", vec![bent(20, 26)], RED), fill("l2", vec![bent(28, 38)], RED)], &back);
+    assert!((foot - top - 6.82).abs() < 0.1 && ((top + foot) / 2.0 - 40.0).abs() < 0.1, "{top} {foot}");
+    assert!((from - 38.0).abs() < 1.5 && (to - 20.0).abs() < 1.5, "{from} {to}");
     // Traced letters far apart: the text spreads by the 5 mm allowed and is centred between their ends,
     // at 45 degrees round, within half a degree.
     let apart = vec![

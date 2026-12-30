@@ -38,6 +38,10 @@ use stitchcraft_testkit::temp::TempDir;
 #[path = "picture/documents.rs"]
 mod documents;
 use documents::{colourful, letters, paper, spots, stacks};
+#[path = "picture/grain.rs"]
+mod grain;
+#[path = "picture/patches.rs"]
+mod patches;
 
 /// Set, the program is VectorCraft's stand-in, and keeps what it is given in the file the variable names.
 const STAND_IN: &str = "STITCHCRAFT_TEST_VECTORCRAFT_KEEPS";
@@ -191,6 +195,10 @@ const TESTS: &[(&str, fn())] = &[
     ("req_auto_274_a_picture_sews_its_spots_first_and_its_document_as_told", req_auto_274_a_picture_sews_its_spots_first_and_its_document_as_told),
     ("req_cli_042_a_drawing_is_traced_with_its_rims_painted_over", req_cli_042_a_drawing_is_traced_with_its_rims_painted_over),
     (
+        "diag_sc_i1220_a_drawing_with_grain_is_traced_without_it_and_said_to_be",
+        diag_sc_i1220_a_drawing_with_grain_is_traced_without_it_and_said_to_be,
+    ),
+    (
         "req_cli_058_a_drawing_is_traced_in_one_of_2_colours_that_look_the_same_in_thread",
         req_cli_058_a_drawing_is_traced_in_one_of_2_colours_that_look_the_same_in_thread,
     ),
@@ -223,14 +231,15 @@ fn main() -> ExitCode {
         return stand_in(&args);
     }
     if args.iter().any(|arg| arg == "--list") {
-        for (name, _) in TESTS.iter().chain(MODELS) {
+        for (name, _) in TESTS.iter().chain(patches::TESTS).chain(MODELS) {
             println!("{name}: test");
         }
         return ExitCode::SUCCESS;
     }
     let given = |flag: &str| args.iter().any(|arg| arg == flag);
     let (only_ignored, with_ignored) = (given("--ignored"), given("--include-ignored"));
-    let mut run: Vec<&(&str, fn())> = if only_ignored { Vec::new() } else { TESTS.iter().filter(|(name, _)| chosen(name, &args)).collect() };
+    let mut run: Vec<&(&str, fn())> =
+        if only_ignored { Vec::new() } else { TESTS.iter().chain(patches::TESTS).filter(|(name, _)| chosen(name, &args)).collect() };
     let models: Vec<&(&str, fn())> = MODELS.iter().filter(|(name, _)| chosen(name, &args)).collect();
     let ignored = if only_ignored || with_ignored {
         run.extend(&models);
@@ -666,7 +675,7 @@ fn diag_sc_i1216_a_picture_taken_for_a_photo_says_so_and_how_to_choose() {
     let expected: &[&str] = if cfg!(feature = "cutout") {
         &[
             "info SC-I1216: No style was given, and the picture was taken for a photo, so it is planned in the photo style.",
-            "  hint: If the picture is a logo, give --style logo.",
+            "  hint: If the picture is a logo, give --style logo. If it is a photo of a sewn patch, give --style patch.",
         ]
     } else {
         &[]
@@ -1274,6 +1283,12 @@ fn req_cli_058_a_drawing_is_traced_in_one_of_2_colours_that_look_the_same_in_thr
     let (steps, said) = traced(&["--keep-colour", "#fdd527"]);
     assert!(steps.contains("252 210  19") && steps.contains("253 213  39"), "{steps}");
     assert!(said.contains("in 3 colours of its own") && !said.contains("look the same"), "{said}");
+}
+
+fn diag_sc_i1220_a_drawing_with_grain_is_traced_without_it_and_said_to_be() {
+    if cfg!(feature = "cutout") {
+        grain::told_and_cleaned();
+    }
 }
 
 fn diag_sc_i1213_a_drawing_says_each_of_its_colours_and_the_thread_nearest_it() {

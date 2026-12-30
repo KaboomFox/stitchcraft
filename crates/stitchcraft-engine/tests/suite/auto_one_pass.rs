@@ -20,7 +20,7 @@ use stitchcraft_engine::design::{Design, DesignSettings, Element};
 use stitchcraft_engine::testsheets::SHEETS;
 use stitchcraft_plan::{Rgb, Role, StitchPlan, Thread, profiles};
 use stitchcraft_testkit::designs::{
-    self, PAST_THE_RAILS, along, automatic, columns, fill, in_place, line, outlined, planned, polylines, rings, whole_lines, widened,
+    self, PAST_THE_RAILS, along, automatic, columns, fill, in_place, level, line, outlined, planned, polylines, rings, whole_lines, widened,
 };
 
 type Pt = (f64, f64);
@@ -220,9 +220,10 @@ fn shown(plan: &StitchPlan, id: &str) -> f64 {
     own.iter().filter(|cell| top.get(cell) == Some(&true)).count() as f64 / own.len().max(1) as f64
 }
 
-/// The sew-out piece with its navy line `width` mm wide, each shape with `params`.
+/// The sew-out piece with its navy line `width` mm wide, each shape with `params`, in level rows,
+/// as it was sewn.
 fn lined(width: f64, params: &[(&str, &str)]) -> Vec<Element> {
-    let shape = |id: &str, rings: &[&[Pt]], thread: &Thread| automatic(fill(id, rings, thread, params));
+    let shape = |id: &str, rings: &[&[Pt]], thread: &Thread| level(automatic(fill(id, rings, thread, params)));
     vec![
         shape("dark", &[&rect(2.0, 2.0, 58.0, 42.0)], &NAVY),
         shape("line", &[&rect(16.0 - width, 12.0 - width, 44.0 + width, 32.0 + width), &hole(16.0, 12.0, 44.0, 32.0)], &NAVY),

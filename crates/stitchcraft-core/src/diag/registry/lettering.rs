@@ -187,8 +187,9 @@ macro_rules! lettering_codes {
         TextMarkerNotUsed = "SC-W1113", Warning, "Text marker not used";
 
         /// Shapes lie more than half inside a text marker and cross its edge. Only what lies wholly inside a
-        /// marker is replaced, so they sew as they were traced, beside the lettering. They may be letters the
-        /// marker doesn't reach round, or letters the tracing joined to something outside it.
+        /// marker is replaced, and a letter at its edge in the thread and the row of the others. So these sew as they
+        /// were traced, beside the lettering. They may be letters the tracing joined to something outside the marker,
+        /// letters in another thread, or parts of the picture behind the text.
         ///
         /// The message counts them. Draw the marker round every letter of the text and round nothing else,
         /// or part the joined shapes in the drawing first.
@@ -196,12 +197,13 @@ macro_rules! lettering_codes {
 
         /// The lettering that replaced a picture's traced letters isn't their size. The letters are shorter
         /// or taller than the font sews, and the text is set at the nearest height it does sew. Or the font's
-        /// letters are much narrower or wider than the traced ones, and spreading them by up to half their
-        /// height, or closing them up by a tenth, didn't make the text as wide.
+        /// letters are much narrower than the traced ones, and spreading them by up to half their height didn't
+        /// make the text as wide. Or they are much wider, and closing them up by a tenth wasn't enough, so the
+        /// text is set smaller to fit, down to the smallest height the font sews.
         ///
         /// The message gives both heights and both widths. The lettering is centred on the traced letters,
-        /// and may reach past them or leave room. Choose a font that sews at the letters' height, or sew the
-        /// design larger.
+        /// and may reach past them or leave room. Choose a font that sews at the letters' height and is about as
+        /// wide, or sew the design larger.
         LetteringUnlikeTracedLetters = "SC-W1115", Warning, "Lettering not the traced letters' size";
 
         /// Automatic digitizing sewed a text object, an SVG file's `<text>` or a VectorCraft document's point
@@ -234,11 +236,12 @@ macro_rules! lettering_codes {
         ///
         /// The message gives the letters' height and how wide their strokes are in heights, and names the font
         /// with its own width. When the nearest font in weight doesn't sew that small or that large, it says
-        /// so, and from what height that font sews. Nothing needs doing. To choose yourself, name a font with
+        /// so, and from what height that font sews. When that font is too wide for the place of the letters, even
+        /// at its smallest, the message says so, and the next that fits is taken. Nothing needs doing. To choose yourself, name a font with
         /// `font=NAME` after the text in double quotes.
         ///
         /// For a text object under automatic digitizing, which has no traced letters, a bold weight chooses
-        /// the bold font when it sews every line at its size. The message says so, or gives the font size
+        /// the boldest font that sews every line at its size. The message says so, or gives the font size
         /// from which the bold font sews.
         FontChosenByWeight = "SC-I1118", Info, "Font chosen by the letters' weight";
 

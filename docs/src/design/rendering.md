@@ -121,7 +121,7 @@ are escaped for the place they stand in. `Playback::json` gives the same numbers
 
 | Who asks | How |
 |---|---|
-| A person at a command line | `stitch preview FILE -o OUT.html` (`REQ-CLI-071`) |
+| A person at a command line | `stitch preview FILE -o OUT.html` (`REQ-CLI-073`) |
 | An agent | the tool `preview`, which is that command. The answer has the picture of the file |
 | A person in the simple app | **Watch it sew**, which draws the numbers of `stitch preview -o FILE.json` in the app's window |
 | A person in VectorCraft | the exporter `<ns>.playback` (`REQ-VC-045`) |

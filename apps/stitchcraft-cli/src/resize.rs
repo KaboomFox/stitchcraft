@@ -184,7 +184,7 @@ mod tests {
     }
 
     #[test]
-    fn req_cli_070_a_finished_file_changes_its_size_by_a_tenth_and_no_more() {
+    fn req_cli_072_a_finished_file_changes_its_size_by_a_tenth_and_no_more() {
         assert_eq!([percent("90"), percent(" 110 % "), percent("97.5%")].map(Result::ok), [Some(90.0), Some(110.0), Some(97.5)]);
         for refused in ["89.9", "110.1", "0", "-100", "NaN", "inf", "", "large"] {
             assert!(percent(refused).is_err(), "{refused}");

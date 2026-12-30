@@ -7,17 +7,17 @@ emblem.svg
       x -24.9 to 24.9 mm, y -24.9 to 24.9 mm
       svg:navy:fill digitized automatically
    2. "Fill 1, White" (svg:disc), fill
-      820 stitches, 1 jump, 0 trims, the longest stitch 4.3 mm, in #f0f0f0
-      x -12.9 to 12.9 mm, y -18.9 to 6.8 mm
+      835 stitches, 1 jump, 0 trims, the longest stitch 4.3 mm, in #f0f0f0
+      x -12.9 to 12.9 mm, y -18.9 to 6.9 mm
       svg:disc:fill digitized automatically
    3. "Fill 1, Red" (svg:star), fill
-      413 stitches, 1 jump, 0 trims, the longest stitch 4.1 mm, in #ed171f
+      412 stitches, 1 jump, 0 trims, the longest stitch 4.3 mm, in #ed171f
       x -10.5 to 10.5 mm, y -17.0 to 2.9 mm
       svg:star:fill digitized automatically
    –. stitchcraft:base, base layer
       433 stitches, 1 jump, 0 trims, the longest stitch 3.0 mm, in #0e1f7c
       x -24.6 to 24.6 mm, y -24.6 to 24.6 mm
-  thickest  3.2 fills at x 0.1, y -16.4 mm: "Fill 1, Red" (svg:star) 1.9, "Fill 1, White" (svg:disc) 1.3
+  thickest  3.0 fills at x -11.4, y 16.6 mm: "Fill 2, Deep Gold" (svg:bar-2) 1.8, "Fill 1, Prussian Blue" (svg:navy) 1.0, stitchcraft:base 0.2
   picture   tip.png (800 × 550 pixels)
 info SC-I0912 ("Fill 1, Prussian Blue", svg:navy:fill): This shape sews by the rule area.
 info SC-I0912 ("Fill 1, White", svg:disc:fill): This shape sews by the rule area.

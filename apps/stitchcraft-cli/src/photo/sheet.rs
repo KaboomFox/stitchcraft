@@ -59,6 +59,14 @@ impl Sheet {
         Ok(Sheet::new(width, per_mm, rgb))
     }
 
+    /// `picture` with its longer side in `side` pixels, which sews `longer`.
+    pub fn across(picture: Pixels<'_>, side: usize, longer: Mm, meter: &mut Meter) -> Result<Sheet, Exhausted> {
+        let by = number(side) / number(picture.width.max(picture.height).max(1));
+        let [width, height] = [picture.width, picture.height].map(|side| pixels(number(side) * by));
+        let rgb = resampled(picture, width, height, meter)?;
+        Ok(Sheet::new(width, number(side) / longer.get(), rgb))
+    }
+
     /// The pixels `rgb`, in rows of `width`, `per_mm` to the millimetre.
     pub(super) fn new(width: usize, per_mm: f64, rgb: Vec<Option<Rgb>>) -> Sheet {
         let height = rgb.len().checked_div(width).unwrap_or_default();
@@ -75,6 +83,11 @@ impl Sheet {
     /// The same pixels, sewn so small that [`PER_MM`] of them are a millimetre.
     pub fn smaller(self) -> Sheet {
         Sheet { per_mm: PER_MM, ..self }
+    }
+
+    /// The pixel at `place`, counted row by row; nothing for a transparent one.
+    pub(super) fn rgb(&self, place: usize) -> Option<Rgb> {
+        self.rgb.get(place).copied().flatten()
     }
 
     /// The colour of the pixel at `place`, counted row by row; nothing for a transparent one.

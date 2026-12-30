@@ -463,6 +463,13 @@ macro_rules! auto_codes {
         /// Nothing needs doing. To see both shades, make the design larger. To sew each shade as it is drawn, set
         /// `auto_whole_letters` to `false`.
         AutoLetterShades = "SC-I0936", Info, "Small letters sewn in one shade";
+
+        /// Areas that touch sew their rows at angles 30° or more apart. Finding those angles needed more work than the
+        /// budget allows, so every fill sews at the angle its shape sets, level unless `auto_fill_angle` says otherwise.
+        ///
+        /// Nothing needs doing: the design sews as it would with `auto_turn_fills` off. A picture traced in fewer colours
+        /// has fewer shapes and needs less work.
+        AutoAngles = "SC-I0937", Info, "Fills not turned apart";
         } }
     };
 }

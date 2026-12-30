@@ -40,7 +40,7 @@ Grey dashes are a jump.
 | **Stabilizer** | Backing material that keeps fabric from distorting while stitching |
 | **Stagger** | The offset of needle points between neighbouring fill rows; *staggers* is how many rows before the pattern repeats |
 | **Stitch plan** | The full ordered list of stitches, jumps, trims and colour changes for a design |
-| **Style** | A named set of automatic digitizing's settings, `logo` or `photo`, given with `--style` ([automatic rules](auto-rules.md)) |
+| **Style** | A named set of automatic digitizing's settings, `logo`, `photo` or `patch`, given with `--style` ([automatic rules](auto-rules.md)) |
 | **Tatami** | The standard fill: parallel rows with staggered needle points |
 | **Trace** | Turning a picture into shapes of flat colour, as VectorCraft's Image Trace does ([from a picture to a machine file](../tutorials/picture-to-machine-file.md)) |
 | **Travel** | Running stitches that move the needle inside a shape, hidden by later stitching |

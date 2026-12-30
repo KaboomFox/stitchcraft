@@ -67,7 +67,7 @@ pub const DEFAULT_FONT: &str = "";
 
 /// The embroidery font `text` sews in, asked of `fonts` within `budget` with the characters of its lines,
 /// and the note on its choice. Every text object's font is chosen here and nowhere else: the host's
-/// default font, or for a bold text the boldest of `choices` when it sews every line at its height
+/// default font, or for a bold text the boldest of `choices` that sews every line at its height
 /// (`REQ-AUTO-082`). Of fewer than 2 choices there is nothing to choose, and nothing is said.
 fn font_of(
     text: &TextObject,
@@ -76,13 +76,22 @@ fn font_of(
     budget: &Budget,
 ) -> (Found, Option<Diagnostic>) {
     let characters: String = text.lines.iter().map(|line| line.text.as_str()).collect();
-    let boldest = choices.iter().fold(None, |best: Option<&Choice>, choice| match best {
-        Some(best) if best.weight >= choice.weight => Some(best),
-        _ => Some(choice),
-    });
-    let Some(bold) = boldest.filter(|_| text.bold && choices.len() >= 2) else { return (fonts(DEFAULT_FONT, &characters, budget), None) };
+    // The bold fonts: those bolder than the lightest, or all of them when no 2 differ. The boldest first, and the
+    // earlier of 2 as bold.
+    let light = choices.iter().map(|choice| choice.weight).fold(f64::INFINITY, f64::min);
+    let mut bolds: Vec<&Choice> = choices.iter().filter(|choice| choice.weight > light).collect();
+    if bolds.is_empty() {
+        bolds = choices.iter().collect();
+    }
+    bolds.sort_by(|a, b| b.weight.total_cmp(&a.weight));
     let tall = |line: &Line| CAPITALS * line.size;
     let (least, most) = text.lines.iter().fold((f64::INFINITY, 0.0_f64), |(least, most), line| (least.min(tall(line)), most.max(tall(line))));
+    let holding = |bold: &&&Choice| least >= bold.heights.0 && most <= bold.heights.1;
+    // Where none sews every line, the note names the one that sews from the next height up, or else the tallest.
+    let next = || bolds.iter().filter(|bold| bold.heights.0 > least).min_by(|a, b| a.heights.0.total_cmp(&b.heights.0));
+    let tallest = || bolds.iter().max_by(|a, b| a.heights.1.total_cmp(&b.heights.1));
+    let bold = bolds.iter().find(holding).or_else(next).or_else(tallest).copied();
+    let Some(bold) = bold.filter(|_| text.bold && choices.len() >= 2) else { return (fonts(DEFAULT_FONT, &characters, budget), None) };
     let holds = least >= bold.heights.0 && most <= bold.heights.1;
     let height = if most > least { format!("{least:.1} to {most:.1} mm") } else { format!("{most:.1} mm") };
     let sews = format!("`{}` sews capital letters from {:.1} to {:.1} mm", bold.font, bold.heights.0, bold.heights.1);

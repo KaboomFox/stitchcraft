@@ -1291,7 +1291,7 @@ kind = "stitch"
 file = "docs/fixtures/built-in-fonts.pes"
 style = "realistic"
 scale = 6.0
-alt = "11 embroidery fonts sewn in dark blue on cream, a page 126 mm wide. Small Font is in thin plain letters. Barstitch is in heavy block letters, and Regular beside it in lighter ones. Pacificlo is in a round joined script, with Pacificlo tiny half as tall beside it. Allegria is in a slanted script with a long swash on its A, and Auberge in an upright script. Excalibur is in heavy letters with curved feet, and Venezia in letters with square serifs. Roaring 20s is in letters half solid and half thin outline. A large B with a curl at its foot stands on the right. Thin jump threads lead from line to line."
+alt = "12 embroidery fonts sewn in dark blue on cream, a page 126 mm wide. Small Font is in thin plain letters. Glacial Tiny beside it is bold and less than half as tall. Barstitch is in heavy block letters, and Regular beside it in lighter ones. Pacificlo is in a round joined script, with Pacificlo tiny half as tall beside it. Allegria is in a slanted script with a long swash on its A, and Auberge in an upright script. Excalibur is in heavy letters with curved feet, and Venezia in letters with square serifs. Roaring 20s is in letters half solid and half thin outline. A large B with a curl at its foot stands on the right. Thin jump threads lead from line to line."
 
 [[shot]]
 id = "small-letters"
@@ -1477,7 +1477,7 @@ auto = true
 allow = ["SC-I0901", "SC-I0912", "SC-W0906", "SC-I0908", "SC-I0904", "SC-I0909", "SC-I0504", "SC-W0913", "SC-I1119"]
 region = [-6, -20, 12, 7]
 scale = 40.0
-alt = "The top of the emblem's star close up, 12 mm across. The red star's tip lies on the white disc, whose rows run across, and a red line of stitches follows its 2 sides to the point. Above the disc's round edge the navy ground shows."
+alt = "The top of the emblem's star close up, 12 mm across. The red star's tip lies on the white disc. The rows of the 2 slant apart, and a red line of stitches follows its 2 sides to the point. Above the disc's round edge the navy ground shows."
 
 [[shot]]
 id = "auto-rows"
@@ -1639,6 +1639,20 @@ alt = "The word Roasted in blue letters 2.9 mm high with a thin dark blue line r
 panels = [
   { caption = "each shade as it is drawn", params = { auto_fill_uneven = "false", auto_whole_letters = "false" } },
   { caption = "without the line round the letters, the default", params = { auto_fill_uneven = "false" } },
+]
+
+[[shot]]
+id = "auto-touching-fills"
+kind = "stitch"
+fixture = "docs/fixtures/touching-fills.svg"
+auto = true
+scale = 9.0
+style = "realistic"
+allow = ["SC-I0908", "SC-W0307", "SC-I0901", "SC-I0912", "SC-I0904", "SC-I0909", "SC-I0923", "SC-I0504", "SC-I0931", "SC-I1119"]
+alt = "A shield whose halves are 2 blues close to each other, with a gold chevron over both and a white disc. On the left every fill has level rows, as before M13.149, and the blues look much alike. On the right, the default: the left half is level and the right half slants. The chevron and the disc slant the other way. Each area stands apart."
+panels = [
+  { caption = "level rows, as before", params = { auto_turn_fills = "false" } },
+  { caption = "areas that touch apart, the default" },
 ]
 
 [[shot]]
@@ -1891,10 +1905,22 @@ picture = "photo-or-drawing"
 alt = "On the left, a photo of a tree with a brown trunk and a round crown of small green leaves before a white sky. In the middle, a part of it near the trunk drawn larger, in the 10 colours or fewer of a drawing. It shows hundreds of separate leaves, small green or brown discs on white and on the trunk. On the right, the same part laid flat as a photo. The crown is a few broad patches of light and dark green. They turn grey-green and grey where the leaves thin out, and the brown trunk stands beside them."
 
 [[shot]]
+id = "drawing-grain"
+kind = "picture"
+picture = "drawing-grain"
+alt = "A badge in navy lines on cream, 3 times: a boat with 2 sails over waves and the word HAVEN, in 2 rings. On the left it has grain, like fine sand. In the middle, laid flat as a photo, the lines of the sails, the waves and the outer ring are broken, a part of the V is grey, and pale pink clouds lie on the cream. On the right, cleaned, every line is whole and the cream is even."
+
+[[shot]]
 id = "photo-on-paper"
 kind = "picture"
 picture = "photo-on-paper"
 alt = "On the left, a photo of a yellow-green pear with a brown stem and a small red berry on light grey paper, with a faint shadow under the pear. In the middle, all of it laid flat in 8 colours. The paper is one light grey square. On it lie the pear in 4 greens, with a thin grey rim, and the berry in one red. On the right, the same laid flat without the paper, on blue fabric. The fabric shows round the pear and the berry up to their edges. There is no rim, the pear has a pale yellow highlight as well, and the berry has 2 reds."
+
+[[shot]]
+id = "photo-of-a-patch"
+kind = "picture"
+picture = "photo-of-a-patch"
+alt = "On the left, a photo of a round sewn patch on a cream table. A white peak stands on green ground before a navy sky with a gold sun, and the border is gold. Its threads are lighter and darker by turns, and it throws a soft shadow. In the middle, the photo laid flat as a photo. The table is a grey square, the border is striped in 2 golds, and thin dark lines run along the peak. On the right, the patch laid in the patch style, on blue fabric, larger, without the table. It has 4 flat colours: navy, gold, white and green."
 
 [[shot]]
 id = "photo-shared-thread"
