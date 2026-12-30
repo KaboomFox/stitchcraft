@@ -133,8 +133,8 @@ jobs:
           done
           kill "$running" 2>/dev/null && echo "::warning::the app didn't close by itself" || true
           ls -l screens
-          # Every picture of the walk: the last one's name starts with how many there are.
-          last="$(basename screens/*-saved.png)"
+          # Every picture of the walk: their names are numbered from 1, so the highest number is how many there are.
+          last="$(ls screens | grep '\.png$' | sort -n | tail -n 1)"
           test "$(find screens -name '*.png' | wc -l)" -eq "${last%%-*}"
           # A name, sewn in a font the installer brought, and the picture with a name.
           test -s "screens/Grandma Rose.pes"
