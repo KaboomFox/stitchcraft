@@ -202,6 +202,7 @@ back is a bug in it (`SC-E0009`), and then nothing is written.
 the same thing as the original: the round-trip guarantee above — except that a DST file cuts the thread
 before long jumps where a PES machine leaves a jump thread, which `SC-I0605` reports. A PES file from
 StitchCraft has a trim flag on every jump already, so only PES files with plain jumps get those cuts.
+`--thread` puts other threads in between the 2 (`REQ-CLI-068`): the stitches read are the stitches written.
 Records carry over
 literally (a DST file's 12 mm jump pieces stay separate jumps in a PES file), and what the new format
 cannot say is reported instead of guessed. A DST file's threads are placeholders, all black (`SC-W0604`).

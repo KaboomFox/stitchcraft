@@ -21,3 +21,4 @@ mod resize;
 mod sizes;
 mod slanted_end;
 mod small_letters;
+mod threads;

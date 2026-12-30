@@ -4082,6 +4082,15 @@ milestone = "M17"
 status = "active"
 
 [[req]]
+id = "REQ-CLI-068"
+area = "cli"
+level = "L1"
+statement = "`--thread #rrggbb=THREAD` of `stitch plan`, `stitch export`, `stitch lettering` and `stitch convert` sews another thread in the place of the one of that colour, and `--thread N=THREAD` in the place of the one at place N of the thread list, its stops among them: a thread of the machine by its name, in any case, or a colour as #rrggbb, which sews as it is given. It is changed on the finished plan, so no stitch moves. Given more than once, each changes what the one before left. 2 threads that come to be one and sew one after the other are put on the machine once. Between them the thread is cut by a trim, and on a machine that makes none it stops, as REQ-AUTO-231 stops it. A machine file that `stitch convert` gives the threads by their places comes out with the threads, the counts and the picture that planning the design with them gives. A thread that the design hasn't changes nothing and gets SC-W0507 with the colours that sew. A name that is no thread is a usage error with the nearest names. A bug-report bundle records the changes, and its replay makes them."
+rationale = "A person sews with the threads in their drawer. The simple app's people have no other program to colour a design in, and automatic digitizing chooses a design's stitches by its colours, so a design coloured anew before it is planned could sew otherwise. A photo takes up to a minute to plan, and its finished file is given a thread at once. The file has the machine's threads nearest the design's colours and not the colours, so there a thread is told by its place. Without the stop a loose thread would run between 2 parts that the drawing's threads left apart."
+milestone = "M16"
+status = "active"
+
+[[req]]
 id = "REQ-CLI-023"
 area = "cli"
 level = "L2"

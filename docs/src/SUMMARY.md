@@ -17,6 +17,7 @@
     - [Use stitch from a program or an agent](user/how-to/use-stitch-from-a-program.md)
     - [Convert between formats](user/how-to/convert-formats.md)
     - [Fit a design to the hoop](user/how-to/fit-the-hoop.md)
+    - [Sew in the threads you have](user/how-to/sew-in-your-threads.md)
     - [Embroider a VectorCraft design](user/how-to/embroider-a-vectorcraft-design.md)
     - [Satin columns and presets in VectorCraft](user/how-to/vectorcraft-columns-and-presets.md)
     - [Route satin columns](user/how-to/route-satin-columns.md)

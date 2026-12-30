@@ -667,6 +667,14 @@ macro_rules! codes {
         /// Make the element sew, or set the trim or stop on the element before it.
         TrimOrStopLeftOut = "SC-W0505", Warning, "Trim or stop after an element that sews nothing; left out";
 
+        /// `--thread` asked for another thread in the place of a colour, and the design sews no thread of that colour. The
+        /// design sews in the threads it has.
+        ///
+        /// The message lists them. Give the colour as one of them is written, `#rrggbb`. A picture traced at another size or
+        /// in other `--colours` can sew in other threads, and with `--thread` more than once, each changes what the one before
+        /// left.
+        ThreadToChangeUnsewn = "SC-W0507", Warning, "No thread of the colour to change; none changed";
+
         /// The element sets `underlays_first`, but its setting joins no run, so it sews its underlay just before
         /// its top stitches, as it does without the setting. A run is 2 or more elements next to each other in
         /// sewing order that set it and sew in one thread, with no trim or stop between them. The run sews all
