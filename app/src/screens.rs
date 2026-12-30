@@ -1,6 +1,6 @@
 //! Pictures of every step, for the docs and for whoever judges the app: with `STITCHCRAFT_SCREENS=FOLDER` the app walks through its own
-//! steps, writes a PNG of each to FOLDER and closes. It types a name and saves it, and then opens the design `STITCHCRAFT_DESIGN` names,
-//! or one of ours, and saves that.
+//! steps, writes a PNG of each to FOLDER and closes. It types a name and saves it. Then it opens the design `STITCHCRAFT_DESIGN` names,
+//! or one of ours, puts a name with it and saves that.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -13,6 +13,8 @@ use crate::stitch::{Programs, letterings};
 
 /// What it types.
 const NAME: &str = "Grandma Rose";
+/// The name it puts with the picture.
+const BESIDE: &str = "Biscuit";
 
 /// The app, and which of its steps are still to be pictured.
 struct Walk {
@@ -37,8 +39,20 @@ pub fn take(options: eframe::NativeOptions, folder: PathBuf) -> eframe::Result {
                 open: Box::new(|| std::env::var_os("STITCHCRAFT_DESIGN").map(PathBuf::from)),
                 save: Box::new(move |name| Some(saved.join(name))),
             };
-            let left =
-                vec!["10-saved", "9-in-the-hoop", "8-other-thread", "7-spools", "6-look", "5-name-sewn", "4-name", "3-start", "2-machine", "1-maker"];
+            let left = vec![
+                "12-saved",
+                "11-both",
+                "10-add-a-name",
+                "9-in-the-hoop",
+                "8-other-thread",
+                "7-spools",
+                "6-look",
+                "5-name-sewn",
+                "4-name",
+                "3-start",
+                "2-machine",
+                "1-maker",
+            ];
             Ok(Box::new(Walk { app: App::new(&cc.egui_ctx, Programs::find(), ask, None), folder, left, still: 0, asked: None }))
         }),
     )
@@ -101,12 +115,16 @@ impl App {
             }
             View::Look if taken == "5-name-sewn" => {
                 self.save();
-                self.back();
+                self.back(ctx);
                 self.open_asked(ctx);
             }
             View::Look if taken == "6-look" => self.change_last(),
             View::Look if taken == "7-spools" => self.pick_middle(ctx),
             View::Look if taken == "8-other-thread" => self.show_in_hoop(),
+            View::Look if taken == "9-in-the-hoop" => {
+                self.add_name(ctx);
+                self.write(ctx, BESIDE);
+            }
             View::Look => self.save(),
             View::Saved => {}
         }

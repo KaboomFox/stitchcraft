@@ -54,7 +54,7 @@ impl Programs {
     }
 
     /// Runs the command `name` of `stitch` with `words` and gives the report it writes to `report`.
-    fn run(&self, name: &str, words: &[&OsStr], report: &Path) -> Result<Value, Trouble> {
+    pub fn run(&self, name: &str, words: &[&OsStr], report: &Path) -> Result<Value, Trouble> {
         let mut command = Command::new(&self.stitch);
         command.arg(name).arg("--report").arg(report).args(words);
         #[cfg(windows)]
@@ -115,7 +115,7 @@ impl Programs {
     }
 
     /// `text` set in the font `font`, its capitals `height` millimetres tall, or as tall as the hoop holds.
-    fn letter(&self, text: &str, font: &str, machine: &Machine, turn: u16, height: Option<f32>) -> Result<Sewn, Trouble> {
+    pub fn letter(&self, text: &str, font: &str, machine: &Machine, turn: u16, height: Option<f32>) -> Result<Sewn, Trouble> {
         let (font, height) = (self.fonts.join(font), height.map(|height| format!("{height:.2}")));
         let mut words = [OsStr::new("--font"), font.as_os_str(), OsStr::new("--fit")].to_vec();
         if let Some(height) = &height {
@@ -174,7 +174,7 @@ impl Programs {
         std::fs::write(&planned, &sewn.planned.file).map_err(|error| Trouble::of("", &error.to_string()))?;
         // Each thread is told by its places, for the file knows the machine's threads and not the design's own.
         let threads = sewn.planned.threads.iter().flat_map(|thread| {
-            let to = changed(thread.rgb, changes);
+            let to = as_asked(after(thread.rgb, changes));
             thread.places.iter().flat_map(move |place| ["--thread".to_string(), format!("{place}={to}")])
         });
         let (threads, picture) = (threads.collect::<Vec<_>>(), at("coloured.png"));
@@ -219,25 +219,36 @@ fn shade(rgb: [u8; 3]) -> (bool, i32, i32) {
 }
 
 /// The bytes of the file at `path`.
-fn read(path: &Path) -> Result<Vec<u8>, Trouble> {
+pub fn read(path: &Path) -> Result<Vec<u8>, Trouble> {
     std::fs::read(path).map_err(|error| Trouble::of("", &error.to_string()))
 }
 
 /// What is said of a report without something the app shows.
-fn lacking() -> Trouble {
+pub fn lacking() -> Trouble {
     Trouble::of("", "the report lacks something")
 }
 
-/// What `changes`, made in turn, leave of the thread `rgb`, as `--thread` takes it.
-fn changed(rgb: [u8; 3], changes: &[Change]) -> String {
-    let (mut now, mut named) = (rgb, None);
-    for Change { from, to } in changes {
-        if now == *from {
-            (now, named) = (to.rgb, Some(to));
-        }
-    }
-    let [red, green, blue] = now;
-    named.and_then(|to| to.named.clone()).unwrap_or_else(|| format!("#{red:02x}{green:02x}{blue:02x}"))
+/// The thread that `changes`, made in turn, leave in the place of `rgb`: its colour, and the spool picked if one was.
+pub fn after(rgb: [u8; 3], changes: &[Change]) -> ([u8; 3], Option<&Spool>) {
+    changes.iter().fold((rgb, None), |(now, spool), Change { from, to }| if now == *from { (to.rgb, Some(to)) } else { (now, spool) })
+}
+
+/// The thread `rgb`, or `spool` if one was picked, as `--thread` takes it.
+pub fn as_asked((rgb, spool): ([u8; 3], Option<&Spool>)) -> String {
+    let [red, green, blue] = rgb;
+    spool.and_then(|spool| spool.named.clone()).unwrap_or_else(|| format!("#{red:02x}{green:02x}{blue:02x}"))
+}
+
+/// The longer of 2 sides.
+pub fn longer(size: [f32; 2]) -> f32 {
+    size.into_iter().fold(0.0, f32::max)
+}
+
+/// The longer side of a picture with the proportions of `size` that fills `hoop`, but for the half millimetre `stitch` leaves on each side.
+pub fn filling(size: [f32; 2], hoop: [f32; 2]) -> f32 {
+    let [width, height] = size.map(|side| side.max(0.1));
+    let [across, down] = hoop.map(|side| side - 1.0);
+    longer(size) * (across / width).min(down / height)
 }
 
 /// Another thread that a person picked.
@@ -261,7 +272,7 @@ pub struct Spool {
 }
 
 /// A folder for the files of one run, which goes with it.
-fn folder() -> Result<tempfile::TempDir, Trouble> {
+pub fn folder() -> Result<tempfile::TempDir, Trouble> {
     tempfile::tempdir().map_err(|error| Trouble::of("", &error.to_string()))
 }
 
@@ -364,6 +375,14 @@ pub struct Sewn {
 }
 
 impl Sewn {
+    /// What `stitch` is told so that the design sews `times` as large in `hoop`: of words the letters' height, which their font keeps
+    /// between 2 heights, and of anything else the size of all of it, whose border grows and shrinks with what is sewn. A picture
+    /// given no size fills the hoop, border and all.
+    pub fn asked(&self, times: f32, hoop: [f32; 2]) -> f32 {
+        let whole = self.whole.unwrap_or_else(|| filling(self.size, hoop));
+        self.letters.map_or(whole * times, |Letters { height, heights: [least, greatest], .. }| (height * times).min(greatest).max(least))
+    }
+
     /// This design as `now`, the file of it in other threads, has it. A DST file doesn't say where a thread is cut, so of the cuts
     /// counted in it and those planned the more are taken.
     fn in_threads_of(self, now: Sewn) -> Sewn {
@@ -371,7 +390,7 @@ impl Sewn {
         Sewn { file: now.file, picture: now.picture, threads: now.threads, trims, ..self }
     }
 
-    fn read(report: &Value, file: Vec<u8>, picture: &[u8]) -> Option<Sewn> {
+    pub fn read(report: &Value, file: Vec<u8>, picture: &[u8]) -> Option<Sewn> {
         let number = |key: &str| report.get(key).and_then(Value::as_u64);
         let mut threads: Vec<Thread> = Vec::new();
         for (place, thread) in (1..).zip(items(report, "threads")) {
@@ -445,7 +464,7 @@ const UNOPENED: &str = "StitchCraft couldn't open this one. Try another picture,
 /// What is said of words that can't be sewn.
 const UNLETTERED: &str = "StitchCraft couldn't sew these words in these letters. Go back and choose other letters.";
 /// What is said of words too long for the hoop.
-const TOO_LONG: &str = "These words are too long for your hoop in these letters. Go back and choose Tiny, or put the words on more lines.";
+pub const TOO_LONG: &str = "These words are too long for your hoop in these letters. Go back and choose Tiny, or put the words on more lines.";
 
 /// Why something didn't work.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -606,8 +625,8 @@ mod tests {
         let spool = |rgb: [u8; 3], named: Option<&str>| Spool { rgb, name: "Pink".to_string(), named: named.map(str::to_string) };
         let changes = [Change { from: [1, 2, 3], to: spool([9, 9, 9], Some("Pink")) }, Change { from: [9, 9, 9], to: spool([10, 11, 12], None) }];
         // The second of 2 threads of a name is told by its colour.
-        assert_eq!([changed([1, 2, 3], &changes[..1]), changed([1, 2, 3], &changes)], ["Pink", "#0a0b0c"]);
-        assert_eq!(changed([255, 0, 128], &changes), "#ff0080");
+        assert_eq!([as_asked(after([1, 2, 3], &changes[..1])), as_asked(after([1, 2, 3], &changes))], ["Pink", "#0a0b0c"]);
+        assert_eq!(as_asked(after([255, 0, 128], &changes)), "#ff0080");
     }
 
     #[test]

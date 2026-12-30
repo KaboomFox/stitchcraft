@@ -15,11 +15,17 @@ A name is typed once and shown sewn in 8 letterings, and the person presses the 
 font packed with the app, and `letterings.txt` names the fonts and what the app calls them. A name too long for the hoop's width is
 turned to lie along it.
 
+**Add a name** puts one with a picture. It lies under the picture, and a person drags it or presses Above, On it or Below. The picture is made
+smaller when the hoop has no room for both. The name sews in one of the picture's own threads, the one that is read best where it lies, so no
+spool is added. `stitch join` makes one file of the 2, and a photo isn't planned again when the name moves.
+
 | File | What is in it |
 |---|---|
 | `src/main.rs` | the window, the system's dialogs to open and save, and the machine remembered for next time |
 | `src/app.rs` | the views and every word on them |
 | `src/app/names.rs` | typing a name and choosing its letters |
+| `src/app/together.rs` | a name that goes with a picture: dragged, made larger, and taken off again |
+| `src/both.rs` | where the name lies, how large the 2 are, and `stitch join` |
 | `src/look.rs` | the colours and letters, and what the app draws itself, such as hoops, spools and cloth |
 | `designs/` | our own designs to start from, with 2 from elsewhere in the repository |
 | `src/stitch.rs` | running `stitch` and reading its report |

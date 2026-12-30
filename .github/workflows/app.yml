@@ -60,7 +60,7 @@ jobs:
           last="$(basename screens/*-saved.png)"
           test "$(find screens -name '*.png' | wc -l)" -eq "${last%%-*}"
           test -s "screens/Grandma Rose.pes"
-          test -s "screens/Mountain night.pes"
+          test -s "screens/Mountain night and Biscuit.pes"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: runner.os == 'Linux'
         with:

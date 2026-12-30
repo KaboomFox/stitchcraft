@@ -8,16 +8,19 @@
 //! says what is going on until the answer comes.
 
 mod names;
+mod together;
 
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
 
 use eframe::egui::{self, Align, Align2, Color32, Layout, Rect, RichText, Sense, Stroke, StrokeKind, Ui, Vec2, pos2, vec2};
 
+use crate::both::Both;
 use crate::look::{
-    BLUE, CLOTH, EDGE, GOLD, INK, QUIET, bold, card, dress, hoop, link, main_button, picture, plain_button, quiet, spool, stitched, weave, words,
+    BLUE, CLOTH, EDGE, GOLD, INK, MARGIN, QUIET, bold, card, dress, hoop, link, main_button, picture, plain_button, quiet, spool, stitched, weave,
+    words,
 };
-use crate::stitch::{Change, Design, Letters, Machine, Picture, Programs, Sewn, Spool, Thread, Trouble, letterings};
+use crate::stitch::{Change, Design, Letters, Machine, Picture, Programs, Sewn, Spool, Thread, Trouble, filling, letterings, longer};
 
 /// The designs to start from, by name.
 const OURS: [(&str, &[u8]); 4] = [
@@ -32,8 +35,6 @@ const SMOOTH: egui::TextureOptions = egui::TextureOptions { mipmap_mode: Some(eg
 const CARD: usize = 480;
 /// How much larger everything is with "Bigger words".
 const BIGGER: f32 = 1.25;
-/// The cloth round a design in `stitch`'s picture, in millimetres on each side.
-const MARGIN: f32 = 2.0;
 /// The smallest a picture is made, on its longer side, in millimetres.
 const SMALLEST: f32 = 30.0;
 /// How much each press of − or + changes the longer side, in millimetres.
@@ -66,6 +67,7 @@ pub struct Ask {
 enum Answer {
     Machines(Result<Vec<Machine>, Trouble>),
     Sewn(Result<Box<Sewn>, Trouble>),
+    Both(Result<Box<Both>, Trouble>),
 }
 
 /// A picture of a gallery.
@@ -169,6 +171,14 @@ pub struct App {
     asked: Vec<Change>,
     /// The thread that another is being picked for.
     picking: Option<Thread>,
+    /// Whether it is picked for the name that goes with the picture.
+    picking_for_name: bool,
+    /// The name that goes with the picture.
+    together: Option<together::Together>,
+    /// Whether the name being typed is to go with the picture that is open.
+    adding: bool,
+    /// A name to put with the design again once it is sewn for another machine.
+    kept: Option<crate::both::Name>,
     drawn: Option<egui::TextureHandle>,
     trouble: Option<Trouble>,
     work: Option<Receiver<Answer>>,
@@ -206,6 +216,10 @@ impl App {
             changes: Vec::new(),
             asked: Vec::new(),
             picking: None,
+            picking_for_name: false,
+            together: None,
+            adding: false,
+            kept: None,
             drawn: None,
             trouble: None,
             work: None,
@@ -283,9 +297,16 @@ impl App {
                 self.drawn = Some(texture(ctx, &sewn.picture));
                 self.turn = sewn.turn;
                 self.changes = std::mem::take(&mut self.asked);
-                self.sewn = Some(*sewn);
+                match self.kept.take() {
+                    Some(name) => self.open_with(ctx, name, *sewn),
+                    None => self.sewn = Some(*sewn),
+                }
             }
-            Answer::Machines(Err(trouble)) | Answer::Sewn(Err(trouble)) => self.trouble = Some(trouble),
+            Answer::Both(Ok(both)) => self.hear_both(ctx, *both),
+            Answer::Machines(Err(trouble)) | Answer::Sewn(Err(trouble)) | Answer::Both(Err(trouble)) => {
+                self.let_go();
+                self.trouble = Some(trouble);
+            }
         }
     }
 
@@ -294,14 +315,16 @@ impl App {
         self.machine = Some(machine);
         self.view = View::Start;
         if let Some(design) = self.design.clone() {
+            let name = self.keep_name();
             self.open(ctx, design);
+            self.kept = name;
         }
     }
 
     /// Opens `design`: a picture at the size that fills the hoop, and a drawing as large as it is drawn if it fits.
     fn open(&mut self, ctx: &egui::Context, design: Design) {
         self.design = Some(design);
-        (self.size, self.turn) = (None, 0);
+        (self.size, self.turn, self.together, self.kept) = (None, 0, None, None);
         self.changes.clear();
         self.sew(ctx);
     }
@@ -322,6 +345,9 @@ impl App {
     /// Sews `to` in the place of the thread that another is being picked for.
     fn pick(&mut self, ctx: &egui::Context, to: Spool) {
         if let Some(thread) = self.picking.take() {
+            if self.pick_for_name(ctx, thread.rgb, &to) {
+                return;
+            }
             let mut changes = self.changes.clone();
             changes.push(Change { from: thread.rgb, to });
             self.colour(ctx, changes);
@@ -331,6 +357,9 @@ impl App {
     /// Gives the design as it was planned the `changes` of threads. Its stitches are known, so what is shown stays until the answer comes,
     /// and when none does.
     fn colour(&mut self, ctx: &egui::Context, changes: Vec<Change>) {
+        if self.together.is_some() {
+            return self.colour_both(ctx, changes);
+        }
         let (Some(sewn), Some(machine)) = (self.sewn.clone(), self.machine.clone()) else { return };
         let programs = self.programs.clone();
         self.asked.clone_from(&changes);
@@ -392,7 +421,10 @@ impl App {
     /// The design's name: its file's, without the ending, or its words.
     fn name(&self) -> String {
         match &self.design {
-            Some(Design::File(file)) => file.file_stem().map(|stem| stem.to_string_lossy().into_owned()).unwrap_or_default(),
+            Some(Design::File(file)) => {
+                let picture = file.file_stem().map(|stem| stem.to_string_lossy().into_owned()).unwrap_or_default();
+                self.name_beside().map_or(picture.clone(), |name| format!("{picture} and {}", name.replace('\n', " ")))
+            }
             Some(Design::Words(words, _)) => words.replace('\n', " "),
             None => String::new(),
         }
@@ -402,15 +434,26 @@ impl App {
     fn file_name(&self) -> String {
         match &self.design {
             Some(Design::Words(words, _)) => names::file_name(words),
+            Some(Design::File(_)) if self.together.is_some() => names::file_name(&self.name()),
             _ => self.name(),
         }
     }
 
     /// Goes back to choosing a design, or to the letterings when the design is words that aren't saved yet.
-    pub fn back(&mut self) {
+    pub fn back(&mut self, ctx: &egui::Context) {
+        // A name that goes with a picture is typed again, and from there the way leads to the picture alone.
+        if self.view == View::Look && self.together.is_some() {
+            self.take_name_off(ctx);
+            return self.add_name(ctx);
+        }
+        if self.view == View::Names && std::mem::take(&mut self.adding) {
+            self.view = View::Look;
+            return;
+        }
         let words = self.view == View::Look && matches!(self.design, Some(Design::Words(..)));
         // An answer still to come is of a design nobody wants now.
         (self.work, self.trouble, self.design, self.drawn) = (None, None, None, None);
+        (self.together, self.kept) = (None, None);
         self.view = if words { View::Names } else { View::Start };
         if words {
             // The machine may be another by now.
@@ -461,7 +504,7 @@ impl App {
             ui.horizontal(|ui| {
                 ui.set_height(48.0);
                 if self.view == View::Names && ui.add(plain_button("Back").min_size(vec2(90.0, 48.0))).clicked() {
-                    self.back();
+                    self.back(ui.ctx());
                 }
                 ui.label(bold("StitchCraft", 24.0).color(BLUE));
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| self.at_hand(ui));
@@ -689,15 +732,19 @@ impl App {
         let ready = self.sewn.is_some();
         if let (Some(drawn), Some(machine)) = (&self.drawn, self.fitting()) {
             let painter = ui.painter().clone();
-            if let (true, Some(sewn)) = (self.in_hoop, &self.sewn) {
-                let [across, down] = machine.hoop;
-                let inner = room.shrink(18.0);
-                let scale = (inner.width() / across).min(inner.height() / down);
+            let (drawn, [across, down]) = (drawn.clone(), machine.hoop);
+            let inner = room.shrink(18.0);
+            let scale = (inner.width() / across).min(inner.height() / down);
+            if self.in_hoop && ready {
                 hoop(&painter, Rect::from_center_size(room.center(), vec2(across, down) * scale));
+            }
+            if ready && self.stage_both(ui, room, self.in_hoop.then_some(scale), &drawn) {
+                // The name is on top, to be dragged.
+            } else if let (true, Some(sewn)) = (self.in_hoop, &self.sewn) {
                 let size = sewn.size.map(|side| (side + 2.0 * MARGIN) * scale);
-                picture(&painter, Rect::from_center_size(room.center(), size.into()), drawn, 0);
+                picture(&painter, Rect::from_center_size(room.center(), size.into()), &drawn, 0);
             } else {
-                picture(&painter, room, drawn, 0);
+                picture(&painter, room, &drawn, 0);
             }
             let seen = ui.interact(room, ui.scope_id().with("design"), Sense::hover());
             seen.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Image, true, format!("{}, sewn", self.name())));
@@ -743,7 +790,7 @@ impl App {
     fn look_side(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
             if ui.add(plain_button("Back").min_size(vec2(90.0, 48.0))).clicked() {
-                self.back();
+                self.back(ui.ctx());
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| self.at_hand(ui));
         });
@@ -756,10 +803,10 @@ impl App {
         let Some(sewn) = self.sewn.clone() else {
             ui.add_space(16.0);
             if self.trouble.is_some() {
-                let words = matches!(self.design, Some(Design::Words(..)));
+                let words = self.together.is_some() || matches!(self.design, Some(Design::Words(..)));
                 let next = main_button(if words { "Choose other letters" } else { "Open another picture" });
                 match wide(ui, next, 72.0).clicked() {
-                    true if words => self.back(),
+                    true if words => self.back(ui.ctx()),
                     true => self.open_asked(ui.ctx()),
                     false => {}
                 }
@@ -787,7 +834,11 @@ impl App {
                 ui.add_space(6.0);
             }
             ui.add_enabled_ui(self.work.is_none(), |ui| {
-                self.size_line(ui, &sewn);
+                if self.together.is_some() {
+                    self.both_lines(ui, &sewn)
+                } else {
+                    self.size_line(ui, &sewn)
+                }
                 ui.add_space(18.0);
                 threads_title(ui, &sewn);
                 // Another color can be picked again and again, so the way back is where it is seen without scrolling.
@@ -812,10 +863,6 @@ impl App {
         let (now, [smallest, largest]) = (longer(sewn.size), limits(sewn, hoop));
         ui.add_space(6.0);
         ui.horizontal(|ui| {
-            let sign = |text: &str| {
-                let text = RichText::new(text).size(28.0).color(BLUE);
-                egui::Button::new(text).fill(CLOTH).stroke(Stroke::new(1.5, EDGE)).corner_radius(26).min_size(vec2(56.0, 52.0))
-            };
             let smaller = ui.add_enabled(now - 1.0 > smallest, sign("−"));
             smaller.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, "Smaller"));
             ui.add_sized(vec2(ui.available_width() - 80.0, 52.0), egui::Label::new(bold(inches, 21.0)));
@@ -829,26 +876,48 @@ impl App {
             }
         });
         ui.vertical_centered(|ui| ui.label(quiet(facts)));
-        if let Some(hoop) = self.fitting().map(|machine| named(machine).1) {
-            ui.vertical_centered(|ui| ui.label(bold(format!("Fits your {hoop}"), 17.0)));
-        }
+        self.fits_line(ui);
         ui.add_space(6.0);
-        if wide(ui, plain_button("Turn"), 48.0).clicked() {
+        let mut add = false;
+        let turn = ui.columns(2, |columns| {
+            let [left, right] = columns else { return false };
+            add = wide(right, plain_button("Add a name"), 48.0).clicked();
+            wide(left, plain_button("Turn"), 48.0).clicked()
+        });
+        if add {
+            self.add_name(ui.ctx());
+        } else if turn {
             self.turn = (self.turn + 90) % 360;
             self.sew(ui.ctx());
         }
     }
 
+    /// The smallest hoop that holds the design.
+    fn fits_line(&self, ui: &mut Ui) {
+        if let Some(hoop) = self.fitting().map(|machine| named(machine).1) {
+            ui.vertical_centered(|ui| ui.label(bold(format!("Fits your {hoop}"), 17.0)));
+        }
+    }
+
+    /// The size of a picture with the name that goes with it, and Turn.
+    fn both_lines(&mut self, ui: &mut Ui, sewn: &Sewn) {
+        ui.add_space(6.0);
+        self.together_lines(ui);
+        let [width, height] = sewn.size;
+        let facts = format!("Both: {width:.0} × {height:.0} mm, {} stitches", with_commas(sewn.stitches));
+        ui.vertical_centered(|ui| ui.label(quiet(facts)));
+        self.fits_line(ui);
+        ui.add_space(6.0);
+        if wide(ui, plain_button("Turn"), 48.0).clicked() {
+            self.turn_both(ui.ctx());
+        }
+        self.name_lines(ui);
+    }
+
     /// Sews the design, now `sewn`, `wanted` millimetres on its longer side.
     fn resize(&mut self, ctx: &egui::Context, sewn: &Sewn, wanted: f32) {
-        let times = wanted / longer(sewn.size);
-        // `stitch` is told the size of all of it, whose border grows and shrinks with what is sewn. A picture given no size
-        // fills the hoop, border and all.
         let hoop = self.machine.as_ref().map_or(sewn.size, |machine| machine.hoop);
-        let whole = sewn.whole.unwrap_or_else(|| filling(sewn.size, hoop));
-        // Of words it is told the letters' height, which their font keeps between 2 heights.
-        self.size =
-            Some(sewn.letters.map_or(whole * times, |Letters { height, heights: [least, greatest], .. }| (height * times).min(greatest).max(least)));
+        self.size = Some(sewn.asked(wanted / longer(sewn.size), hoop));
         self.sew(ctx);
     }
 
@@ -874,7 +943,7 @@ impl App {
             .frame(egui::Frame::new().inner_margin(egui::Margin { top: 16, ..Default::default() }))
             .show(ui, |ui| {
                 if wide(ui, main_button("Sew something else"), 72.0).clicked() {
-                    self.back();
+                    self.back(ui.ctx());
                 }
             });
         egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
@@ -975,7 +1044,13 @@ impl App {
             View::Start => {
                 "Press \"Open a picture\", find your picture and click it twice. Large, clear shapes sew best. Press \"Write a name\" to sew words. To see how it works first, press one of ours."
             }
+            View::Names if self.adding => {
+                "Type the name that goes with your picture. The pictures show it sewn in 8 kinds of letters. Press the one you like."
+            }
             View::Names => "Type a name or a few words. The pictures show them sewn in 8 kinds of letters. Press the one you like.",
+            View::Look if self.together.is_some() => {
+                "Press Above, On it or Below, or drag the name with the mouse. With − and + you change the size of the name or the picture. When you like it, put your USB stick in the computer and press \"Save to USB stick\"."
+            }
             View::Look => {
                 "This is how your design will look sewn. With − and + you change its size. Press a thread to sew another color in its place. When you like it, put your USB stick in the computer and press \"Save to USB stick\"."
             }
@@ -994,6 +1069,12 @@ impl App {
         );
         self.help = !close && !ui.input(|input| input.key_pressed(egui::Key::Escape));
     }
+}
+
+/// A round button with `text`, − or +.
+fn sign(text: &str) -> egui::Button<'static> {
+    let text = RichText::new(text).size(28.0).color(BLUE);
+    egui::Button::new(text).fill(CLOTH).stroke(Stroke::new(1.5, EDGE)).corner_radius(26).min_size(vec2(56.0, 52.0))
 }
 
 /// `inside` on yellow, for what a person should know.
@@ -1169,18 +1250,6 @@ fn photo(painter: &egui::Painter, place: Rect) {
     painter.rect_stroke(place, 12.0, Stroke::new(1.5, EDGE), StrokeKind::Outside);
 }
 
-/// The longer of 2 sides.
-fn longer(size: [f32; 2]) -> f32 {
-    size.into_iter().fold(0.0, f32::max)
-}
-
-/// The longer side of a picture with the proportions of `size` that fills `hoop`, but for the half millimetre `stitch` leaves on each side.
-fn filling(size: [f32; 2], hoop: [f32; 2]) -> f32 {
-    let [width, height] = size.map(|side| side.max(0.1));
-    let [across, down] = hoop.map(|side| side - 1.0);
-    longer(size) * (across / width).min(down / height)
-}
-
 /// The least and the greatest longer side `sewn` can be given: in `hoop`, and of words as their font sews.
 fn limits(sewn: &Sewn, hoop: [f32; 2]) -> [f32; 2] {
     let (now, filling) = (longer(sewn.size), filling(sewn.size, hoop));
@@ -1212,11 +1281,11 @@ mod tests {
     use super::*;
     use crate::stitch::Planned;
 
-    fn red() -> Spool {
+    pub(super) fn red() -> Spool {
         Spool { rgb: [200, 0, 0], name: "Carmine".into(), named: Some("Carmine".into()) }
     }
 
-    fn machine() -> Machine {
+    pub(super) fn machine() -> Machine {
         Machine {
             id: "m".into(),
             name: "A machine with its 5 × 7 in hoop".into(),
@@ -1228,7 +1297,7 @@ mod tests {
         }
     }
 
-    fn sewn() -> Sewn {
+    pub(super) fn sewn() -> Sewn {
         let threads = vec![Thread { rgb: [1, 2, 3], words: "dark blue".into(), places: vec![1] }];
         Sewn {
             file: vec![7, 8],
@@ -1245,7 +1314,7 @@ mod tests {
     }
 
     /// The app with a machine to choose, whose programs aren't there and whose files go to `folder`.
-    fn app(folder: &Path) -> Harness<'static, App> {
+    pub(super) fn app(folder: &Path) -> Harness<'static, App> {
         let (open, save) = (folder.join("My cat.png"), folder.join("My cat"));
         let ask = Ask { open: Box::new(move || Some(open.clone())), save: Box::new(move |_| Some(save.clone())) };
         let programs = Programs { stitch: "no/such/program".into(), vectorcraft: "none".into(), fonts: "none".into() };
@@ -1255,7 +1324,7 @@ mod tests {
     }
 
     /// Presses the button `name`.
-    fn press(harness: &mut Harness<'static, App>, name: &str) {
+    pub(super) fn press(harness: &mut Harness<'static, App>, name: &str) {
         harness.get_by_label(name).click();
         harness.run_steps(3);
     }
