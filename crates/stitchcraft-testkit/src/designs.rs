@@ -10,7 +10,7 @@
 
 use stitchcraft_core::{Budget, Code, ElementId, Mm, Point};
 use stitchcraft_engine::assemble::{Assembled, assemble};
-use stitchcraft_engine::auto::{self, AutoParams, CLEAN_LINES, EXTRA_WIDTH, FILL_OUTLINE, NARROW_ROWS};
+use stitchcraft_engine::auto::{self, AutoParams, CLEAN_LINES, EXTRA_WIDTH, FILL_OUTLINE, NARROW_ROWS, TURN_FILLS};
 use stitchcraft_engine::design::{Cap, Clip, Design, DesignSettings, Element, FillRule, Hints, Path, Segment, Shape, Subpath};
 use stitchcraft_engine::finalize::{Finalized, finalize};
 use stitchcraft_engine::generate::{approach, generate};
@@ -116,6 +116,13 @@ pub fn whole_lines(mut element: Element) -> Element {
     if element.params.get(CLEAN_LINES).is_none() {
         element.params.set(CLEAN_LINES, "false");
     }
+    element
+}
+
+/// `element` with its fills in level rows whatever it touches (`auto_turn_fills` off, `REQ-AUTO-280`): for the cases
+/// whose numbers were measured on level rows.
+pub fn level(mut element: Element) -> Element {
+    element.params.set(TURN_FILLS, "false");
     element
 }
 

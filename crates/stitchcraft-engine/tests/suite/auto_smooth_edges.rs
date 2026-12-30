@@ -208,6 +208,8 @@ fn req_auto_173_crowded_gives_today_s_columns() {
         element.params.set(stitchcraft_engine::auto::CORNERS_MITRED, "false");
         // Nor its lines cut (`REQ-AUTO-258`).
         element.params.set(stitchcraft_engine::auto::CLEAN_LINES, "false");
+        // Nor its fills turned (`REQ-AUTO-280`).
+        element.params.set(stitchcraft_engine::auto::TURN_FILLS, "false");
     }
     let (thickest, count) = pulled_in(&Design::new(ts13c, sheet("TS-13C").settings).unwrap());
     assert_eq!(((thickest * 100.0).round() / 100.0, count), (3.9, 0));

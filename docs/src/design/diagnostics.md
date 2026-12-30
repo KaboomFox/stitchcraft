@@ -245,6 +245,7 @@ another.
 | `SC-I0934` | Info | Details sewn first (`stitch plan` planned a picture both ways and kept the one that shows less loose thread: the message gives both lengths, `REQ-AUTO-274`) | M13 |
 | `SC-I0935` | Info | Small letters sewn as lines (the letters of a word up to `auto_line_letters_mm` high, along the middle of their strokes: the message counts them, `REQ-AUTO-276`) | M13 |
 | `SC-I0936` | Info | Small letters sewn in one shade (the letters of a word drawn in 2 shades of a colour, each narrower than a thread: the message counts them). The smallest sew without the thin line round them (`REQ-AUTO-278`). It also says so when the search needed more work than the budget (`REQ-AUTO-277`) | M13 |
+| `SC-I0937` | Info | Fills not turned apart: finding an angle for each area needed more work than the budget. Every fill sews at the angle its shape sets (`REQ-AUTO-280`) | M13 |
 | `SC-E1001` | Error | Nothing to route (no element the tool can take among those given, a satin column for Auto-Route Satin Columns or a stroke for Auto-Route Running Stitch: they stay as they were) | M10 |
 | `SC-I1002` | Info | Element left out of the route (a fill, a shape digitized automatically, settings that don't read, rails that can't be made, no length, a stroke whose first subpath ends where it starts, or a satin column among running stitches: kept as it is) | M10 |
 | `SC-W1003` | Warning | Piece of a routed satin column may sew otherwise (read back, it has other rails or pairs other points: it is kept) | M10 |

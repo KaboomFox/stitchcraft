@@ -315,7 +315,7 @@ After sewing, check:
 
 ## TS-13A — Pictures digitized automatically: neighbours and sewing order
 
-126.0 × 167.8 mm · 23634 stitches, 36 jumps, 35 trims, 19 colour changes, 4 stops · trims: the machine makes none of them: cut the jump threads by hand
+126.0 × 167.8 mm · 23804 stitches, 36 jumps, 35 trims, 19 colour changes, 4 stops · trims: the machine makes none of them: cut the jump threads by hand
 
 Hoop: the Brother PE800 with its 5 × 7 in hoop, profile [`brother-pe800-5x7`](profiles.md#brother-pe800-5x7).
 
@@ -339,7 +339,7 @@ After sewing, check:
 
 ## TS-13B — Pictures digitized automatically: letters and lines traced as areas
 
-110.0 × 148.0 mm · 14342 stitches, 58 jumps, 57 trims, 16 colour changes, 4 stops · trims: the machine makes none of them: cut the jump threads by hand
+110.0 × 148.0 mm · 14520 stitches, 58 jumps, 57 trims, 16 colour changes, 4 stops · trims: the machine makes none of them: cut the jump threads by hand
 
 Hoop: the Brother PE800 with its 5 × 7 in hoop, profile [`brother-pe800-5x7`](profiles.md#brother-pe800-5x7).
 
@@ -363,7 +363,7 @@ After sewing, check:
 
 ## TS-13C — Pictures digitized automatically: lines, and shapes in parts
 
-110.8 × 107.6 mm · 9633 stitches, 30 jumps, 29 trims, 9 colour changes, 4 stops · trims: the machine makes none of them: cut the jump threads by hand
+110.8 × 107.6 mm · 9638 stitches, 30 jumps, 29 trims, 9 colour changes, 4 stops · trims: the machine makes none of them: cut the jump threads by hand
 
 Hoop: the Brother PE800 with its 5 × 7 in hoop, profile [`brother-pe800-5x7`](profiles.md#brother-pe800-5x7).
 
@@ -386,7 +386,7 @@ After sewing, check:
 
 ## TS-13D — Pictures digitized automatically: a traced emblem
 
-89.0 × 100.0 mm · 19518 stitches, 24 jumps, 23 trims, 10 colour changes, 4 stops · trims: the machine makes none of them: cut the jump threads by hand
+89.0 × 100.0 mm · 19527 stitches, 24 jumps, 23 trims, 10 colour changes, 4 stops · trims: the machine makes none of them: cut the jump threads by hand
 
 Hoop: the Brother PE800 with its 5 × 7 in hoop, profile [`brother-pe800-5x7`](profiles.md#brother-pe800-5x7).
 

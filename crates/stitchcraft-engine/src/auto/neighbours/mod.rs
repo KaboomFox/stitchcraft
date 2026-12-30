@@ -55,9 +55,9 @@
 mod background;
 mod base;
 mod edges;
-pub(super) use base::off as base_off;
 #[cfg(test)]
 pub(crate) use base::sewn_by_default as default_base_layer;
+pub(super) use base::{across, off as base_off};
 mod layers;
 mod lines;
 mod order;

@@ -37,7 +37,7 @@ instructions = 6579000000
 [pictures.TS-13A]
 args = ["testsheet", "TS-13A"]
 golden = "conformance/golden/testsheets/TS-13A.pes"
-instructions = 1898000000
+instructions = 1975000000
 
 [pictures.TS-13B]
 args = ["testsheet", "TS-13B"]

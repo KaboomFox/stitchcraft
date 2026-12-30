@@ -79,6 +79,7 @@
 //! A frame, a traced ring as wide all along round a room of its own, sews as a satin column along its middle where narrow
 //! parts sew as rows (`auto::frames`, `REQ-AUTO-250`).
 
+mod angles;
 mod area;
 pub(crate) mod cap;
 mod clips;
@@ -134,7 +135,7 @@ pub use params::{
     LONGEST_SATIN_STITCH, MAX_REACH, MAX_SATIN_WIDTH, MAX_SPLIT_SATIN_WIDTH, MAX_UNEVENNESS, MIN_AREA, MIN_FILL_WIDTH, MIN_LIKENESS,
     MIN_LINE_UNEVENNESS, MIN_SLENDERNESS, MIN_TRIPLE_RUN_WIDTH, NARROW_ROWS, OPEN_LETTERS, OVERLAP, PAPER, PAPER_ANY, PAPER_INSIDE, PAPER_LOWEST,
     PREFER, ROW_ENDS, ROWS_ONWARD, SATIN_FRAMES, SHORT_STITCHES, STITCH, STOP_JUMP, STOPS, TAPER, THICK_CAP_FILLS, THICK_WARN_FILLS, THREAD_ONCE,
-    TOUR, WHOLE_LETTERS, WIDEST_SPLIT_SATIN,
+    TOUR, TURN_FILLS, WHOLE_LETTERS, WIDEST_SPLIT_SATIN,
 };
 use rules::{Asked, Bounds, Fired, Measures, RuleId};
 use satin_settings::satin_params;
@@ -543,6 +544,9 @@ fn digitized_again<'d>(design: &'d Design, budget: &Budget, strict: bool, mut ag
     marks.letters = letters;
     // Thin lines, such as the strands of fur a photo traces into, merge into the areas beside them.
     let (layers, merges, would) = neighbours::lines_merged(layers, (&rules, &others), design.settings.min_satin_stroke_width, &marks, budget);
+    // Areas that touch have their rows turned apart (`REQ-AUTO-280`).
+    let (turned, said) = angles::chosen(&layers, &rules, budget);
+    diagnostics.extend(said);
     let mut tally = style::Tally::default();
     tally.lines(merges.len(), would);
     // How each shape digitized sews, by its place in the design.
@@ -574,9 +578,12 @@ fn digitized_again<'d>(design: &'d Design, budget: &Budget, strict: bool, mut ag
         // The ends of a line that were cut under what hides them have no cap (`REQ-AUTO-258`).
         let cut = layers.ends.get(&index).map_or(&[][..], Vec::as_slice);
         let framed = framed.remove(&index).unwrap_or_default();
+        let angle = turned.get(&index).copied().unwrap_or_default();
         let made = match frames::made(&element, framed, &mut meter, |rest, meter| made_by(rest, &design.settings, rules, (&marks, shown, cut), meter))
-            .and_then(|(made, fired)| Ok((named(made, &element, &mut taken, &mut meter)?, fired)))
-        {
+            .and_then(|(mut made, fired)| {
+                angles::turn(&mut made, angle, &mut meter)?;
+                Ok((named(made, &element, &mut taken, &mut meter)?, fired))
+            }) {
             Ok((made, fired)) => {
                 if let Some(other) = others.get(index).and_then(Option::as_ref) {
                     let narrowest = design.settings.min_satin_stroke_width;
@@ -593,7 +600,7 @@ fn digitized_again<'d>(design: &'d Design, budget: &Budget, strict: bool, mut ag
         crowding = crowding.and(made.crowding);
         diagnostics.extend(made.diagnostics);
         let part = |(at, (element, part)): (usize, (Element, Option<Polygon>))| Sewn {
-            area: matches!(element.shape, Shape::Fill { .. }).then(|| rules.clone()),
+            area: matches!(element.shape, Shape::Fill { .. }).then(|| angles::turned(rules, angle)),
             // The satin columns of a shape with frames are all theirs: its other narrow parts sew as rows.
             reach: matches!(element.shape, Shape::Stroke { .. }).then(|| made.frames.map_or(Past::of(rules), |lying| Past::of(rules).frame(lying))),
             element: fills::turning(element),
