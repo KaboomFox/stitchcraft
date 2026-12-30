@@ -295,6 +295,14 @@ is the same picture planned with `--text` round the word, in Ink/Stitch Small Fo
 
 - Which word reads better at 10 mm, and which at 6 mm and below?
 - Is the field whole under the lettering, with no fabric showing round a letter?
+- Does a word set smaller to fit its place (M13.150) still read, down to the smallest height the font sews at?
+
+From M13.151, sew REFUELING SQ 4 times on the PE800 in 40-weight thread: traced, and in Glacial Tiny, each with capital
+letters 3 and 4 mm tall. Sew the lettering at 3 mm once more in 60-weight thread with a size 8/60 needle.
+
+- Which can be read at arm's length? Is a letter closed or a thread broken?
+- Does Glacial Tiny need the thin thread its author asks for, or does ordinary thread do?
+- From what height does the traced word read as well as the font?
 
 From M14.7, sew a drawn badge with a word typed on it, as text, on the PE800. Plan the SVG file with
 `--auto` and Ink/Stitch Small Font in the font folder.

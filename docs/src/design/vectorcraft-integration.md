@@ -1315,7 +1315,7 @@ sections:
 
 | Row | Setting | Default |
 |---|---|---|
-| Font | `listed_font`, one of the 11 fonts listed for the plug-ins | Ink/Stitch Small Font |
+| Font | `listed_font`, one of the 12 fonts listed for the plug-ins | Ink/Stitch Small Font |
 | Size | `scale`, in percent of the font's size | 100 |
 | Align | `text_align` | `left` |
 | Letter, word and line spacing | `letter_spacing`, `word_spacing`, `line_height`, in millimetres | 0 |

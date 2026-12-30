@@ -1379,13 +1379,11 @@ brackets and its width, or as the register's colour letters and a count of threa
 
 **Error** — Hoop of another machine
 
-StitchCraft Design Settings and the exporters in VectorCraft have a menu of machines and one of hoops. The
-second lists the hoops of every machine, since a menu there can't depend on another. The machine
-chosen hasn't the hoop chosen, so nothing was changed or written: a design planned for another hoop
-could sew into the frame.
+StitchCraft Design Settings and the exporters in VectorCraft have a menu of machines and one of hoops. The second
+lists every machine's hoops, since a menu there can't depend on another. The machine chosen doesn't have the hoop
+chosen, so nothing was changed or written: a design planned for another hoop could sew into the frame.
 
-The message names both, and the hint the hoops the machine has. Choose one of them, or `usual`, the
-machine's largest.
+The message names both, and the hint the machine's hoops. Choose one of them, or `usual`, the largest.
 
 ## SC-W0804
 
@@ -2457,12 +2455,13 @@ or part the joined shapes in the drawing first.
 
 The lettering that replaced a picture's traced letters isn't their size. The letters are shorter
 or taller than the font sews, and the text is set at the nearest height it does sew. Or the font's
-letters are much narrower or wider than the traced ones, and spreading them by up to half their
-height, or closing them up by a tenth, didn't make the text as wide.
+letters are much narrower than the traced ones, and spreading them by up to half their height didn't
+make the text as wide. Or they are much wider, and closing them up by a tenth wasn't enough, so the
+text is set smaller to fit, down to the smallest height the font sews.
 
 The message gives both heights and both widths. The lettering is centred on the traced letters,
-and may reach past them or leave room. Choose a font that sews at the letters' height, or sew the
-design larger.
+and may reach past them or leave room. Choose a font that sews at the letters' height and is about as
+wide, or sew the design larger.
 
 ## SC-I1116
 
@@ -2504,11 +2503,12 @@ height. A bold font sews bold letters, and a light one light letters.
 
 The message gives the letters' height and how wide their strokes are in heights, and names the font
 with its own width. When the nearest font in weight doesn't sew that small or that large, it says
-so, and from what height that font sews. Nothing needs doing. To choose yourself, name a font with
+so, and from what height that font sews. When that font is too wide for the place of the letters, even
+at its smallest, the message says so, and the next that fits is taken. Nothing needs doing. To choose yourself, name a font with
 `font=NAME` after the text in double quotes.
 
 For a text object under automatic digitizing, which has no traced letters, a bold weight chooses
-the bold font when it sews every line at its size. The message says so, or gives the font size
+the boldest font that sews every line at its size. The message says so, or gives the font size
 from which the bold font sews.
 
 ## SC-I1119

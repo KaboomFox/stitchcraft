@@ -27,9 +27,14 @@ What a user can do with this version, before its first release. The entries belo
 - M16.16: 39 more machines have profiles, with 87 hoops. They are of Baby Lock, BERNINA, Brother, Husqvarna Viking, Janome and PFAFF. Each names the maker's page its size is from
   (`REQ-PRF-005`). None has sewn for the project yet, and each says so. In the simple app a person picks the maker and then
   the machine by its name, and is told the smallest hoop their design fits. In VectorCraft the machine and its hoop are 2 menus, in place of one of profile ids (`REQ-VC-041`). The instructions of `stitch mcp` tell the agent to find out the machine before it plans. A profile in a report names its maker, and `stitch inspect` says the smallest hoop that holds a design in place of every profile.
+- M13.151: small words of a picture sew in Glacial Tiny, a font for capital letters from 2.8 to 8.4 mm, now built into the plug-ins. A
+  marked word whose font is too wide for its place even at its smallest is set in the next that fits. A bold text object 4 to
+  12 mm in font size sews in Glacial Tiny, where it sewed in Small Font (`REQ-AUTO-081`, `REQ-AUTO-082`, `REQ-FONT-022`).
 - M16.9: in the simple app a person presses a spool and picks another of the machine's threads. `stitch plan`, `stitch lettering` and
   `stitch convert` have `--thread` for it, which moves no stitch (`REQ-CLI-068`), and `stitch convert` has `--preview`.
-- M17.10, its list of fonts: the dialog of StitchCraft Lettering has the 11 fonts to choose from. **Another font** takes a name, as
+- M13.150: a word of a picture that is sewn in a font stays in its place. A font wider than the picture's letters is set smaller until the
+  word fits, where it ran past both ends, off the edge of a badge (`REQ-AUTO-064`).
+- M17.10, its list of fonts: the dialog of StitchCraft Lettering has the 12 fonts to choose from. **Another font** takes a name, as
   **Font** did, and a document made before sews as it did (`REQ-VC-040`).
 - M13.146: `stitch plan --style patch` sews a photo of a sewn patch in the few threads the patch was sewn in. It tells light and shade
   from thread and leaves out the table round the patch ([how](docs/src/user/how-to/sew-a-photo.md#a-photo-of-a-patch), `REQ-CLI-059`,

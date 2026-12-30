@@ -6927,10 +6927,12 @@ measured the same way. Then:
 - **Baseline.** The text's box is centred on the traced letters' box across the line. The baseline lies
   as far above the box's bottom as the text's lowest point lies below the baseline.
 - **Width.** Every gap between 2 glyphs, a gap between words too, is widened or narrowed by one amount
-  until the text is as wide as the traced letters. The amount is at most half the letters' height wider
+  until the text is as wide as the traced letters. The amount is at most half the text's height wider
   and a tenth of it narrower. Past half a height a word reads as separate letters. Closer than a tenth,
   the strokes of neighbours sew over each other. The text is then centred on the traced letters along
   the line.
+- **Too wide.** A text that is still wider, by more than a tenth of the traced letters' height, is set smaller
+  until it is as wide as they are ([a text too wide for its place](#a-text-too-wide-for-its-place)).
 - **Along an arc.** The baseline is the marker's line moved sideways to the baseline's distance, each
   corner of it pushed out along the line that halves the corner. Lettering along a path then places each
   glyph on it and turns it whole ([along a path](fonts.md#along-a-path)).
@@ -6938,7 +6940,7 @@ measured the same way. Then:
 The scale stays within the heights the font sews at. Letters shorter or taller than that are set at the
 nearest height the font sews, centred on the traced letters, and 2 warnings say so: lettering's own
 `SC-W1106`, with the font's range, and `SC-W1115`, with both heights and both widths in millimetres.
-`SC-W1115` is also said when the text ends up more than a tenth of the letters' height from their width.
+`SC-W1115` is also said of a text set smaller to fit, and when the text ends up more than a tenth of the letters' height from their width.
 The traced letters are not kept in such a case. Text at a height the font sews well reads better than a
 blob, and the picture shows the difference.
 
@@ -6947,6 +6949,24 @@ counts against its thread, so the background, whose holes are as large as the le
 of several colours keeps its own. The lettering's elements sew after the last element a subpath was taken
 from, which puts them on the background. `SC-I1112` names each marker with the count of outlines taken
 out, both heights, the text and the font.
+
+### A text too wide for its place
+
+Built in M13.150 (`REQ-AUTO-064`). An embroidery font's letters are often wider than a logo's. Until then a
+text kept the traced letters' height whatever its width, so it ran past both ends of its place. On a badge
+the first and last letters sewed on bare cloth beside it, and the badge sewed smaller, since the letters
+counted in the design's size.
+
+A narrower word that fits reads better than a tall one that doesn't. The height gives way. The gaps close
+by a tenth of the text's own height first. Then the text is set at the scale that makes it as wide as the traced
+letters. On an arc a smaller text's baseline moves towards the middle of the band, where the arc is longer or
+shorter, so the scale is found again until it stays. The font's smallest height is the end of it: a text that is
+too wide there stays too wide, and `SC-W1115` gives both widths. A text of one letter keeps its height.
+
+Measured on 2026-12-29 on 22 words of 14 logos and patches, set in the font StitchCraft chose. Sewn 100 mm
+large, 17 were too wide before, by 46 mm at the worst. One is now, by 8 mm: letters 3.2 mm tall, where the font
+sews no smaller than 3.6 mm. Sewn 50 mm large, 18 were and 15 still are, for the same reason. A narrower font that
+sews smaller fits 9 of those and the one at 100 mm ([Glacial Tiny](#the-font-chosen-by-the-letters-weight), M13.151).
 
 ### Markers that can't be used
 
@@ -7045,7 +7065,7 @@ a demo of a typeface that is sold, and no copyright line.
 Manga Impact and Masego are display faces, and bolder than the block letters by as much as Small Font is
 lighter.
 
-**The choice** (`pictures::chosen`). A marker that names a font is set in it. Without a font name, it is
+**The choice** (`pictures::ranked`). A marker that names a font is set in it. Without a font name, it is
 given one of the fonts the reader's host offers, which are the fonts built in that the host has
 ([in VectorCraft](vectorcraft-integration.md#lettering)):
 
@@ -7053,34 +7073,62 @@ given one of the fonts the reader's host offers, which are the fonts built in th
    nearest to it take their place.
 2. Of those, the font nearest in weight to the letters is chosen, and the earlier in the list when 2 are
    as near. Letters without a width to measure take the earliest.
+3. When the text is [too wide for its place](#a-text-too-wide-for-its-place) in that font, even at its smallest, the next
+   nearest in weight is tried, and the first that fits is taken (M13.151). When none fits, the least too wide is.
+   The next font is read only then, since reading a font is most of what a marker costs.
 
 The height comes before the weight because a font sews only at the heights it was drawn for. Bold
 letters set taller than the picture's would run into their neighbours and past the marker. A font's
 heights are those of its capital letters: how tall it draws them, times its least and its greatest scale.
 
 `SC-I1118` names the marker, the letters' height and weight, and the font with its weight, and says which
-of 3 things happened. It gives weights to 2 places, as the fonts' are written down: 0.13 and 0.19.
+of 4 things happened. It gives weights to 2 places, as the fonts' are written down: 0.13, 0.19 and 0.21.
 
 | The letters | Set in | The note says |
 |---|---|---|
 | 15 mm, strokes 0.18 | Barstitch Bold | it is the nearest in weight of the fonts that sew at that height |
 | 15 mm, strokes 0.14 | Small Font | the same |
 | 10 mm, strokes 0.18 | Small Font | Barstitch Bold is the nearest in weight and sews from 12.5 mm, and leaving the text unmarked sews the traced letters |
+| 7 mm, strokes 0.18 | Glacial Tiny | the same as the first |
+| 7 mm, strokes 0.13, too long for Small Font | Glacial Tiny | Small Font is too wide for the place of the letters, even at its smallest |
 | 40 mm, any | Barstitch Bold | no font here sews at that height, and this one sews nearest to it |
+
+**Glacial Tiny joined the 2** (M13.151) for words under 4 mm, which sew worst of all as shapes. Measured on 2026-12-29 on 22
+words of 14 logos and patches, the words over a tenth of their height too wide for their place:
+
+| The picture is sewn | On `main` | Set smaller to fit (M13.150) | With Glacial Tiny |
+|---|---|---|---|
+| 100 mm large | 17 | 1 | 0 |
+| 50 mm large | 18 | 15 | 6 |
+
+A text reader read 76 white words on a coloured ground, 19 words in 4 typefaces, from the stitches as drawn. The font is chosen
+as above:
+
+| Capital letters | On `main` | With Glacial Tiny |
+|---|---|---|
+| 2.5 mm | 27 | 46 |
+| 2.8 mm | 34 | 51 |
+| 3.2 mm | 56 | 59 |
+| 3.6 mm | 72 | 68 |
+| 4 mm | 73 | 72 |
+| 5 mm | 71 | 76 |
+
+At 3.6 mm Small Font reads better alone, but 65 of its 76 words are too wide for their place there, and 2 are now.
+What a thread does on cloth at these heights only [a sew-out](../plan/machine-testing.md) shows.
 
 The fonts' numbers are written in `stitchcraft_vectorcraft::lettering::HELD`, since a plug-in chooses a
 font before it reads one. A build that has the fonts measures them again (`REQ-FONT-022`). With fewer
 than 2 fonts offered there is nothing to choose, and the marker is set in the default font without a
 note.
 
-**Bold letters from 6 to 12.5 mm** are the gap. Barstitch Bold doesn't sew that small, so Small Font
+**Bold letters from 8.4 to 12.5 mm** are the gap. Barstitch Bold doesn't sew that small, nor Glacial Tiny that large, so Small Font
 sets them at their own height. They look lighter than the picture, as before this step. The note
 says from what height the bold font sews. Traced block letters sew well as shapes from about 10 mm, so
-from 10 to 12.5 mm the person can leave the text unmarked. Below 10 mm the lettering is the one that
-reads, light as it is.
+from 10 to 12.5 mm the person can leave the text unmarked. M13.148 found that a drawn logo's letters look best as shapes
+from about 4 mm.
 
 **A text object** has no traced letters. Its Lettering effect sews in the font it names, or in the
-default font. Since M14.8 a bold text object sews in the bold font where that font sews its height
+default font. Since M14.8 a bold text object sews in a bold font where one sews its height
 ([text objects in automatic digitizing](fonts.md#text-objects-in-automatic-digitizing)).
 
 **Left for later.** M14.9 built `widen_percent` for bold letters under 12.5 mm

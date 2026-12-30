@@ -34,9 +34,10 @@ const MAX_FONT_CHARS: usize = 128;
 
 /// The fonts the dialog lists, by the names their `font.json` gives them: those of `built-in-fonts.txt`, in its order. The first is the
 /// default font. A name that is on the list never leaves it, because VectorCraft refuses a record whose choice isn't there.
-const LISTED: [&str; 11] = [
+const LISTED: [&str; 12] = [
     "Ink/Stitch Small Font",
     "Barstitch Bold",
+    "Glacial Tiny 60 AGS",
     "Barstitch regular",
     "Pacificlo",
     "Pacificlo tiny",

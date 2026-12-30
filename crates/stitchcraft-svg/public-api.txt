@@ -209,8 +209,8 @@ pub const stitchcraft_svg::lettering::pictures::APART: f64
 pub const stitchcraft_svg::lettering::pictures::CLOSER: f64
 pub const stitchcraft_svg::lettering::pictures::FIT: f64
 pub const stitchcraft_svg::lettering::pictures::MARKER: &str
-pub fn stitchcraft_svg::lettering::pictures::chosen(&[stitchcraft_svg::lettering::pictures::Choice], core::option::Option<f64>, f64) -> core::option::Option<usize>
 pub fn stitchcraft_svg::lettering::pictures::note(&str) -> core::option::Option<&str>
+pub fn stitchcraft_svg::lettering::pictures::ranked(&[stitchcraft_svg::lettering::pictures::Choice], core::option::Option<f64>, f64) -> alloc::vec::Vec<usize>
 pub fn stitchcraft_svg::lettering::pictures::replace(stitchcraft_engine::design::Design, &[stitchcraft_svg::lettering::pictures::Marker], &mut dyn core::ops::function::FnMut(&str, &stitchcraft_core::budget::Budget) -> stitchcraft_svg::lettering::pictures::Found, &mut alloc::collections::btree::set::BTreeSet<alloc::string::String>, &stitchcraft_core::budget::Budget) -> core::result::Result<(stitchcraft_engine::design::Design, alloc::vec::Vec<stitchcraft_core::diag::Diagnostic>), stitchcraft_core::diag::Diagnostic>
 pub fn stitchcraft_svg::lettering::pictures::replace_among(stitchcraft_engine::design::Design, &[stitchcraft_svg::lettering::pictures::Marker], &mut dyn core::ops::function::FnMut(&str, &str, &stitchcraft_core::budget::Budget) -> stitchcraft_svg::lettering::pictures::Found, &[stitchcraft_svg::lettering::pictures::Choice], &mut alloc::collections::btree::set::BTreeSet<alloc::string::String>, &stitchcraft_core::budget::Budget) -> core::result::Result<(stitchcraft_engine::design::Design, alloc::vec::Vec<stitchcraft_core::diag::Diagnostic>), stitchcraft_core::diag::Diagnostic>
 pub mod stitchcraft_svg::lettering::sample

@@ -70,10 +70,10 @@ A font that sews in one thread sews in the colour the text is filled with.
 ## Which fonts there are
 
 An exporter has the fonts it was built with. Those that
-[`cargo xtask download`](../install.md#the-vectorcraft-plug-ins) builds have 11, and so do the browser demo's.
+[`cargo xtask download`](../install.md#the-vectorcraft-plug-ins) builds have 12, and so do the browser demo's.
 
 <!-- shot: built-in-fonts -->
-![11 embroidery fonts sewn in dark blue on cream, a page 126 mm wide. Small Font is in thin plain letters. Barstitch is in heavy block letters, and Regular beside it in lighter ones. Pacificlo is in a round joined script, with Pacificlo tiny half as tall beside it. Allegria is in a slanted script with a long swash on its A, and Auberge in an upright script. Excalibur is in heavy letters with curved feet, and Venezia in letters with square serifs. Roaring 20s is in letters half solid and half thin outline. A large B with a curl at its foot stands on the right. Thin jump threads lead from line to line.](../../images/generated/built-in-fonts.png)
+![12 embroidery fonts sewn in dark blue on cream, a page 126 mm wide. Small Font is in thin plain letters. Glacial Tiny beside it is bold and less than half as tall. Barstitch is in heavy block letters, and Regular beside it in lighter ones. Pacificlo is in a round joined script, with Pacificlo tiny half as tall beside it. Allegria is in a slanted script with a long swash on its A, and Auberge in an upright script. Excalibur is in heavy letters with curved feet, and Venezia in letters with square serifs. Roaring 20s is in letters half solid and half thin outline. A large B with a curl at its foot stands on the right. Thin jump threads lead from line to line.](../../images/generated/built-in-fonts.png)
 <!-- /shot -->
 
 *Each font writes its name, but for the B in Initials Medium. The thin lines are jump threads.*
@@ -85,6 +85,7 @@ between 2 sizes:
 |---|---|---|
 | Ink/Stitch Small Font, for small letters | 70 to 300 % | 3.6 to 15 mm |
 | Barstitch Bold | 50 to 130 % | 12 to 31 mm |
+| Glacial Tiny 60 AGS, for the smallest letters | 50 to 150 % | 2.8 to 8.4 mm |
 | Barstitch Regular | 50 to 150 % | 12 to 35 mm |
 | Pacificlo, a round script | 80 to 140 % | 14 to 25 mm |
 | Pacificlo Tiny, the same script for small names | 25 to 55 % | 4.4 to 9.7 mm |
@@ -94,6 +95,8 @@ between 2 sizes:
 | Roaring Twenties KOR | 70 to 150 % | 10 to 22 mm |
 | Venezia, with serifs | 70 to 180 % | 12 to 30 mm |
 | Initials Medium, for one letter | 70 to 200 % | 53 to 151 mm |
+
+Glacial Tiny was drawn for [thin thread and a thin needle](letter-a-picture.md#which-font-the-text-is-set-in).
 
 At 100 percent, Pacificlo Tiny and Auberge Small are set at their greatest size, and the export says so.
 

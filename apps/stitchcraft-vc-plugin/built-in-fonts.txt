@@ -9,6 +9,7 @@
 # against the fonts. The fonts after them sew only what names them.
 small_font
 barstitch_bold
+glacial_tiny
 barstitch_regular
 pacificlo
 pacificlo_tiny
