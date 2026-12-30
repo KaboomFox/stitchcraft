@@ -92,9 +92,14 @@ pub fn run(args: &PreviewArgs) -> Outcome {
     Outcome { stdout: out, stderr: said, status: Status::Done }
 }
 
-/// Whether `output` names a page that plays the design, and no picture.
+/// Whether `output` names a file that plays the design, and no picture.
 pub fn is_page(output: &Path) -> bool {
-    output.extension().is_some_and(|extension| extension.eq_ignore_ascii_case("html"))
+    is_a(output, "html") || is_a(output, "json")
+}
+
+/// Whether the name of `output` ends in `extension`.
+fn is_a(output: &Path, extension: &str) -> bool {
+    output.extension().is_some_and(|own| own.eq_ignore_ascii_case(extension))
 }
 
 /// `stitch preview FILE -o FILE.html`: the page that plays `decoded`, on the machine `profile`, with what is `said` of the file.
@@ -112,7 +117,9 @@ fn played(
     };
     let named = || args.file.file_stem().map(|stem| stem.to_string_lossy().into_owned()).unwrap_or_default();
     let name = if decoded.name.trim().is_empty() { named() } else { decoded.name.clone() };
-    let page = playback.page(&name);
+    // The page is for a person. The numbers in it are for a program that plays the design itself, as the simple app does.
+    let json = is_a(&args.output, "json");
+    let page = if json { playback.json() } else { playback.page(&name) };
     report.say("page", json!({ "path": report::text(&args.output), "stitches": playback.steps.len(), "threads": playback.threads.len() }));
     if let Err(unwritten) = report.write(&[(&args.output, page.as_bytes())], diagnostics, &said) {
         return unwritten;
@@ -120,7 +127,9 @@ fn played(
     let mut out = String::new();
     let _ = writeln!(out, "{} · plays {} stitches, {} threads", args.output.display(), playback.steps.len(), playback.threads.len());
     let _ = writeln!(out, "  from      {} · {} · \"{name}\"", args.file.display(), decoded.format);
-    let _ = writeln!(out, "  open it   in a browser. It works without a network");
+    if !json {
+        let _ = writeln!(out, "  open it   in a browser. It works without a network");
+    }
     let _ = writeln!(out, "  profile   {} ({})", profile.id, profile.name);
     Outcome { stdout: out, stderr: said, status: Status::Done }
 }
@@ -201,6 +210,11 @@ mod tests {
         assert!(out.stdout.contains(&told) && out.stdout.contains("works without a network"), "{}", out.stdout);
         let report: serde_json::Value = serde_json::from_slice(&std::fs::read(report).unwrap()).unwrap();
         assert_eq!((&report["page"]["stitches"], &report["page"]["threads"]), (&json!(playback.steps.len()), &json!(playback.threads.len())));
+        // The numbers alone, for a program.
+        let numbers = dir.join("watch.json.json");
+        let out = run(&asked("testsheets/TS-02.pes", numbers.clone(), None));
+        assert!(out.status == Status::Done && !out.stdout.contains("browser"), "{}", out.stdout);
+        assert_eq!(std::fs::read_to_string(numbers).unwrap(), playback.json());
         // What is for a picture is refused, and nothing is written.
         let refused = dir.join("no.html");
         for args in [

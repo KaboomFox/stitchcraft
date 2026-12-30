@@ -40,7 +40,9 @@ and others don't.
 stitch preview cat.pes --until 6200 -o half.png
 ```
 
-## In VectorCraft and with an agent
+## In the simple app, in VectorCraft and with an agent
+
+In the simple app, press **Watch it sew** under the design. **Pause** stops it, and the slider goes to any stitch.
 
 In VectorCraft, choose **File › Export › Export As** and **Stitch-by-stitch playback (StitchCraft)**. It writes the same page of the
 [document](embroider-a-vectorcraft-design.md), with the options a machine file has.

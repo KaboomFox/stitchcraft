@@ -8,6 +8,7 @@ mod both;
 mod look;
 mod screens;
 mod stitch;
+mod watch;
 
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};

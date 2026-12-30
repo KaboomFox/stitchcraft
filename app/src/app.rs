@@ -8,6 +8,7 @@
 //! says what is going on until the answer comes.
 
 mod names;
+mod sewing;
 mod together;
 
 use std::path::{Path, PathBuf};
@@ -145,6 +146,17 @@ fn framed(ui: &mut Ui, size: egui::Vec2, name: &str, frame: &Frame) -> egui::Res
     })
 }
 
+/// How the design is shown.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Shown {
+    /// As large as the window.
+    CloseUp,
+    /// In its hoop, to scale.
+    InHoop,
+    /// Stitch by stitch, as the machine sews it.
+    Sewing,
+}
+
 /// The app.
 pub struct App {
     programs: Programs,
@@ -191,8 +203,9 @@ pub struct App {
     /// What is typed in each lettering.
     lettered: Gallery,
     bigger: bool,
-    /// Whether the design is shown in its hoop, to scale, and not as large as the window.
-    in_hoop: bool,
+    shown: Shown,
+    /// The design as it is watched being sewn.
+    sewing: Option<sewing::Sewing>,
     help: bool,
 }
 
@@ -229,7 +242,8 @@ impl App {
             typed: names::Typed::default(),
             lettered: Gallery::default(),
             bigger: false,
-            in_hoop: false,
+            shown: Shown::CloseUp,
+            sewing: None,
             help: false,
         };
         let programs = app.programs.clone();
@@ -249,7 +263,7 @@ impl App {
 
     /// Whether an answer is still to come, or a picture of the gallery.
     pub fn is_working(&self) -> bool {
-        self.work.is_some() || self.gallery.coming.is_some() || self.lettered.coming.is_some() || self.typed.changed.is_some()
+        self.work.is_some() || self.gallery.coming.is_some() || self.lettered.coming.is_some() || self.typed.changed.is_some() || self.is_threading()
     }
 
     /// Runs `work` on a thread, and draws the window again when it answers.
@@ -399,7 +413,7 @@ impl App {
 
     /// Shows the design in its hoop.
     pub fn show_in_hoop(&mut self) {
-        self.in_hoop = true;
+        self.shown = Shown::InHoop;
     }
 
     /// Asks where, and saves the machine file there.
@@ -730,17 +744,20 @@ impl App {
         let whole = ui.max_rect();
         let room = Rect::from_min_max(whole.min + vec2(40.0, 40.0), whole.max - vec2(40.0, 104.0));
         let ready = self.sewn.is_some();
-        if let (Some(drawn), Some(machine)) = (&self.drawn, self.fitting()) {
+        let in_hoop = self.shown == Shown::InHoop;
+        if ready && self.shown == Shown::Sewing {
+            self.sew_before_you(ui, room);
+        } else if let (Some(drawn), Some(machine)) = (&self.drawn, self.fitting()) {
             let painter = ui.painter().clone();
             let (drawn, [across, down]) = (drawn.clone(), machine.hoop);
             let inner = room.shrink(18.0);
             let scale = (inner.width() / across).min(inner.height() / down);
-            if self.in_hoop && ready {
+            if in_hoop && ready {
                 hoop(&painter, Rect::from_center_size(room.center(), vec2(across, down) * scale));
             }
-            if ready && self.stage_both(ui, room, self.in_hoop.then_some(scale), &drawn) {
+            if ready && self.stage_both(ui, room, in_hoop.then_some(scale), &drawn) {
                 // The name is on top, to be dragged.
-            } else if let (true, Some(sewn)) = (self.in_hoop, &self.sewn) {
+            } else if let (true, Some(sewn)) = (in_hoop, &self.sewn) {
                 let size = sewn.size.map(|side| (side + 2.0 * MARGIN) * scale);
                 picture(&painter, Rect::from_center_size(room.center(), size.into()), &drawn, 0);
             } else {
@@ -763,13 +780,14 @@ impl App {
             ui.ctx().request_repaint();
         }
         if ready {
-            let bar = Rect::from_center_size(pos2(whole.center().x, whole.bottom() - 56.0), vec2(330.0, 56.0));
+            let bar = Rect::from_center_size(pos2(whole.center().x, whole.bottom() - 56.0), vec2(510.0, 56.0));
             let painter = ui.painter();
             painter.add(crate::look::SHADOW.as_shape(bar, 28));
             painter.rect_filled(bar, 28.0, Color32::WHITE);
-            for (name, in_hoop, at) in [("Close up", false, bar.left()), ("In the hoop", true, bar.center().x)] {
-                let half = Rect::from_min_size(pos2(at, bar.top()), vec2(165.0, 56.0)).shrink(5.0);
-                let chosen = self.in_hoop == in_hoop;
+            let ways = [("Close up", Shown::CloseUp), ("In the hoop", Shown::InHoop), ("Watch it sew", Shown::Sewing)];
+            for (place, (name, shown)) in ways.into_iter().enumerate() {
+                let half = Rect::from_min_size(bar.min + vec2(170.0 * place as f32, 0.0), vec2(170.0, 56.0)).shrink(5.0);
+                let chosen = self.shown == shown;
                 let pressed = ui.interact(half, ui.scope_id().with(name), Sense::click());
                 pressed.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, chosen, name));
                 if chosen {
@@ -780,7 +798,9 @@ impl App {
                 }
                 words(ui.painter(), half.center(), Align2::CENTER_CENTER, name, 18.0, true, if chosen { Color32::WHITE } else { INK });
                 if pressed.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
-                    self.in_hoop = in_hoop;
+                    self.shown = shown;
+                    // Pressed again, it sews from the first stitch.
+                    self.sewing = None;
                 }
             }
         }
@@ -1626,7 +1646,7 @@ mod tests {
             answer(&mut harness, Sewn { turn, ..sewn() });
         }
         press(&mut harness, "In the hoop");
-        assert!(harness.state().in_hoop);
+        assert_eq!(harness.state().shown, Shown::InHoop);
     }
 
     #[test]

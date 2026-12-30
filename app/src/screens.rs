@@ -43,6 +43,8 @@ pub fn take(options: eframe::NativeOptions, folder: PathBuf) -> eframe::Result {
                 "12-saved",
                 "11-both",
                 "10-add-a-name",
+                "14-half-sewn",
+                "13-watch",
                 "9-in-the-hoop",
                 "8-other-thread",
                 "7-spools",
@@ -121,7 +123,8 @@ impl App {
             View::Look if taken == "6-look" => self.change_last(),
             View::Look if taken == "7-spools" => self.pick_middle(ctx),
             View::Look if taken == "8-other-thread" => self.show_in_hoop(),
-            View::Look if taken == "9-in-the-hoop" => {
+            View::Look if taken == "9-in-the-hoop" || taken == "13-watch" => self.watch_until(0.7),
+            View::Look if taken == "14-half-sewn" => {
                 self.add_name(ctx);
                 self.write(ctx, BESIDE);
             }

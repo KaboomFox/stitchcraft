@@ -20,6 +20,8 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M16.13: the simple app plays a design stitch by stitch with **Watch it sew**. `stitch preview -o OUT.json` gives a program the numbers for it
+  (`REQ-CLI-071`).
 - M2.12: a design plays stitch by stitch before it sews (`REQ-RND-008`). `stitch preview FILE -o OUT.html` writes a page that opens in any browser
   without a network (`REQ-CLI-071`). An agent makes it with its tool `preview`, and VectorCraft exports it (`REQ-VC-045`). `--until N` draws a
   picture of the first N stitches (`REQ-RND-009`).

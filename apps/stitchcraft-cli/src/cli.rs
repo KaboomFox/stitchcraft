@@ -861,7 +861,8 @@ pub struct PreviewArgs {
     /// The machine file.
     pub file: PathBuf,
     /// The picture to write (PNG), or with a name that ends in `.html` a page that plays the design stitch by
-    /// stitch, in the order it sews. The page opens in any browser, also without a network.
+    /// stitch, in the order it sews. The page opens in any browser, also without a network. With `.json` it is
+    /// the threads and steps that the page plays, for a program that draws them itself.
     #[arg(long, short)]
     pub output: PathBuf,
     /// Draw only the first N stitches: what is on the fabric by then. A page plays the design to its end.

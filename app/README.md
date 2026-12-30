@@ -22,12 +22,17 @@ It can be made a tenth larger or smaller, and no more. A DST file doesn't name i
 smaller when the hoop has no room for both. The name sews in one of the picture's own threads, the one that is read best where it lies, so no
 spool is added. `stitch join` makes one file of the 2, and a photo isn't planned again when the name moves.
 
+**Watch it sew** plays the design stitch by stitch, with the thread that is on, Pause and a slider. `stitch preview -o FILE.json` reads the file
+back and says where the needle goes. The app paints each stitch once into a picture that stays. A photo then plays as smoothly as a name.
+
 | File | What is in it |
 |---|---|
 | `src/main.rs` | the window, the system's dialogs to open and save, and the machine remembered for next time |
 | `src/app.rs` | the views and every word on them |
 | `src/app/names.rs` | typing a name and choosing its letters |
 | `src/app/together.rs` | a name that goes with a picture: dragged, made larger, and taken off again |
+| `src/app/sewing.rs` | watching the design sew: the needle, Pause and the slider |
+| `src/watch.rs` | where the needle goes, how fast it plays, and painting the stitches |
 | `src/both.rs` | where the name lies, how large the 2 are, and `stitch join` |
 | `src/look.rs` | the colours and letters, and what the app draws itself, such as hoops, spools and cloth |
 | `designs/` | our own designs to start from, with 2 from elsewhere in the repository |
