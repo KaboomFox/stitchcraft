@@ -57,6 +57,8 @@ const SIDE: f64 = 0.2;
 const OF: f64 = 10.0;
 /// The largest share of a rim's pixels that are of its colour.
 const DRAWN: f64 = 0.2;
+/// How far (HyAB) more than half the pixels of a run lie from its colour when it is a line of no colour that is traced.
+const FAR: f64 = 40.0;
 /// The blends of 2 colours looked at: from this share of the way between them, in as many steps of [`STEP`].
 const FROM: f64 = 0.15;
 const STEP: f64 = 0.05;
@@ -71,6 +73,8 @@ struct Run {
     round: Vec<usize>,
     /// How far they lie from their colour, on average.
     off: f64,
+    /// Whether more than half of them lie [`FAR`] from it: they are of no colour that is traced.
+    foreign: bool,
 }
 
 /// Which of the colours a pixel is nearest to, and whether it is of that colour; nothing for a transparent one.
@@ -103,17 +107,19 @@ pub fn painted(picture: Pixels<'_>, colours: &[Rgb], kept: &[Rgb], meter: &mut M
             let rgb = rgba.get(at * 4..).and_then(<[u8]>::first_chunk::<3>)?;
             Some(apart(lab(*rgb), *known.get(own)?))
         };
-        let off = pixels.iter().filter_map(off).sum::<f64>() / number(pixels.len());
-        runs.push(Run { own, pixels, round, off });
+        let off: Vec<f64> = pixels.iter().filter_map(off).collect();
+        let foreign = off.iter().filter(|off| **off > FAR).count() * 2 > pixels.len();
+        let off = off.iter().sum::<f64>() / number(pixels.len());
+        runs.push(Run { own, pixels, round, off, foreign });
     }
     // Of 2 runs beside each other the one whose pixels lie farther from their colour is the likelier rim. It is painted over first,
     // and the other is then judged by what it lies between.
     runs.sort_by(|one, other| other.off.total_cmp(&one.off));
     let mut now: Vec<Option<usize>> = (0..is.len()).map(of).collect();
-    for Run { own, pixels, round, .. } in runs {
+    for Run { own, pixels, round, foreign, .. } in runs {
         let beside = round.into_iter().map(|at| now.get(at).copied().flatten()).filter(|of| *of != Some(own));
         let Some(sides) = sides(beside) else { continue };
-        if !*blends.entry((own, sides)).or_insert_with(|| blend(own, sides, colours, &known)) {
+        if !foreign && !*blends.entry((own, sides)).or_insert_with(|| blend(own, sides, colours, &known)) {
             continue;
         }
         let out = out.get_or_insert_with(|| rgba.to_vec());
