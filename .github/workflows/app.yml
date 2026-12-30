@@ -56,7 +56,9 @@ jobs:
           fonts=$(cargo xtask fonts)
           mkdir screens
           STITCHCRAFT_STITCH="$PWD/target/debug/stitch" STITCHCRAFT_FONTS="$fonts" STITCHCRAFT_SCREENS="$PWD/screens" timeout 300 xvfb-run -a -s "-screen 0 1280x1000x24" app/target/debug/stitchcraft-app
-          test "$(find screens -name '*.png' | wc -l)" = 7
+          # Every picture of the walk: the last one's name starts with how many there are.
+          last="$(basename screens/*-saved.png)"
+          test "$(find screens -name '*.png' | wc -l)" -eq "${last%%-*}"
           test -s "screens/Grandma Rose.pes"
           test -s "screens/Mountain night.pes"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

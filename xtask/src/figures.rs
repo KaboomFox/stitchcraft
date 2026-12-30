@@ -125,13 +125,11 @@ fn figure(page: &str, shot: &Shot) -> Result<String, String> {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeMap;
-
     use super::*;
     use crate::shots::Panel;
 
     fn shot(id: &str, captions: &[&str]) -> Shot {
-        let panels = captions.iter().map(|c| Panel { caption: (*c).to_string(), params: BTreeMap::new(), style: None, auto_style: None }).collect();
+        let panels = captions.iter().map(|c| Panel { caption: (*c).to_string(), ..Panel::default() }).collect();
         let toml = format!("id = \"{id}\"\nkind = \"stitch\"\nalt = \"A wave in running stitch\"\nfixture = \"f.svg\"");
         Shot { panels, ..toml::from_str(&toml).unwrap() }
     }

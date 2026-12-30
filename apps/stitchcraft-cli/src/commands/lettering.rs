@@ -4,7 +4,7 @@
 //!
 //! **Why a command of its own.** A font is a folder, never a design file, and lettering makes the design:
 //! the command reads the folder's files, lets `stitchcraft_svg::lettering` set the text, and then plans and
-//! writes the design with the code `stitch plan` plans and writes one with ([`sew_design`]), so that a text
+//! writes the design with the code `stitch plan` plans and writes one with ([`sew_design_in`]), so that a text
 //! sews as any design does, with the same checks. Nothing here lays out a glyph.
 //!
 //! A font's files are those directly in its folder and directly in the folders in it, as a direction's
@@ -28,12 +28,12 @@ use stitchcraft_plan::{FormatId, MachineProfile};
 use stitchcraft_svg::font::{self, Font};
 use stitchcraft_svg::lettering::{self, Along, ColourSort, Lettering, glyphs};
 
-use super::plan::{Sewn, design_name, picture, sew_design};
+use super::plan::{Sewn, design_name, picture, sew_design_in};
 use super::render_diagnostics;
 use super::report::{self, Report};
 use super::{Entries, Outcome, Status, asked_profile, describe_file, describe_plan, describe_threads, distinct, output_format};
 use crate::cli::LetteringArgs;
-use crate::{craft_fonts, files, resize};
+use crate::{craft_fonts, files, resize, rethread};
 
 /// Runs `stitch lettering`.
 pub fn run(args: &LetteringArgs) -> Outcome {
@@ -197,7 +197,11 @@ fn written(
     if let Some(turn) = args.turn {
         design.settings.rotate_on_export = turn;
     }
-    let sewn = sew_design(&design, said, profile, format, design_name(&args.output));
+    let changes = match rethread::on(&args.thread, profile.palette.palette()) {
+        Ok(changes) => changes,
+        Err(why) => return Outcome::usage(why),
+    };
+    let sewn = sew_design_in(&design, said, profile, format, design_name(&args.output), &changes);
     let Sewn { mut diagnostics, plan: Some(plan), file: Some(machine_file), back: Some(back), .. } = sewn else {
         let said = if fold { per_glyph(sewn.diagnostics) } else { sewn.diagnostics };
         return report.refuse(String::new(), &said);
