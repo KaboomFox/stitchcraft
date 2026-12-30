@@ -1,8 +1,10 @@
+use stitchcraft_testkit::temp::TempDir;
+
 use super::*;
 
 fn reach(folder: &Path) -> Reach {
     let folder = std::fs::canonicalize(folder).unwrap();
-    Reach { read: vec![folder.clone()], write: vec![folder], vectorcraft_cli: None }
+    Reach { read: vec![folder.clone()], write: vec![folder], vectorcraft_cli: None, made: RefCell::default() }
 }
 
 /// What the server answers to `input`, one value for each line.
@@ -79,4 +81,17 @@ fn req_cli_052_a_picture_is_as_large_as_an_agent_can_take_in() {
     let (large, small) = (tall("TS-10B.pes"), tall("TS-01.pes"));
     assert!((700..=1000).contains(&large) && small > 300, "{large} {small}");
     assert!(drawn(Path::new("none.pes"), None).is_none());
+}
+
+#[test]
+fn req_cli_054_a_file_a_call_wrote_is_read_back_until_another_lies_in_its_place() {
+    let (own, other) = (TempDir::new("mcp-made"), TempDir::new("mcp-read"));
+    let reach = Reach { read: vec![std::fs::canonicalize(other.path()).unwrap()], ..reach(own.path()) };
+    let made = own.join("made.pes");
+    std::fs::write(&made, b"a design").unwrap();
+    assert!(!reach.holds(&made, false) && reach.holds(&made, true));
+    reach.keep(&[made.clone(), own.join("not-written.pes")]);
+    assert!(reach.holds(&made, false));
+    std::fs::write(&made, b"a letter").unwrap();
+    assert!(!reach.holds(&made, false), "a person's own file");
 }

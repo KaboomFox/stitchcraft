@@ -60,15 +60,18 @@ pub enum Command {
     Font(FontArgs),
     /// Write a machine-checkpoint test sheet (docs/src/plan/machine-testing.md).
     Testsheet(TestsheetArgs),
-    /// Read a machine file (PES, PEC or DST) and describe it: size, stitches, threads, stitch lengths.
+    /// Read a machine file (PES, PEC, DST or JEF) and describe it: size, stitches, threads, stitch lengths.
     Inspect(InspectArgs),
     /// Compare a design with an earlier one, or 2 machine files: what sews better now, what sews worse, and the problems
     /// that are new or gone. With --output it draws both side by side.
     Compare(CompareArgs),
-    /// Draw a machine file (PES, PEC or DST) as a picture of what it will sew (PNG).
+    /// Draw a machine file (PES, PEC, DST or JEF) as a picture of what it will sew (PNG).
     Preview(PreviewArgs),
-    /// Write a machine file (PES, PEC or DST) in another format.
+    /// Write a machine file (PES, PEC, DST or JEF) in another format.
     Convert(ConvertArgs),
+    /// Join 2 machine files (PES, PEC, DST or JEF) into one, such as a picture and a name, or a design you bought and a
+    /// date. The second lies below the first, on another side of it or where you say. No stitch of either changes.
+    Join(JoinArgs),
     /// List the built-in machine profiles.
     Profiles(ReportArgs),
     /// Write a machine's threads as a GIMP palette (.gpl), which VectorCraft loads as a swatch library, so
@@ -833,7 +836,7 @@ pub struct InspectArgs {
 /// `stitch compare`.
 #[derive(Debug, Args)]
 pub struct CompareArgs {
-    /// The earlier design, an SVG file or a VectorCraft document (.vectorcraft), or machine file (PES, PEC or DST).
+    /// The earlier design, an SVG file or a VectorCraft document (.vectorcraft), or machine file (PES, PEC, DST or JEF).
     pub before: PathBuf,
     /// The changed one.
     pub after: PathBuf,
@@ -923,6 +926,66 @@ pub struct ConvertArgs {
     /// The report.
     #[command(flatten)]
     pub report: ReportArgs,
+}
+
+/// `stitch join`.
+#[derive(Debug, Args)]
+pub struct JoinArgs {
+    /// The first machine file.
+    pub first: PathBuf,
+    /// The machine file to add to it. It sews after the first, except where a thread of its own is on the machine already.
+    pub added: PathBuf,
+    /// The file to write.
+    #[arg(long, short)]
+    pub output: PathBuf,
+    /// The side of the first that the added one lies on, its middle in line with the first's, or on for the middle of it.
+    #[arg(long, value_enum, default_value_t = Side::Below)]
+    pub place: Side,
+    /// How far apart the 2 are, in millimetres. With --place on it isn't used.
+    #[arg(long, value_name = "MM", default_value_t = 5.0, value_parser = crate::join::distance, allow_negative_numbers = true)]
+    pub gap: f64,
+    /// Where the added one lies, in place of --place and --gap: its middle, in millimetres to the right of the middle of the
+    /// first and below it. A minus sign is to the left, or above.
+    #[arg(long, value_name = "X,Y", value_parser = crate::join::at, allow_hyphen_values = true, conflicts_with_all = ["place", "gap"])]
+    pub at: Option<[f64; 2]>,
+    /// Turn the added one before it is placed: 90 to the right, -90 to the left, 180, or 0 for none.
+    #[arg(long, value_name = "DEGREES", value_parser = crate::resize::turn, allow_negative_numbers = true)]
+    pub turn_added: Option<Turn>,
+    /// Turn the joined design in the hoop, for a machine that doesn't: 90 to the right, -90 to the left, 180, or 0 for none.
+    #[arg(long, value_name = "DEGREES", value_parser = crate::resize::turn, allow_negative_numbers = true)]
+    pub turn: Option<Turn>,
+    /// The file format; by default the output file's extension decides.
+    #[arg(long, value_enum)]
+    pub format: Option<Format>,
+    /// Sew another thread in the place of one of the files', as `stitch convert --thread` does. N=THREAD counts the threads of
+    /// the first file and then those of the added one.
+    #[arg(long, value_name = "FROM=TO", value_parser = crate::rethread::asked)]
+    pub thread: Vec<crate::rethread::Asked>,
+    /// The machine that sews the file (see `stitch profiles`), whose hoop has to hold it; by default the reference machine,
+    /// which `stitch profiles` lists first.
+    #[arg(long, short)]
+    pub profile: Option<String>,
+    /// Also draw a picture of what the file will sew (PNG).
+    #[arg(long)]
+    pub preview: Option<PathBuf>,
+    /// The report.
+    #[command(flatten)]
+    pub report: ReportArgs,
+}
+
+/// A side of a design that another lies on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
+pub enum Side {
+    /// Below it.
+    Below,
+    /// Above it.
+    Above,
+    /// To the left of it.
+    Left,
+    /// To the right of it.
+    Right,
+    /// On it, middle on middle.
+    On,
 }
 
 /// File formats on the command line.

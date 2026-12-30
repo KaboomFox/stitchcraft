@@ -10,6 +10,7 @@ pub mod expand;
 pub mod explain;
 pub mod font;
 pub mod inspect;
+pub mod join;
 pub mod lettering;
 pub mod mcp;
 pub mod objects;
@@ -46,6 +47,7 @@ pub fn run(command: &Command) -> Outcome {
         Command::Compare(args) => compare::run(args),
         Command::Preview(args) => preview::run(args),
         Command::Convert(args) => convert::run(args),
+        Command::Join(args) => join::run(args),
         Command::Profiles(report) => profiles::run(report),
         Command::Palette(args) => palette::run(args),
         Command::Cutout(args) => cutout::run(args),

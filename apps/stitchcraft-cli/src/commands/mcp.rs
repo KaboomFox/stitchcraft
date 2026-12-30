@@ -11,7 +11,8 @@
 //! JSON report ([`super::report`]) and a picture of the machine file.
 //!
 //! **What an agent can reach.** It reads files only in the folders `--read-root` names, and writes only in those
-//! `--write-root` names. A path is taken where it leads, through links and `..`. An agent can't name a
+//! `--write-root` names. A path is taken where it leads, through links and `..`. A file that one of its own
+//! calls wrote it reads back, by its hash, so that a name it set can be joined to a picture. An agent can't name a
 //! program to run: the server's own `--vectorcraft-cli` is the one that traces pictures. The server opens no
 //! network connection, and a design goes nowhere but to the agent that asked.
 //!
@@ -19,10 +20,13 @@
 //! `initialize` (`VERSIONS`). The revision of 2026-07-28 has no `initialize`. A client of it asks for
 //! `server/discover` first, learns that there is no such method, and falls back to `initialize`.
 
+use std::cell::RefCell;
+use std::collections::BTreeMap;
 use std::io::{BufRead, Read as _, Write};
 use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use stitchcraft_core::Budget;
 use stitchcraft_plan::MachineProfile;
 use stitchcraft_render::{Settings, Style};
@@ -84,6 +88,8 @@ pub struct Reach {
     read: Vec<PathBuf>,
     write: Vec<PathBuf>,
     vectorcraft_cli: Option<PathBuf>,
+    /// The files its calls have written, each with the SHA-256 of what they wrote.
+    made: RefCell<BTreeMap<PathBuf, Vec<u8>>>,
 }
 
 impl Reach {
@@ -99,14 +105,35 @@ impl Reach {
                 })
                 .collect()
         };
-        Ok(Reach { read: folders(&args.read_root)?, write: folders(&args.write_root)?, vectorcraft_cli: args.vectorcraft_cli.clone() })
+        Ok(Reach {
+            read: folders(&args.read_root)?,
+            write: folders(&args.write_root)?,
+            vectorcraft_cli: args.vectorcraft_cli.clone(),
+            made: RefCell::default(),
+        })
     }
 
-    /// Whether a call may read `path`, or `write` it.
+    /// Whether a call may read `path`, or `write` it. It may read back what an earlier call wrote.
     fn holds(&self, path: &Path, write: bool) -> bool {
         let folders = if write { &self.write } else { &self.read };
-        super::resolved(path).is_some_and(|at| folders.iter().any(|folder| at.starts_with(folder)))
+        super::resolved(path).is_some_and(|at| folders.iter().any(|folder| at.starts_with(folder)) || (!write && self.has_made(&at)))
     }
+
+    /// Whether the file `at` is one a call wrote, and still what it wrote: a person may have put another in its place.
+    fn has_made(&self, at: &Path) -> bool {
+        self.made.borrow().get(at).is_some_and(|wrote| hash_of(at).as_ref() == Some(wrote))
+    }
+
+    /// Keeps in mind that a call wrote the files `written`.
+    fn keep(&self, written: &[PathBuf]) {
+        let files = written.iter().filter_map(|path| super::resolved(path)).filter_map(|at| Some((at.clone(), hash_of(&at)?)));
+        self.made.borrow_mut().extend(files);
+    }
+}
+
+/// The SHA-256 of the file `at`. None when it can't be read.
+fn hash_of(at: &Path) -> Option<Vec<u8>> {
+    files::read_capped(at).ok().map(|bytes| Sha256::digest(&bytes).to_vec())
 }
 
 /// Runs `stitch mcp` until standard input ends.
@@ -246,6 +273,9 @@ fn called(tool: &Tool, arguments: &Value, reach: &Reach) -> Value {
         Err(Refused(why)) => return refused(&why),
     };
     let outcome = super::bug_report::guarded(&call.command, || super::run(&call.command));
+    if outcome.status == Status::Done {
+        reach.keep(&call.written);
+    }
     // The line that names the report is of a file that goes with the call.
     let printed = outcome.stdout.split_inclusive('\n').filter(|line| !line.starts_with("  report    ")).collect::<String>();
     let mut content = vec![text(&(printed + &outcome.stderr))];
