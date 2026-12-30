@@ -41,6 +41,7 @@ mod loose;
 mod moves;
 pub mod names;
 pub mod normalize;
+pub mod patch;
 mod pipeline;
 pub mod registry;
 pub mod route;

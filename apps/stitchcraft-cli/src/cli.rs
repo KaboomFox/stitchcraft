@@ -240,6 +240,12 @@ pub struct PlanArgs {
     /// moves. Given more than once, each changes what the one before left.
     #[arg(long, value_name = "FROM=TO", value_parser = crate::rethread::asked)]
     pub thread: Vec<crate::rethread::Asked>,
+    /// Make the design a patch, with a satin border round it: `outline` follows the design, `circle` and `rectangle` go round
+    /// it. Its measures may follow, with commas between: width=MM (4), gap=MM between the design and the border (1.5),
+    /// thread=THREAD (the darkest of the design), and `fabric`, which has the machine first show where the patch's fabric goes
+    /// and hold it, with a stop after each. `--size` is then the size of the whole patch.
+    #[arg(long, value_name = "SHAPE", value_parser = crate::patch::asked)]
+    pub patch: Option<crate::patch::Asked>,
     /// How a picture is traced.
     #[command(flatten)]
     pub tracing: TracingArgs,

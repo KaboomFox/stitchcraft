@@ -47,7 +47,7 @@ pub(crate) fn expanded<'d>(design: &'d Design, budget: &Budget) -> (Cow<'d, Desi
         }
         let mut params = element.params.clone();
         params.set(APPLIQUE, "false");
-        match fabric(element, &elements, budget) {
+        match fabric(element, &elements, &mut budget.meter()) {
             Ok(Some(Fabric { lines, before })) => {
                 let _ = elements.splice(before..before, lines);
                 // The thread is trimmed after the lines, so the border starts at its own start: the point nearest them can lie just before it, a lap away.
@@ -69,21 +69,20 @@ pub(crate) fn expanded<'d>(design: &'d Design, budget: &Budget) -> (Cow<'d, Desi
 }
 
 /// How a border's fabric is laid.
-struct Fabric {
+pub(crate) struct Fabric {
     /// The placement line and the tack-down line, each trimmed and with a stop after it.
-    lines: Vec<Element>,
+    pub(crate) lines: Vec<Element>,
     /// The element they sew before: the first that lies on the fabric, or the border.
     before: usize,
 }
 
 /// How the fabric of the border `element` is laid, which sews after the elements `below`; nothing for a border that isn't one closed line, or so small
 /// that no line fits in it.
-fn fabric(element: &Element, below: &[Element], budget: &Budget) -> Result<Option<Fabric>, Exhausted> {
+pub(crate) fn fabric(element: &Element, below: &[Element], meter: &mut Meter) -> Result<Option<Fabric>, Exhausted> {
     let Shape::Stroke { path, width, join, cap } = &element.shape else { return Ok(None) };
     let [Subpath { closed: true, .. }] = path.subpaths.as_slice() else { return Ok(None) };
     let own = SatinParams::from_set(&element.params).ok().and_then(|read| read.params.applique_inset_mm);
     let inset = own.map_or(width.get() * INSET, |mm| mm.get());
-    let meter = &mut budget.meter();
     let parts = region::build(path, FillRule::NonZero, meter)?.region.parts;
     let Some(line) = inside(&parts, inset, meter)? else { return Ok(None) };
     let mut params = ParamSet::new();

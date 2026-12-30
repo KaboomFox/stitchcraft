@@ -458,7 +458,17 @@ pub(crate) fn sewing_again<'d>(
     planner: Option<&glyphs::Planner<'_>>,
     again: &mut Again,
 ) -> Sewing<'d> {
-    joins::sewing(design, budget, strict, planner, again) // A text's overlapping glyphs are one (`REQ-FONT-069`), then framed.
+    // A text's overlapping glyphs are one (`REQ-FONT-069`), then framed.
+    let mut sewn = joins::sewing(design, budget, strict, planner, again);
+    // A patch's border goes round what they all sew (`REQ-PATCH-001`).
+    if let Some(patch) = &design.patch {
+        match crate::patch::bordered(&sewn.elements, patch, &mut budget.meter()) {
+            Ok(Some(elements)) => sewn.elements = Cow::Owned(elements),
+            Ok(None) => {}
+            Err(exhausted) => sewn.diagnostics.push(exhausted.diagnostic(budget, None)),
+        }
+    }
+    sewn
 }
 
 /// [`sewing`] of a design whose glyphs, if any, are digitized where they stand: a glyph alone in its frame.
@@ -683,6 +693,21 @@ fn layered<'d>(
     let mut kept = rules.to_vec();
     letters.keep(&mut kept);
     (neighbours::flattened(design, &kept, grounds, budget), letters, None)
+}
+
+/// The elements of `design` as drawn, but for a picture's paper and its background, which digitizing leaves out: what a size is measured of before the design
+/// is digitized at that size ([`crate::patch::factor`]).
+pub(crate) fn without_paper(design: &Design, budget: &Budget) -> Vec<Element> {
+    let mut unsaid = Vec::new();
+    let cut = clips::cut(design, budget, &mut unsaid);
+    let design = cut.as_ref().unwrap_or(design);
+    let rules: Vec<Option<AutoParams>> =
+        design.elements().iter().map(|element| if element.automatic { read(element, &mut unsaid) } else { None }).collect();
+    let background = neighbours::background(design, rules.first().and_then(Option::as_ref), budget);
+    let cleared = neighbours::cleared(design, &rules, background.as_ref(), budget);
+    // The background is the lowest shape.
+    let below = usize::from(matches!(background, Some(Background::Found)));
+    cleared.design.as_ref().unwrap_or(design).elements().iter().skip(below).cloned().collect()
 }
 
 /// `design` as automatic digitizing sews its colours: each thin line that merges into a neighbour

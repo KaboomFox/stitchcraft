@@ -10,8 +10,9 @@
 //! Both travel with the settings of the rules under keys of their own, as the marks of `--keep` do ([`crate::keep`]), so that a
 //! bug-report bundle records them and its replay sews the same.
 
-use stitchcraft_core::{Code, Diagnostic, Mm};
+use stitchcraft_core::{Budget, Code, Diagnostic, Mm};
 use stitchcraft_engine::design::{Design, Turn};
+use stitchcraft_engine::patch::{self, Patch};
 use stitchcraft_plan::MachineProfile;
 
 use crate::trace::HOOP_MARGIN;
@@ -100,7 +101,7 @@ pub fn turned_back(profile: &MachineProfile, turn: Turn) -> MachineProfile {
 
 /// `design` as large and turned as the settings `sizes` and `turns`, the last of each, ask. A design with nothing drawn in it has no
 /// size, and stays as it is.
-pub fn resized(design: Design, sizes: &[&str], turns: &[&str]) -> Result<Design, Diagnostic> {
+pub fn resized(design: Design, sizes: &[&str], turns: &[&str], patch: Option<&Patch>) -> Result<Design, Diagnostic> {
     let unread = |text: &str| Diagnostic::new(Code::InternalCheckFailed, format!("`{text}` isn't a size or a turn."));
     let mut design = design;
     if let Some(text) = turns.last() {
@@ -112,7 +113,13 @@ pub fn resized(design: Design, sizes: &[&str], turns: &[&str]) -> Result<Design,
         // The room is the hoop's, in which the design lies turned.
         let (across, down) = if is_on_its_side(design.settings.rotate_on_export) { (down, across) } else { (across, down) };
         // A side of no length fits at any size, and a design of one point has only such sides.
-        if let Some(factor) = factor(&design, [across, down]) {
+        let factor = match patch {
+            Some(patch) => {
+                patch::factor(&design, patch, [across, down], &Budget::DEFAULT).map_err(|exhausted| exhausted.diagnostic(&Budget::DEFAULT, None))?
+            }
+            None => factor(&design, [across, down]),
+        };
+        if let Some(factor) = factor {
             design = design.scaled(factor)?;
         }
     }

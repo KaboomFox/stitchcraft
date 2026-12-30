@@ -71,7 +71,13 @@ impl Design {
             stop_position: self.settings.stop_position.map(point).transpose()?,
             ..self.settings
         };
-        Ok(Design { sort_colours: self.sort_colours, marks, guides, ..Design::new(elements.collect::<Result<_, Diagnostic>>()?, settings)? })
+        Ok(Design {
+            sort_colours: self.sort_colours,
+            marks,
+            guides,
+            patch: self.patch.clone(),
+            ..Design::new(elements.collect::<Result<_, Diagnostic>>()?, settings)?
+        })
     }
 }
 
