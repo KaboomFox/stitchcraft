@@ -874,6 +874,7 @@ pub stitchcraft_engine::generators::satin::SatinParams::random_width_decrease_pe
 pub stitchcraft_engine::generators::satin::SatinParams::random_width_increase_percent: <stitchcraft_params::kinds::PercentPair as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::generators::satin::SatinParams::random_zigzag_spacing_percent: <stitchcraft_params::kinds::Percent as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::generators::satin::SatinParams::reverse_rails: <stitchcraft_params::kinds::Choice as stitchcraft_params::kinds::ParamKind>::Value
+pub stitchcraft_engine::generators::satin::SatinParams::round_ends: <stitchcraft_params::kinds::Choice as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::generators::satin::SatinParams::running_stitch_position: <stitchcraft_params::kinds::Percent as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::generators::satin::SatinParams::satin_column: <stitchcraft_params::kinds::Toggle as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::generators::satin::SatinParams::satin_method: <stitchcraft_params::kinds::Choice as stitchcraft_params::kinds::ParamKind>::Value
@@ -909,6 +910,7 @@ pub const stitchcraft_engine::generators::satin::POINT_TAPER: &str
 pub const stitchcraft_engine::generators::satin::PUSH_COMPENSATION: &str
 pub const stitchcraft_engine::generators::satin::RANDOM_SPLIT_JITTER_PERCENT: &str
 pub const stitchcraft_engine::generators::satin::RANDOM_SPLIT_PHASE: &str
+pub const stitchcraft_engine::generators::satin::ROUND_ENDS: &str
 pub const stitchcraft_engine::generators::satin::ROUND_OUTSIDE: &str
 pub const stitchcraft_engine::generators::satin::SATIN_COLUMN: &str
 pub const stitchcraft_engine::generators::satin::SATIN_METHODS: &[stitchcraft_params::spec::ChoiceOption]

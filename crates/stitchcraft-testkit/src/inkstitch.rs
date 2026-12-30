@@ -14,13 +14,15 @@
 //! pull compensation into its points (`point_taper_mm`, `REQ-SAT-032`), both StitchCraft's own. With
 //! `crowded` it sets Ink/Stitch's short-stitch settings instead (`REQ-AUTO-173`), at 0 it tapers
 //! nothing (`REQ-AUTO-183`), and at 0 no narrow column sews an even zigzag (`even_zigzag`, `REQ-AUTO-219`). Off, a line's
-//! corners aren't mitred nor its bends closed (`mitred_corners`, `closed_bends`, `REQ-AUTO-233`, `REQ-AUTO-235`). The tests
+//! corners aren't mitred nor its bends closed (`mitred_corners`, `closed_bends`, `REQ-AUTO-233`, `REQ-AUTO-235`). Each
+//! automatic shape has `round_ends` `none`, so that a line ends square (`REQ-SAT-038`). The tests
 //! read the file back with StitchCraft's SVG reader, which reads each element's shape, colour and parameters
 //! as they were written (`REQ-PRM-003`, `REQ-SVG-009`).
 
 use stitchcraft_core::{Budget, Diagnostic};
 use stitchcraft_engine::auto::{CORNERS_MITRED, EVEN_BELOW, JOIN_LETTERS, OPEN_LETTERS, ROW_ENDS, SATIN_FRAMES, SHORT_STITCHES, TAPER};
 use stitchcraft_engine::design::{Design, DesignSettings, Element};
+use stitchcraft_engine::generators::satin::ROUND_ENDS;
 use stitchcraft_engine::generators::tatami::EDGE_RUN;
 use stitchcraft_engine::testsheets::Cloned;
 use stitchcraft_svg::written::{self, Options, Params};
@@ -40,6 +42,7 @@ pub fn digitized(design: &Design, budget: &Budget) -> (Vec<Element>, Vec<Diagnos
         element.params.set(OPEN_LETTERS, "false");
         element.params.set(SATIN_FRAMES, "false");
         element.params.set(JOIN_LETTERS, "false");
+        element.params.set(ROUND_ENDS, "none");
     }
     let (made, said) = match Design::new(elements, design.settings) {
         Ok(crowded) => {
@@ -62,6 +65,10 @@ pub fn digitized(design: &Design, budget: &Budget) -> (Vec<Element>, Vec<Diagnos
             element.params.remove(ROW_ENDS);
             element.params.remove(CORNERS_MITRED);
             element.params.remove(EDGE_RUN);
+            // One that asks for round ends keeps them, and is refused: the 2 programs sew it otherwise.
+            if element.params.get(ROUND_ENDS) == Some("none") {
+                element.params.remove(ROUND_ENDS);
+            }
             element
         })
         .collect();

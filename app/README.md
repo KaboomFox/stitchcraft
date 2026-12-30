@@ -22,6 +22,14 @@ It can be made a tenth larger or smaller, and no more. A DST file doesn't name i
 smaller when the hoop has no room for both. The name sews in one of the picture's own threads, the one that is read best where it lies, so no
 spool is added. `stitch join` makes one file of the 2, and a photo isn't planned again when the name moves.
 
+**Make it a patch** puts a satin border round the design with `stitch plan --patch`. With a name `stitch join --patch` puts it round both, and what is inside gets
+the room that the border leaves in the hoop. Words and a finished design get theirs from `stitch convert --patch`, once they
+have been made. The app measures that patch and makes what is inside smaller where the hoop doesn't hold it. **Put fabric under it** adds `fabric` to what `--patch` is told.
+
+**Made before.** Whenever a design is saved, the app keeps the work too. It copies the picture and writes down what was chosen for it. The first
+page shows the last 4, and a link leads to the others. A press opens one as it was, and saved again it takes its own place. The last 40 are kept, in the app's own
+folder on the computer.
+
 **Watch it sew** plays the design stitch by stitch, with the thread that is on, Pause and a slider. `stitch preview -o FILE.json` reads the file
 back and says where the needle goes. The app paints each stitch once into a picture that stays. A photo then plays as smoothly as a name.
 

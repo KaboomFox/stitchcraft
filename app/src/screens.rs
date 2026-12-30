@@ -26,6 +26,8 @@ struct Walk {
     still: u32,
     /// The picture asked for.
     asked: Option<Receiver<Arc<egui::ColorImage>>>,
+    /// The folder that what it makes is kept in, which goes with it.
+    _made: tempfile::TempDir,
 }
 
 /// Runs the app through its steps.
@@ -41,8 +43,12 @@ pub fn take(options: eframe::NativeOptions, folder: PathBuf) -> eframe::Result {
                 show: Box::new(|_| Ok(())),
             };
             let left = vec![
+                "19-made-before",
+                "18-on-fabric-saved",
+                "17-patch-on-fabric",
                 "15-patch",
                 "12-saved",
+                "16-both-in-a-patch",
                 "11-both",
                 "10-add-a-name",
                 "14-half-sewn",
@@ -57,7 +63,10 @@ pub fn take(options: eframe::NativeOptions, folder: PathBuf) -> eframe::Result {
                 "2-machine",
                 "1-maker",
             ];
-            Ok(Box::new(Walk { app: App::new(&cc.egui_ctx, Programs::find(), ask, None), folder, left, still: 0, asked: None }))
+            let mut app = App::new(&cc.egui_ctx, Programs::find(), ask, None);
+            let made = tempfile::tempdir()?;
+            app.keep_works_in(made.path().to_path_buf());
+            Ok(Box::new(Walk { app, folder, left, still: 0, asked: None, _made: made }))
         }),
     )
 }
@@ -111,7 +120,8 @@ impl App {
     fn press_on(&mut self, ctx: &egui::Context, taken: &str) {
         match self.view() {
             View::Hoop => self.choose_first(ctx),
-            View::Start => self.write(ctx, NAME),
+            View::Saved if taken == "18-on-fabric-saved" => self.back(ctx),
+            View::Start | View::Made => self.write(ctx, NAME),
             View::Names => {
                 if let Some((font, _)) = letterings().next() {
                     self.choose_lettering(ctx, font);
@@ -130,6 +140,8 @@ impl App {
                 self.add_name(ctx);
                 self.write(ctx, BESIDE);
             }
+            View::Look if taken == "11-both" => self.make_a_patch(ctx),
+            View::Look if taken == "15-patch" => self.lay_fabric(ctx),
             View::Look => self.save(),
             View::Saved => {
                 self.open_asked(ctx);

@@ -604,7 +604,7 @@ underlay on leaves the top stitches as they were.
 | Contour | `contour_underlay`, `_stitch_length_mm`, `_stitch_tolerance_mm`, `_inset_mm`, `_inset_percent` | Pairs every `_stitch_tolerance_mm`, inset by `_inset_mm` plus `_inset_percent` of the width on each side, and a running stitch along each side. Each side then stops short of the column's start by the first rail's inset in millimetres and of its end by the second's, as push compensation shortens a rail. A side too short for that keeps its length (`SC-W0206`). The first rail's side goes towards the column's end, and the second's back |
 | Zigzag | `zigzag_underlay`, `_spacing_mm`, `_inset_mm`, `_inset_percent`, `_max_stitch_length_mm` | Pairs every half `_spacing_mm`, inset by its own insets, which are half the contour's when left empty. It zigzags to the column's end through one end of each pair, the rails taking turns. It comes back through the other ends. Each way, a rail's points lie the spacing apart. A stitch longer than `_max_stitch_length_mm` is split into equal parts |
 
-**The underlay of a column's width.** `underlay_by_width` is StitchCraft's own setting (`REQ-SAT-038`). With none of the 3 underlays on, the
+**The underlay of a column's width.** `underlay_by_width` is StitchCraft's own setting (`REQ-SAT-040`). With none of the 3 underlays on, the
 column's width chooses, as in [automatic digitizing](../image-to-embroidery.md). Under 2 mm the column has a centre walk and up to 4 mm a contour. A wider
 one has a contour with a zigzag. The width is the middle one of all its stitches', so a pointed end doesn't decide for the
 whole column. An underlay that a person turns on takes its place. The setting is off where a file doesn't set it, since Ink/Stitch sews such a
@@ -746,6 +746,26 @@ routes it, and is left out. An end within
 the shortest stitch of the column's last needle point moves that point to the end. The column's last
 stitch, often a top stitch, then goes to the end in one stitch. Ink/Stitch sews the end as a stitch of
 its own, which its stitch plan drops when it is no longer than its shortest stitch.
+
+## Round ends
+
+A column whose `round_ends` says so, StitchCraft's own setting, ends in a half circle at its start, its end or
+both (`REQ-SAT-038`, M13.81). Over the last half of the column's width both rails close in along the circle,
+after they are turned and pushed. The top stitches grow shorter there, and the underlays stay inside. The rails
+close in up to where a stitch is 0.8 mm long. A narrow column's last stitch is 0.7 of its width.
+
+The 2 rails close in alike, and the places as far along each pair without a rung. The rungs that lay in the end
+are left out. On a line that comes back to its own start, one of them would find the rails of the line's other
+end nearer than its own.
+
+A column narrower than 0.8 mm ends square, and so does one whose rails don't start square to its end. A
+line may bend right beside its end. The rail inside the bend then runs straight for less than half the width, and
+it closes in up to the bend. An end whose rail bends sooner than 0.6 of half the width in is left square, because
+the step from the circle to the rail would show.
+
+The [routing tools](../routing.md) cut a column along its square rails, and each piece keeps those of the
+column's round ends that it has. Automatic digitizing sets `round_ends` on the column of a line drawn with round
+caps ([stitch types by width](../image-to-embroidery.md#stitch-types-by-width), `REQ-AUTO-282`).
 
 ## Sewn from its end
 

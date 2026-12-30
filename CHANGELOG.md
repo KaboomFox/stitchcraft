@@ -22,6 +22,7 @@ What a user can do with this version, before its first release. The entries belo
 ### Added
 - M16.8: `stitch` and the simple app take the HEIC files that an iPhone saves (`REQ-CLI-078`). macOS and Windows open them for `stitch`. A computer that
   can't says so, and what to do on the phone.
+- M16.14: the simple app keeps what a person saves, and shows it on its first page under **Made before**. A press opens it as it was, to change it or to save it again.
 - M17.9: a border makes a design a patch (`REQ-PATCH-001`, `REQ-PATCH-002`). `stitch plan --patch` has it follow the design or go round it as a circle
   or a rectangle (`REQ-CLI-074`). `stitch convert --patch` and `stitch join --patch` put it round a finished file, such as a picture with a name (`REQ-CLI-075`). In VectorCraft the new filter **StitchCraft Patch Border** draws it round the selection (`REQ-VC-046`). The
   simple app has the button **Make it a patch**.
@@ -39,12 +40,15 @@ What a user can do with this version, before its first release. The entries belo
   without a network (`REQ-CLI-073`). An agent makes it with its tool `preview`, and VectorCraft exports it (`REQ-VC-045`). `--until N` draws a
   picture of the first N stitches (`REQ-RND-009`).
 - M17.5: a satin column drawn in VectorCraft starts with the underlay that suits its width (`REQ-VC-044`), as an automatic one has it. It had
-  none before. `underlay_by_width` does it in any design (`REQ-SAT-038`), and a design that doesn't set it sews as it did.
+  none before. `underlay_by_width` does it in any design (`REQ-SAT-040`), and a design that doesn't set it sews as it did.
 - M17.6: VectorCraft opens a bought design with every stitch it has (`REQ-VC-043`), as a document or beside a drawing. StitchCraft Embroidery Files,
   an importer, reads PES, PEC, DST and JEF files, from VectorCraft 0.25.
   - A manual stitch can keep every stitch of a finished design, however short (`keep_stitches`, `REQ-RUN-014`). Its knots are its shortest
     stitches, and they were left out before. The design also keeps the 0.1 mm grid of machine files (`REQ-FIN-004`).
   - The threads of a DST file come in 8 made-up colours (`REQ-FMT-018`). They were all black, in pictures and in a PES file made from one.
+- M13.81: a line drawn with round ends sews round ends, where it sewed square ones. A satin column has the setting `round_ends`
+  for it, which a person can also set on a column of their own (`REQ-SAT-038`, `REQ-AUTO-282`). Traced pictures sew as before.
+  Golden file: `testsheets/TS-13C.pes`, whose face is drawn in lines, in 9,633 stitches for 9,638.
 - M13.154: `stitch plan` of a picture takes a fifth less time where it is slowest, since its 2 plans are made at once on 2 cores.
   The designs are the same (`REQ-CLI-076`).
 - M11.1, for owners of a Janome. Its home machines read JEF files, and StitchCraft now writes them for hoops of up to 200 × 200 mm (`REQ-FMT-017`). It reads them too. The simple

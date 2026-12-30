@@ -202,6 +202,8 @@ mod tests {
         let bug = Diagnostic::new(Code::InternalCheckFailed, "2 elements have one id.");
         let (kept, said) = or_as_drawn(&design, Err(bug.clone()), Vec::new());
         assert!(matches!(kept, Cow::Borrowed(_)) && said == [bug]);
+        let (made, said) = or_as_drawn(&design, Ok(design.clone()), Vec::new());
+        assert!(matches!(made, Cow::Owned(_)) && said.is_empty());
     }
 
     #[test]

@@ -7,6 +7,7 @@
 //! **Why the work runs beside the window.** Tracing a photo takes up to a minute. [`App::start`] gives it to a thread, and the window
 //! says what is going on until the answer comes.
 
+mod made;
 mod names;
 mod sewing;
 mod together;
@@ -21,9 +22,7 @@ use crate::look::{
     BLUE, CLOTH, EDGE, GOLD, INK, MARGIN, QUIET, bold, card, dress, hoop, link, main_button, picture, plain_button, quiet, spool, stitched, weave,
     words,
 };
-use crate::stitch::{
-    Border, Change, Design, Letters, Machine, Picture, Programs, Sewn, Spool, Thread, Trouble, filling, letterings, longer, takes_a_border,
-};
+use crate::stitch::{Border, Change, Design, Edge, Letters, Machine, Picture, Programs, Sewn, Spool, Thread, Trouble, filling, letterings, longer};
 
 /// The designs to start from, by name.
 const OURS: [(&str, &[u8]); 4] = [
@@ -53,6 +52,8 @@ pub enum View {
     Hoop,
     /// Which design?
     Start,
+    /// All that was made before.
+    Made,
     /// Which words, in which letters?
     Names,
     /// The design as it sews.
@@ -187,6 +188,8 @@ pub struct App {
     turn: u16,
     /// The border that makes it a patch.
     border: Option<Border>,
+    /// The design as it was before another border was asked for, with the border it had, to go back to when the hoop has no room for the new one.
+    before_border: Option<(Sewn, Option<Border>)>,
     sewn: Option<Sewn>,
     /// The threads picked in the place of the design's, in the order they were picked.
     changes: Vec<Change>,
@@ -200,8 +203,8 @@ pub struct App {
     together: Option<together::Together>,
     /// Whether the name being typed is to go with the picture that is open.
     adding: bool,
-    /// A name to put with the design again once it is sewn for another machine.
-    kept: Option<crate::both::Name>,
+    /// A name to put with the design again once it is sewn, for another machine or on another day, and how far the 2 are turned.
+    kept: Option<(crate::both::Name, u16)>,
     drawn: Option<egui::TextureHandle>,
     trouble: Option<Trouble>,
     work: Option<Receiver<Answer>>,
@@ -218,6 +221,8 @@ pub struct App {
     /// The design as it is watched being sewn.
     sewing: Option<sewing::Sewing>,
     help: bool,
+    /// What was made before.
+    works: made::Works,
 }
 
 impl App {
@@ -237,6 +242,7 @@ impl App {
             size: None,
             turn: 0,
             border: None,
+            before_border: None,
             sewn: None,
             changes: Vec::new(),
             asked: Vec::new(),
@@ -257,6 +263,7 @@ impl App {
             shown: Shown::CloseUp,
             sewing: None,
             help: false,
+            works: made::Works::default(),
         };
         let programs = app.programs.clone();
         app.start(ctx, move || Answer::Machines(programs.machines()));
@@ -322,6 +329,7 @@ impl App {
             Answer::Sewn(Ok(sewn)) => {
                 self.drawn = Some(texture(ctx, &sewn.picture));
                 self.turn = sewn.turn;
+                self.before_border = None;
                 self.changes = std::mem::take(&mut self.asked);
                 match self.kept.take() {
                     Some(name) => self.open_with(ctx, name, *sewn),
@@ -337,6 +345,10 @@ impl App {
             }
             Answer::Machines(Err(trouble)) | Answer::Sewn(Err(trouble)) | Answer::Both(Err(trouble)) => {
                 self.let_go();
+                if let Some((sewn, border)) = self.before_border.take() {
+                    self.drawn = Some(texture(ctx, &sewn.picture));
+                    (self.sewn, self.border) = (Some(sewn), border);
+                }
                 self.trouble = Some(trouble);
             }
         }
@@ -347,14 +359,16 @@ impl App {
         self.machine = Some(machine);
         self.view = View::Start;
         if let Some(design) = self.design.clone() {
-            let name = self.keep_name();
-            self.open_bordered(ctx, design, self.border);
-            self.kept = name;
+            let (name, border) = (self.keep_name(), self.border);
+            // With a name the border goes round both, once the design is planned without it.
+            self.open_bordered(ctx, design, border.filter(|_| name.is_none()));
+            (self.kept, self.border) = (name, border);
         }
     }
 
     /// Opens `design`: a picture at the size that fills the hoop, and a drawing as large as it is drawn if it fits.
     fn open(&mut self, ctx: &egui::Context, design: Design) {
+        self.close_work();
         self.open_bordered(ctx, design, None);
     }
 
@@ -362,6 +376,7 @@ impl App {
     fn open_bordered(&mut self, ctx: &egui::Context, design: Design, border: Option<Border>) {
         self.design = Some(design);
         (self.size, self.turn, self.border, self.together, self.kept) = (None, 0, border, None, None);
+        self.before_border = None;
         self.show_whole();
         self.changes.clear();
         self.sew(ctx);
@@ -456,7 +471,10 @@ impl App {
         let ends = chosen.extension().is_some_and(|extension| extension.eq_ignore_ascii_case(&machine.extension));
         let file = if ends { chosen } else { PathBuf::from(format!("{}.{}", chosen.display(), machine.extension)) };
         match std::fs::write(&file, &sewn.file) {
-            Ok(()) => (self.saved, self.trouble, self.view) = (Some(file), None, View::Saved),
+            Ok(()) => {
+                (self.saved, self.trouble, self.view) = (Some(file), None, View::Saved);
+                self.keep_work();
+            }
             Err(error) => {
                 let plain = "The file couldn't be saved there. Is the USB stick still in the computer, and is there room on it?";
                 self.trouble = Some(Trouble { plain, details: error.to_string() });
@@ -499,6 +517,8 @@ impl App {
         let words = self.view == View::Look && matches!(self.design, Some(Design::Words(..)));
         // An answer still to come is of a design nobody wants now.
         (self.work, self.trouble, self.design, self.drawn) = (None, None, None, None);
+        self.before_border = None;
+        self.close_work();
         (self.together, self.kept) = (None, None);
         self.view = if words { View::Names } else { View::Start };
         if words {
@@ -516,6 +536,7 @@ impl App {
     pub fn show(&mut self, ui: &mut Ui) {
         self.hear(ui.ctx());
         self.gallery.hang(ui.ctx());
+        self.hang_works(ui.ctx());
         self.lettered.hang(ui.ctx());
         ui.ctx().set_zoom_factor(if self.bigger { BIGGER } else { 1.0 });
         if matches!(self.view, View::Look | View::Saved) {
@@ -532,6 +553,7 @@ impl App {
             match self.view {
                 View::Hoop => self.page(ui, App::hoops),
                 View::Start => self.page(ui, App::designs),
+                View::Made => self.page(ui, App::made_before),
                 View::Names => self.page(ui, App::names),
                 View::Look | View::Saved => self.stage(ui),
             }
@@ -549,7 +571,7 @@ impl App {
         egui::Frame::new().inner_margin(egui::Margin::symmetric(44, 28)).show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.set_height(48.0);
-                if self.view == View::Names && ui.add(plain_button("Back").min_size(vec2(90.0, 48.0))).clicked() {
+                if matches!(self.view, View::Names | View::Made) && ui.add(plain_button("Back").min_size(vec2(90.0, 48.0))).clicked() {
                     self.back(ui.ctx());
                 }
                 ui.label(bold("StitchCraft", 24.0).color(BLUE));
@@ -731,17 +753,9 @@ impl App {
                 names = framed(ui, vec2(half, name), "Write a name", sample.unwrap_or(&Frame::Coming)).clicked();
             });
             ui.vertical(|ui| {
-                let each = vec2((half - gap) / 2.0, (height - gap) / 2.0);
-                egui::Grid::new("ours").spacing(vec2(gap, gap)).show(ui, |ui| {
-                    for (place, (name, _)) in OURS.iter().enumerate() {
-                        if framed(ui, each, name, self.gallery.frames.get(place).unwrap_or(&Frame::Coming)).clicked() {
-                            design = self.ours.as_ref().map(|folder| file_of(folder, name));
-                        }
-                        if place % 2 == 1 {
-                            ui.end_row();
-                        }
-                    }
-                });
+                if let Some(ours) = self.starting_points(ui, vec2(half, height), gap) {
+                    design = Some(ours);
+                }
             });
         });
         ui.add_space(14.0);
@@ -942,9 +956,7 @@ impl App {
         let mut add = false;
         let turn = ui.columns(2, |columns| {
             let [left, right] = columns else { return false };
-            // A name lies beside the design, where a border would leave it out.
-            let name = right.add_enabled_ui(self.border.is_none(), |ui| wide(ui, plain_button("Add a name"), 48.0));
-            add = name.inner.clicked();
+            add = wide(right, plain_button("Add a name"), 48.0).clicked();
             wide(left, plain_button("Turn"), 48.0).clicked()
         });
         self.border_line(ui);
@@ -956,28 +968,36 @@ impl App {
         }
     }
 
-    /// Makes a patch of the design that is open, its border a circle.
+    /// Makes a patch of the design that is open and the name with it, its border a circle.
     pub fn make_a_patch(&mut self, ctx: &egui::Context) {
-        self.border = Some(Border::Circle);
+        self.border = Some(Border::of(Edge::Circle));
+        if self.together.is_some() {
+            return self.border_both(ctx);
+        }
         self.show_whole();
+        self.sew(ctx);
+    }
+
+    /// Puts fabric under the patch.
+    pub fn lay_fabric(&mut self, ctx: &egui::Context) {
+        self.border = self.border.map(|border| Border { fabric: true, ..border });
         self.sew(ctx);
     }
 
     /// Makes a patch of the design, with the border it goes in, or takes the border off.
     fn border_line(&mut self, ui: &mut Ui) {
-        if !matches!(&self.design, Some(Design::File(file)) if takes_a_border(file)) {
-            return;
-        }
         ui.add_space(8.0);
         let mut chosen = self.border;
         if self.border.is_none() {
             if wide(ui, plain_button("Make it a patch"), 48.0).clicked() {
-                chosen = Some(Border::AroundIt);
+                chosen = Some(Border::of(Edge::AroundIt));
             }
         } else {
             ui.label(bold("Patch border", 17.0));
-            ui.columns(Border::ALL.len(), |columns| {
-                for (column, (border, name)) in columns.iter_mut().zip(Border::ALL) {
+            let fabric = self.border.is_some_and(|border| border.fabric);
+            ui.columns(Edge::ALL.len(), |columns| {
+                for (column, (edge, name)) in columns.iter_mut().zip(Edge::ALL) {
+                    let border = Border { edge, fabric };
                     // 3 beside each other leave no room for a button's usual sides.
                     column.spacing_mut().button_padding.x = 2.0;
                     let button = if self.border == Some(border) { main_button(name) } else { plain_button(name) };
@@ -986,13 +1006,29 @@ impl App {
                     }
                 }
             });
+            ui.add_space(6.0);
+            let text = "Put fabric under it";
+            let button = wide(ui, if fabric { main_button(text) } else { plain_button(text) }, 48.0);
+            button.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, ui.is_enabled(), fabric, text));
+            if button.clicked() {
+                chosen = self.border.map(|border| Border { fabric: !fabric, ..border });
+            }
+            if fabric {
+                ui.label(quiet("The machine stops for you to lay the fabric, and again for you to cut its edge.").size(17.0));
+            }
             if ui.add(link("Take the border off").min_size(vec2(0.0, 40.0))).clicked() {
                 chosen = None;
             }
         }
         if chosen != self.border {
+            let before = self.sewn.clone().map(|sewn| (sewn, self.border));
             self.border = chosen;
-            self.sew(ui.ctx());
+            if self.together.is_some() {
+                self.border_both(ui.ctx());
+            } else {
+                self.before_border = before;
+                self.sew(ui.ctx());
+            }
         }
     }
 
@@ -1020,6 +1056,7 @@ impl App {
         if wide(ui, plain_button("Turn"), 48.0).clicked() {
             self.turn_both(ui.ctx());
         }
+        self.border_line(ui);
         self.name_lines(ui);
     }
 
@@ -1047,6 +1084,9 @@ impl App {
         });
         let name = saved.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
         ui.label(quiet(format!("{name} is in {}", saved.parent().unwrap_or(Path::new("")).display())));
+        // Said here, where a person wonders whether they can change it later.
+        let again = if self.works.unkept { "It couldn't be kept here to change another day." } else { "It is kept here too, to change another day." };
+        ui.label(quiet(again));
         egui::Panel::bottom("again")
             .show_separator_line(false)
             .frame(egui::Frame::new().inner_margin(egui::Margin { top: 16, ..Default::default() }))
@@ -1064,7 +1104,11 @@ impl App {
                 format!("Put on the {hoop} with your cloth in it. If the machine asks, pick that hoop."),
             ];
             steps.push("Choose the design, thread the first color and press start.".to_string());
-            steps.push("The machine stops when it needs the next color.".to_string());
+            if self.border.is_some_and(|border| border.fabric) {
+                steps.extend(FABRIC.map(str::to_string));
+            } else {
+                steps.push("The machine stops when it needs the next color.".to_string());
+            }
             if !machine.trims && sewn.trims > 0 {
                 steps.push("At the end, cut the loose threads between the parts.".to_string());
             }
@@ -1160,6 +1204,7 @@ impl App {
             View::Hoop => {
                 "Press the name of your machine. The hoop is the frame that holds your cloth, and its size is printed on it. Press the picture of yours."
             }
+            View::Made => "Press what you made before, to change it or to save it again. Back leads to the first page.",
             View::Start => {
                 "Press \"Open a picture\", find your picture and click it twice. Large, clear shapes sew best. You can open a design you bought too, a PES, DST, JEF, EXP or VP3 file. Press \"Write a name\" to sew words. To see how it works first, press one of ours."
             }
@@ -1369,6 +1414,14 @@ fn photo(painter: &egui::Painter, place: Rect) {
     painter.rect_stroke(place, 12.0, Stroke::new(1.5, EDGE), StrokeKind::Outside);
 }
 
+/// What a person does at the machine for a patch on a piece of fabric, once it sews.
+const FABRIC: [&str; 4] = [
+    "It sews a line and stops. Lay your fabric over the line, larger than it on every side, and press start.",
+    "It sews the line again and stops. Take the hoop off with the cloth still in it, cut the fabric close outside the line, and put the hoop back.",
+    "Press start. If the machine asks for a color it has on already, keep it.",
+    "After that it stops when it needs the next color. The border covers the cut edge last.",
+];
+
 /// The least and the greatest longer side `sewn` can be given: in `hoop`, and of words as their font sews.
 fn limits(sewn: &Sewn, hoop: [f32; 2]) -> [f32; 2] {
     let (now, filling) = (longer(sewn.size), filling(sewn.size, hoop));
@@ -1456,7 +1509,7 @@ mod tests {
     }
 
     /// Has `sewn` come as the answer waited for.
-    fn answer(harness: &mut Harness<'static, App>, sewn: Sewn) {
+    pub(in crate::app) fn answer(harness: &mut Harness<'static, App>, sewn: Sewn) {
         let (send, receive) = channel();
         send.send(Answer::Sewn(Ok(Box::new(sewn)))).unwrap();
         (harness.state_mut().work, harness.state_mut().trouble) = (Some(receive), None);
@@ -1646,6 +1699,24 @@ mod tests {
         assert!(harness.get_by_label("Bigger").accesskit_node().is_disabled());
     }
 
+    /// Presses `button`, and has the design come sewn with the `border` it asks for.
+    fn pressed(harness: &mut Harness<'static, App>, button: &str, border: Option<Border>) {
+        let before = harness.state().border;
+        press(harness, button);
+        // There is no `stitch` here to sew it, and when it has failed the design has the border it had.
+        for _ in 0..200 {
+            if harness.state().trouble.is_some() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            harness.run_steps(1);
+        }
+        assert!(harness.state().trouble.is_some() && harness.state().border == before && harness.state().sewn.is_some(), "{button}");
+        harness.state_mut().border = border;
+        answer(harness, sewn());
+        assert_eq!(harness.state().border, border, "{button}");
+    }
+
     #[test]
     fn a_picture_is_made_a_patch_and_the_border_comes_off_again() {
         let folder = tempfile::tempdir().unwrap();
@@ -1654,31 +1725,53 @@ mod tests {
         press(&mut harness, "A machine");
         press(&mut harness, "Open a picture");
         answer(&mut harness, sewn());
-        for (button, border) in [("Make it a patch", Border::AroundIt), ("Circle", Border::Circle), ("Square", Border::Square)] {
-            press(&mut harness, button);
-            assert_eq!(harness.state().border, Some(border));
-            assert!(harness.state().sewn.is_none(), "it is sewn again");
-            answer(&mut harness, sewn());
+        for (button, border) in
+            [("Make it a patch", Border::of(Edge::AroundIt)), ("Circle", Border::of(Edge::Circle)), ("Square", Border::of(Edge::Square))]
+        {
+            pressed(&mut harness, button, Some(border));
         }
-        assert!(harness.get_by_label("Add a name").accesskit_node().is_disabled());
-        press(&mut harness, "Take the border off");
-        answer(&mut harness, sewn());
-        assert!(harness.state().border.is_none() && !harness.get_by_label("Add a name").accesskit_node().is_disabled());
+        pressed(&mut harness, "Take the border off", None);
+        // Fabric goes under it, and another shape keeps it.
+        pressed(&mut harness, "Make it a patch", Some(Border::of(Edge::AroundIt)));
+        let on_fabric = |edge| Some(Border { edge, fabric: true });
+        pressed(&mut harness, "Put fabric under it", on_fabric(Edge::AroundIt));
+        harness.get_by_label_contains("stops for you to lay the fabric");
+        pressed(&mut harness, "Circle", on_fabric(Edge::Circle));
+        press(&mut harness, "Save to USB stick");
+        harness.get_by_label_contains("Lay your fabric over the line");
+        harness.state_mut().view = View::Look;
+        harness.run_steps(2);
+        pressed(&mut harness, "Put fabric under it", Some(Border::of(Edge::Circle)));
+        pressed(&mut harness, "Take the border off", None);
         // Another hoop keeps the border.
-        press(&mut harness, "Make it a patch");
-        answer(&mut harness, sewn());
+        pressed(&mut harness, "Make it a patch", Some(Border::of(Edge::AroundIt)));
         let (ctx, machine) = (egui::Context::default(), machine());
         harness.state_mut().choose(&ctx, machine);
-        assert_eq!(harness.state().border, Some(Border::AroundIt));
+        assert_eq!(harness.state().border, Some(Border::of(Edge::AroundIt)));
         answer(&mut harness, sewn());
-        // A finished design keeps its stitches, and another design starts without a border.
-        harness.state_mut().design = Some(Design::File("bought.pes".into()));
-        harness.run_steps(3);
-        assert!(harness.query_by_label("Make it a patch").is_none());
-        harness.state_mut().border = Some(Border::Circle);
+        // Another design starts without a border.
         press(&mut harness, "Back");
         press(&mut harness, "Open a picture");
         assert!(harness.state().border.is_none());
+    }
+
+    #[test]
+    fn a_design_stays_as_it_was_when_the_hoop_has_no_room_for_a_border() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut harness = app(folder.path());
+        harness.run_steps(3);
+        press(&mut harness, "A machine");
+        press(&mut harness, "Open a picture");
+        answer(&mut harness, sewn());
+        harness.state_mut().before_border = Some((sewn(), None));
+        (harness.state_mut().sewn, harness.state_mut().border) = (None, Some(Border::of(Edge::Circle)));
+        let (send, receive) = channel();
+        send.send(Answer::Sewn(Err(Trouble { plain: "No room.", details: String::new() }))).unwrap();
+        harness.state_mut().work = Some(receive);
+        harness.run_steps(3);
+        assert!(harness.state().sewn.is_some() && harness.state().border.is_none());
+        harness.get_by_label("No room.");
+        harness.get_by_label("Make it a patch");
     }
 
     #[test]

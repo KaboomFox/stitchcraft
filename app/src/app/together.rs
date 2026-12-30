@@ -11,7 +11,7 @@ use eframe::egui::{self, Color32, Pos2, Rect, RichText, Sense, Stroke, Ui, Vec2,
 use super::{Answer, App, STEP, View, capital, note, sign, spool_button, texture};
 use crate::both::{Beside, Both, Name, Spot, around, held, turned};
 use crate::look::{BLUE, CLOTH, GOLD, INK, MARGIN, bold, link, picture_turned, plain_button, quiet, stitched, words};
-use crate::stitch::{Change, Sewn, Spool, longer};
+use crate::stitch::{Border, Change, Sewn, Spool, longer, sized_with_its_border};
 
 /// How far an arrow key moves a name, in millimetres.
 const NUDGE: f32 = 2.0;
@@ -20,6 +20,8 @@ const NUDGE: f32 = 2.0;
 struct Alone {
     sewn: Sewn,
     size: Option<f32>,
+    /// The border it had.
+    border: Option<Border>,
 }
 
 /// A name with a picture, as the window shows them.
@@ -69,13 +71,29 @@ impl App {
 
     /// Puts `words` in the letters of `font` with the picture that is open.
     pub(super) fn put_name(&mut self, ctx: &egui::Context, words: String, font: &'static str) {
+        let name = Name { words, font, height: None, spot: Spot::Below, thread: None };
+        self.put_beside(ctx, name, 0, self.border);
+    }
+
+    /// [`App::put_name`], where the picture that is open has the border `had`. A border goes round both, so the picture is planned
+    /// without its own.
+    fn put_beside(&mut self, ctx: &egui::Context, name: Name, turn: u16, had: Option<Border>) {
         let Some(sewn) = self.sewn.take() else { return };
         self.adding = false;
-        let name = Name { words, font, height: None, spot: Spot::Below, thread: None };
         // What is kept is the design in its own threads: the others are put in again whenever the 2 are joined.
-        let alone = Alone { sewn: in_its_own_threads(sewn), size: self.size };
-        self.together = Some(Together { name, turn: 0, alone, both: None, drawn: None, of_picture: false, dragged: None });
+        let alone = Alone { sewn: in_its_own_threads(sewn), size: self.size, border: had };
+        if let Some(border) = had.filter(|_| self.design.as_ref().is_some_and(sized_with_its_border)) {
+            // A size asked for was the whole patch's.
+            self.size = self.size.map(|size| longer(border.room([size; 2])));
+        }
+        self.together = Some(Together { name, turn, alone, both: None, drawn: None, of_picture: false, dragged: None });
         (self.saved, self.view) = (None, View::Look);
+        let changes = self.changes.clone();
+        self.join(ctx, changes, had.is_none(), true);
+    }
+
+    /// Puts another border round the 2, or takes theirs off.
+    pub(super) fn border_both(&mut self, ctx: &egui::Context) {
         let changes = self.changes.clone();
         self.join(ctx, changes, true, true);
     }
@@ -83,11 +101,13 @@ impl App {
     /// Joins the picture, in its threads with `changes`, and the name. What is said to be the same as before isn't planned again.
     fn join(&mut self, ctx: &egui::Context, changes: Vec<Change>, same_picture: bool, same_name: bool) {
         let (Some(together), Some(design), Some(machine)) = (&self.together, self.design.clone(), self.machine.clone()) else { return };
-        let picture = together.both.as_ref().map_or(&together.alone.sewn, |both| &both.picture);
-        let known = (same_picture.then(|| picture.clone()), together.both.as_ref().filter(|_| same_name).map(|both| both.name.clone()));
+        // A picture that was a patch alone isn't known without its border until the 2 have been joined.
+        let alone = Some(&together.alone).filter(|alone| alone.border.is_none()).map(|alone| &alone.sewn);
+        let picture = together.both.as_ref().map(|both| &both.picture).or(alone);
+        let known = (picture.filter(|_| same_picture).cloned(), together.both.as_ref().filter(|_| same_name).map(|both| both.name.clone()));
         let (programs, name, turn) = (self.programs.clone(), together.name.clone(), together.turn);
         self.asked.clone_from(&changes);
-        let beside = Beside { design, size: self.size, turn: self.turn, changes };
+        let beside = Beside { design, size: self.size, turn: self.turn, changes, border: self.border };
         self.start(ctx, move || Answer::Both(programs.both(&beside, &name, known, &machine, turn).map(Box::new)));
     }
 
@@ -102,10 +122,11 @@ impl App {
         together.both = Some(both);
     }
 
-    /// Leaves the name where the 2 were joined last, when they couldn't be joined where it was dragged.
+    /// Leaves the name where the 2 were joined last, when they couldn't be joined where it was dragged, and the border they had then.
     pub(super) fn let_go(&mut self) {
         if let Some(together) = &mut self.together {
             together.dragged = None;
+            self.border = together.both.as_ref().map_or(self.border, |both| both.border);
         }
     }
 
@@ -113,6 +134,10 @@ impl App {
     pub(super) fn take_name_off(&mut self, ctx: &egui::Context) {
         let Some(Together { alone, .. }) = self.together.take() else { return };
         (self.work, self.trouble, self.size) = (None, None, alone.size);
+        if self.border != alone.border {
+            self.size = None;
+            return self.sew(ctx);
+        }
         self.drawn = Some(texture(ctx, &alone.sewn.picture));
         self.sewn = Some(alone.sewn);
         if !self.changes.is_empty() {
@@ -127,14 +152,19 @@ impl App {
     }
 
     /// The name that goes with the picture, to put with it again on another machine.
-    pub(super) fn keep_name(&mut self) -> Option<Name> {
-        self.together.take().map(|together| Name { spot: Spot::Below, ..together.name })
+    pub(super) fn keep_name(&mut self) -> Option<(Name, u16)> {
+        self.together.take().map(|together| (Name { spot: Spot::Below, height: None, thread: None, ..together.name }, 0))
+    }
+
+    /// The name that goes with the picture as it is now, and how far the 2 are turned.
+    pub(super) fn name_as_it_is(&self) -> Option<(Name, u16)> {
+        self.together.as_ref().map(|together| (together.name.clone(), together.turn))
     }
 
     /// Opens the design again and puts `name` with it.
-    pub(super) fn open_with(&mut self, ctx: &egui::Context, name: Name, sewn: Sewn) {
+    pub(super) fn open_with(&mut self, ctx: &egui::Context, (name, turn): (Name, u16), sewn: Sewn) {
         self.sewn = Some(sewn);
-        self.put_name(ctx, name.words, name.font);
+        self.put_beside(ctx, name, turn, None);
     }
 
     /// Gives the picture's threads `changes`, with the name in the thread it has.
@@ -182,7 +212,7 @@ impl App {
         let (together, machine) = (self.together.as_ref()?, self.machine.as_ref()?);
         let both = together.both.as_ref()?;
         let part = if together.of_picture { &both.picture } else { &both.name };
-        Some((part, super::limits(part, machine.hoop)))
+        Some((part, super::limits(part, Beside::room(self.border, machine.hoop, 0))))
     }
 
     /// Which of the 2, how large it is with − and +, and where the name lies.
@@ -285,10 +315,12 @@ impl App {
         let Some(hoop) = self.machine.as_ref().map(|machine| machine.hoop) else { return false };
         let Some(together) = &mut self.together else { return false };
         let (Some(both), Some(drawn), turn) = (&together.both, &together.drawn, together.turn) else { return false };
-        let (hoop, picture, name) = (turned(hoop, turn), both.picture.size, both.name.size);
+        let (hoop, picture, name) = (Beside::room(self.border, hoop, turn), both.picture.size, both.name.size);
         // How it lies when nobody drags: the box round both in the middle.
         let (middle, whole) = around(picture, name, both.at);
-        let [wide, tall] = turned(whole, turn).map(|side| side + 2.0 * MARGIN);
+        // A border is as far from it on every side.
+        let whole = if self.border.is_some() { both.joined.size } else { turned(whole, turn) };
+        let [wide, tall] = whole.map(|side| side + 2.0 * MARGIN);
         let scale = scale.unwrap_or_else(|| (room.width() / wide).min(room.height() / tall));
         let still = Dragged { origin: room.center() - Vec2::from(rotated(middle, turn)) * scale, scale, hand: both.at, at: both.at };
         let now = together.dragged.unwrap_or(still);
@@ -363,7 +395,7 @@ mod tests {
 
     use super::*;
     use crate::app::tests::{app, press, red, sewn};
-    use crate::stitch::Letters;
+    use crate::stitch::{Edge, Letters};
 
     /// The app with a picture 100 by 50 mm open and the name Rex put under it, the 2 joined.
     fn with_a_name(folder: &Path) -> Harness<'static, App> {
@@ -398,6 +430,7 @@ mod tests {
             at,
             thread: [1, 2, 3],
             size: None,
+            border: harness.state().border,
             made_smaller: false,
             thick: false,
         };
@@ -428,6 +461,57 @@ mod tests {
         press(&mut harness, "Take the name off");
         harness.get_by_label("My cat");
         assert!(harness.state().together.is_none() && harness.state().sewn.as_ref().unwrap().size == [100.0, 50.0]);
+    }
+
+    /// Presses `button`, and has the 2 come joined with the `border` it asks for.
+    fn bordered(harness: &mut Harness<'static, App>, button: &str, border: Option<Border>) {
+        let before = harness.state().border;
+        press(harness, button);
+        // There is no `stitch` here to join them, and until it has they keep the border they had.
+        for _ in 0..200 {
+            if harness.state().trouble.is_some() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            harness.run_steps(1);
+        }
+        assert!(harness.state().trouble.is_some() && harness.state().border == before, "{button}");
+        harness.state_mut().border = border;
+        joined(harness, |both| both.joined.size = [120.0, 120.0]);
+        assert_eq!(harness.state().border, border, "{button}");
+    }
+
+    #[test]
+    fn a_border_goes_round_the_picture_and_its_name_and_comes_off_again() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut harness = with_a_name(folder.path());
+        bordered(&mut harness, "Make it a patch", Some(Border::of(Edge::AroundIt)));
+        bordered(&mut harness, "Circle", Some(Border::of(Edge::Circle)));
+        bordered(&mut harness, "Take the border off", None);
+        // Without the name the border goes round the picture alone, which is planned with it.
+        bordered(&mut harness, "Make it a patch", Some(Border::of(Edge::AroundIt)));
+        press(&mut harness, "Take the name off");
+        assert!(harness.state().together.is_none() && harness.state().border == Some(Border::of(Edge::AroundIt)) && harness.state().sewn.is_none());
+        crate::app::tests::answer(&mut harness, sewn());
+        // A patch that gets a name keeps its border, and taken off again it is there as it was.
+        press(&mut harness, "Add a name");
+        harness.get_by_role(egui::accesskit::Role::MultilineTextInput).type_text("Rex");
+        harness.run_steps(1);
+        press(&mut harness, "Handwriting");
+        joined(&mut harness, |_| ());
+        press(&mut harness, "Take the name off");
+        assert!(harness.state().border == Some(Border::of(Edge::AroundIt)) && harness.state().sewn.is_some());
+    }
+
+    #[test]
+    fn another_hoop_keeps_the_name_and_the_border_round_both() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut harness = with_a_name(folder.path());
+        bordered(&mut harness, "Make it a patch", Some(Border::of(Edge::AroundIt)));
+        let (ctx, machine) = (egui::Context::default(), crate::app::tests::machine());
+        harness.state_mut().choose(&ctx, machine);
+        crate::app::tests::answer(&mut harness, sewn());
+        assert_eq!((harness.state().border, harness.state().name_beside()), (Some(Border::of(Edge::AroundIt)), Some("Rex")));
     }
 
     #[test]
