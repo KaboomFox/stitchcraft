@@ -520,10 +520,11 @@ says so for each text object (`SC-I1116`). Roadmap step M15.13 sews a text in it
 measure. Its weight comes from what the drawing says of it. It is bold when its first line that shows
 has an SVG `font-weight` of `bold`, `bolder` or 700 and above. In a VectorCraft document it is bold when the
 run's style name says Bold, Black or Heavy, and not Semi Bold or Demi Bold, or when a variable typeface's
-`wght` axis is 700 or more. A bold text sews in the boldest font the host offers, Barstitch Bold, when that
-font sews every line's capitals at 0.7 of its font size: from 17.9 to 46.5 mm of font size, 51 to 131
-points. `SC-I1118` says so. A bold text smaller or larger sews in Small Font, and `SC-I1118` gives the font
-size from which Barstitch Bold sews. A text that isn't bold sews in Small Font, as before. The typeface's
+`wght` axis is 700 or more. A bold text sews in the boldest font the host offers that sews every line's capitals
+at 0.7 of its font size. That is Barstitch Bold from 17.9 to 46.5 mm of font size, 51 to 131 points, and since M13.151
+Glacial Tiny from 4.0 to 12.0 mm, 11 to 34 points. `SC-I1118` says so. The lightest font offered is never the bold
+one. A bold text of another size sews in Small Font, and `SC-I1118` gives the font
+size from which the next bold font sews. A text that isn't bold sews in Small Font, as before. The typeface's
 name doesn't choose one. Arial or Georgia isn't the name of an embroidery font, and matching names would choose by accident.
 `objects::font_of` is the one place a text object's font is chosen, and `letter_among` asks the host for it
 with the text's characters, so that only their glyphs are read.
@@ -638,13 +639,14 @@ exporters (M14.4, `REQ-FONT-021`, [lettering in VectorCraft](vectorcraft-integra
 
 **Which fonts.** The browser demo publishes the modules, and a published exporter shares the fonts in it.
 So a font is listed only when its licence lets a copy be shared with the licence's text beside it and
-asks for nothing more: the SIL Open Font License, and CC0 or the public domain. 11 fonts are listed
+asks for nothing more: the SIL Open Font License, and CC0 or the public domain. 12 fonts are listed
 (`REQ-FONT-022`):
 
 | Font | Folder | Licence | Its files | What it adds to each exporter, as stored | Compressed with gzip |
 |---|---|---|---|---|---|
 | Ink/Stitch Small Font, copyright 2017 Lex Neva | `small_font` | SIL Open Font License 1.1 | `font.json`, `ltr.svg`, `rtl.svg`, `LICENSE` | 829,061 bytes | 78,486 bytes |
 | Barstitch Bold, copyright 2017 The Barlow Project Authors | `barstitch_bold` | SIL Open Font License 1.1 | `font.json`, `ltr.svg`, `LICENSE` | 1,432,433 bytes | 175,882 bytes |
+| Glacial Tiny 60 AGS, adapted by Françoise Lapierre Baillet, copyright 2021 Alfredo Marco Pradil | `glacial_tiny` | SIL Open Font License 1.1 | `font.json`, `ltr.svg`, `rtl.svg`, `LICENSE` | 2,334,978 bytes | 246,622 bytes |
 | Barstitch Regular, copyright 2017 The Barlow Project Authors | `barstitch_regular` | SIL Open Font License 1.1 | `font.json`, `ltr.svg`, `LICENSE` | 1,678,064 bytes | 196,141 bytes |
 | Pacificlo, copyright 2021 Claudette Venneugues-Aminot and 2018 The Pacifico Project Authors | `pacificlo` | SIL Open Font License 1.1 | `font.json`, `ltr.svg`, `LICENSE` | 728,128 bytes | 119,145 bytes |
 | Pacificlo Tiny, copyright as Pacificlo | `pacificlo_tiny` | SIL Open Font License 1.1 | `font.json`, `ltr.svg`, `LICENSE` | 798,070 bytes | 121,073 bytes |
@@ -659,17 +661,32 @@ Small Font is the default font: 5.08 mm tall at 100 percent, sewn from 70 to 300
 directions. Its lines sew back and forth. Barstitch Bold is the bold font (M14.8): block letters with
 strokes half again as wide for their height, 23 mm at 100 percent and sewn from 50 to 130 percent, with
 157 glyphs for one direction. A third of its bytes are the kerning pairs of its `font.json`. A text
-marker without a font name is set in the one of these 2 that is nearest in weight to the letters it replaces
+marker without a font name is set in the one of these 2 and Glacial Tiny that is nearest in weight to the letters
+it replaces and fits their place
 ([the font chosen by the letters' weight](image-to-embroidery.md#the-font-chosen-by-the-letters-weight)).
 The glyph files are text, which a web server sends
 compressed. With the font, and with the SVG reader and lettering that read it, the demo's PES exporter
 grew from 3.5 to 5.4 MB as stored, and from 1.2 to 1.7 MB as sent. Barstitch Bold made it 7,027,008 bytes
 as stored, from 5,581,963, and 1,901,059 bytes as sent, from 1,713,566 (CI's web build of 2026-11-16).
 
-**The other 9** (M17.13) sew only what names them. `lettering::HELD` holds the first 2 alone, so a font added for its looks
+**Glacial Tiny is for the smallest words** (M13.151). It sews capital letters from 2.8 to 8.4 mm, where Small Font starts
+at 3.8, and its letters are narrower. Its strokes are 0.21 of their height wide, the boldest of the 3. Of the
+fonts with Latin letters, only it and Small Font sew capitals under 4 mm. Its `font.json` says it needs thread of 60 weight and
+a needle of size 8/60. Measured with the PE800's thread of 40 weight on 4 texts 3 to 7 mm tall, it is 3.5 to
+4.9 fills thick at its thickest, where Small Font is 3.2 to 3.9. 2 of the 16 had 4 fills or more over
+1 mm². So it sews in ordinary thread by the numbers. A sew-out
+that compares both threads is [on the list](../plan/machine-testing.md).
+
+Its `LICENSE` names the SIL Open Font License 1.1, the font it was adapted from and the reserved name "glacial-indifference",
+which "Glacial Tiny" doesn't use. It has no copyright line. The licence file of
+[a copy of Glacial Indifference](https://github.com/fontalternative/glacial-indifference/blob/main/LICENCE.md) has one, read on
+2026-12-29: "Copyright 2021 Alfredo Marco Pradil (https://hanken.co/)". So the table above gives it.
+
+**The other 9** (M17.13) sew only what names them. `lettering::HELD` holds the first 3 alone, so a font added for its looks
 never changes what a design made before it sews. The 9 were chosen from the 102 fonts whose licence allows it, for
-kinds of lettering the first 2 don't have. Each was sewn from VectorCraft and looked at. With all 11, the PES exporter is
-22,813,931 bytes as stored and 4,704,778 compressed, from 9,413,977 and 2,668,017 with 2. VectorCraft installs a module
+kinds of lettering Small Font and Barstitch Bold don't have. Each was sewn from VectorCraft and looked at. With the 11 of then, the PES exporter was
+22,813,931 bytes as stored and 4,704,778 compressed, from 9,413,977 and 2,668,017 with 2. With Glacial Tiny it is 25,276,179
+and 4,973,017. VectorCraft installs a module
 of up to 32 MiB, which leaves room for a few more.
 
 Montecarlo was chosen first and then left out. Its glyph file has no guide labelled `baseline`, and its letters sew 30 mm
@@ -1867,12 +1884,12 @@ coverage and stitches. TS-15 sews 3 ported fonts beside the fonts digitized by h
   Ink/Stitch's library and found none for 9 to 12 mm by its own range. The recommendation is Small Font
   widened ([bold letters under the bold font's heights](image-to-embroidery.md#bold-letters-under-the-bold-fonts-heights)).
 - **The font's name typed, or chosen from a list** (M14.4): done in M17.10. The text field was kept while one font was built in. With
-  11 the dialog has a list too, the same in every build
+  12 the dialog has a list too, the same in every build
   ([the dialog](vectorcraft-integration.md#lettering)).
 - **Pinning the font repository** (M14.4): done on 2026-12-29. The owner asked for the fonts in a repository of her own, so
   that no build fails if Ink/Stitch's goes away. The glyph differential still reads Ink/Stitch's own.
 - **A bold text object sews in the bold font** (M14.8). A text object has no letters to measure. The
-  decision taken is that its `font-weight`, or its VectorCraft style, chooses Barstitch Bold where it sews
+  decision taken is that its `font-weight`, or its VectorCraft style, chooses a bold font where one sews
   at the text's size, and that the typeface's name doesn't choose one. For a text with the Lettering effect,
   the effect's font setting decides, empty for the default, whatever the text's weight, so that documents
   keep sewing as they did.

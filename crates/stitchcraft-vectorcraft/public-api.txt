@@ -78,7 +78,7 @@ pub fn stitchcraft_vectorcraft::lettering::Kept::read(&str, &[(&str, &[u8])], co
 pub fn stitchcraft_vectorcraft::lettering::Kept::serving(core::option::Option<&stitchcraft_vectorcraft::lettering::Kept>, core::option::Option<&str>) -> core::result::Result<alloc::rc::Rc<stitchcraft_svg::font::Font>, core::option::Option<alloc::string::String>>
 pub const stitchcraft_vectorcraft::lettering::DEFAULT_FONT: &str
 pub const stitchcraft_vectorcraft::lettering::FONT: &str
-pub const stitchcraft_vectorcraft::lettering::HELD: [stitchcraft_vectorcraft::lettering::Held; 2]
+pub const stitchcraft_vectorcraft::lettering::HELD: [stitchcraft_vectorcraft::lettering::Held; 3]
 pub const stitchcraft_vectorcraft::lettering::LETTERING: &str
 pub const stitchcraft_vectorcraft::lettering::LISTED_FONT: &str
 pub trait stitchcraft_vectorcraft::lettering::Fonts

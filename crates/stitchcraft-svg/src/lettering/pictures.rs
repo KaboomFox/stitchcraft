@@ -100,18 +100,17 @@ impl Choice {
     }
 }
 
-/// Which of `choices` letters `height` mm tall are set in, their strokes `weight` heights wide: of the fonts
-/// that sew nearest that height, which is at it when one sews at it, the nearest in weight, and the
-/// earlier of 2 as near. Letters without a weight take the earliest. `None` of no choices.
-pub fn chosen(choices: &[Choice], weight: Option<f64>, height: f64) -> Option<usize> {
-    let mut best: Option<(usize, f64, f64)> = None;
-    for (index, choice) in choices.iter().enumerate() {
-        let (outside, unlike) = (choice.outside(height), weight.map_or(0.0, |weight| (choice.weight - weight).abs()));
-        if best.is_none_or(|(_, least, like)| outside < least || (outside == least && unlike < like)) {
-            best = Some((index, outside, unlike));
-        }
-    }
-    best.map(|(index, ..)| index)
+/// The places in `choices` of the fonts that letters `height` mm tall, their strokes `weight` heights wide, may be
+/// set in, the best first: of the fonts that sew nearest that height, which is at it when one sews at it, the
+/// nearest in weight, and the earlier of 2 as near. Letters without a weight take the earliest first.
+pub fn ranked(choices: &[Choice], weight: Option<f64>, height: f64) -> Vec<usize> {
+    let least = choices.iter().map(|choice| choice.outside(height)).fold(f64::INFINITY, f64::min);
+    let unlike = |choice: &Choice| weight.map_or(0.0, |weight| (choice.weight - weight).abs());
+    let mut found: Vec<(usize, f64)> =
+        choices.iter().enumerate().filter(|(_, choice)| choice.outside(height) <= least).map(|(index, choice)| (index, unlike(choice))).collect();
+    // The sort is stable, so the earlier of 2 as near stays first.
+    found.sort_by(|(_, a), (_, b)| a.total_cmp(b));
+    found.into_iter().map(|(index, _)| index).collect()
 }
 
 /// An area or a line that marks text in a picture.
@@ -198,7 +197,7 @@ pub fn replace(
 }
 
 /// As [`replace`], a marker that names no font set in the one of `choices` that is nearest in weight to
-/// the letters it replaces, among those that sew at their height ([`chosen`], `REQ-AUTO-080`), with
+/// the letters it replaces, among those that sew at their height ([`ranked`], `REQ-AUTO-080`), with
 /// `SC-I1118` saying which and why. Of fewer than 2 choices there is nothing to choose: such a marker is set
 /// in the host's default font, and nothing is said of a choice. `fonts` is given the font's name and the marker's text, so that a host can
 /// read a font only as far as the text needs it (`REQ-FONT-023`).
@@ -246,8 +245,8 @@ fn unused(marker: &Marker, why: &str) -> Diagnostic {
 }
 
 /// `SC-I1118`: the text of `marker` is set in `choice`, chosen among `choices` for letters `height` mm tall
-/// whose strokes are `bold` heights wide, and why.
-fn chose(marker: &Marker, choices: &[Choice], choice: &Choice, bold: Option<f64>, height: f64) -> Diagnostic {
+/// whose strokes are `bold` heights wide, and why. `wide` is the font nearer in weight that is too wide for them.
+fn chose(marker: &Marker, choices: &[Choice], choice: &Choice, wide: Option<&Choice>, bold: Option<f64>, height: f64) -> Diagnostic {
     let letters = match bold {
         Some(bold) => format!("its letters are {height:.1} mm tall, with strokes {bold:.2} of their height wide"),
         None => format!("its letters are {height:.1} mm tall, and their strokes have no width to measure"),
@@ -260,8 +259,16 @@ fn chose(marker: &Marker, choices: &[Choice], choice: &Choice, bold: Option<f64>
             _ => Some(font),
         })
     });
-    let (why, fix) = match nearest.filter(|nearest| nearest.font != choice.font) {
-        _ if choice.outside(height) > 0.0 => (
+    let named = "Name another font with font=NAME after the quoted text.".to_string();
+    let (why, fix) = match (wide, nearest.filter(|nearest| nearest.font != choice.font)) {
+        (Some(wide), _) => (
+            format!(
+                "The text is set in `{}`, with strokes {:.2} wide. `{}` is too wide for the place of the letters, even at its smallest.",
+                choice.font, choice.weight, wide.font
+            ),
+            named,
+        ),
+        (None, _) if choice.outside(height) > 0.0 => (
             format!(
                 "No font here sews at that height. `{}` sews nearest to it, {}, with strokes {:.2} wide.",
                 choice.font,
@@ -270,7 +277,7 @@ fn chose(marker: &Marker, choices: &[Choice], choice: &Choice, bold: Option<f64>
             ),
             "Draw the picture so that its letters are as tall as a font sews, or name a font with font=NAME after the quoted text.".to_string(),
         ),
-        Some(bolder) => (
+        (None, Some(bolder)) => (
             format!(
                 "`{}` is the nearest in weight, with strokes {:.2} wide, and sews {}. So the text is set in `{}`, with strokes {:.2} wide, \
                  which sews at that height, {}.",
@@ -287,12 +294,12 @@ fn chose(marker: &Marker, choices: &[Choice], choice: &Choice, bold: Option<f64>
                 bolder.font, bolder.heights.0
             ),
         ),
-        None => (
+        (None, None) => (
             format!(
                 "The text is set in `{}`, with strokes {:.2} wide: the nearest in weight of the fonts that sew at that height.",
                 choice.font, choice.weight
             ),
-            "Name another font with font=NAME after the quoted text.".to_string(),
+            named,
         ),
     };
     let message = format!("The text marker `{}` names no font: {letters}. {why}", marker.label);
@@ -309,6 +316,28 @@ struct Taken {
     points: Vec<At>,
 }
 
+/// A text in a font, measured and put in the place of what was taken out.
+struct Fitted {
+    font: Rc<Font>,
+    /// The text as set once, to measure it.
+    trial: Set,
+    /// The box round what it sews at the font's own size, from its start on its baseline: its left, top, right and
+    /// bottom.
+    ink: [f64; 4],
+    /// The scale that makes it as tall as what was taken out, in percent.
+    wanted: f64,
+    /// What is said of a scale the font doesn't sew at.
+    ranged: Vec<Diagnostic>,
+    /// The scale it is set at.
+    scale: f64,
+    /// How far its baseline lies across the line.
+    base: f64,
+    /// The length its baseline has beside what was taken out, in millimetres.
+    room: f64,
+    /// How much wider than that it is with its gaps closed, past what is let be: over 0 when it doesn't fit.
+    over: f64,
+}
+
 /// What setting markers' texts works with.
 struct Work<'a> {
     fonts: &'a mut dyn FnMut(&str, &str, &Budget) -> Found,
@@ -319,7 +348,7 @@ struct Work<'a> {
     warnings: &'a mut Vec<Diagnostic>,
 }
 
-impl Work<'_> {
+impl<'a> Work<'a> {
     /// The error of a meter that ran out.
     fn spent(&self) -> Stop {
         Stop::Failed(exhausted(self.budget))
@@ -352,45 +381,32 @@ impl Work<'_> {
         let [start, bottom, end, top] = held.unwrap_or_default();
         let height = top - bottom;
         let thread = self.thread(&taken, &flats, elements)?;
-        let (named, choice) = self.choice(marker, &asked, &taken, thread.as_ref(), elements, height)?;
-        let font = self.font(&named, &asked.text)?;
-        let trial = set(&font, &asked.text, &asked.how, self.budget).map_err(Self::stopped)?;
-        let ink = self.ink(&trial)?;
-        let per = 100.0 / trial.scale;
-        let [left, up, right, down] = ink.map(|mm| mm * per);
-        let own = down - up;
-        if !(height > 0.0 && own > 0.0) {
-            return Err(Stop::Unused("the shapes inside it, or its text in the font, have no height to measure.".to_string()));
-        }
-        // The scale that makes the text as tall, to a tenth of a percent, within what the font sews at.
-        let wanted = (1000.0 * height / own).round() / 10.0;
-        let mut ranged = Vec::new();
-        let mut scale = scaled(&font, wanted, &mut ranged);
-        let gaps = trial.glyphs.len().saturating_sub(1) as f64;
-        // The baseline at `scale`, and the length it has beside the traced letters. The text's box is centred
-        // on theirs across the line, and the baseline is as far above the box's bottom as the text reaches
-        // below it.
-        let placed = |scale: f64| {
-            let factor = scale / 100.0;
-            let base = (top + bottom) / 2.0 - own * factor / 2.0 + down * factor;
-            (base, frame::length(&area.line().beside(base, start, end)))
-        };
-        let (mut base, mut room) = placed(scale);
-        // A text too wide with its gaps closed is set at the scale that fits, cut to a tenth of a percent past
-        // what rounding in the last places takes off it, and no smaller than the font sews. On an arc its
-        // baseline moves with its height, and so does the room it has, so the scale is found again until it stays.
-        let closed = right - left - CLOSER * own * gaps;
-        if gaps > 0.0 && closed * scale / 100.0 > room + FIT * height {
-            let (full, least) = (scale, font.settings.min_scale * 100.0);
-            for _ in 0..FITTINGS {
-                let fitted = ((1000.0 * room / closed + 1e-6).floor() / 10.0).min(full).max(least);
-                if fitted == scale {
-                    break;
+        let held = [start, bottom, end, top];
+        let (ranked, bold) = self.ranked(&asked, &taken, thread.as_ref(), elements, height)?;
+        let (Fitted { font, trial, wanted, ranged, scale, base, room, ink: [left, up, right, down], .. }, choice) = match ranked.split_first() {
+            None => (self.fitted(&asked.font, &asked, &area, held)?, None),
+            Some((first, others)) => {
+                let mut best = (self.fitted(&first.font, &asked, &area, held)?, *first);
+                // The next in weight is read only when the first is too wide at its smallest, since reading a font is most
+                // of what a marker costs.
+                for next in others {
+                    if best.0.over <= 0.0 {
+                        break;
+                    }
+                    match self.fitted(&next.font, &asked, &area, held) {
+                        Ok(fitted) if fitted.over < best.0.over => best = (fitted, *next),
+                        // Too wide as well, or a font that can't set the text.
+                        Ok(_) | Err(Stop::Unused(_)) => {}
+                        Err(failed) => return Err(failed),
+                    }
                 }
-                scale = fitted;
-                (base, room) = placed(scale);
+                let wide = (best.1.font != first.font).then_some(*first);
+                (best.0, Some(chose(marker, self.choices, best.1, wide, bold, height)))
             }
-        }
+        };
+        let per = 100.0 / trial.scale;
+        let own = down - up;
+        let gaps = trial.glyphs.len().saturating_sub(1) as f64;
         let factor = scale / 100.0;
         let tall = own * factor;
         let natural = (right - left) * factor;
@@ -512,22 +528,68 @@ impl Work<'_> {
         Ok((taken, flats, crossing))
     }
 
-    /// The name of the font the text of `marker` is set in, and what is said of a choice: the font `asked`
-    /// names, or else the one of the choices nearest in weight to the letters among those that sew at
-    /// their `height` ([`chosen`]), or else the host's default font. The letters are the subpaths of
-    /// `taken` in `thread`, the thread that painted the most of what was taken out, so the holes they
-    /// leave in the colour round them are not measured.
-    fn choice(
+    /// The text of `asked` in the font `named`, at the scale and on the baseline that put it in the place of what was
+    /// taken out: `held` is that along and across the line of `area`, from its start to its end and from its bottom to
+    /// its top.
+    fn fitted(&mut self, named: &str, asked: &Asked, area: &Area, held: [f64; 4]) -> Result<Fitted, Stop> {
+        let [start, bottom, end, top] = held;
+        let height = top - bottom;
+        let font = self.font(named, &asked.text)?;
+        let trial = set(&font, &asked.text, &asked.how, self.budget).map_err(Self::stopped)?;
+        let ink = self.ink(&trial)?.map(|mm| mm * 100.0 / trial.scale);
+        let [left, up, right, down] = ink;
+        let own = down - up;
+        if !(height > 0.0 && own > 0.0) {
+            return Err(Stop::Unused("the shapes inside it, or its text in the font, have no height to measure.".to_string()));
+        }
+        // The scale that makes the text as tall, to a tenth of a percent, within what the font sews at.
+        let wanted = (1000.0 * height / own).round() / 10.0;
+        let mut ranged = Vec::new();
+        let mut scale = scaled(&font, wanted, &mut ranged);
+        let gaps = trial.glyphs.len().saturating_sub(1) as f64;
+        // The baseline at `scale`, and the length it has beside the traced letters. The text's box is centred
+        // on theirs across the line, and the baseline is as far above the box's bottom as the text reaches
+        // below it.
+        let placed = |scale: f64| {
+            let factor = scale / 100.0;
+            let base = f64::midpoint(top, bottom) - own * factor / 2.0 + down * factor;
+            (base, frame::length(&area.line().beside(base, start, end)))
+        };
+        let (mut base, mut room) = placed(scale);
+        // How much too wide the text is at `scale` with its gaps closed.
+        let closed = right - left - CLOSER * own * gaps;
+        let over = |scale: f64, room: f64| if gaps > 0.0 { closed * scale / 100.0 - room - FIT * height } else { 0.0 };
+        // A text too wide is set at the scale that fits, cut to a tenth of a percent past what rounding in the last
+        // places takes off it, and no smaller than the font sews. On an arc its baseline moves with its height, and so
+        // does the room it has, so the scale is found again until it stays.
+        if over(scale, room) > 0.0 {
+            let (full, least) = (scale, font.settings.min_scale * 100.0);
+            for _ in 0..FITTINGS {
+                let fitted = ((1000.0 * room / closed + 1e-6).floor() / 10.0).min(full).max(least);
+                if fitted == scale {
+                    break;
+                }
+                scale = fitted;
+                (base, room) = placed(scale);
+            }
+        }
+        Ok(Fitted { over: over(scale, room), font, trial, ink, wanted, ranged, scale, base, room })
+    }
+
+    /// The fonts the text of a marker may be set in, the best first ([`ranked`]), and how bold the letters are: none
+    /// when `asked` names a font or the host offers no choice. The letters are the subpaths of `taken` in `thread`,
+    /// the thread that painted the most of what was taken out, so the holes they leave in the colour round them are
+    /// not measured.
+    fn ranked(
         &mut self,
-        marker: &Marker,
         asked: &Asked,
         taken: &[Taken],
         thread: Option<&Thread>,
         elements: &[Element],
         height: f64,
-    ) -> Result<(String, Option<Diagnostic>), Stop> {
+    ) -> Result<(Vec<&'a Choice>, Option<f64>), Stop> {
         if !asked.font.is_empty() || self.choices.len() < 2 || height.partial_cmp(&0.0) != Some(std::cmp::Ordering::Greater) {
-            return Ok((asked.font.clone(), None));
+            return Ok((Vec::new(), None));
         }
         let (mut rings, mut widths) = (Vec::new(), Vec::new());
         for part in taken {
@@ -539,10 +601,8 @@ impl Work<'_> {
         }
         weight::samples(&rings, self.meter, &mut widths).map_err(|_| self.spent())?;
         let bold = weight::median(widths).map(|stroke| stroke / height);
-        let Some(choice) = chosen(self.choices, bold, height).and_then(|index| self.choices.get(index)) else {
-            return Ok((asked.font.clone(), None));
-        };
-        Ok((choice.font.clone(), Some(chose(marker, self.choices, choice, bold, height))))
+        let choices = self.choices;
+        Ok((ranked(choices, bold, height).into_iter().filter_map(|index| choices.get(index)).collect(), bold))
     }
 
     /// The font `asked` names, as far as setting `text` needs it, or why the marker isn't used.

@@ -17,7 +17,7 @@ use stitchcraft_params::ParamSet;
 use stitchcraft_plan::{Rgb, Thread};
 use stitchcraft_svg::font::{self, Font};
 use stitchcraft_svg::lettering::objects::{self, Anchor, Line, TextObject, Waiting};
-use stitchcraft_svg::lettering::pictures::{self, Choice, Found, Marker, chosen, weight};
+use stitchcraft_svg::lettering::pictures::{self, Choice, Found, Marker, ranked, weight};
 
 /// A glyph file's root: 100 mm square, a user unit a millimetre.
 const ROOT: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" xmlns:inkstitch="http://inkstitch.org/namespace" width="100mm" height="100mm" viewBox="0 0 100 100">"#;
@@ -25,9 +25,14 @@ const ROOT: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="ht
 /// A font named `folder` of the glyph layers `layers`: 10 mm tall, sewn from 5 to 20 mm, every glyph
 /// advancing 5 mm.
 fn font_of(folder: &str, layers: &str) -> Rc<Font> {
+    font_advancing(folder, layers, 5.0)
+}
+
+/// The font [`font_of`] gives, every glyph advancing `advance` mm.
+fn font_advancing(folder: &str, layers: &str, advance: f64) -> Rc<Font> {
     let json = format!(
         r#"{{"name": "Test", "size": 10, "min_scale": 0.5, "max_scale": 2, "auto_satin": false, "horiz_adv_x_default": {}}}"#,
-        5.0 / MM_PER_SVG_PX
+        advance / MM_PER_SVG_PX
     );
     let file = format!(
         r#"{ROOT}<sodipodi:namedview id="base"><sodipodi:guide position="0,30" orientation="0,1" inkscape:label="baseline"/></sodipodi:namedview>{layers}</svg>"#
@@ -44,7 +49,12 @@ fn glyph(label: &str, d: &str, more: &str) -> String {
 
 /// A font whose `a` and `b` are strokes 10 mm tall on the baseline.
 fn plain(folder: &str) -> Rc<Font> {
-    font_of(folder, &[glyph("a", "M 0,60 L 4,70", ""), glyph("b", "M 0,60 L 4,70", "")].concat())
+    spaced(folder, 5.0)
+}
+
+/// The font [`plain`] gives, every glyph advancing `advance` mm.
+fn spaced(folder: &str, advance: f64) -> Rc<Font> {
+    font_advancing(folder, &[glyph("a", "M 0,60 L 4,70", ""), glyph("b", "M 0,60 L 4,70", "")].concat(), advance)
 }
 
 fn at((x, y): (f64, f64)) -> Point {
@@ -118,6 +128,11 @@ fn chosen_for(design: Design, choices: &[Choice]) -> (Vec<String>, Vec<Diagnosti
     };
     let (_, said) = pictures::replace_among(design, &[], &mut fonts, choices, &mut BTreeSet::new(), &Budget::DEFAULT).unwrap();
     (asked, said.into_iter().filter(|said| said.code == Code::FontChosenByWeight).collect())
+}
+
+/// The place of the font [`ranked`] puts first.
+fn chosen(choices: &[Choice], weight: Option<f64>, height: f64) -> Option<usize> {
+    ranked(choices, weight, height).first().copied()
 }
 
 /// The hint of what `said` proposes.
@@ -259,6 +274,71 @@ fn diag_sc_i1118_names_the_font_chosen_and_says_why() {
 }
 
 #[test]
+fn req_auto_081_the_next_font_in_weight_is_taken_when_the_nearest_is_too_wide_at_its_smallest() {
+    // Bold letters 16 mm tall in 34 mm. Both fonts sew that height, and `bold` is the nearer in weight. The text set,
+    // the fonts asked for, and the note on the choice, with `light` advancing `advance` mm a letter.
+    let set = |count: usize, choices: &[Choice], advance: f64| {
+        let mut asked = Vec::new();
+        let mut fonts = |name: &str, _: &str, _: &Budget| {
+            asked.push(name.to_string());
+            Found::Font(spaced(name, if name == "light" { advance } else { 5.0 }))
+        };
+        let design = bars(&format!("stitch:text {}", "a".repeat(count)), 4.0, 16.0);
+        let (after, said) = pictures::replace_among(design, &[], &mut fonts, choices, &mut BTreeSet::new(), &Budget::DEFAULT).unwrap();
+        let said: Vec<Diagnostic> = said.into_iter().filter(|said| said.code == Code::FontChosenByWeight).collect();
+        let place = after.elements().iter().filter(|element| element.name.is_none()).filter_map(|element| match &element.shape {
+            Shape::Stroke { path, .. } => path.subpaths.first().map(|subpath| subpath.start.x()),
+            Shape::Fill { .. } => None,
+        });
+        (asked, place.fold((f64::INFINITY, f64::NEG_INFINITY), |(least, most), x| (least.min(x), most.max(x))), said)
+    };
+    // At its smallest, half its size, `bold` sews 17 letters 34 mm wide with its gaps closed, and 18 letters 36, over a
+    // tenth of the letters' height too wide. The first is set in it, and no other font is read.
+    let (asked, _, said) = set(17, &choices(), 3.0);
+    assert_eq!(asked, ["bold"]);
+    assert!(said[0].message.contains("The text is set in `bold`"), "{}", said[0]);
+    let (asked, (left, right), said) = set(18, &choices(), 3.0);
+    assert_eq!(asked, ["bold", "light"]);
+    assert!(left >= 10.0 - 1e-9 && right <= 44.0 + 1e-9, "{left} to {right}");
+    assert_eq!(
+        said[0].message,
+        "The text marker `marker` names no font: its letters are 16.0 mm tall, with strokes 0.25 of their height wide. The text is set in `light`, \
+         with strokes 0.14 wide. `bold` is too wide for the place of the letters, even at its smallest."
+    );
+    assert_eq!(hint(&said[0]), "Name another font with font=NAME after the quoted text.");
+    // Where every font is too wide, the least too wide is taken, and the nearest in weight of 2 as wide.
+    let (asked, _, said) = set(40, &choices(), 3.0);
+    assert_eq!(asked, ["bold", "light"]);
+    assert!(said[0].message.contains("The text is set in `light`"), "{}", said[0]);
+    for advance in [5.0, 6.0] {
+        let (asked, _, said) = set(40, &choices(), advance);
+        assert_eq!(asked, ["bold", "light"]);
+        assert!(said[0].message.contains("The text is set in `bold`") && !said[0].message.contains("too wide"), "{}", said[0]);
+    }
+    // The fonts are tried in the order of their weight, and the first that fits ends it.
+    let three = [Choice { font: "third".to_string(), weight: 0.10, heights: (5.0, 20.0) }, choices()[0].clone(), choices()[1].clone()];
+    assert_eq!(set(18, &three, 3.0).0, ["bold", "light"]);
+    // A font that doesn't sew the letters' height is no choice, however narrow.
+    let short = [Choice { heights: (5.0, 15.9), ..choices()[0].clone() }, choices()[1].clone()];
+    assert_eq!(set(18, &short, 3.0).0, ["bold"]);
+}
+
+#[test]
+fn req_auto_081_a_next_font_that_does_not_read_leaves_the_nearest() {
+    for missing in [true, false] {
+        let mut fonts = |name: &str, _: &str, _: &Budget| match name {
+            "bold" => Found::Font(plain("bold")),
+            _ if missing => Found::Missing(vec!["bold".to_string()]),
+            _ => Found::Unread(Diagnostic::new(Code::FontUnreadable, "it is broken".to_string())),
+        };
+        let design = bars(&format!("stitch:text {}", "a".repeat(18)), 4.0, 16.0);
+        let (after, said) = pictures::replace_among(design, &[], &mut fonts, &choices(), &mut BTreeSet::new(), &Budget::DEFAULT).unwrap();
+        assert!(after.elements().len() == 18 && said.iter().all(|said| said.code != Code::TextMarkerNotUsed), "{said:?}");
+        assert!(said.iter().any(|said| said.code == Code::FontChosenByWeight && said.message.contains("The text is set in `bold`")));
+    }
+}
+
+#[test]
 fn req_auto_081_a_named_font_wins_and_no_choice_leaves_the_default() {
     // A marker that names a font is set in it, whatever the letters weigh, and nothing is said of a choice.
     let (asked, said) = chosen_for(bars(r#"stitch:text "ab" font=light"#, 4.0, 16.0), &choices());
@@ -301,18 +381,22 @@ fn req_auto_081_choosing_stops_with_the_budget() {
     // Every amount of work short of what the pass needs ends with SC-E0004, and never with a panic or a
     // design half changed.
     let mut fonts = |name: &str, _: &str, _: &Budget| Found::Font(plain(name));
-    let mut least = None;
-    for allowed in 0..4_000 {
-        let budget = Budget { max_work: allowed, ..Budget::DEFAULT };
-        match pictures::replace_among(bars("stitch:text ab", 4.0, 16.0), &[], &mut fonts, &choices(), &mut BTreeSet::new(), &budget) {
-            Ok(_) => {
-                least = Some(allowed);
-                break;
+    // A text the first font fits, and one it is too wide for, so that a second is tried.
+    for text in ["ab".to_string(), "a".repeat(18)] {
+        let mut least = None;
+        for allowed in 0..20_000 {
+            let budget = Budget { max_work: allowed, ..Budget::DEFAULT };
+            let design = bars(&format!("stitch:text {text}"), 4.0, 16.0);
+            match pictures::replace_among(design, &[], &mut fonts, &choices(), &mut BTreeSet::new(), &budget) {
+                Ok(_) => {
+                    least = Some(allowed);
+                    break;
+                }
+                Err(failed) => assert_eq!(failed.code, Code::BudgetExhausted, "{allowed}"),
             }
-            Err(failed) => assert_eq!(failed.code, Code::BudgetExhausted, "{allowed}"),
         }
+        assert!(least.is_some_and(|least| least > 100), "{least:?}");
     }
-    assert!(least.is_some_and(|least| least > 100), "{least:?}");
 }
 
 /// A text object of `lines`, each its text and its font size in millimetres, bold or not.
@@ -377,6 +461,35 @@ fn req_auto_082_a_bold_text_object_sews_in_the_bold_font_where_it_sews_at_its_he
     assert_eq!(text_chosen(&text_object(&[("ab", 20.0)], true), &at_size(tall, tall)).0[0].0, "bold");
     assert_eq!(text_chosen(&text_object(&[("ab", 20.0)], true), &at_size(tall + 1e-9, 30.0)).0[0].0, "");
     assert_eq!(text_chosen(&text_object(&[("ab", 20.0)], true), &at_size(5.0, tall - 1e-9)).0[0].0, "");
+}
+
+#[test]
+fn req_auto_082_of_2_bold_fonts_the_boldest_that_sews_every_line_is_taken() {
+    // A small font bolder than the bold one, which sews from 3 to 8 mm.
+    let mut three = choices();
+    three.push(Choice { font: "small".to_string(), weight: 0.30, heights: (3.0, 8.0) });
+    let set = |lines: &[(&str, f64)]| {
+        let (asked, said) = text_chosen(&text_object(lines, true), &three);
+        (asked[0].0.clone(), said[0].message.clone(), said[0].fix.is_some())
+    };
+    // 7 mm tall, only the small one sews it. 14 mm tall, only the other does, and the text isn't light for it.
+    assert_eq!(set(&[("ab", 10.0)]).0, "small");
+    assert_eq!(set(&[("ab", 20.0)]).0, "bold");
+    // At a height both sew, the boldest.
+    let both = [three[0].clone(), three[1].clone(), Choice { heights: (3.0, 20.0), ..three[2].clone() }];
+    assert_eq!(text_chosen(&text_object(&[("ab", 20.0)], true), &both).0[0].0, "small");
+    // Between the 2, at 10.5 mm, neither sews: the note names the one that sews from the next height up. Over both it
+    // names the one that sews the tallest, and under both the one that sews the smallest.
+    let (font, message, fix) = set(&[("ab", 15.0)]);
+    assert!(font.is_empty() && fix && message.contains("sew 10.5 mm tall and `bold` sews"), "{message}");
+    assert!(set(&[("ab", 50.0)]).1.contains("sew 35.0 mm tall and `bold` sews"));
+    assert!(set(&[("ab", 2.0)]).1.contains("sew 1.4 mm tall and `small` sews"));
+    // A font that sews the shortest line exactly at its least, and not the other line, is not the next one up.
+    let from = [three[0].clone(), three[1].clone(), Choice { heights: (objects::CAPITALS * 10.0, 8.0), ..three[2].clone() }];
+    let said = text_chosen(&text_object(&[("ab", 10.0), ("ba", 20.0)], true), &from).1;
+    assert!(said[0].message.contains("sew 7.0 to 14.0 mm tall and `bold` sews"), "{}", said[0].message);
+    // The lightest font is never the bold one, though it sews the height and no bold font does.
+    assert!(set(&[("ab", 15.0)]).1.ends_with("whose letters are lighter."));
 }
 
 #[test]
