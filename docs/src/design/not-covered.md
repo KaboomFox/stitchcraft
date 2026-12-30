@@ -40,9 +40,9 @@ Counted when this page was written: 1 requirement(s) of level L4, checked by a s
 
 ### formats
 
-15 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 1 planned, without a case.
+16 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 1 planned, without a case.
 
-- **A-FORMATS-1** A machine reads a PES or DST file as the pinned pyembroidery and StitchCraft's own reader do. Cases compare the 2 readers, never a machine. Cited by REQ-FMT-005.
+- **A-FORMATS-1** A machine reads a PES or DST file as the pinned pyembroidery and StitchCraft's own reader do. Cases compare the 2 readers, never a machine. Cited by REQ-FMT-005, REQ-FMT-017.
 - **A-FORMATS-2** A machine takes any file within its profile's limits. Limits of a machine that its profile doesn't give are not known.
 
 ### svg
@@ -53,13 +53,13 @@ Counted when this page was written: 1 requirement(s) of level L4, checked by a s
 
 ### cli
 
-69 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
+70 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
 
 - **A-CLI-1** The command line behaves alike on Linux, macOS and Windows, the systems CI runs its tests on. Other systems are not tested.
 
 ### vectorcraft
 
-40 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
+42 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
 
 - **A-VECTORCRAFT-1** VectorCraft keeps ABI v1 and its `.vectorcraft` format as documented, also in the versions between 2 that the compatibility gate tests.
 - **A-VECTORCRAFT-2** A picture traced by VectorCraft's command line is VectorCraft's work. Cases check the stitches made from a trace, not the trace.
