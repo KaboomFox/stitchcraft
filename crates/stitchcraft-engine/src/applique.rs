@@ -64,7 +64,15 @@ pub(crate) fn expanded<'d>(design: &'d Design, budget: &Budget) -> (Cow<'d, Desi
         elements.push(Element { params, ..element.clone() });
     }
     // The lines lie inside a border the design checked, and their ids are new, so an error is a bug.
-    design.with_elements(elements).map_or_else(|bug| (Cow::Borrowed(design), vec![bug]), |made| (Cow::Owned(made), said))
+    or_as_drawn(design, design.with_elements(elements), said)
+}
+
+/// The design `made` with what was `said` of it, or else `design` with why it couldn't be made.
+fn or_as_drawn(design: &Design, made: Result<Design, Diagnostic>, said: Vec<Diagnostic>) -> (Cow<'_, Design>, Vec<Diagnostic>) {
+    match made {
+        Ok(made) => (Cow::Owned(made), said),
+        Err(bug) => (Cow::Borrowed(design), vec![bug]),
+    }
 }
 
 /// The ids of `elements`, which no element made beside them may have.
@@ -79,8 +87,9 @@ pub(crate) fn taken(elements: &[Element], meter: &mut Meter) -> Labels {
 
 /// `made` with an id that isn't `taken`: its own, or its own with a number.
 pub(crate) fn named(made: Element, taken: &mut Labels, meter: &mut Meter) -> Result<Element, Exhausted> {
-    let id = ElementId::new(taken.claim(made.id.as_str().to_string(), meter)?).unwrap_or_else(|_| made.id.clone());
-    Ok(Element { id, ..made })
+    let claimed = taken.claim(made.id.as_str().to_string(), meter)?;
+    // The ids made here leave room for a number (`suffixed`).
+    Ok(Element { id: ElementId::new(claimed).unwrap_or(made.id), ..made })
 }
 
 /// How a border's fabric is laid.
@@ -185,7 +194,15 @@ mod tests {
     use stitchcraft_plan::{Rgb, Thread};
 
     use super::*;
-    use crate::design::{Cap, Join, Lettered, Path, Segment};
+    use crate::design::{Cap, DesignSettings, Join, Lettered, Path, Segment};
+
+    #[test]
+    fn a_design_whose_lines_could_not_be_added_stays_as_drawn_and_says_why() {
+        let design = Design::new(Vec::new(), DesignSettings::default()).unwrap();
+        let bug = Diagnostic::new(Code::InternalCheckFailed, "2 elements have one id.");
+        let (kept, said) = or_as_drawn(&design, Err(bug.clone()), Vec::new());
+        assert!(matches!(kept, Cow::Borrowed(_)) && said == [bug]);
+    }
 
     #[test]
     fn the_lines_of_a_fabric_are_named_for_their_border_and_are_elements_of_their_own() {
