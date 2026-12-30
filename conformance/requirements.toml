@@ -4037,6 +4037,33 @@ milestone = "M13"
 status = "active"
 
 [[req]]
+id = "REQ-CLI-059"
+area = "cli"
+level = "L2"
+statement = "With `--style patch`, `stitch plan` and `stitch expand` read a picture as a photo of a sewn patch: it is laid flat in the few threads that explain it, up to `--colours`, 8 unless it says otherwise, traced by VectorCraft in exactly those (REQ-CLI-012), and planned with the settings of the logo style. The texture of the thread is smoothed away and edges stay, and an area of thread smaller than 0.8 mm² takes the thread of what it touches. Threads that a person names with `--keep-colour` and `--drop-colour` are the only ones used, and the kept ones are. SC-I1218 lists the threads. A picture that is a flat drawing (REQ-CLI-029, REQ-CLI-045, REQ-CLI-048) is traced as one (REQ-CLI-038). A patch that takes more than 9 thread changes is laid again more simply (REQ-CLI-034), unless `--colours` is given."
+rationale = "A patch is sewn in 2 to 8 threads, and its photo has hundreds of colours. 58 photos of patches, 100 mm large, took 8.7 thread changes on average without a style and take 3.7 with this one, in 21,602 stitches for 36,250. 16 others that no bound was chosen on took 9.1 and take 5.2, in 21,912 stitches for 30,530."
+milestone = "M13"
+status = "active"
+
+[[req]]
+id = "REQ-CLI-060"
+area = "cli"
+level = "L2"
+statement = "With `--style patch` what lies round the patch is left out, the patch fills the size asked for, and SC-I1219 says so: a backdrop of a light, nearly grey colour round half or more of the picture's edge, whose light may change smoothly over the picture, with the soft shadow on it, which is grey, gets no lighter towards the patch and has no edge. No other backdrop is left out, and none of a picture that has a transparent pixel."
+rationale = "Sewn, the table is a slab of thread round the patch, and takes a spool. A lamp lights a table from one side, so one colour with a tolerance either leaves half of it or takes a white border with it."
+milestone = "M13"
+status = "active"
+
+[[req]]
+id = "REQ-CLI-061"
+area = "cli"
+level = "L2"
+statement = "With `--style patch` 2 colours of a patch that are one thread in 2 lights are laid in one: those that an eye doesn't tell apart, those of one strong hue neither of which is far darker or paler, and one that lies as shade or shine does, in strips along the other. The colour of a thread is the middle of its lighter half, and of 2 joined threads the richer one's, unless little of the patch has it."
+rationale = "Thread in shade has the same hue with less light, and satin shines. Without this rule a patch of 2 threads sewed in 2 yellows and 3 blacks. A shade that is a thread of its own, as a brown letter on gold, isn't a strip along it."
+milestone = "M13"
+status = "active"
+
+[[req]]
 id = "REQ-CLI-062"
 area = "cli"
 level = "L1"
