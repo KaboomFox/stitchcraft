@@ -23,7 +23,8 @@ smaller when the hoop has no room for both. The name sews in one of the picture'
 spool is added. `stitch join` makes one file of the 2, and a photo isn't planned again when the name moves.
 
 **Make it a patch** puts a satin border round the design with `stitch plan --patch`. With a name `stitch join --patch` puts it round both, and what is inside gets
-the room that the border leaves in the hoop.
+the room that the border leaves in the hoop. Words and a finished design get theirs from `stitch convert --patch`, once they
+have been made. The app measures that patch and makes what is inside smaller where the hoop doesn't hold it.
 
 **Watch it sew** plays the design stitch by stitch, with the thread that is on, Pause and a slider. `stitch preview -o FILE.json` reads the file
 back and says where the needle goes. The app paints each stitch once into a picture that stays. A photo then plays as smoothly as a name.

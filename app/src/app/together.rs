@@ -11,7 +11,7 @@ use eframe::egui::{self, Color32, Pos2, Rect, RichText, Sense, Stroke, Ui, Vec2,
 use super::{Answer, App, STEP, View, capital, note, sign, spool_button, texture};
 use crate::both::{Beside, Both, Name, Spot, around, held, turned};
 use crate::look::{BLUE, CLOTH, GOLD, INK, MARGIN, bold, link, picture_turned, plain_button, quiet, stitched, words};
-use crate::stitch::{Border, Change, Design, Sewn, Spool, longer, takes_a_border};
+use crate::stitch::{Border, Change, Sewn, Spool, longer, sized_with_its_border};
 
 /// How far an arrow key moves a name, in millimetres.
 const NUDGE: f32 = 2.0;
@@ -82,7 +82,7 @@ impl App {
         let name = Name { words, font, height: None, spot: Spot::Below, thread: None };
         // What is kept is the design in its own threads: the others are put in again whenever the 2 are joined.
         let alone = Alone { sewn: in_its_own_threads(sewn), size: self.size, border: had };
-        if let Some(border) = had {
+        if let Some(border) = had.filter(|_| self.design.as_ref().is_some_and(sized_with_its_border)) {
             // A size asked for was the whole patch's.
             self.size = self.size.map(|size| longer(border.room([size; 2])));
         }
@@ -134,9 +134,6 @@ impl App {
     pub(super) fn take_name_off(&mut self, ctx: &egui::Context) {
         let Some(Together { alone, .. }) = self.together.take() else { return };
         (self.work, self.trouble, self.size) = (None, None, alone.size);
-        if !matches!(&self.design, Some(Design::File(file)) if takes_a_border(file)) {
-            self.border = None;
-        }
         if self.border != alone.border {
             self.size = None;
             return self.sew(ctx);
