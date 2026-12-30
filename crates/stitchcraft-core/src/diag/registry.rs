@@ -1015,9 +1015,8 @@ macro_rules! codes {
         /// The message names the group. To sew its strokes, rename it in VectorCraft's Layers panel.
         VcSeamFillsLeftOut = "SC-I0823", Info, "VectorCraft trace's seam fills left out";
 
-        /// A DST file doesn't store thread colours. The machine stops for each thread, and shows colours of its own or
-        /// none. The DST exporter in VectorCraft names the threads in the order the machine stops for them. The
-        /// design is as it was, and `stitch export` lists them with every file it writes.
+        /// A DST file doesn't store thread colours, and the machine stops for each thread. The DST exporter in VectorCraft names the
+        /// threads in that order. The design is as it was, and `stitch export` lists them with every file it writes.
         ///
         /// Put them on in that order. "The same again" is a stop in one thread: leave it on, and start the machine again.
         VcThreadsOfDst = "SC-I0825", Info, "Threads of a DST file, in their order";
@@ -1287,8 +1286,9 @@ macro_rules! later_codes {
         TextMarkerNotUsed = "SC-W1113", Warning, "Text marker not used";
 
         /// Shapes lie more than half inside a text marker and cross its edge. Only what lies wholly inside a
-        /// marker is replaced, so they sew as they were traced, beside the lettering. They may be letters the
-        /// marker doesn't reach round, or letters the tracing joined to something outside it.
+        /// marker is replaced, and a letter at its edge in the thread and the row of the others. So these sew as they
+        /// were traced, beside the lettering. They may be letters the tracing joined to something outside the marker,
+        /// letters in another thread, or parts of the picture behind the text.
         ///
         /// The message counts them. Draw the marker round every letter of the text and round nothing else,
         /// or part the joined shapes in the drawing first.

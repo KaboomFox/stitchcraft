@@ -6593,6 +6593,15 @@ plans a picture both ways where 15 mm or more of loose thread shows, and measure
 in no more thread changes than the first or than 9. Each thread must also keep two thirds of the cells where
 it showed. For a machine that cuts its jumps a picture is planned once.
 
+**A second plan that can't be kept stops early** (M13.153). Most second plans are dropped, and they took 41 % of the time of 330
+pictures sewn 100 mm large, most of it to plan them again for thinner spots. That moves few of the threads between the
+details. So the loose thread is measured before that. The plan goes no further when it would save too little even with a fifth
+less of it. On 2026-12-29 that stopped 306 of 544 second plans, at 3 sizes, and none of the 73 that were kept. The share was
+chosen on 291 of them, 100 mm large, and then tried on the other 253. It can be wrong: 1 plan that was dropped for its colours
+lost half of its loose thread after that point. A picture whose second plan stops wrongly sews with its details last.
+
+Measured before the plan's lines are ordered, the same rule was wrong on a coat of arms, whose loose thread fell from 377 to 247 mm.
+
 **What a document does.** A document sews by its setting alone, because VectorCraft's time for an export has no
 room for a second plan and the plug-in and `stitch export` sew alike. The document that `--traced` writes is
 sewn in the same order with `--set auto_details_first=true`, as `SC-I0934` says.
@@ -6906,12 +6915,27 @@ colour inside a letter, its counter, goes the same way. What is left of the back
 so it sews whole under the lettering. A picture drawn in layers has no holes to close, and its letters are
 taken out as whole objects.
 
-So the background is told from the letters by reaching outside the marker, and by nothing else. Colours
+So the background is told from the letters by reaching outside the marker. For what lies wholly inside, colours
 are not compared, since a traced edge has specks of other colours along it.
 
-A subpath that crosses the marker's edge stays as it was traced. When more than half of its points lie
-inside, it is probably a letter partly outside the marker, or a letter the tracing joined to something
-outside, and `SC-W1114` counts those. Points are those of the outline flattened within 0.05 mm
+**A letter at the edge** (M13.152). A person draws a marker a little tight, and a letter pokes out of it. Until then it stayed
+as it was traced and the font sewed it as well, so the word read EDIYA COFFEEE. Now a subpath that crosses the edge is a
+letter when 3 things hold:
+
+- it is in the letters' thread, the one that painted the most of what lies wholly inside;
+- the middle of its box is inside the marker;
+- it stands in the letters' row, past it by at most a tenth of their height.
+
+Its hole in the colour round it goes too, found by its box, within 0.1 mm on every side. The middle is asked for, not the share
+of points inside, since a closed outline counts its first point twice, and one bar was judged by where its outline started.
+
+Measured on 2026-12-29 on 22 words of 14 logos and patches, sewn 50 and 100 mm large: 5 words had letters that sewed twice, 17 outlines
+at each size. None has now. The lettering of the other 17 words is as before. The hatching behind NATIONAL PARK SERVICE crosses 3 markers
+with 26 to 30 outlines, in another thread than the letters, and stays. On one patch at 50 mm the closed hole changed the order
+of the threads, and one is threaded once more.
+
+Any other subpath that crosses the marker's edge stays as it was traced. When more than half of its points lie
+inside, it may be a letter the tracing joined to something outside, and `SC-W1114` counts those. Points are those of the outline flattened within 0.05 mm
 (`stitchcraft_engine::design::mark::FLAT`): a piece a tenth as tall as the shortest letter an embroidery
 font sews still measures within 2 %.
 

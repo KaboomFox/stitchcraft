@@ -21,6 +21,7 @@ use std::cell::OnceCell;
 use stitchcraft_core::{Exhausted, Meter, Point};
 
 use super::assemble::Unjoined;
+use super::boxes::Boxes;
 use super::geom::{Envelope, Location, closed, closed_of, compare_angle, locate_in_ring};
 use super::snap::{self, Node, TwiceArea};
 
@@ -287,6 +288,7 @@ impl Arrangement {
             }
         }
         let outside = bounds.len();
+        let boxes = Boxes::of(bounds.iter().enumerate().filter_map(|(f, &b)| Some((f, *envelopes.get(b)?))));
         for (r, (polyline, env)) in polylines.iter().zip(&envelopes).enumerate() {
             if face_of_ring.get(r).copied().flatten().is_some() {
                 continue;
@@ -295,14 +297,11 @@ impl Arrangement {
             let probe = polyline.first().copied().unwrap_or(Point::ORIGIN);
             // The faces around it: those whose bounds cover its bounds, and inside which its first point lies.
             let mut around: Vec<(usize, usize)> = Vec::new();
-            for (f, &b) in bounds.iter().enumerate() {
-                if let (Some(face), Some(face_env)) = (polylines.get(b), envelopes.get(b))
-                    && face_env.covers(env)
-                {
-                    meter.charge(u64::try_from(face.len()).unwrap_or(u64::MAX))?;
-                    if locate_in_ring(probe, face) == Location::Interior {
-                        around.push((f, b));
-                    }
+            for f in boxes.covering(env) {
+                let Some((b, face)) = bounds.get(f).and_then(|&b| Some((b, polylines.get(b)?))) else { continue };
+                meter.charge(u64::try_from(face.len()).unwrap_or(u64::MAX))?;
+                if locate_in_ring(probe, face) == Location::Interior {
+                    around.push((f, b));
                 }
             }
             // Of the faces around it, the smallest: the one whose clockwise ring's area is nearest 0.

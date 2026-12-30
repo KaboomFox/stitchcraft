@@ -95,6 +95,16 @@ impl Envelope {
         apart.iter().all(|side| side.abs() <= by)
     }
 
+    /// The bounds of these and `other`.
+    pub(crate) fn with(&self, other: &Envelope) -> Envelope {
+        Envelope {
+            min_x: self.min_x.min(other.min_x),
+            min_y: self.min_y.min(other.min_y),
+            max_x: self.max_x.max(other.max_x),
+            max_y: self.max_y.max(other.max_y),
+        }
+    }
+
     /// Whether `other` lies within these bounds, edges included.
     pub(crate) fn covers(&self, other: &Envelope) -> bool {
         other.min_x >= self.min_x && other.max_x <= self.max_x && other.min_y >= self.min_y && other.max_y <= self.max_y
