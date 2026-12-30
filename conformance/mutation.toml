@@ -1463,6 +1463,18 @@ why = "inward is the sign of an area that isn't 0, 1 or -1, and dividing by eith
 
 [[equivalent]]
 file = "crates/stitchcraft-engine/src/generators/satin/round.rs"
+mutant = "replace > with >= in End::of"
+line = "let into = first.iter().map(|point| end.along(*point)).find(|along| along.abs() > SAME)?;"
+why = "a point exactly a millionth of a millimetre in lies on the same side of the end as the points after it, and says the same way"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/generators/satin/round.rs"
+mutant = "replace - with + in End::closed_in"
+line = "let mut closed: Vec<Point> = (1..=PLACES).rev().filter_map(on_circle).filter(|point| self.along(*point) < foot - SAME).collect();"
+why = "a place of the circle within a millionth of a millimetre of the foot would stay as a point beside it, and nothing sews otherwise"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/generators/satin/round.rs"
 mutant = "replace < with <= in End::closed_in"
 line = "let mut closed: Vec<Point> = (1..=PLACES).rev().filter_map(on_circle).filter(|point| self.along(*point) < foot - SAME).collect();"
 why = "a place of the circle exactly a millionth of a millimetre before the foot would stay as a point beside it, and nothing sews otherwise"

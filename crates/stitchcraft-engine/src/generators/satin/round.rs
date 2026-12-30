@@ -65,7 +65,8 @@ impl End {
         }
         let (x, y) = ((b.y() - a.y()) / width, (a.x() - b.x()) / width);
         let end = End { middle: a.lerp(b, 0.5), way: (x, y), half: width / 2.0 };
-        let end = if end.along(*first.get(1)?) < 0.0 { End { way: (-x, -y), ..end } } else { end };
+        let into = first.iter().map(|point| end.along(*point)).find(|along| along.abs() > SAME)?;
+        let end = if into.is_sign_negative() { End { way: (-x, -y), ..end } } else { end };
         (end.foot(first).is_some() && end.foot(second).is_some()).then_some(end)
     }
 
