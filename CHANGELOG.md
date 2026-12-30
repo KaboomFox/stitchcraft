@@ -20,6 +20,8 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M17.5: a satin column drawn in VectorCraft starts with the underlay that suits its width (`REQ-VC-044`), as an automatic one has it. It had
+  none before. `underlay_by_width` does it in any design (`REQ-SAT-038`), and a design that doesn't set it sews as it did.
 - M17.6: VectorCraft opens a bought design with every stitch it has (`REQ-VC-043`), as a document or beside a drawing. StitchCraft Embroidery Files,
   an importer, reads PES, PEC, DST and JEF files, from VectorCraft 0.25.
   - A manual stitch can keep every stitch of a finished design, however short (`keep_stitches`, `REQ-RUN-014`). Its knots are its shortest

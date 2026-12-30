@@ -3516,6 +3516,20 @@
         "stability": "experimental"
       }
     },
+    "underlay_by_width": {
+      "default": false,
+      "description": "Sew the underlay that suits the column's width, when none of the underlays below is on: a centre walk under a column narrower than 2 mm, a contour up to 4 mm, and a contour and a zigzag under a wider one. Automatic digitizing chooses by the same widths. Turn one on below to choose for yourself. Without an underlay a satin sinks into the fabric, and its edges come out ragged.",
+      "title": "Underlay by width",
+      "type": "boolean",
+      "x-stitchcraft": {
+        "applies_to": [
+          "satin_column"
+        ],
+        "group": "Underlay",
+        "origin": "stitchcraft",
+        "stability": "stable"
+      }
+    },
     "underlay_underpath": {
       "default": true,
       "description": "Travel between the underlay's rows runs inside the fill, under the underlay rows sewn after it. Off, the needle travels along the fill's outline.",
@@ -3895,6 +3909,7 @@
           "random_split_phase",
           "min_random_split_length_mm",
           "split_staggers",
+          "underlay_by_width",
           "center_walk_underlay",
           "center_walk_underlay_stitch_length_mm",
           "center_walk_underlay_stitch_tolerance_mm",

@@ -97,13 +97,14 @@ use stitchcraft_cli::fonts::FolderFonts;
 use stitchcraft_core::units::MM_PER_POINT;
 use stitchcraft_core::{Budget, Code, Diagnostic, Mm, Point, Rect, Severity};
 use stitchcraft_engine::design::{Design, Reading, Setting, Turn};
-use stitchcraft_params::Family;
+use stitchcraft_engine::registry::PARAMETERS;
+use stitchcraft_params::{Family, find_for};
 use stitchcraft_plan::profiles::REFERENCE;
 use stitchcraft_plan::{FormatId, StitchKind};
 use stitchcraft_svg::lettering::{self, Lettering};
 use stitchcraft_vc_plugin::{open, testsheet};
 use stitchcraft_vectorcraft::lettering::Fonts;
-use stitchcraft_vectorcraft::{EXTENSIONS, effect_id, effect_name, param_text, plugin_id};
+use stitchcraft_vectorcraft::{EXTENSIONS, STARTS_ON, effect_id, effect_name, param_text, plugin_id};
 
 use super::{heavy, install, kind};
 use crate::util;
@@ -844,7 +845,7 @@ fn run_once(run: &Run, number: usize, cli: &Path, plugins: &Path, out: &Path, ra
                         family.id()
                     ));
                 }
-                applied.push(Applied { ids, record: json!({ "id": effect_id(family.id()), "params": params }) });
+                applied.push(Applied { ids, record: json!({ "id": effect_id(family.id()), "params": started(family, params) }) });
             }
             Action::Export(file) => {
                 let result = next(&format!("exporting {file}"))?;
@@ -904,6 +905,17 @@ fn launch(cli: &Path, args: &[String], stem: &Path, profile: Option<&Path>) -> R
         format!("vectorcraft-cli {} after {} results: {}", status, results.len(), tail.join(" | "))
     });
     Ok((results, failed))
+}
+
+/// `params`, which a step sends for `family`'s effect, with the toggles that a new effect starts with on (`REQ-VC-044`), as VectorCraft
+/// stores them.
+fn started(family: Family, mut params: Value) -> Value {
+    if let Some(params) = params.as_object_mut() {
+        for key in STARTS_ON.into_iter().filter(|key| find_for(PARAMETERS, key, family).is_some()) {
+            params.entry(key).or_insert(Value::Bool(true));
+        }
+    }
+    params
 }
 
 /// Whether the machine file `made` sews every stitch of `bought`, run after run in its order, whatever else it sews before or after.

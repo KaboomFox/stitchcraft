@@ -2180,6 +2180,15 @@ milestone = "M13"
 status = "active"
 
 [[req]]
+id = "REQ-SAT-038"
+area = "satin/underlay"
+level = "L2"
+statement = "A satin column with underlay_by_width set and none of its 3 underlays on sews the underlay automatic digitizing gives a column of its width (REQ-AUTO-018): the middle one of the widths of its stitches as drawn. With one of them on, it sews what is on. Its other settings stay as they are, and its top stitches sew where they do without it. The other satin methods don't read it."
+rationale = "A satin without an underlay sinks into the fabric, and which underlay suits it depends on its width. A person who draws one has no reason to know either."
+milestone = "M17"
+status = "active"
+
+[[req]]
 id = "REQ-AUTO-219"
 area = "auto"
 level = "L2"
@@ -3549,6 +3558,15 @@ area = "vectorcraft"
 level = "L4"
 statement = "File › Open and File › Place in VectorCraft read a PES, PEC, DST or JEF file with StitchCraft's importer. Each stretch of its stitches between 2 cuts of the thread is an object in sewing order, a line through every needle point, in the colour of its thread and named for it. It has StitchCraft Stroke's effect with Manual stitch and keep_stitches, its cut as trim_after and its stop, or a change to a thread of the same colour, as stop_after. Exported again, alone or beside a drawing, the design sews every stitch the file has, to the last 0.1 mm, in the same threads. What the file doesn't say, its threads' colours, and a needle hole alone, which lays no thread, are said. A file that can't be read is declined with the reader's error."
 rationale = "A person buys most designs, and wants a name or a border of their own with them. The stitches are what they paid for, so they stay as they are."
+milestone = "M17"
+status = "active"
+
+[[req]]
+id = "REQ-VC-044"
+area = "vectorcraft"
+level = "L2"
+statement = "StitchCraft Satin starts with underlay_by_width on, so that a satin column drawn in VectorCraft and left as it starts, by hand or by an agent's effect.apply, has the underlay of its width (REQ-SAT-038). Every other parameter starts at the registry's default. A record that StitchCraft writes for an element that doesn't set it says that it is off, and a document's record without it sews without it. The auto preview leaves that underlay out, which lies under the satin, and the exact one shows it."
+rationale = "The dialog shows what a new column gets, and a design made before, or in Ink/Stitch, sews as it did."
 milestone = "M17"
 status = "active"
 

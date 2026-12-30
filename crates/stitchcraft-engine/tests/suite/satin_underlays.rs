@@ -1,4 +1,4 @@
-//! Underlays' conformance cases (`REQ-SAT-004`, `REQ-SAT-010` to `REQ-SAT-012`) and `SC-W0206`: a
+//! Underlays' conformance cases (`REQ-SAT-004`, `REQ-SAT-010` to `REQ-SAT-012`, `REQ-SAT-038`) and `SC-W0206`: a
 //! satin column's centre walk, contour and zigzag, sewn before its top stitches as Ink/Stitch sews them.
 //!
 //! Most cases sew a straight column 10 mm long and 6 mm wide along x, between rails at y = 0 and y = 6.
@@ -349,4 +349,52 @@ fn req_sat_012_stitches_longer_than_its_longest_are_split_into_equal_parts() {
     // Each of the 2 passes' 7 stitches splits into 3, and the travels between and after them are as
     // before.
     assert_eq!(split.len(), plain.len() + 2 * 7 * 2, "{} {}", split.len(), plain.len());
+}
+
+#[test]
+fn req_sat_038_a_column_s_width_chooses_the_underlay_automatic_digitizing_gives_it() {
+    let by_width = ("underlay_by_width", "true");
+    let bands: [(f64, &[(&str, &str)]); 5] = [
+        (1.5, &[("center_walk_underlay", "true")]),
+        (2.0, &[("contour_underlay", "true")]),
+        (4.0, &[("contour_underlay", "true")]),
+        (4.2, &[("contour_underlay", "true"), ("zigzag_underlay", "true")]),
+        (6.0, &[("contour_underlay", "true"), ("zigzag_underlay", "true")]),
+    ];
+    for (width, chosen) in bands {
+        let sewn = |params: &[(&str, &str)]| sewn_satin(&ladder(20.0, width, &[]), params);
+        assert_eq!(sewn(&[by_width]), sewn(chosen), "{width} mm wide");
+        assert!(sewn(&[by_width]).0.len() > sewn(&[]).0.len(), "{width} mm wide: it has an underlay");
+        // One turned on by hand is the choice, alone.
+        let own = ("center_walk_underlay", "true");
+        assert_eq!(sewn(&[by_width, own]), sewn(&[own]), "{width} mm wide");
+        // Its other settings stay: the walk's repeats, which turn the rest of the column round when odd, and the contour's inset.
+        let more = [("center_walk_underlay_repeats", "1"), ("contour_underlay_inset_mm", "0.6"), ("pull_compensation_mm", "0.2")];
+        assert_eq!(sewn(&[&[by_width], &more[..]].concat()), sewn(&[chosen, &more[..]].concat()), "{width} mm wide");
+    }
+}
+
+#[test]
+fn req_sat_038_most_of_a_column_s_stitches_say_how_wide_it_is() {
+    // A leaf, pointed at both ends and 5 mm wide in the middle: its points are under 2 mm wide, and most of it is over 2.
+    let side = |y: f64| [(0.0, 0.0), (5.0, y), (15.0, y), (20.0, 0.0)];
+    let leaf = |up: f64, down: f64| polylines(&[&side(-up), &side(down)]);
+    let sewn = |width: f64, params: &[(&str, &str)]| sewn_satin(&leaf(width / 2.0, width / 2.0), params).0;
+    assert_eq!(sewn(5.0, &[("underlay_by_width", "true")]), sewn(5.0, &[("contour_underlay", "true"), ("zigzag_underlay", "true")]));
+    assert_eq!(sewn(3.0, &[("underlay_by_width", "true")]), sewn(3.0, &[("contour_underlay", "true")]));
+}
+
+#[test]
+fn req_sat_038_only_a_satin_column_reads_it_and_its_underlay_goes_first_with_its_run() {
+    let e_stitch = |params: &[(&str, &str)]| column(&[&[("satin_method", "e_stitch")], params].concat());
+    assert_eq!(e_stitch(&[("underlay_by_width", "true")]), e_stitch(&[]));
+    // 2 columns that cross, their underlays first: as with the underlay of their width turned on.
+    let crossing = |own: &[(&str, &str)]| {
+        let set = [&[("satin_column", "true"), ("underlays_first", "true")], own].concat();
+        let up = polylines(&[&[(7.0, -8.0), (7.0, 14.0)], &[(13.0, -8.0), (13.0, 14.0)]]);
+        planned(vec![along("a", ladder(20.0, 6.0, &[]), &RED, &set), along("b", up, &RED, &set)]).plan.unwrap()
+    };
+    let chosen = crossing(&[("contour_underlay", "true"), ("zigzag_underlay", "true")]);
+    assert_eq!(crossing(&[("underlay_by_width", "true")]), chosen);
+    assert_ne!(chosen, crossing(&[]));
 }

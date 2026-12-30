@@ -1278,6 +1278,20 @@ the first colour, which would sew the fade of `SC-W0329`. A gradient without its
 VectorCraft would fit it to the object's bounds at its angle, not where the sheet puts it. The filter draws
 TS-17B, which holds gradients from M10.12, and its draw-every-sheet case sews them as the sheet does.
 
+### Starting settings
+
+The registry's defaults are Ink/Stitch's, and an effect starts with them. For a satin column that means no underlay: it sinks into the fabric, which a
+person sees only once it has sewn. So StitchCraft Satin starts with `underlay_by_width` on (`REQ-VC-044`), for a person in the dialog and for an
+agent that applies the effect. The simple app digitizes automatically, which chooses the underlay by the same widths.
+
+The toggles that start on are one list, `STARTS_ON` in `stitchcraft-vectorcraft`. It affects 3 other places:
+
+- **Documents.** VectorCraft stores every parameter with the effect. A record without this one is from before, and sews without it.
+- **Records StitchCraft writes.** VectorCraft gives a record the effect's start for each parameter it lacks. So the filters and Expand say that the toggle
+  is off where an element doesn't set it.
+- **The preview.** The auto level leaves this underlay out. It lies under the satin, and with it a satin longer than 16 cm would show only its
+  outline, where one of 34 cm shows its stitches without. The exact level shows it.
+
 ### A bought design
 
 StitchCraft Embroidery Files (`<ns>.open`) is an importer, a kind VectorCraft has from 0.25 (`REQ-VC-043`). Its manifest lists `pes`, `pec`,

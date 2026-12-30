@@ -29,6 +29,9 @@
 //! (`REQ-VC-035`): VectorCraft admits a filter's new effect record only with the parameters its manifest
 //! takes, and an expanded part carries both.
 //!
+//! **What starts on.** A parameter starts at the registry's default, but for the toggles of [`STARTS_ON`]: a new satin column has the
+//! underlay of its width (`REQ-VC-044`). A design file that doesn't set them sews without them, as Ink/Stitch sews it.
+//!
 //! **How many.** VectorCraft 0.12 and 0.13 take 64 parameters. From 0.14 a manifest holds up to 256, at most
 //! 64 of them outside groups, and every setting here is in its registry group. So a manifest of more than 64
 //! is one that installs from 0.14 anyway, as the fill's does for its text: from M10.10 its dialog holds 65,
@@ -81,6 +84,7 @@ use stitchcraft_engine::registry::PARAMETERS;
 use stitchcraft_params::{Empty, Family, Kind, ParamGroup, ParamSpec, StitchType, Value as Parsed, find_for};
 use stitchcraft_plan::FormatId;
 use stitchcraft_vectorcraft::AUTO;
+use stitchcraft_vectorcraft::STARTS_ON;
 use stitchcraft_vectorcraft::settings::SETTINGS_FILTER;
 pub use stitchcraft_vectorcraft::{PREVIEW_LEVEL, plugin_id};
 
@@ -570,6 +574,7 @@ fn params_rows<'r>(registry: &[&'r ParamGroup], family: Family) -> Vec<Row<'r>> 
         for spec in group.specs.iter().filter(applies) {
             let spec = spec.in_family(family);
             let Some(schema) = schema(&spec, group.specs) else { continue };
+            let schema = if STARTS_ON.contains(&spec.key) { Schema::Bool { default: true } } else { schema };
             // The method comes first, so the rows of some methods only can say which.
             if let Some(visible_when) = visible_when(&spec, Some(family), |key| declared(&rows, key)) {
                 rows.push(Row { spec, group, schema, visible_when });

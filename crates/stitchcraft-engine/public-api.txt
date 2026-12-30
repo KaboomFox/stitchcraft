@@ -879,6 +879,7 @@ pub stitchcraft_engine::generators::satin::SatinParams::split_method: <stitchcra
 pub stitchcraft_engine::generators::satin::SatinParams::split_staggers: <stitchcraft_params::kinds::Number as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::generators::satin::SatinParams::start_at_nearest_point: <stitchcraft_params::kinds::Toggle as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::generators::satin::SatinParams::swap_satin_rails: <stitchcraft_params::kinds::Toggle as stitchcraft_params::kinds::ParamKind>::Value
+pub stitchcraft_engine::generators::satin::SatinParams::underlay_by_width: <stitchcraft_params::kinds::Toggle as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::generators::satin::SatinParams::zigzag_spacing_mm: <stitchcraft_params::kinds::Length as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::generators::satin::SatinParams::zigzag_underlay: <stitchcraft_params::kinds::Toggle as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::generators::satin::SatinParams::zigzag_underlay_inset_mm: <stitchcraft_params::kinds::OptionalLengthPair as stitchcraft_params::kinds::ParamKind>::Value
@@ -911,6 +912,7 @@ pub const stitchcraft_engine::generators::satin::SHORT_STITCH_DISTANCE: &str
 pub const stitchcraft_engine::generators::satin::SHORT_STITCH_INSET: &str
 pub const stitchcraft_engine::generators::satin::SPLIT_METHOD: &str
 pub const stitchcraft_engine::generators::satin::START_AT_NEAREST_POINT: &str
+pub const stitchcraft_engine::generators::satin::UNDERLAY_BY_WIDTH: &str
 pub const stitchcraft_engine::generators::satin::ZIGZAG_UNDERLAY: &str
 pub fn stitchcraft_engine::generators::satin::rails(&stitchcraft_engine::design::Path, stitchcraft_core::units::Mm, stitchcraft_engine::design::Join, &mut alloc::vec::Vec<stitchcraft_core::diag::Diagnostic>, &mut stitchcraft_core::budget::Meter) -> core::result::Result<core::option::Option<stitchcraft_engine::normalize::satin::Satin>, stitchcraft_core::budget::Exhausted>
 pub fn stitchcraft_engine::generators::satin::satin_stitch(&stitchcraft_engine::normalize::satin::Satin, &stitchcraft_engine::generators::satin::SatinParams, &stitchcraft_engine::generators::pull::PullParams, stitchcraft_engine::generators::satin::SatinLengths, &stitchcraft_engine::generators::Neighbours, &stitchcraft_engine::design::Hints, &mut stitchcraft_core::rng::SplitMix64, &mut stitchcraft_core::budget::Meter) -> core::result::Result<stitchcraft_engine::generators::Stitched, stitchcraft_core::budget::Exhausted>

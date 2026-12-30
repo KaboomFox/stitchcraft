@@ -29,6 +29,9 @@
 //! fill's exact preview is the user's to pick, with all that VectorCraft allows, which stops one that needs
 //! more with its own error.
 //!
+//! **The underlay a satin's width chooses** (`REQ-VC-044`). It lies under the top stitches, where nobody sees it, and drawing it halved
+//! the length of a satin that auto shows exactly, from 34 cm to 16. So auto leaves it out, and exact shows it.
+//!
 //! **A satin column drawn as one path** (M6.8). It makes its rails from its centre line before it sews,
 //! in many units of about 330 instructions each, which the satin column's price counts as dear as its
 //! stitches, since one budget of units cannot tell them apart. One bend takes 33,100 units, so auto shows
@@ -58,6 +61,7 @@ use stitchcraft_engine::auto::digitize;
 use stitchcraft_engine::design::{DesignSettings, Element, FillRule, Shape};
 use stitchcraft_engine::generate::{Generated, generate, rows, stitch_type_of};
 use stitchcraft_engine::generators::Neighbours;
+use stitchcraft_engine::generators::satin::UNDERLAY_BY_WIDTH;
 use stitchcraft_engine::normalize::satin::{Shape as Column, recognize};
 use stitchcraft_engine::normalize::stroke::{SHAPE_TOLERANCE, StrokePath, flatten};
 use stitchcraft_params::{Family, StitchType};
@@ -225,9 +229,18 @@ fn preview(family: Family, effect: &Effect, spend: u64) -> Shown {
         (Level::Outline | Level::Rows, _) => outline(family, element, spend),
         (Level::Auto, Family::Fill) => fill_rows(element, spend.tenths(8)).or(|| outline(family, element, spend.tenths(2))),
         (Level::Auto, Family::Stroke | Family::Satin) => {
-            exact(family, element, Some(spend.tenths(9))).or(|| outline(family, element, spend.tenths(1)))
+            exact(family, &without_hidden_underlay(element), Some(spend.tenths(9))).or(|| outline(family, element, spend.tenths(1)))
         }
     }
+}
+
+/// `element` without the underlay its width chooses, which lies whole under its top stitches (module docs).
+fn without_hidden_underlay(element: &Element) -> Element {
+    let mut seen = element.clone();
+    if seen.params.get(UNDERLAY_BY_WIDTH).is_some() {
+        seen.params.set(UNDERLAY_BY_WIDTH, "false");
+    }
+    seen
 }
 
 /// Instructions a preview may spend, shared out among its parts.
@@ -606,6 +619,22 @@ mod tests {
         // A 2 m satin column, whose 10,000 needle points cost more to write than its tenth of the budget, though
         // sewing them would fit.
         assert_eq!(level(&shown(Family::Satin, &rails(6000.0), "auto")), Some(Level::Outline));
+    }
+
+    #[test]
+    fn req_vc_044_auto_leaves_out_the_underlay_under_a_satin_and_exact_shows_it() {
+        let drawn = |set: &[(&str, Value)]| {
+            let (input, params) = (input(&rails(200.0)), params(Family::Satin, set));
+            let effect = read_effect(Family::Satin, &input, &params, &Budget::DEFAULT).unwrap();
+            let Shown::Drawn(_, json) = preview(Family::Satin, &effect, spendable(FUEL_BASE, input.len(), params.len())) else { panic!("not drawn") };
+            json
+        };
+        let off = ("underlay_by_width", json!(false));
+        assert_eq!(drawn(&[]), drawn(std::slice::from_ref(&off)));
+        let exact = ("preview_level", json!("exact"));
+        assert!(drawn(std::slice::from_ref(&exact)).len() > drawn(&[exact, off]).len());
+        // One a person turns on is shown.
+        assert!(drawn(&[("contour_underlay", json!(true))]).len() > drawn(&[]).len());
     }
 
     #[test]

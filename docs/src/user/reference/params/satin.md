@@ -324,6 +324,20 @@ diagonals that show less than whole numbers do.
 - **Shown when** [`split_method`](#split_method) is `staggered`
 - **Ink/Stitch:** same key, meaning and default
 
+## Underlay
+
+### `underlay_by_width`
+
+**Underlay by width.** Sew the underlay that suits the column's width, when none of the underlays below is on: a centre walk
+under a column narrower than 2 mm, a contour up to 4 mm, and a contour and a zigzag under a wider one.
+Automatic digitizing chooses by the same widths. Turn one on below to choose for yourself. Without an
+underlay a satin sinks into the fabric, and its edges come out ragged.
+
+- **Accepts:** true or false, in any case, or yes, y, t or 1 for true and no, n, f, 0 or off for false
+- **Default:** `false`
+- **Applies to:** Satin column
+- **Ink/Stitch:** none; this is StitchCraft's own
+
 ## Centre walk underlay
 
 ### `center_walk_underlay`

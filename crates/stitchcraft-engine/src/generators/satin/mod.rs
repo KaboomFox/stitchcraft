@@ -72,6 +72,9 @@ pub const SATIN_COLUMN: &str = "satin_column";
 /// The key of the distance between a satin column's stitches along it.
 pub(crate) const ZIGZAG_SPACING: &str = "zigzag_spacing_mm";
 
+/// The key of the setting that has a satin column's width choose its underlay (`REQ-SAT-038`), on in VectorCraft for a new column.
+pub const UNDERLAY_BY_WIDTH: &str = "underlay_by_width";
+
 /// The keys of the settings that turn on a satin column's centre walk, contour and zigzag underlays, which
 /// automatic digitizing sets by a column's width.
 pub const CENTER_WALK_UNDERLAY: &str = "center_walk_underlay";
@@ -131,7 +134,7 @@ pub const RANDOM_SPLIT_PHASE: &str = "random_split_phase";
 pub const MITRED_CORNERS: &str = "mitred_corners";
 /// The value of [`MITRED_CORNERS`] for corners that come to a point outside, as a miter join's do.
 pub const SHARP_OUTSIDE: &str = "sharp";
-/// The key of the setting that keeps a bend's outside closed (`REQ-SAT-037`).
+/// The key of the setting that keeps a bend's outside closed (`REQ-SAT-038`).
 pub const CLOSED_BENDS: &str = "closed_bends";
 /// The value of [`MITRED_CORNERS`] for corners round or cut flat outside, as a round or a bevel join's are.
 pub const ROUND_OUTSIDE: &str = "round";
@@ -324,6 +327,14 @@ params! {
         /// How many stitches the staggered splits take to come back to where they started. A fraction draws
         /// diagonals that show less than whole numbers do.
         split_staggers: Number = "4", label "Staggers", range (0.01, 100.0), when split_method == "staggered";
+    }
+
+    "Underlay" {
+        /// Sew the underlay that suits the column's width, when none of the underlays below is on: a centre walk
+        /// under a column narrower than 2 mm, a contour up to 4 mm, and a contour and a zigzag under a wider one.
+        /// Automatic digitizing chooses by the same widths. Turn one on below to choose for yourself. Without an
+        /// underlay a satin sinks into the fabric, and its edges come out ragged.
+        underlay_by_width: Toggle = "false", label "Underlay by width", applies &[StitchType::SatinColumn], origin Origin::StitchCraft;
     }
 
     "Centre walk underlay" {
@@ -566,6 +577,24 @@ impl SatinParams {
     pub(crate) fn mitred(&self) -> bool {
         self.mitred_corners != "none"
     }
+
+    /// Whether one of its underlays is on.
+    pub(crate) fn underlaid(&self) -> bool {
+        self.center_walk_underlay || self.contour_underlay || self.zigzag_underlay
+    }
+
+    /// Whether its column's width chooses its underlay (`REQ-SAT-037`): it asks for that, and has none on.
+    pub(crate) fn takes_underlay_by_width(&self) -> bool {
+        self.underlay_by_width && self.satin_method == StitchType::SatinColumn.id() && !self.underlaid()
+    }
+
+    /// Turns on the underlays of a column `width` wide, those automatic digitizing gives one ([`crate::auto::underlay`]).
+    fn take_underlay_of(&mut self, width: Mm) {
+        let on = crate::auto::underlay(width);
+        self.center_walk_underlay = on.contains(&CENTER_WALK_UNDERLAY);
+        self.contour_underlay = on.contains(&CONTOUR_UNDERLAY);
+        self.zigzag_underlay = on.contains(&ZIGZAG_UNDERLAY);
+    }
 }
 
 impl Column {
@@ -606,7 +635,11 @@ impl Column {
         (column.placed, column.across, column.top) = (placed, !stitches.is_empty(), stitches);
         column.cuts = pairs::pairs(&column.sections, params.zigzag_spacing_mm.get(), &mut Processor::inset([0.0; 2], [0.0; 2]), meter)?;
         warnings.extend(lie::leaning(&column.cuts, min_stitch));
-        column.layers = underlay::underlays(&column.sections, params, min_stitch, peaks, &mut warnings, meter)?;
+        if column.params.takes_underlay_by_width() {
+            column.params.take_underlay_of(underlay::width(&column.cuts, meter)?);
+            column.odd = underlay::ends_at_end(&column.params);
+        }
+        column.layers = underlay::underlays(&column.sections, &column.params, min_stitch, peaks, &mut warnings, meter)?;
         // The needle's travel between the pieces and the line it follows to the start and the end keep to the
         // shortest stitch alike: the length is raised once, with one warning.
         column.travel = raised("running_stitch_length_mm", lengths.travel, min_stitch, &mut warnings);
