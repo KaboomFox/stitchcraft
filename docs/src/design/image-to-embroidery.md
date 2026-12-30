@@ -6602,6 +6602,8 @@ lost half of its loose thread after that point. A picture whose second plan stop
 
 Measured before the plan's lines are ordered, the same rule was wrong on a coat of arms, whose loose thread fell from 377 to 247 mm.
 
+`stitch plan` makes the 2 plans at once (`REQ-CLI-076`, [engine pipeline](engine-pipeline.md#7-incremental-and-parallel-planning)).
+
 **What a document does.** A document sews by its setting alone, because VectorCraft's time for an export has no
 room for a second plan and the plug-in and `stitch export` sew alike. The document that `--traced` writes is
 sewn in the same order with `--set auto_details_first=true`, as `SC-I0934` says.

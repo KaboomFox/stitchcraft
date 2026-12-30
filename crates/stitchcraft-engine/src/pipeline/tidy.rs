@@ -14,11 +14,13 @@
 //! the details. So the loose thread is measured before that, and a second plan that would save too little even with the share
 //! [`HOPE`] less of it goes no further.
 
+use std::sync::mpsc;
+
 use stitchcraft_core::{Budget, Code, Diagnostic};
 use stitchcraft_plan::{MachineProfile, TrimSupport};
 
 use super::again::Again;
-use super::{MOST_CHANGES, PlanOutcome, in_order, thinned};
+use super::{MOST_CHANGES, PlanOutcome, Two, in_order, thinned};
 use crate::auto::{DETAILS_FIRST, DETAILS_LAST};
 use crate::design::{Design, Element};
 use crate::loose;
@@ -41,21 +43,34 @@ const KEPT: f64 = 2.0 / 3.0;
 /// `first`, the plan of `design`, or its plan with the details sewn first where that shows less loose thread and the thread
 /// changes no more often, but for up to [`MOST_CHANGES`], and each thread shows where it did ([`KEPT`]); `SC-I0934` says so. A machine that cuts its jumps leaves none, and a design whose
 /// lowest automatic shape sets `auto_details_first` or `auto_details_last` has its order.
-pub(super) fn tidier(first: PlanOutcome, design: &Design, profile: &MachineProfile, budget: &Budget) -> PlanOutcome {
+pub(super) fn tidier(first: impl FnOnce() -> PlanOutcome, design: &Design, profile: &MachineProfile, budget: &Budget, two: &impl Two) -> PlanOutcome {
     let lowest = design.elements().iter().find(|element| element.automatic);
     let told = |element: &Element| [DETAILS_FIRST, DETAILS_LAST].iter().any(|key| element.params.get(key).is_some());
     if profile.trims != TrimSupport::None || lowest.is_none_or(told) {
-        return first;
+        return first();
     }
     let shown = |outcome: &PlanOutcome| outcome.plan.as_ref().and_then(|plan| loose::shown(plan, &mut budget.meter()).ok());
-    let Some(before) = shown(&first).filter(|shown| *shown >= LEAST) else { return first };
-    let early = design.clone().automatic_with(&[(DETAILS_FIRST.to_string(), "true".to_string())]);
-    let mut again = Again::default();
-    let ordered = in_order(&early, profile, budget, &mut again);
-    if !shown(&ordered.outcome).is_some_and(|after| hopeful(before, after)) {
-        return first;
-    }
-    let mut second = thinned(&early, profile, budget, ordered, again);
+    // The first plan says how much of its thread shows, or that too little does for a second.
+    let (say, said) = mpsc::channel();
+    let here = || {
+        let first = first();
+        let _ = say.send(shown(&first).filter(|shown| *shown >= LEAST)); // the second plan may have ended
+        first
+    };
+    let aside = move || {
+        let known = said.try_recv().ok();
+        if known == Some(None) {
+            return None;
+        }
+        let early = design.clone().automatic_with(&[(DETAILS_FIRST.to_string(), "true".to_string())]);
+        let mut again = Again::default();
+        let ordered = in_order(&early, profile, budget, &mut again);
+        let after = shown(&ordered.outcome)?;
+        let before = known.or_else(|| said.recv().ok()).flatten()?;
+        hopeful(before, after).then(|| (before, thinned(&early, profile, budget, ordered, again)))
+    };
+    let (first, second) = two.both(here, aside);
+    let Some((before, mut second)) = second.flatten() else { return first };
     let changes = |outcome: &PlanOutcome| outcome.plan.as_ref().map_or(0, |plan| plan.stats().color_changes);
     let Some(after) = shown(&second) else { return first };
     let alike = |first: &PlanOutcome| loose::kept(first.plan.as_ref()?, second.plan.as_ref()?, &mut budget.meter()).ok();
