@@ -112,7 +112,8 @@ pub fn painted(picture: Pixels<'_>, colours: &[Rgb], kept: &[Rgb], meter: &mut M
             Some(apart(lab(*rgb), *known.get(own)?))
         };
         let off: Vec<f64> = pixels.iter().filter_map(off).collect();
-        let foreign = off.iter().filter(|off| **off > FAR).count() * 2 > pixels.len();
+        let near = off.iter().filter(|off| **off <= FAR).count();
+        let foreign = near * 2 < pixels.len();
         let off = off.iter().sum::<f64>() / number(pixels.len());
         runs.push(Run { own, pixels, round, off, foreign });
     }
