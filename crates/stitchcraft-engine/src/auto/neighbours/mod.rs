@@ -280,9 +280,9 @@ pub(super) fn beside(
     if !stops {
         // What each shape paints before any reaches under another.
         let painted = |shapes: &Shapes| (0..shapes.len()).map(|index| shapes.paint(index).map(|(_, parts)| parts.to_vec())).collect::<Vec<_>>();
-        let early = details_first.then(|| painted(&shapes));
+        let early = Some(painted(&shapes));
         said.extend(under::reached(&mut shapes, budget, whole));
-        let (which, unmoved) = edges::moved(&mut shapes, early.as_deref(), budget);
+        let (which, unmoved) = edges::moved_beside(&mut shapes, early.as_deref(), !details_first, budget);
         said.extend(unmoved);
         bold = which;
     }

@@ -17,7 +17,18 @@ use crate::normalize::region::ops::area_of;
 ///
 /// Where the details sew first, `early` holds what each shape painted before any reached under another (`REQ-AUTO-274`): an area
 /// keeps back from the details sewn before it, whose thread its own would cover.
+#[cfg(test)]
 pub(super) fn moved(shapes: &mut Shapes, early: Option<&[Option<Vec<Polygon>>]>, budget: &Budget) -> (BTreeSet<usize>, Vec<Diagnostic>) {
+    moved_beside(shapes, early, false, budget)
+}
+
+/// [`moved`], an area keeping back from the `thin` places alone of the shapes before it, or from every place of the smaller ones.
+pub(super) fn moved_beside(
+    shapes: &mut Shapes,
+    early: Option<&[Option<Vec<Polygon>>]>,
+    thin: bool,
+    budget: &Budget,
+) -> (BTreeSet<usize>, Vec<Diagnostic>) {
     let (mut said, mut bold) = (Vec::new(), BTreeSet::new());
     let small = small(shapes, budget);
     let mut made: Vec<(usize, Vec<Polygon>)> = Vec::new();
@@ -33,7 +44,7 @@ pub(super) fn moved(shapes: &mut Shapes, early: Option<&[Option<Vec<Polygon>>]>,
         let meter = &mut budget.meter();
         // At an edge with a smaller shape sewn before it the area keeps back, to where that shape's thread would end on top. That
         // shape reaches under it.
-        let before = early.map(|early| before(shapes, early, index, meter));
+        let before = early.filter(|_| !thin || by > 0.0).map(|early| before(shapes, early, thin, index, meter));
         let before = before.transpose().unwrap_or_default().unwrap_or_default();
         if by == 0.0 && before.is_empty() {
             continue;
@@ -41,7 +52,9 @@ pub(super) fn moved(shapes: &mut Shapes, early: Option<&[Option<Vec<Polygon>>]>,
         let found = covering(shapes, index, &region, true, meter).and_then(|(parts, fills)| {
             let parts: Vec<(Envelope, &Polygon)> = parts.iter().map(|part| (Envelope::of(&part.outline), part)).collect();
             let far = |place: Point, meter: &mut Meter| {
-                if covered(place, &parts, fills, meter)?.is_some() {
+                // Beside a thin line the area keeps back under a later shape too, or the line would narrow where that one starts.
+                let under = covered(place, &parts, fills, meter)?.is_some();
+                if under && !thin {
                     return Ok(0.0);
                 }
                 let mut nearest: Option<(f64, f64)> = None;
@@ -54,7 +67,7 @@ pub(super) fn moved(shapes: &mut Shapes, early: Option<&[Option<Vec<Polygon>>]>,
                     let beside = laid.iter().map(|&(at, theirs)| (place.distance(at), theirs)).filter(|(away, _)| *away <= BESIDE);
                     nearest = nearest.into_iter().chain(beside).min_by(|(a, _), (b, _)| a.total_cmp(b));
                 }
-                Ok(nearest.map_or(by, |(_, theirs)| 2.0 * edge::HALF_THREAD - theirs))
+                Ok(nearest.map_or(if under { 0.0 } else { by }, |(_, theirs)| 2.0 * edge::HALF_THREAD - theirs))
             };
             Ok(edge::moved(&region, (outlined, !before.is_empty()), far, meter)?)
         });
@@ -79,7 +92,7 @@ const BESIDE: f64 = 0.35;
 type Laid = (Envelope, Vec<(Point, f64)>);
 
 /// The smaller shapes sewn before the area `index`, near it, as `drawn` before any reached under another.
-fn before(shapes: &mut Shapes, drawn: &[Option<Vec<Polygon>>], index: usize, meter: &mut Meter) -> Result<Vec<Laid>, Failed> {
+fn before(shapes: &mut Shapes, drawn: &[Option<Vec<Polygon>>], thin: bool, index: usize, meter: &mut Meter) -> Result<Vec<Laid>, Failed> {
     let (Some(Some(own)), Some(bounds)) = (drawn.get(index), shapes.bounds(index)) else { return Ok(Vec::new()) };
     let own = area_of(own);
     let mut found = Vec::new();
@@ -91,7 +104,7 @@ fn before(shapes: &mut Shapes, drawn: &[Option<Vec<Polygon>>], index: usize, met
         }
         // A column's rails lie inside its edge as an area's edges do.
         let Some(inset) = shapes.rules(other).map(edge::inset).or(shapes.column(other).map(|past| past.inset)) else { continue };
-        found.push((theirs, edge::laid(parts, inset, meter)?));
+        found.push((theirs, edge::laid(parts, inset, thin, meter)?));
     }
     Ok(found)
 }
