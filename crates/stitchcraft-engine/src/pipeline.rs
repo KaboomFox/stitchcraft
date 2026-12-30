@@ -98,6 +98,12 @@ pub fn plan_within(design: &Design, profile: &MachineProfile, budget: &Budget, m
 /// [`plan`] by what is known of the design, `again`.
 fn planned_again<'d>(design: &'d Design, profile: &MachineProfile, budget: &Budget, mut again: Again<'d>) -> PlanOutcome {
     let first = planned(design, profile, budget, false, &mut again);
+    planned_on(design, profile, budget, first, again)
+}
+
+/// [`plan`] from `first`, the design planned once, and what that found, `again`: with each line after the fills it borders and
+/// thinner, where that is better.
+fn planned_on<'d>(design: &'d Design, profile: &MachineProfile, budget: &Budget, first: Planned, mut again: Again<'d>) -> PlanOutcome {
     let most = most_strictly(first.outcome.plan.as_ref().map_or(0, |plan| plan.stats().color_changes));
     let first = threaded(first, |again| strictly(design, profile, budget, most, again), &mut again);
     // Thickness comes before threads to cut too: a design whose turns are ordered whole that sews too thick is

@@ -8,11 +8,17 @@
 //!
 //! The second plan costs as much as the first, which an export inside VectorCraft has no room for. So [`super::plan`] goes by the
 //! setting `auto_details_first` alone, and [`super::plan_tidy`] is for a caller that can wait: `stitch plan` with a picture.
+//!
+//! **What isn't planned to its end.** Most second plans are dropped, since they save too little loose thread. A design is planned
+//! once, and then up to 7 times again for thinner spots and for its lines to sew after the fills they border, which moves few of
+//! the threads between the details. So the loose thread is measured after the first of those plans, and a second plan that is more
+//! than [`HOPE`] short of what it must save goes no further.
 
 use stitchcraft_core::{Budget, Code, Diagnostic};
 use stitchcraft_plan::{MachineProfile, TrimSupport};
 
-use super::{MOST_CHANGES, PlanOutcome, plan};
+use super::again::Again;
+use super::{MOST_CHANGES, PlanOutcome, planned, planned_on};
 use crate::auto::{DETAILS_FIRST, DETAILS_LAST};
 use crate::design::{Design, Element};
 use crate::loose;
@@ -23,6 +29,10 @@ const LEAST: f64 = 15.0;
 
 /// The share of the loose thread that the second plan must save to be kept: a hair less isn't worth another order.
 const GAIN: f64 = 0.1;
+
+/// How much more loose thread a second plan may yet save once it is planned again for thinner spots, in millimetres: of 69 pictures,
+/// none that was kept saved more than 1 mm less at first.
+const HOPE: f64 = 10.0;
 
 /// The share of the place where it shows that each thread keeps in the second plan, for it to be kept: less loose thread isn't worth
 /// a colour of the picture that goes under.
@@ -39,7 +49,13 @@ pub(super) fn tidier(first: PlanOutcome, design: &Design, profile: &MachineProfi
     }
     let shown = |outcome: &PlanOutcome| outcome.plan.as_ref().and_then(|plan| loose::shown(plan, &mut budget.meter()).ok());
     let Some(before) = shown(&first).filter(|shown| *shown >= LEAST) else { return first };
-    let mut second = plan(&design.clone().automatic_with(&[(DETAILS_FIRST.to_string(), "true".to_string())]), profile, budget);
+    let early = design.clone().automatic_with(&[(DETAILS_FIRST.to_string(), "true".to_string())]);
+    let mut again = Again::default();
+    let once = planned(&early, profile, budget, false, &mut again);
+    if !shown(&once.outcome).is_some_and(|after| hopeful(before, after)) {
+        return first;
+    }
+    let mut second = planned_on(&early, profile, budget, once, again);
     let changes = |outcome: &PlanOutcome| outcome.plan.as_ref().map_or(0, |plan| plan.stats().color_changes);
     let Some(after) = shown(&second) else { return first };
     let alike = |first: &PlanOutcome| loose::kept(first.plan.as_ref()?, second.plan.as_ref()?, &mut budget.meter()).ok();
@@ -56,6 +72,11 @@ pub(super) fn tidier(first: PlanOutcome, design: &Design, profile: &MachineProfi
 /// Whether `after` millimetres of loose thread are enough less than `before`.
 fn saves(before: f64, after: f64) -> bool {
     before - after >= LEAST.max(GAIN * before)
+}
+
+/// Whether a plan in which `after` millimetres of loose thread show at first may yet save enough of `before` ([`HOPE`]).
+fn hopeful(before: f64, after: f64) -> bool {
+    saves(before, after - HOPE)
 }
 
 /// Whether a plan is worth another order, by the loose thread and the thread changes before and after.
