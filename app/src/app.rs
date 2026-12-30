@@ -21,7 +21,7 @@ use crate::look::{
     BLUE, CLOTH, EDGE, GOLD, INK, MARGIN, QUIET, bold, card, dress, hoop, link, main_button, picture, plain_button, quiet, spool, stitched, weave,
     words,
 };
-use crate::stitch::{Border, Change, Design, Letters, Machine, Picture, Programs, Sewn, Spool, Thread, Trouble, filling, letterings, longer};
+use crate::stitch::{Border, Change, Design, Edge, Letters, Machine, Picture, Programs, Sewn, Spool, Thread, Trouble, filling, letterings, longer};
 
 /// The designs to start from, by name.
 const OURS: [(&str, &[u8]); 4] = [
@@ -965,11 +965,17 @@ impl App {
 
     /// Makes a patch of the design that is open and the name with it, its border a circle.
     pub fn make_a_patch(&mut self, ctx: &egui::Context) {
-        self.border = Some(Border::Circle);
+        self.border = Some(Border::of(Edge::Circle));
         if self.together.is_some() {
             return self.border_both(ctx);
         }
         self.show_whole();
+        self.sew(ctx);
+    }
+
+    /// Puts fabric under the patch.
+    pub fn lay_fabric(&mut self, ctx: &egui::Context) {
+        self.border = self.border.map(|border| Border { fabric: true, ..border });
         self.sew(ctx);
     }
 
@@ -979,12 +985,14 @@ impl App {
         let mut chosen = self.border;
         if self.border.is_none() {
             if wide(ui, plain_button("Make it a patch"), 48.0).clicked() {
-                chosen = Some(Border::AroundIt);
+                chosen = Some(Border::of(Edge::AroundIt));
             }
         } else {
             ui.label(bold("Patch border", 17.0));
-            ui.columns(Border::ALL.len(), |columns| {
-                for (column, (border, name)) in columns.iter_mut().zip(Border::ALL) {
+            let fabric = self.border.is_some_and(|border| border.fabric);
+            ui.columns(Edge::ALL.len(), |columns| {
+                for (column, (edge, name)) in columns.iter_mut().zip(Edge::ALL) {
+                    let border = Border { edge, fabric };
                     // 3 beside each other leave no room for a button's usual sides.
                     column.spacing_mut().button_padding.x = 2.0;
                     let button = if self.border == Some(border) { main_button(name) } else { plain_button(name) };
@@ -993,6 +1001,16 @@ impl App {
                     }
                 }
             });
+            ui.add_space(6.0);
+            let text = "Put fabric under it";
+            let button = wide(ui, if fabric { main_button(text) } else { plain_button(text) }, 48.0);
+            button.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, ui.is_enabled(), fabric, text));
+            if button.clicked() {
+                chosen = self.border.map(|border| Border { fabric: !fabric, ..border });
+            }
+            if fabric {
+                ui.label(quiet("The machine stops for you to lay the fabric, and again for you to cut its edge.").size(17.0));
+            }
             if ui.add(link("Take the border off").min_size(vec2(0.0, 40.0))).clicked() {
                 chosen = None;
             }
@@ -1078,7 +1096,11 @@ impl App {
                 format!("Put on the {hoop} with your cloth in it. If the machine asks, pick that hoop."),
             ];
             steps.push("Choose the design, thread the first color and press start.".to_string());
-            steps.push("The machine stops when it needs the next color.".to_string());
+            if self.border.is_some_and(|border| border.fabric) {
+                steps.extend(FABRIC.map(str::to_string));
+            } else {
+                steps.push("The machine stops when it needs the next color.".to_string());
+            }
             if !machine.trims && sewn.trims > 0 {
                 steps.push("At the end, cut the loose threads between the parts.".to_string());
             }
@@ -1383,6 +1405,14 @@ fn photo(painter: &egui::Painter, place: Rect) {
     painter.rect_stroke(place, 12.0, Stroke::new(1.5, EDGE), StrokeKind::Outside);
 }
 
+/// What a person does at the machine for a patch on a piece of fabric, once it sews.
+const FABRIC: [&str; 4] = [
+    "It sews a line and stops. Lay your fabric over the line, larger than it on every side, and press start.",
+    "It sews the line again and stops. Take the hoop off with the cloth still in it, cut the fabric close outside the line, and put the hoop back.",
+    "Press start. If the machine asks for a color it has on already, keep it.",
+    "After that it stops when it needs the next color. The border covers the cut edge last.",
+];
+
 /// The least and the greatest longer side `sewn` can be given: in `hoop`, and of words as their font sews.
 fn limits(sewn: &Sewn, hoop: [f32; 2]) -> [f32; 2] {
     let (now, filling) = (longer(sewn.size), filling(sewn.size, hoop));
@@ -1686,15 +1716,29 @@ mod tests {
         press(&mut harness, "A machine");
         press(&mut harness, "Open a picture");
         answer(&mut harness, sewn());
-        for (button, border) in [("Make it a patch", Border::AroundIt), ("Circle", Border::Circle), ("Square", Border::Square)] {
+        for (button, border) in
+            [("Make it a patch", Border::of(Edge::AroundIt)), ("Circle", Border::of(Edge::Circle)), ("Square", Border::of(Edge::Square))]
+        {
             pressed(&mut harness, button, Some(border));
         }
         pressed(&mut harness, "Take the border off", None);
+        // Fabric goes under it, and another shape keeps it.
+        pressed(&mut harness, "Make it a patch", Some(Border::of(Edge::AroundIt)));
+        let on_fabric = |edge| Some(Border { edge, fabric: true });
+        pressed(&mut harness, "Put fabric under it", on_fabric(Edge::AroundIt));
+        harness.get_by_label_contains("stops for you to lay the fabric");
+        pressed(&mut harness, "Circle", on_fabric(Edge::Circle));
+        press(&mut harness, "Save to USB stick");
+        harness.get_by_label_contains("Lay your fabric over the line");
+        harness.state_mut().view = View::Look;
+        harness.run_steps(2);
+        pressed(&mut harness, "Put fabric under it", Some(Border::of(Edge::Circle)));
+        pressed(&mut harness, "Take the border off", None);
         // Another hoop keeps the border.
-        pressed(&mut harness, "Make it a patch", Some(Border::AroundIt));
+        pressed(&mut harness, "Make it a patch", Some(Border::of(Edge::AroundIt)));
         let (ctx, machine) = (egui::Context::default(), machine());
         harness.state_mut().choose(&ctx, machine);
-        assert_eq!(harness.state().border, Some(Border::AroundIt));
+        assert_eq!(harness.state().border, Some(Border::of(Edge::AroundIt)));
         answer(&mut harness, sewn());
         // Another design starts without a border.
         press(&mut harness, "Back");
@@ -1711,7 +1755,7 @@ mod tests {
         press(&mut harness, "Open a picture");
         answer(&mut harness, sewn());
         harness.state_mut().before_border = Some((sewn(), None));
-        (harness.state_mut().sewn, harness.state_mut().border) = (None, Some(Border::Circle));
+        (harness.state_mut().sewn, harness.state_mut().border) = (None, Some(Border::of(Edge::Circle)));
         let (send, receive) = channel();
         send.send(Answer::Sewn(Err(Trouble { plain: "No room.", details: String::new() }))).unwrap();
         harness.state_mut().work = Some(receive);

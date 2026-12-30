@@ -41,6 +41,8 @@ pub fn take(options: eframe::NativeOptions, folder: PathBuf) -> eframe::Result {
                 show: Box::new(|_| Ok(())),
             };
             let left = vec![
+                "18-on-fabric-saved",
+                "17-patch-on-fabric",
                 "15-patch",
                 "12-saved",
                 "16-both-in-a-patch",
@@ -132,6 +134,7 @@ impl App {
                 self.write(ctx, BESIDE);
             }
             View::Look if taken == "11-both" => self.make_a_patch(ctx),
+            View::Look if taken == "15-patch" => self.lay_fabric(ctx),
             View::Look => self.save(),
             View::Saved => {
                 self.open_asked(ctx);

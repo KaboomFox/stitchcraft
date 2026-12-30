@@ -390,7 +390,7 @@ mod tests {
 
     use super::*;
     use crate::app::tests::{app, press, red, sewn};
-    use crate::stitch::Letters;
+    use crate::stitch::{Edge, Letters};
 
     /// The app with a picture 100 by 50 mm open and the name Rex put under it, the 2 joined.
     fn with_a_name(folder: &Path) -> Harness<'static, App> {
@@ -480,13 +480,13 @@ mod tests {
     fn a_border_goes_round_the_picture_and_its_name_and_comes_off_again() {
         let folder = tempfile::tempdir().unwrap();
         let mut harness = with_a_name(folder.path());
-        bordered(&mut harness, "Make it a patch", Some(Border::AroundIt));
-        bordered(&mut harness, "Circle", Some(Border::Circle));
+        bordered(&mut harness, "Make it a patch", Some(Border::of(Edge::AroundIt)));
+        bordered(&mut harness, "Circle", Some(Border::of(Edge::Circle)));
         bordered(&mut harness, "Take the border off", None);
         // Without the name the border goes round the picture alone, which is planned with it.
-        bordered(&mut harness, "Make it a patch", Some(Border::AroundIt));
+        bordered(&mut harness, "Make it a patch", Some(Border::of(Edge::AroundIt)));
         press(&mut harness, "Take the name off");
-        assert!(harness.state().together.is_none() && harness.state().border == Some(Border::AroundIt) && harness.state().sewn.is_none());
+        assert!(harness.state().together.is_none() && harness.state().border == Some(Border::of(Edge::AroundIt)) && harness.state().sewn.is_none());
         crate::app::tests::answer(&mut harness, sewn());
         // A patch that gets a name keeps its border, and taken off again it is there as it was.
         press(&mut harness, "Add a name");
@@ -495,18 +495,18 @@ mod tests {
         press(&mut harness, "Handwriting");
         joined(&mut harness, |_| ());
         press(&mut harness, "Take the name off");
-        assert!(harness.state().border == Some(Border::AroundIt) && harness.state().sewn.is_some());
+        assert!(harness.state().border == Some(Border::of(Edge::AroundIt)) && harness.state().sewn.is_some());
     }
 
     #[test]
     fn another_hoop_keeps_the_name_and_the_border_round_both() {
         let folder = tempfile::tempdir().unwrap();
         let mut harness = with_a_name(folder.path());
-        bordered(&mut harness, "Make it a patch", Some(Border::AroundIt));
+        bordered(&mut harness, "Make it a patch", Some(Border::of(Edge::AroundIt)));
         let (ctx, machine) = (egui::Context::default(), crate::app::tests::machine());
         harness.state_mut().choose(&ctx, machine);
         crate::app::tests::answer(&mut harness, sewn());
-        assert_eq!((harness.state().border, harness.state().name_beside()), (Some(Border::AroundIt), Some("Rex")));
+        assert_eq!((harness.state().border, harness.state().name_beside()), (Some(Border::of(Edge::AroundIt)), Some("Rex")));
     }
 
     #[test]

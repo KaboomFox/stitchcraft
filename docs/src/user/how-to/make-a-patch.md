@@ -63,6 +63,9 @@ patch's, with its border.
 A design you bought gets at most a tenth smaller to make room for its border. When the hoop is still too small, the app says so and leaves the design as it was. **Around it**
 takes the least room.
 
+**Put fabric under it** makes the patch an appliqué. The machine sews a line and stops for you to lay the fabric. It sews the line again and stops for you to cut the
+fabric close outside it. The design and the border then sew on the fabric. Once you save, the app lists these steps.
+
 ## In VectorCraft
 
 1. Select the shapes that make the patch. Make text into paths first with **Type › Create Outlines**.

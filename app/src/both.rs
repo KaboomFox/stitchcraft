@@ -272,8 +272,9 @@ impl Programs {
         let mut words = vec![first.as_os_str(), added.as_os_str(), OsStr::new(&place), OsStr::new(&degrees)];
         words.extend([OsStr::new("--profile"), OsStr::new(&machine.id)]);
         words.extend([OsStr::new("--output"), file.as_os_str(), OsStr::new("--preview"), drawn.as_os_str()]);
-        if let Some(border) = border {
-            words.extend([OsStr::new("--patch"), OsStr::new(border.word())]);
+        let border = border.map(Border::asked);
+        if let Some(border) = &border {
+            words.extend([OsStr::new("--patch"), OsStr::new(border)]);
         }
         let threads: Vec<String> = (1..).zip(threads).map(|(place, thread)| format!("--thread={place}={thread}")).collect();
         words.extend(threads.iter().map(OsStr::new));
@@ -298,6 +299,7 @@ fn threads_of(design: &Sewn, asked: impl Fn([u8; 3]) -> String) -> impl Iterator
 #[allow(clippy::unwrap_used, clippy::indexing_slicing)]
 mod tests {
     use super::*;
+    use crate::stitch::Edge;
 
     const HOOP: [f32; 2] = [130.0, 180.0];
 
@@ -321,10 +323,10 @@ mod tests {
     fn a_border_leaves_less_room_for_both_and_a_circle_holds_their_corners() {
         let room = |border: Option<Border>, turn: u16| Beside::room(border, HOOP, turn);
         assert_eq!(
-            (room(None, 90), room(Some(Border::AroundIt), 0), room(Some(Border::Square), 90)),
+            (room(None, 90), room(Some(Border::of(Edge::AroundIt)), 0), room(Some(Border::of(Edge::Square)), 90)),
             ([180.0, 130.0], [119.0, 169.0], [169.0, 119.0])
         );
-        let [across, down] = room(Some(Border::Circle), 0);
+        let [across, down] = room(Some(Border::of(Edge::Circle)), 0);
         assert!((across.hypot(down) + 11.0 - 130.0).abs() < 0.01, "{across} × {down}");
     }
 

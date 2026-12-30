@@ -36,9 +36,9 @@ pub fn letterings() -> impl Iterator<Item = (&'static str, &'static str)> {
     include_str!("../letterings.txt").lines().filter(|line| !line.starts_with('#')).filter_map(|line| line.split_once(' '))
 }
 
-/// The border that makes a design a patch.
+/// The shape of a patch's border.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Border {
+pub enum Edge {
     /// Along the design's own outline.
     AroundIt,
     /// A circle.
@@ -47,25 +47,42 @@ pub enum Border {
     Square,
 }
 
-impl Border {
+impl Edge {
     /// Each with what a person reads on its button.
-    pub const ALL: [(Border, &'static str); 3] = [(Border::AroundIt, "Around it"), (Border::Circle, "Circle"), (Border::Square, "Square")];
+    pub const ALL: [(Edge, &'static str); 3] = [(Edge::AroundIt, "Around it"), (Edge::Circle, "Circle"), (Edge::Square, "Square")];
+}
 
-    /// Its name as `--patch` of `stitch` takes it.
-    pub fn word(self) -> &'static str {
-        match self {
-            Border::AroundIt => "outline",
-            Border::Circle => "circle",
-            Border::Square => "rectangle",
-        }
+/// The border that makes a design a patch.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Border {
+    /// Its shape.
+    pub edge: Edge,
+    /// Whether a piece of fabric lies under the design, which the machine first shows the place of and then holds: an appliqué. It stops after each.
+    pub fabric: bool,
+}
+
+impl Border {
+    /// A border of this shape, without fabric.
+    pub const fn of(edge: Edge) -> Border {
+        Border { edge, fabric: false }
+    }
+
+    /// What `--patch` of `stitch` is told.
+    pub fn asked(self) -> String {
+        let edge = match self.edge {
+            Edge::AroundIt => "outline",
+            Edge::Circle => "circle",
+            Edge::Square => "rectangle",
+        };
+        if self.fabric { format!("{edge},fabric") } else { edge.to_string() }
     }
 
     /// The room inside a border as large as `hoop`. A circle has a square's: whatever fits that has its corners inside the circle.
     pub fn room(self, hoop: [f32; 2]) -> [f32; 2] {
         let [across, down] = hoop.map(|side| side - TAKEN);
-        match self {
-            Border::Circle => [across.min(down) * std::f32::consts::FRAC_1_SQRT_2; 2],
-            Border::AroundIt | Border::Square => [across, down],
+        match self.edge {
+            Edge::Circle => [across.min(down) * std::f32::consts::FRAC_1_SQRT_2; 2],
+            Edge::AroundIt | Edge::Square => [across, down],
         }
     }
 }
@@ -200,7 +217,7 @@ impl Programs {
         let folder = folder()?;
         let file = folder.path().join("inside").with_extension(&machine.extension);
         std::fs::write(&file, &sewn.file).map_err(|error| Trouble::of("", &error.to_string()))?;
-        let made = self.write("convert", machine, 0, &[file.as_os_str(), OsStr::new("--patch"), OsStr::new(border.word())], &[])?;
+        let made = self.write("convert", machine, 0, &[file.as_os_str(), OsStr::new("--patch"), OsStr::new(&border.asked())], &[])?;
         // The border is as wide round a design of any size.
         let (now, own) = (longer(made.size), longer(sewn.size));
         let sizes = sewn.sizes.map(|sizes| sizes.map(|size| (now - TAKEN) * size / own + TAKEN));
@@ -268,8 +285,9 @@ impl Programs {
         if let Some(size) = size {
             words.extend([OsStr::new("--size"), OsStr::new(size)]);
         }
-        if let Some(border) = border {
-            words.extend([OsStr::new("--patch"), OsStr::new(border.word())]);
+        let border = border.map(Border::asked);
+        if let Some(border) = &border {
+            words.extend([OsStr::new("--patch"), OsStr::new(border)]);
         }
         self.write("plan", machine, turn, &words, &[])
     }
@@ -820,6 +838,12 @@ mod tests {
         // A circle 131 mm across is 120 without the border, and 118 fit.
         assert_eq!(smaller([131.0, 131.0], hoop), Some(118.0 / 120.0));
         assert_eq!(smaller([100.0, 191.0], hoop), Some(168.0 / 180.0));
+    }
+
+    #[test]
+    fn a_border_is_asked_for_by_its_shape_and_with_its_fabric() {
+        assert_eq!(Edge::ALL.map(|(edge, _)| Border::of(edge).asked()), ["outline", "circle", "rectangle"]);
+        assert_eq!(Border { fabric: true, ..Border::of(Edge::Circle) }.asked(), "circle,fabric");
     }
 
     #[test]
