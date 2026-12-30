@@ -1168,6 +1168,20 @@ panels = [
 ]
 
 [[shot]]
+id = "applique"
+kind = "stitch"
+file = "docs/fixtures/applique-heart.pes"
+style = "realistic"
+scale = 6.0
+alt = "A heart of fabric as it is sewn on, 4 times. First a red line round the heart. The second time it is the same line, sewn twice. Then a gold star is sewn in the middle. Last a red satin border, 4 mm wide, covers the line."
+panels = [
+  { caption = "the line that places the fabric", until = 69 },
+  { caption = "the line that holds it", until = 138 },
+  { caption = "the star on the fabric", until = 434 },
+  { caption = "the border" },
+]
+
+[[shot]]
 id = "other-threads"
 kind = "stitch"
 fixture = "docs/fixtures/traced-badge.svg"

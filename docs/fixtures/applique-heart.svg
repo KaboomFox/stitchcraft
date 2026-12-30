@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A heart of fabric with a star on it: the border, a closed line 4 mm wide with `applique` on, lies on top, and the star under it. -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkstitch="http://inkstitch.org/namespace" width="60mm" height="60mm" viewBox="0 0 60 60">
+  <metadata><inkstitch:inkstitch_svg_version>4</inkstitch:inkstitch_svg_version></metadata>
+  <path id="star" d="M30.00 20.50 L32.12 25.59 L37.61 26.03 L33.42 29.61 L34.70 34.97 L30.00 32.10 L25.30 34.97 L26.58 29.61 L22.39 26.03 L27.88 25.59 Z" fill="#e8a900"/>
+  <path id="heart" d="M30 52 C10 36 6 26 6 19 C6 11 12 7 18 7 C24 7 28 11 30 15 C32 11 36 7 42 7 C48 7 54 11 54 19 C54 26 50 36 30 52 Z" fill="none" stroke="#c0392b" stroke-width="4" stroke-linejoin="round" inkstitch:satin_column="True" inkstitch:applique="True" inkstitch:underlay_by_width="True"/>
+</svg>

@@ -23,6 +23,7 @@
     - [Open a design you bought](user/how-to/open-a-design-you-bought.md)
     - [Watch a design sew](user/how-to/watch-a-design-sew.md)
     - [Satin columns and presets in VectorCraft](user/how-to/vectorcraft-columns-and-presets.md)
+    - [Sew an appliqué](user/how-to/sew-an-applique.md)
     - [Route satin columns](user/how-to/route-satin-columns.md)
     - [Route running stitches](user/how-to/route-running-stitches.md)
     - [Sew underlays first](user/how-to/sew-underlays-first.md)

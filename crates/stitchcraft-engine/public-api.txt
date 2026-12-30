@@ -845,6 +845,8 @@ pub stitchcraft_engine::generators::satin::SatinLengths::min_stitch: stitchcraft
 pub stitchcraft_engine::generators::satin::SatinLengths::tolerance: stitchcraft_core::units::Mm
 pub stitchcraft_engine::generators::satin::SatinLengths::travel: stitchcraft_core::units::Mm
 pub struct stitchcraft_engine::generators::satin::SatinParams
+pub stitchcraft_engine::generators::satin::SatinParams::applique: <stitchcraft_params::kinds::Toggle as stitchcraft_params::kinds::ParamKind>::Value
+pub stitchcraft_engine::generators::satin::SatinParams::applique_inset_mm: <stitchcraft_params::kinds::OptionalLength as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::generators::satin::SatinParams::bend_open_percent: <stitchcraft_params::kinds::Percent as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::generators::satin::SatinParams::center_walk_underlay: <stitchcraft_params::kinds::Toggle as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::generators::satin::SatinParams::center_walk_underlay_position: <stitchcraft_params::kinds::Percent as stitchcraft_params::kinds::ParamKind>::Value

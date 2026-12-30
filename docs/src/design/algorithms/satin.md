@@ -1,6 +1,6 @@
 # Satin generators
 
-<!-- implements: crates/stitchcraft-engine/src/normalize/satin.rs, crates/stitchcraft-engine/src/normalize/near.rs, crates/stitchcraft-engine/src/normalize/centre_line.rs, crates/stitchcraft-engine/src/generators/satin/**, crates/stitchcraft-engine/src/generators/pull.rs -->
+<!-- implements: crates/stitchcraft-engine/src/applique.rs, crates/stitchcraft-engine/src/normalize/satin.rs, crates/stitchcraft-engine/src/normalize/near.rs, crates/stitchcraft-engine/src/normalize/centre_line.rs, crates/stitchcraft-engine/src/generators/satin/**, crates/stitchcraft-engine/src/generators/pull.rs -->
 
 A satin column is a band of closely spaced stitches that swing from one edge to the other. It is the
 signature look of lettering and borders, and the stitch type where pull compensation and underlay
@@ -804,6 +804,26 @@ through the middles of the cuts, a place takes the cut of the point at that frac
 
 Ink/Stitch's Cut Satin Column cuts a column this way at each of its `satin_cut_point` commands, or where
 a stroke selected with it crosses its rails. No step plans such a tool in StitchCraft.
+
+## Appliqué
+
+`applique` is StitchCraft's own setting (`REQ-SAT-039`): the column is the border of a piece of fabric. It is a step before all others, in `applique.rs`
+of the engine. A border becomes 3 elements in its thread: a placement line, a tack-down line and the border. Both lines are ordinary
+running stitch with `trim_after` and `stop_after` on, so no later stage knows of appliqué. A person who draws it by hand makes the same 3 objects.
+
+**Where the lines run.** The border's closed line bounds the fabric's area. The lines are the edge of that area shrunk by `applique_inset_mm`, with
+round corners, or by a quarter of the border's width. A border 4 mm wide then covers 3 mm outside the line, which is the room for a cut edge that isn't
+straight. A shape with a narrow part can shrink to 2 areas or more, and each has its line. MC-3 measures whether a quarter
+holds ([machine testing](../../plan/machine-testing.md)).
+
+**When they sew.** Just before the border, unless something is drawn on the fabric below it, as in a patch whose border is drawn last. They then sew
+before the first element whose drawn points all lie within the border's outer edge. An element with a point outside that edge is the ground, and sews
+first. The rule goes by the drawn points, so a curve that bulges past the edge between 2 of them counts as within.
+
+**The border's start.** The border starts at its own start, since the thread is trimmed after the lines. The point nearest the lines' end can lie just
+before that start, and the way on to it is then a whole lap. A border that sets `start_at_nearest_point` keeps it.
+
+**What it refuses.** A column of 2 rails and an open one don't bound a piece of fabric. They sew without the lines, and `SC-W0220` says so.
 
 ## Variants (P2, M7)
 

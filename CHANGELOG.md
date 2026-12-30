@@ -20,6 +20,8 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M17.9, its first half: a border sews an appliqué (`REQ-SAT-039`). Turn on **Appliqué** in StitchCraft Satin, or set `applique` in a file. The machine sews
+  a line where the fabric goes, and stops. It sews the line again through the fabric, and stops for the cut. The border covers both. The border round a whole patch comes next.
 - M11.3, for owners of a Husqvarna Viking or a PFAFF: VP3 files are written and read (`REQ-FMT-020`). The simple app opens them, and VectorCraft and
   the agent do too. A VP3 file has each thread's own colour and name.
 - M11.2, for owners of a BERNINA or a Melco: EXP files are written and read (`REQ-FMT-019`). The simple app opens them, and VectorCraft and the

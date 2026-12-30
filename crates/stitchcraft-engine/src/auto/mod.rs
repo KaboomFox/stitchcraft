@@ -1315,7 +1315,7 @@ pub(crate) fn numbered(id: &ElementId, n: usize) -> Option<ElementId> {
 }
 
 /// `id` with `suffix`, its start kept as [`numbered`] keeps it.
-fn suffixed(id: &ElementId, suffix: &str) -> Option<ElementId> {
+pub(crate) fn suffixed(id: &ElementId, suffix: &str) -> Option<ElementId> {
     let room = ElementId::MAX_LEN.saturating_sub(suffix.len() + CLAIM_ROOM);
     let mut base = String::new();
     for c in id.as_str().chars() {

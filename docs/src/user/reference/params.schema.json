@@ -24,6 +24,52 @@
         "unit": "°"
       }
     },
+    "applique": {
+      "default": false,
+      "description": "Sew a piece of fabric on under this column, its border. The machine first sews a line that shows where the fabric goes, and stops: lay the fabric over the line. It sews the line again through the fabric, and stops: cut the fabric close outside the line. Then the column covers the line and the cut edge. The column has to be drawn as one closed line, the edge of the fabric. An E-stitch does as well as a satin column. Ink/Stitch doesn't read it, and sews the column alone.",
+      "title": "Appliqué",
+      "type": "boolean",
+      "x-stitchcraft": {
+        "applies_to": [
+          "satin_column",
+          "e_stitch",
+          "s_stitch",
+          "zigzag"
+        ],
+        "group": "Appliqué",
+        "origin": "stitchcraft",
+        "stability": "stable"
+      }
+    },
+    "applique_inset_mm": {
+      "default": null,
+      "description": "How far inside the middle of the column the 2 lines lie. Empty, it is a quarter of the column's width, so that the column covers the lines and up to 3 quarters of its width of fabric outside them.",
+      "maximum": 25.0,
+      "minimum": 0.0,
+      "title": "Lines inside by",
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-stitchcraft": {
+        "applies_to": [
+          "satin_column",
+          "e_stitch",
+          "s_stitch",
+          "zigzag"
+        ],
+        "group": "Appliqué",
+        "origin": "stitchcraft",
+        "stability": "stable",
+        "unit": "mm",
+        "visible_when": {
+          "any_of": [
+            true
+          ],
+          "key": "applique"
+        }
+      }
+    },
     "auto_base_bare_percent": {
       "default": 0.5,
       "description": "The most of the design's area that the top thread may leave bare over the base layer, the slivers and the places narrower than a thread together. Nothing sews differently by this value. It is the other limit of the check of a design's cover. A design without a base layer is held to 0.15 % and to no gap at all.",
@@ -3891,6 +3937,8 @@
           "even_zigzag",
           "mitred_corners",
           "closed_bends",
+          "applique",
+          "applique_inset_mm",
           "reverse_rails",
           "swap_satin_rails",
           "start_at_nearest_point",

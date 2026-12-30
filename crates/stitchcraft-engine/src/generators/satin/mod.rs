@@ -69,6 +69,8 @@ pub const SATIN_METHODS: &[ChoiceOption] =
 /// VectorCraft adapter sets it from which of StitchCraft's effects an object has, and the plug-in leaves
 /// it out of its dialogs.
 pub const SATIN_COLUMN: &str = "satin_column";
+/// The key of the setting that has a border sew an appliqué ([`crate::applique`]).
+pub(crate) const APPLIQUE: &str = "applique";
 /// The key of the distance between a satin column's stitches along it.
 pub(crate) const ZIGZAG_SPACING: &str = "zigzag_spacing_mm";
 
@@ -223,6 +225,19 @@ params! {
         /// for the lines it sews as satin columns (`auto_mitred_corners`).
         closed_bends: Toggle = "false", label "Closed bends", applies SATIN_COLUMNS,
             origin Origin::StitchCraft, stability Stability::Experimental;
+    }
+
+    "Appliqué" {
+        /// Sew a piece of fabric on under this column, its border. The machine first sews a line that shows where the
+        /// fabric goes, and stops: lay the fabric over the line. It sews the line again through the fabric, and
+        /// stops: cut the fabric close outside the line. Then the column covers the line and the cut edge. The
+        /// column has to be drawn as one closed line, the edge of the fabric. An E-stitch does as well as a satin
+        /// column. Ink/Stitch doesn't read it, and sews the column alone.
+        applique: Toggle = "false", label "Appliqué", origin Origin::StitchCraft;
+
+        /// How far inside the middle of the column the 2 lines lie. Empty, it is a quarter of the column's width,
+        /// so that the column covers the lines and up to 3 quarters of its width of fabric outside them.
+        applique_inset_mm: OptionalLength = "", label "Lines inside by", range (0.0, 25.0), when applique == "true", origin Origin::StitchCraft;
     }
 
     "Rails" {

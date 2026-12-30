@@ -44,6 +44,11 @@ your own, run `stitch expand` on the stroke and edit the column it writes.
 ![A wave 36 mm long drawn 3 mm wide as one path, Satin column](../../images/generated/satin-column-one-path-2.png)
 <!-- /shot -->
 
+## A border that holds fabric
+
+A column drawn as one closed line can sew a piece of fabric on. Turn its `applique` on, and the machine stops for you to lay the fabric and to cut it, before
+the column covers its edge ([sew an appliqué](../how-to/sew-an-applique.md)).
+
 ## Spacing
 
 `zigzag_spacing_mm` is how far apart the stitches across are, along the band, 0.4 mm by default. The

@@ -59,7 +59,7 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | [Repeat parameters](params/repeat.md) | 2 | Running stitch, Ripple stitch, Zigzag stitch, Manual stitch |
 | [Ripple parameters](params/ripple.md) | 20 | Ripple stitch |
 | [Zigzag stroke parameters](params/zigzag-stroke.md) | 3 | Zigzag stitch |
-| [Satin parameters](params/satin.md) | 41 | Satin column, E-stitch, S-stitch, Zigzag satin |
+| [Satin parameters](params/satin.md) | 43 | Satin column, E-stitch, S-stitch, Zigzag satin |
 | [Pull parameters](params/pull.md) | 2 | Satin column, E-stitch, S-stitch, Zigzag satin, Tatami fill |
 | [Fill parameters](params/fill.md) | 2 | Tatami fill, Circular fill, Contour fill, Cross stitch, Guided fill, Linear gradient fill, Meander fill, Tartan fill, Legacy fill |
 | [Tatami parameters](params/tatami.md) | 19 | Tatami fill, Contour fill, Meander fill, Circular fill, Guided fill, Linear gradient fill, Tartan fill |
@@ -76,6 +76,8 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | Key | Label | Group |
 |---|---|---|
 | [`angle`](params/tatami.md#angle) | Angle | Tatami parameters |
+| [`applique`](params/satin.md#applique) | Appliqué | Satin parameters |
+| [`applique_inset_mm`](params/satin.md#applique_inset_mm) | Lines inside by | Satin parameters |
 | [`auto_base_bare_percent`](params/auto.md#auto_base_bare_percent) | Most left to the base layer | Auto parameters |
 | [`auto_base_keep_holes`](params/auto.md#auto_base_keep_holes) | Base layer keeps holes | Auto parameters |
 | [`auto_base_layer`](params/auto.md#auto_base_layer) | Base layer | Auto parameters |

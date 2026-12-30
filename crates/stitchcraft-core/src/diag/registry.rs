@@ -243,6 +243,22 @@ macro_rules! codes {
         /// The message says why. Draw the line narrower, or its short sides longer, or leave it as it is.
         SatinCornerNotMitred = "SC-W0219", Warning, "Sharp corners of a satin line not mitred";
 
+        /// `applique` is on for a satin column that isn't one closed line, or that is too small for a line inside it. An appliqué's border runs round its
+        /// piece of fabric, so an open column has no such piece, and of a column drawn as 2 rails StitchCraft doesn't tell on which side it
+        /// lies. The column was sewn as if `applique` were off: no line shows where the fabric goes, and the machine doesn't stop for it.
+        ///
+        /// Draw the edge of the fabric as one closed line with a stroke as wide as the border, 3 to 5 mm, and give it StitchCraft Satin with Appliqué on.
+        AppliqueNeedsClosedLine = "SC-W0220", Warning, "Appliqué's border is no closed line; sewn without its lines";
+
+        /// A satin column with `applique` on sews in 3 steps, and the machine stops twice between them. First it sews a line on the cloth in the hoop. Lay
+        /// the fabric over that line, larger than it on every side, and start the machine again. It sews the line once more, through the fabric.
+        /// Cut the fabric close outside the line without taking the hoop off, and start the machine again. The column covers the line and the
+        /// cut edge.
+        ///
+        /// The thread stays on at both stops. Nothing needs to change in the design. `applique_inset_mm` says how far inside the column's middle
+        /// the lines lie.
+        AppliqueStops = "SC-I0221", Info, "Appliqué: what to do at its 2 stops";
+
         /// A satin column is so small that every needle point of it lies within the shortest stitch of its
         /// first: a speck of a column, a few tenths of a millimetre across. Any stitch it could sew would be
         /// shorter than the machine sews well, would hammer one spot of the fabric and could break the thread,

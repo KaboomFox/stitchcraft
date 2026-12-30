@@ -2236,6 +2236,15 @@ milestone = "M17"
 status = "active"
 
 [[req]]
+id = "REQ-SAT-039"
+area = "satin/applique"
+level = "L2"
+statement = "A satin column with applique set, drawn as one closed line, sews in 3 steps in its thread. First comes a placement line, as a running stitch round the shape, then a tack-down line along the same line, with a trim and a stop after each. The column comes last, covering both. The 2 lines run applique_inset_mm inside the column's middle line, or a quarter of its width where that is empty. They sew before the first element drawn wholly within the column's outer edge, so that nothing drawn on the fabric is under it. An E-stitch, an S-stitch and a zigzag satin do the same. A column that isn't one closed line, or that no such line fits in, sews without them and says so (SC-W0220). SC-I0221 says what to do at the stops."
+rationale = "Fabric has to be placed, held and cut while the machine waits. Drawn by hand that takes 3 objects of one outline and 2 stops, and each change to the shape is made 3 times."
+milestone = "M17"
+status = "active"
+
+[[req]]
 id = "REQ-AUTO-219"
 area = "auto"
 level = "L2"

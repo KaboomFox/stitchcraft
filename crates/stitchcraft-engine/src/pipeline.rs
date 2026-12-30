@@ -27,6 +27,7 @@ use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Meter, Po
 use stitchcraft_params::Family;
 use stitchcraft_plan::{MachineProfile, StitchPlan, TrimSupport};
 
+use crate::applique;
 use crate::assemble::{Assembled, assemble_routed};
 use crate::auto::cap::{Pull, Pullable};
 use crate::auto::feet::ways;
@@ -71,19 +72,29 @@ pub struct PlanOutcome {
 /// work to itself, and the stitches the elements before it left; assembling and finalizing have the work
 /// once more, and the design `budget`'s stitches.
 pub fn plan(design: &Design, profile: &MachineProfile, budget: &Budget) -> PlanOutcome {
-    planned_again(design, profile, budget, Again::default())
+    with_appliques(design, budget, |design| planned_again(design, profile, budget, Again::default()))
+}
+
+/// What `planned` gives of `design` with each border that asks for it made into an appliqué ([`crate::applique`]), and what is said of them first.
+fn with_appliques(design: &Design, budget: &Budget, planned: impl FnOnce(&Design) -> PlanOutcome) -> PlanOutcome {
+    let (design, said) = applique::expanded(design, budget);
+    let mut outcome = planned(&design);
+    outcome.diagnostics.splice(0..0, said);
+    outcome
 }
 
 /// [`plan`], and where the loose thread of its jumps shows, planned a second time with the details sewn before the area round them:
 /// the one that shows less is the plan (`REQ-AUTO-274`). It costs up to twice the work.
 pub fn plan_tidy(design: &Design, profile: &MachineProfile, budget: &Budget) -> PlanOutcome {
-    tidy::tidier(plan(design, profile, budget), design, profile, budget)
+    with_appliques(design, budget, |design| tidy::tidier(plan(design, profile, budget), design, profile, budget))
 }
 
 /// [`plan_tidy`], unless the design is ordered in more than `most` thread changes: the error is that order, and nothing of it is
 /// sewn, which is most of the work. Only a design whose threads' turns are ordered whole (`auto_tour`) stops there. For a
 /// caller that lays such a design otherwise (`REQ-CLI-035`), or gives a few of its areas another thread (`REQ-CLI-036`).
 pub fn plan_within(design: &Design, profile: &MachineProfile, budget: &Budget, most: usize) -> Result<PlanOutcome, Stopped> {
+    let (design, said) = applique::expanded(design, budget);
+    let design = design.as_ref();
     let mut again = Again::default();
     again.order.most = Some(most);
     let sewn = digitized(design, profile, budget, false, &mut again.order);
@@ -92,7 +103,9 @@ pub fn plan_within(design: &Design, profile: &MachineProfile, budget: &Budget, m
     }
     again.order.most = None;
     again.digitized = [Some(sewn), None];
-    Ok(tidy::tidier(planned_again(design, profile, budget, again), design, profile, budget))
+    let mut outcome = tidy::tidier(planned_again(design, profile, budget, again), design, profile, budget);
+    outcome.diagnostics.splice(0..0, said);
+    Ok(outcome)
 }
 
 /// [`plan`] by what is known of the design, `again`.

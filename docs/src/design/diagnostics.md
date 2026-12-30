@@ -129,6 +129,8 @@ another.
 | `SC-E0216` | Error | Satin column has no section to sew (its rungs or push compensation take each section's length off a rail) | M4 |
 | `SC-W0217` | Warning | Satin column is clipped; sewn whole (as in Ink/Stitch) | M8 |
 | `SC-W0219` | Warning | Sharp corners of a satin line not mitred; they sew in a fan, or a column to each side | M13 |
+| `SC-W0220` | Warning | Appliqué's border is no closed line; sewn without its lines | M17 |
+| `SC-I0221` | Info | Appliqué: what to do at its 2 stops | M17 |
 | `SC-W0303` | Warning | Parts of a fill too small to sew left out (3 square CSS pixels or less, as in Ink/Stitch); a fill of no area sews nothing | M5 |
 | `SC-W0304` | Warning | Fill smaller than 1.4 mm² (20 square CSS pixels); a running stitch or a satin column may sew it better | M5 |
 | `SC-W0305` | Warning | Fill part too thin for rows; sewn round its outline (as in Ink/Stitch) | M5 |

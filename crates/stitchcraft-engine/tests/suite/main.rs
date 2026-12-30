@@ -13,6 +13,7 @@
 //! - `degenerate.rs`, whose random paths the nightly workflow runs.
 //! - `auto_sheets.rs`, which `cargo xtask prepush` runs as a recorded test.
 
+mod applique;
 mod assembly;
 mod auto;
 mod auto_bare_base;

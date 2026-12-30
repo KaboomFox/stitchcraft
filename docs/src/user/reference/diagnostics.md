@@ -38,6 +38,8 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-W0213`](#sc-w0213) | Warning | Parts of a satin column drawn as one path left out |
 | [`SC-E0214`](#sc-e0214) | Error | Satin column drawn as one path could not be made into rails |
 | [`SC-W0219`](#sc-w0219) | Warning | Sharp corners of a satin line not mitred |
+| [`SC-W0220`](#sc-w0220) | Warning | Appliqué's border is no closed line; sewn without its lines |
+| [`SC-I0221`](#sc-i0221) | Info | Appliqué: what to do at its 2 stops |
 | [`SC-W0215`](#sc-w0215) | Warning | Satin column too small for the shortest stitch; left out |
 | [`SC-E0216`](#sc-e0216) | Error | Satin column has no section to sew |
 | [`SC-W0217`](#sc-w0217) | Warning | Satin column is clipped; sewn whole |
@@ -518,6 +520,28 @@ on itself, or it turns too tightly beside the corner for its width. Its corners 
 setting off, the stitches turning round each in a fan, or a column to each side of it.
 
 The message says why. Draw the line narrower, or its short sides longer, or leave it as it is.
+
+## SC-W0220
+
+**Warning** — Appliqué's border is no closed line; sewn without its lines
+
+`applique` is on for a satin column that isn't one closed line, or that is too small for a line inside it. An appliqué's border runs round its
+piece of fabric, so an open column has no such piece, and of a column drawn as 2 rails StitchCraft doesn't tell on which side it
+lies. The column was sewn as if `applique` were off: no line shows where the fabric goes, and the machine doesn't stop for it.
+
+Draw the edge of the fabric as one closed line with a stroke as wide as the border, 3 to 5 mm, and give it StitchCraft Satin with Appliqué on.
+
+## SC-I0221
+
+**Info** — Appliqué: what to do at its 2 stops
+
+A satin column with `applique` on sews in 3 steps, and the machine stops twice between them. First it sews a line on the cloth in the hoop. Lay
+the fabric over that line, larger than it on every side, and start the machine again. It sews the line once more, through the fabric.
+Cut the fabric close outside the line without taking the hoop off, and start the machine again. The column covers the line and the
+cut edge.
+
+The thread stays on at both stops. Nothing needs to change in the design. `applique_inset_mm` says how far inside the column's middle
+the lines lie.
 
 ## SC-W0215
 

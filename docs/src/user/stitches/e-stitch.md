@@ -5,7 +5,7 @@
 An E-stitch edges appliqué. A row of stitches runs along one edge of a band, its spine, and at each step
 a spike reaches across the band and comes back, like a row of E's laid end to end. It is the blanket
 stitch, which holds an appliqué's raw edge down with far less thread than a satin column. Ink/Stitch's
-documentation suggests it for appliqué on clothes for small children. Set an element's `satin_column` on
+documentation suggests it for appliqué on clothes for small children. [Sew an appliqué](../how-to/sew-an-applique.md) has the steps. Set an element's `satin_column` on
 and its `satin_method` to `e_stitch` for it.
 
 Draw it as a satin column, with 2 rails along the band's edges. The spine runs along the first rail, and

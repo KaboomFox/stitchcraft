@@ -39,7 +39,7 @@ pub mod gradient;
 pub mod guided;
 pub mod manual;
 pub mod meander;
-mod next;
+pub(crate) mod next;
 pub mod passes;
 pub mod pull;
 pub mod ripple;
