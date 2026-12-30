@@ -96,7 +96,19 @@ pub(super) fn reached(shapes: &mut Shapes, budget: &Budget, again: Option<&mut A
     // shapes sewn after an area split in their wide and their narrow parts, once found.
     let mut rims: Vec<Option<Rim>> = vec![None; shapes.len()];
     let mut split = Splits { here: vec![Vec::new(); shapes.len()], kept };
-    for index in (0..shapes.len()).rev() {
+    let boxes: Vec<Option<Envelope>> = (0..shapes.len()).map(|i| shapes.region(i).and_then(|region| envelope(region))).collect();
+    eprintln!("DBG RUN {:?} {}", std::thread::current().id(), shapes.len());
+    let mut clock = std::time::Instant::now();
+    let mut last = usize::MAX;
+    for index in (0..=shapes.len()).rev() {
+        if last != usize::MAX {
+            let deps: Vec<String> = match boxes[last] { Some(b) => (last + 1..boxes.len()).filter(|j| boxes[*j].is_some_and(|o| near(&b, 3.0, &o))).map(|j| j.to_string()).collect(), None => vec![] };
+            eprintln!("DBG AT {:?} {last} {} {}", std::thread::current().id(), clock.elapsed().as_micros(), deps.join(","));
+        }
+        clock = std::time::Instant::now();
+        if index == 0 { break; }
+        let index = index - 1;
+        last = index;
         if shapes.kind(index) == Some(Kind::Part) {
             said.extend(hidden(shapes, index, budget));
         }
