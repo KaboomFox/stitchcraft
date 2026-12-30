@@ -36,9 +36,9 @@ pub fn letterings() -> impl Iterator<Item = (&'static str, &'static str)> {
     include_str!("../letterings.txt").lines().filter(|line| !line.starts_with('#')).filter_map(|line| line.split_once(' '))
 }
 
-/// The border that makes a design a patch.
+/// The shape of a patch's border.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Border {
+pub enum Edge {
     /// Along the design's own outline.
     AroundIt,
     /// A circle.
@@ -47,23 +47,53 @@ pub enum Border {
     Square,
 }
 
-impl Border {
+impl Edge {
     /// Each with what a person reads on its button.
-    pub const ALL: [(Border, &'static str); 3] = [(Border::AroundIt, "Around it"), (Border::Circle, "Circle"), (Border::Square, "Square")];
+    pub const ALL: [(Edge, &'static str); 3] = [(Edge::AroundIt, "Around it"), (Edge::Circle, "Circle"), (Edge::Square, "Square")];
+}
 
-    /// Its name as `stitch plan --patch` takes it.
-    fn word(self) -> &'static str {
-        match self {
-            Border::AroundIt => "outline",
-            Border::Circle => "circle",
-            Border::Square => "rectangle",
+/// The border that makes a design a patch.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Border {
+    /// Its shape.
+    pub edge: Edge,
+    /// Whether a piece of fabric lies under the design, which the machine first shows the place of and then holds: an appliqué. It stops after each.
+    pub fabric: bool,
+}
+
+impl Border {
+    /// A border of this shape, without fabric.
+    pub const fn of(edge: Edge) -> Border {
+        Border { edge, fabric: false }
+    }
+
+    /// What `--patch` of `stitch` is told.
+    pub fn asked(self) -> String {
+        let edge = match self.edge {
+            Edge::AroundIt => "outline",
+            Edge::Circle => "circle",
+            Edge::Square => "rectangle",
+        };
+        if self.fabric { format!("{edge},fabric") } else { edge.to_string() }
+    }
+
+    /// The room inside a border as large as `hoop`. A circle has a square's: whatever fits that has its corners inside the circle.
+    pub fn room(self, hoop: [f32; 2]) -> [f32; 2] {
+        let [across, down] = hoop.map(|side| side - TAKEN);
+        match self.edge {
+            Edge::Circle => [across.min(down) * std::f32::consts::FRAC_1_SQRT_2; 2],
+            Edge::AroundIt | Edge::Square => [across, down],
         }
     }
 }
 
-/// Whether the design in the file `design` can have a border: a picture or a drawing. The stitches of a finished file are those it has.
-pub fn takes_a_border(design: &Path) -> bool {
-    matches!(kind(design), Kind::Picture | Kind::Drawing)
+/// What a border takes of a hoop's side, in millimetres: on each side the 4 it is wide and the 1.5 it lies away, as `stitch` makes it.
+const TAKEN: f32 = 11.0;
+
+/// Whether the size that `design` is asked for is all of the patch's: a picture and a drawing are planned with their border. A finished file's
+/// and words' is what is inside it, since the border goes round their stitches.
+pub fn sized_with_its_border(design: &Design) -> bool {
+    matches!(design, Design::File(file) if matches!(kind(file), Kind::Picture | Kind::Drawing))
 }
 
 impl Programs {
@@ -132,21 +162,68 @@ impl Programs {
         self.sew_with(design, machine, turn, size, None)
     }
 
-    /// [`Programs::sew`], with a border that makes the design a patch, which `size` then counts. Words and finished designs get none.
+    /// [`Programs::sew`], with a border that makes the design a patch. `size` counts it where [`sized_with_its_border`] says so.
     pub fn sew_with(&self, design: &Design, machine: &Machine, turn: u16, size: Option<f32>, border: Option<Border>) -> Result<Sewn, Trouble> {
-        match design {
-            Design::File(design) => self.sew_file(design, machine, turn, size, border),
-            Design::Words(text, font) => match self.letter(text, font, machine, turn, size) {
-                // Words too long at the smallest their font sews at may still lie along the hoop.
-                Err(trouble) if trouble.is_too_large() => self.letter(text, font, machine, (turn + 90) % 360, size),
-                sewn => sewn,
-            },
+        match (design, border) {
+            (Design::File(file), None) => self.sew_file(file, machine, turn, size, None),
+            (Design::File(file), border) if sized_with_its_border(design) => self.sew_file(file, machine, turn, size, border),
+            (Design::Words(text, font), None) => self.set(text, font, machine, turn, size),
+            (_, Some(border)) => self.in_a_border(design, machine, turn, size, border),
         }
         .map_err(|trouble| match design {
+            _ if border.is_some() && trouble.is_too_large() => Trouble { plain: NO_ROOM_FOR_BORDER, ..trouble },
             Design::Words(..) if trouble.is_too_large() => Trouble { plain: TOO_LONG, ..trouble },
             Design::Words(..) if trouble.plain == UNOPENED => Trouble { plain: UNLETTERED, ..trouble },
             _ => trouble,
         })
+    }
+
+    /// `text` set in the font `font`, as [`Programs::sew`] says.
+    fn set(&self, text: &str, font: &str, machine: &Machine, turn: u16, height: Option<f32>) -> Result<Sewn, Trouble> {
+        match self.letter(text, font, machine, turn, height) {
+            // Words too long at the smallest their font sews at may still lie along the hoop.
+            Err(trouble) if trouble.is_too_large() => self.letter(text, font, machine, (turn + 90) % 360, height),
+            sewn => sewn,
+        }
+    }
+
+    /// Words or a finished `design`, with `border` round its stitches: what is inside is made as much smaller as the border needs.
+    fn in_a_border(&self, design: &Design, machine: &Machine, turn: u16, size: Option<f32>, border: Border) -> Result<Sewn, Trouble> {
+        let inside = |room: [f32; 2]| match design {
+            Design::File(file) => self.finished(file, (machine, room), turn, size),
+            Design::Words(text, font) => {
+                let sewn = self.set(text, font, machine, turn, size)?;
+                let times = filling(sewn.size, room) / longer(sewn.size);
+                // Set again they lie as they do now, though smaller they might fit across the hoop.
+                if times < 1.0 { self.letter(text, font, machine, sewn.turn, Some(sewn.asked(times, room))) } else { Ok(sewn) }
+            }
+        };
+        // `stitch convert` leaves the stitches as they are, so whether the border still fits is seen here. A circle's corners say how much
+        // smaller what is inside has to be.
+        let sewn = inside(machine.hoop.map(|side| side - TAKEN))?;
+        let size = sewn.size;
+        let made = self.bordered(sewn, machine, border)?;
+        let Some(times) = smaller(made.size, machine.hoop) else { return Ok(made) };
+        let made = self.bordered(inside(size.map(|side| side * times + 1.0))?, machine, border)?;
+        if smaller(made.size, machine.hoop).is_none() {
+            return Ok(made);
+        }
+        let [across, down] = made.size;
+        Err(Trouble::of(TOO_LARGE, &format!("{TOO_LARGE}: {across} × {down} mm with its border")))
+    }
+
+    /// `sewn` with `border` round its stitches.
+    fn bordered(&self, sewn: Sewn, machine: &Machine, border: Border) -> Result<Sewn, Trouble> {
+        let folder = folder()?;
+        let file = folder.path().join("inside").with_extension(&machine.extension);
+        std::fs::write(&file, &sewn.file).map_err(|error| Trouble::of("", &error.to_string()))?;
+        let made = self.write("convert", machine, 0, &[file.as_os_str(), OsStr::new("--patch"), OsStr::new(&border.asked())], &[])?;
+        // The border is as wide round a design of any size.
+        let (now, own) = (longer(made.size), longer(sewn.size));
+        let sizes = sewn.sizes.map(|sizes| sizes.map(|size| (now - TAKEN) * size / own + TAKEN));
+        let trims = made.trims.max(sewn.trims);
+        let planned = Planned { trims, ..made.planned };
+        Ok(Sewn { whole: sewn.whole, sizes, nameless: sewn.nameless, turn: sewn.turn, letters: sewn.letters, trims, planned, ..made })
     }
 
     /// `text` set in the font `font`, its capitals `height` millimetres tall, or as tall as the hoop holds.
@@ -161,15 +238,15 @@ impl Programs {
     }
 
     /// The design in the machine file `design`, which a person bought or made elsewhere. Its stitches are those it has, so it is turned
-    /// to fit the hoop, and made larger or smaller by no more than they allow.
-    fn finished(&self, design: &Path, machine: &Machine, turn: u16, size: Option<f32>) -> Result<Sewn, Trouble> {
+    /// to fit the `room` it has in the hoop, and made larger or smaller by no more than they allow.
+    fn finished(&self, design: &Path, (machine, room): (&Machine, [f32; 2]), turn: u16, size: Option<f32>) -> Result<Sewn, Trouble> {
         let made = |turn: u16, more: &[String]| {
             let words: Vec<&OsStr> = std::iter::once(design.as_os_str()).chain(more.iter().map(OsStr::new)).collect();
             self.write("convert", machine, turn, &words, &[])
         };
         let as_it_is = made(turn, &[])?;
         let own = longer(as_it_is.size);
-        let Some((on_its_side, times)) = fitted(as_it_is.size, machine.hoop, size) else {
+        let Some((on_its_side, times)) = fitted(as_it_is.size, room, size) else {
             let [across, down] = as_it_is.size;
             return Err(Trouble::of(TOO_LARGE, &format!("{TOO_LARGE}: {across} × {down} mm")));
         };
@@ -186,7 +263,7 @@ impl Programs {
     /// The design in the file `design`, as [`Programs::sew`] says.
     fn sew_file(&self, design: &Path, machine: &Machine, turn: u16, size: Option<f32>, border: Option<Border>) -> Result<Sewn, Trouble> {
         match kind(design) {
-            Kind::Finished => return self.finished(design, machine, turn, size),
+            Kind::Finished => return self.finished(design, (machine, machine.hoop), turn, size),
             Kind::Unread => return Err(Trouble { plain: UNREAD, details: design.display().to_string() }),
             Kind::Picture | Kind::Drawing => {}
         }
@@ -208,8 +285,9 @@ impl Programs {
         if let Some(size) = size {
             words.extend([OsStr::new("--size"), OsStr::new(size)]);
         }
-        if let Some(border) = border {
-            words.extend([OsStr::new("--patch"), OsStr::new(border.word())]);
+        let border = border.map(Border::asked);
+        if let Some(border) = &border {
+            words.extend([OsStr::new("--patch"), OsStr::new(border)]);
         }
         self.write("plan", machine, turn, &words, &[])
     }
@@ -282,6 +360,13 @@ fn shade(rgb: [u8; 3]) -> (bool, i32, i32) {
         240 + (red - green) * 60 / spread
     };
     (true, (sixth + 15).rem_euclid(360) / 30, -light)
+}
+
+/// How many times as large what is inside a border has to be for `hoop` to hold a patch of this `size`. None when it does.
+fn smaller(size: [f32; 2], hoop: [f32; 2]) -> Option<f32> {
+    let ([wide, tall], [across, down]) = (size, hoop);
+    let times = |room: f32, side: f32| (room - 1.0 - TAKEN) / (side - TAKEN).max(0.1);
+    (wide > across || tall > down).then(|| times(across, wide).min(times(down, tall)))
 }
 
 /// Whether a finished design so large is turned on its side to fit `hoop`, and how many times as large it sews when its longer side is to
@@ -582,6 +667,9 @@ const UNLETTERED: &str = "StitchCraft couldn't sew these words in these letters.
 /// What is said of words too long for the hoop.
 pub const TOO_LONG: &str = "These words are too long for your hoop in these letters. Go back and choose Tiny, or put the words on more lines.";
 
+/// What is said when a hoop holds the design and not the border round it.
+const NO_ROOM_FOR_BORDER: &str = "Your hoop has no room for this border. Try another one, or choose a bigger hoop.";
+
 /// Why something didn't work.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Trouble {
@@ -741,6 +829,28 @@ mod tests {
         assert_eq!(fitted([170.0, 100.0], hoop, None), Some((true, 1.0)), "it lies along the hoop");
         assert_eq!(fitted([129.0, 189.0], hoop, None), Some((false, 179.0 / 189.0)));
         assert_eq!(fitted([200.0, 200.0], hoop, None), None);
+    }
+
+    #[test]
+    fn what_is_inside_a_border_gets_smaller_when_the_hoop_does_not_hold_the_patch() {
+        let hoop = [130.0, 180.0];
+        assert_eq!([[130.0, 130.0], [100.0, 180.0]].map(|size| smaller(size, hoop)), [None, None]);
+        // A circle 131 mm across is 120 without the border, and 118 fit.
+        assert_eq!(smaller([131.0, 131.0], hoop), Some(118.0 / 120.0));
+        assert_eq!(smaller([100.0, 191.0], hoop), Some(168.0 / 180.0));
+    }
+
+    #[test]
+    fn a_border_is_asked_for_by_its_shape_and_with_its_fabric() {
+        assert_eq!(Edge::ALL.map(|(edge, _)| Border::of(edge).asked()), ["outline", "circle", "rectangle"]);
+        assert_eq!(Border { fabric: true, ..Border::of(Edge::Circle) }.asked(), "circle,fabric");
+    }
+
+    #[test]
+    fn only_a_planned_design_is_asked_for_as_large_as_its_patch() {
+        let file = |name: &str| Design::File(name.into());
+        let designs = [file("a.png"), file("a.svg"), file("a.pes"), Design::Words("Rose".into(), "a-font")];
+        assert_eq!(designs.map(|design| sized_with_its_border(&design)), [true, true, false, false]);
     }
 
     #[test]

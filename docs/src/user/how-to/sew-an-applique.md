@@ -31,6 +31,10 @@ The 2 lines sew inside the middle of the border, by a quarter of its width. **Li
 
 For an edge of single stitches in place of a full border, choose **E-stitch** as the method. It suits soft clothes.
 
+## In the simple app
+
+Press **Make it a patch** and then **Put fabric under it**. Your whole design then lies on one piece of fabric, inside a border ([how to](make-a-patch.md)).
+
 ## With a file or an agent
 
 In an SVG file, the closed line has 2 attributes more than a stroke has: `inkstitch:satin_column="true"` and `inkstitch:applique="true"`. The picture
