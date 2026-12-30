@@ -118,6 +118,12 @@ mod tests {
         }
     }
 
+    /// The largest is by area: a long, narrow hoop isn't larger than a squarer one for its length.
+    #[test]
+    fn req_vc_041_a_hoop_is_as_large_as_its_area() {
+        assert!((area(REFERENCE) - 130.0 * 180.0).abs() < 1e-9);
+    }
+
     #[test]
     fn req_vc_041_the_document_s_machine_keeps_its_hoop_unless_another_is_named() {
         assert_eq!(picked(DOCUMENT, USUAL, None), Ok(REFERENCE.id));
