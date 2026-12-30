@@ -85,6 +85,7 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-W0503`](#sc-w0503) | Warning | Custom lock cannot be sewn as written |
 | [`SC-I0504`](#sc-i0504) | Info | Stitches shorter than the shortest stitch merged |
 | [`SC-W0505`](#sc-w0505) | Warning | Trim or stop after an element that sews nothing; left out |
+| [`SC-W0507`](#sc-w0507) | Warning | No thread of the colour to change; none changed |
 | [`SC-I0506`](#sc-i0506) | Info | Underlays first joins no run; the element sews as without it |
 | [`SC-E0601`](#sc-e0601) | Error | Too many colour changes for the file format |
 | [`SC-E0602`](#sc-e0602) | Error | Design too large for the file format |
@@ -1087,6 +1088,17 @@ out, as Ink/Stitch leaves it out. Another message says why the element sews noth
 automatic area that the areas sewn after it cover whole (`SC-I0904`).
 
 Make the element sew, or set the trim or stop on the element before it.
+
+## SC-W0507
+
+**Warning** — No thread of the colour to change; none changed
+
+`--thread` asked for another thread in the place of a colour, and the design sews no thread of that colour. The
+design sews in the threads it has.
+
+The message lists them. Give the colour as one of them is written, `#rrggbb`. A picture traced at another size or
+in other `--colours` can sew in other threads, and with `--thread` more than once, each changes what the one before
+left.
 
 ## SC-I0506
 

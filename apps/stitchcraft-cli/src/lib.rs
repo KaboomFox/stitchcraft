@@ -21,6 +21,7 @@ pub mod keep;
 pub mod param_schema;
 pub mod photo;
 pub mod resize;
+pub mod rethread;
 pub mod subject;
 pub mod text;
 pub mod trace;

@@ -133,7 +133,9 @@ jobs:
           done
           kill "$running" 2>/dev/null && echo "::warning::the app didn't close by itself" || true
           ls -l screens
-          test "$(find screens -name '*.png' | wc -l)" -eq 7
+          # Every picture of the walk: the last one's name starts with how many there are.
+          last="$(basename screens/*-saved.png)"
+          test "$(find screens -name '*.png' | wc -l)" -eq "${last%%-*}"
           # A name, sewn in a font the installer brought, and the picture.
           test -s "screens/Grandma Rose.pes"
           test -s screens/icon.pes

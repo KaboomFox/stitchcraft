@@ -37,7 +37,7 @@ pub fn take(options: eframe::NativeOptions, folder: PathBuf) -> eframe::Result {
                 open: Box::new(|| std::env::var_os("STITCHCRAFT_DESIGN").map(PathBuf::from)),
                 save: Box::new(move |name| Some(saved.join(name))),
             };
-            let left = vec!["7-saved", "6-in-the-hoop", "5-look", "4-name-sewn", "3-name", "2-start", "1-hoop"];
+            let left = vec!["9-saved", "8-in-the-hoop", "7-other-thread", "6-spools", "5-look", "4-name-sewn", "3-name", "2-start", "1-hoop"];
             Ok(Box::new(Walk { app: App::new(&cc.egui_ctx, Programs::find(), ask, None), folder, left, still: 0, asked: None }))
         }),
     )
@@ -103,7 +103,9 @@ impl App {
                 self.back();
                 self.open_asked(ctx);
             }
-            View::Look if taken == "5-look" => self.show_in_hoop(),
+            View::Look if taken == "5-look" => self.change_last(),
+            View::Look if taken == "6-spools" => self.pick_middle(ctx),
+            View::Look if taken == "7-other-thread" => self.show_in_hoop(),
             View::Look => self.save(),
             View::Saved => {}
         }

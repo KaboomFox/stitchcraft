@@ -17,7 +17,7 @@ use eframe::egui::{self, Align, Align2, Color32, Layout, Rect, RichText, Sense, 
 use crate::look::{
     BLUE, CLOTH, EDGE, GOLD, INK, QUIET, bold, card, dress, hoop, link, main_button, picture, plain_button, quiet, spool, stitched, weave, words,
 };
-use crate::stitch::{Design, Letters, Machine, Picture, Programs, Sewn, Trouble, letterings};
+use crate::stitch::{Change, Design, Letters, Machine, Picture, Programs, Sewn, Spool, Thread, Trouble, letterings};
 
 /// The designs to start from, by name.
 const OURS: [(&str, &[u8]); 4] = [
@@ -157,6 +157,12 @@ pub struct App {
     /// How far it is turned to the right, in degrees.
     turn: u16,
     sewn: Option<Sewn>,
+    /// The threads picked in the place of the design's, in the order they were picked.
+    changes: Vec<Change>,
+    /// [`App::changes`] as they are once the answer waited for has come.
+    asked: Vec<Change>,
+    /// The thread that another is being picked for.
+    picking: Option<Thread>,
     drawn: Option<egui::TextureHandle>,
     trouble: Option<Trouble>,
     work: Option<Receiver<Answer>>,
@@ -189,6 +195,9 @@ impl App {
             size: None,
             turn: 0,
             sewn: None,
+            changes: Vec::new(),
+            asked: Vec::new(),
+            picking: None,
             drawn: None,
             trouble: None,
             work: None,
@@ -266,6 +275,7 @@ impl App {
             Answer::Sewn(Ok(sewn)) => {
                 self.drawn = Some(texture(ctx, &sewn.picture));
                 self.turn = sewn.turn;
+                self.changes = std::mem::take(&mut self.asked);
                 self.sewn = Some(*sewn);
             }
             Answer::Machines(Err(trouble)) | Answer::Sewn(Err(trouble)) => self.trouble = Some(trouble),
@@ -285,6 +295,7 @@ impl App {
     fn open(&mut self, ctx: &egui::Context, design: Design) {
         self.design = Some(design);
         (self.size, self.turn) = (None, 0);
+        self.changes.clear();
         self.sew(ctx);
     }
 
@@ -292,8 +303,31 @@ impl App {
     fn sew(&mut self, ctx: &egui::Context) {
         let (Some(design), Some(machine)) = (self.design.clone(), self.machine.clone()) else { return };
         (self.sewn, self.saved, self.view) = (None, None, View::Look);
-        let (programs, size, turn) = (self.programs.clone(), self.size, self.turn);
-        self.start(ctx, move || Answer::Sewn(programs.sew(&design, &machine, turn, size).map(Box::new)));
+        let (programs, size, turn, changes) = (self.programs.clone(), self.size, self.turn, self.changes.clone());
+        self.asked.clone_from(&changes);
+        self.start(ctx, move || {
+            let sewn = programs.sew(&design, &machine, turn, size);
+            let coloured = sewn.and_then(|sewn| if changes.is_empty() { Ok(sewn) } else { programs.coloured(sewn, &machine, &changes) });
+            Answer::Sewn(coloured.map(Box::new))
+        });
+    }
+
+    /// Sews `to` in the place of the thread that another is being picked for.
+    fn pick(&mut self, ctx: &egui::Context, to: Spool) {
+        if let Some(thread) = self.picking.take() {
+            let mut changes = self.changes.clone();
+            changes.push(Change { from: thread.rgb, to });
+            self.colour(ctx, changes);
+        }
+    }
+
+    /// Gives the design as it was planned the `changes` of threads. Its stitches are known, so what is shown stays until the answer comes,
+    /// and when none does.
+    fn colour(&mut self, ctx: &egui::Context, changes: Vec<Change>) {
+        let (Some(sewn), Some(machine)) = (self.sewn.clone(), self.machine.clone()) else { return };
+        let programs = self.programs.clone();
+        self.asked.clone_from(&changes);
+        self.start(ctx, move || Answer::Sewn(programs.coloured(sewn, &machine, &changes).map(Box::new)));
     }
 
     /// Chooses the first machine.
@@ -308,6 +342,19 @@ impl App {
         let ours = self.ours.as_ref().zip(OURS.first()).map(|(folder, (name, _))| file_of(folder, name));
         if let Some(design) = (self.ask.open)().or(ours) {
             self.open(ctx, Design::File(design));
+        }
+    }
+
+    /// Asks for another thread in the place of the last one.
+    pub fn change_last(&mut self) {
+        self.picking = self.sewn.as_ref().and_then(|sewn| sewn.threads.last().cloned());
+    }
+
+    /// Picks the spool in the middle of those there are.
+    pub fn pick_middle(&mut self, ctx: &egui::Context) {
+        let middle = self.machine.as_ref().and_then(|machine| machine.spools.get(machine.spools.len() / 2).cloned());
+        if let Some(middle) = middle {
+            self.pick(ctx, middle);
         }
     }
 
@@ -392,6 +439,9 @@ impl App {
         });
         if self.help {
             self.help_window(ui);
+        }
+        if let Some(thread) = self.picking.clone() {
+            self.spools(ui, &thread);
         }
     }
 
@@ -544,7 +594,7 @@ impl App {
             let seen = ui.interact(room, ui.scope_id().with("design"), Sense::hover());
             seen.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Image, true, format!("{}, sewn", self.name())));
         }
-        if self.work.is_some() {
+        if self.work.is_some() && !ready {
             // The needle goes round while the stitches are worked out.
             let note = Rect::from_center_size(room.center(), vec2(330.0, 150.0));
             let painter = ui.painter();
@@ -614,9 +664,12 @@ impl App {
             .show(ui, |ui| {
                 self.machine_line(ui);
                 ui.add_space(4.0);
-                if wide(ui, main_button("Save to USB stick"), 72.0).clicked() {
-                    self.save();
-                }
+                // While other threads are put in, the file is still in the ones before.
+                ui.add_enabled_ui(self.work.is_none(), |ui| {
+                    if wide(ui, main_button("Save to USB stick"), 72.0).clicked() {
+                        self.save();
+                    }
+                });
             });
         egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
             if sewn.letters.is_some_and(|letters| letters.lacking) {
@@ -625,9 +678,20 @@ impl App {
                 });
                 ui.add_space(6.0);
             }
-            self.size_line(ui, &sewn);
-            ui.add_space(18.0);
-            threads(ui, &sewn);
+            ui.add_enabled_ui(self.work.is_none(), |ui| {
+                self.size_line(ui, &sewn);
+                ui.add_space(18.0);
+                threads_title(ui, &sewn);
+                // Another color can be picked again and again, so the way back is where it is seen without scrolling.
+                if self.changes.is_empty() {
+                    ui.label(quiet("Press one to change its color.").size(17.0));
+                } else if ui.add(link("Put its own colors back").min_size(vec2(0.0, 40.0))).clicked() {
+                    self.colour(ui.ctx(), Vec::new());
+                }
+                if let Some(pressed) = threads(ui, &sewn, true) {
+                    self.picking = Some(pressed);
+                }
+            });
         });
     }
 
@@ -721,8 +785,53 @@ impl App {
                 });
             }
             ui.add_space(14.0);
-            threads(ui, &sewn);
+            threads_title(ui, &sewn);
+            threads(ui, &sewn, false);
         });
+    }
+
+    /// The spools of the machine, to pick one in the place of `thread`.
+    fn spools(&mut self, ui: &mut Ui, thread: &Thread) {
+        let spools = self.machine.as_ref().map(|machine| machine.spools.clone()).unwrap_or_default();
+        let (mut close, mut picked) = (false, None);
+        let frame = egui::Frame::new().fill(Color32::WHITE).corner_radius(24).inner_margin(28);
+        egui::Modal::new(egui::Id::unique("spools")).frame(frame).show(ui.ctx(), |ui| {
+            ui.set_width(920.0_f32.min(ui.ctx().content_rect().width() - 100.0));
+            ui.horizontal(|ui| {
+                let (spot, _) = ui.allocate_exact_size(vec2(38.0, 48.0), Sense::hover());
+                spool(ui.painter(), spot, thread.rgb);
+                ui.add_space(6.0);
+                ui.vertical(|ui| {
+                    ui.label(bold("Which thread do you want here?", 26.0));
+                    ui.label(quiet(format!("Now it is {}. Pick the one closest to yours.", thread.words)));
+                });
+            });
+            ui.add_space(10.0);
+            // All the spools of a machine that knows 64 are seen at once, and in a small window there is a bar to scroll with.
+            let tall = (ui.ctx().content_rect().height() - 270.0).clamp(150.0, 540.0);
+            ui.spacing_mut().scroll = egui::style::ScrollStyle::solid();
+            egui::ScrollArea::vertical().max_height(tall).auto_shrink([false, true]).show(ui, |ui| {
+                let columns = ((ui.available_width() / 170.0) as usize).max(1);
+                let each = vec2((ui.available_width() - 16.0) / columns as f32 - 4.0, 38.0);
+                egui::Grid::new("spools").spacing(vec2(4.0, 2.0)).show(ui, |ui| {
+                    for (place, one) in spools.into_iter().enumerate() {
+                        if spool_button(ui, each, one.rgb, (&one.name, 17.0), true).clicked() {
+                            picked = Some(one);
+                        }
+                        if (place + 1) % columns == 0 {
+                            ui.end_row();
+                        }
+                    }
+                });
+            });
+            ui.add_space(12.0);
+            close = wide(ui, plain_button("Keep it as it is"), 56.0).clicked();
+        });
+        if let Some(picked) = picked {
+            self.pick(ui.ctx(), picked);
+        } else if close || ui.input(|input| input.key_pressed(egui::Key::Escape)) {
+            self.picking = None;
+        }
     }
 
     /// Says what is going on while an answer is still to come.
@@ -752,7 +861,7 @@ impl App {
             }
             View::Names => "Type a name or a few words. The pictures show them sewn in 8 kinds of letters. Press the one you like.",
             View::Look => {
-                "This is how your design will look sewn. With − and + you change its size. When you like it, put your USB stick in the computer and press \"Save to USB stick\"."
+                "This is how your design will look sewn. With − and + you change its size. Press a thread to sew another color in its place. When you like it, put your USB stick in the computer and press \"Save to USB stick\"."
             }
             View::Saved => "Your design is on the stick. Take the stick to your machine and follow the steps, one at a time.",
         };
@@ -815,19 +924,43 @@ fn wide(ui: &mut Ui, button: egui::Button<'_>, height: f32) -> egui::Response {
     ui.add_sized(vec2(ui.available_width(), height), button)
 }
 
-/// The threads of `sewn`, in the order they sew.
-fn threads(ui: &mut Ui, sewn: &Sewn) {
+/// How many threads `sewn` has.
+fn threads_title(ui: &mut Ui, sewn: &Sewn) {
     let count = sewn.threads.len();
     ui.label(bold(if count == 1 { "1 thread".to_string() } else { format!("{count} threads, in this order") }, 21.0));
+}
+
+/// The threads of `sewn`, in the order they sew. The one pressed, when they `can_change`.
+fn threads(ui: &mut Ui, sewn: &Sewn, can_change: bool) -> Option<Thread> {
     ui.add_space(4.0);
+    ui.spacing_mut().item_spacing.y = 2.0;
+    let mut pressed = None;
     for (place, thread) in sewn.threads.iter().enumerate() {
-        ui.horizontal(|ui| {
-            let (spot, _) = ui.allocate_exact_size(vec2(30.0, 38.0), Sense::hover());
-            spool(ui.painter(), spot, thread.rgb);
-            ui.add_space(4.0);
-            ui.label(RichText::new(format!("{}. {}", place + 1, capital(&thread.words))).size(19.0));
-        });
+        let name = format!("{}. {}", place + 1, capital(&thread.words));
+        if spool_button(ui, vec2(ui.available_width(), 46.0), thread.rgb, (&name, 18.0), can_change).clicked() {
+            pressed = Some(thread.clone());
+        }
     }
+    pressed
+}
+
+/// A spool of the thread `rgb` with its `name` beside it in letters so `large`, `size` in all, to press when it `can_change`.
+fn spool_button(ui: &mut Ui, size: egui::Vec2, rgb: [u8; 3], (name, large): (&str, f32), can_change: bool) -> egui::Response {
+    let (place, response) = ui.allocate_exact_size(size, if can_change { Sense::click() } else { Sense::hover() });
+    let role = if can_change { egui::Role::Button } else { egui::Role::Label };
+    response.widget_info(|| egui::WidgetInfo::labeled(role, ui.is_enabled(), name));
+    if can_change && ui.is_enabled() {
+        if response.hovered() {
+            ui.painter().rect_filled(place, 12.0, CLOTH);
+        }
+        if response.has_focus() {
+            ui.painter().rect_stroke(place, 12.0, Stroke::new(3.0, GOLD), StrokeKind::Inside);
+        }
+    }
+    let spot = Rect::from_center_size(pos2(place.left() + 25.0, place.center().y), vec2(30.0, 38.0_f32.min(size.y - 6.0)));
+    spool(ui.painter(), spot, rgb);
+    words(ui.painter(), pos2(spot.right() + 12.0, place.center().y), Align2::LEFT_CENTER, name, large, false, INK);
+    if can_change { response.on_hover_cursor(egui::CursorIcon::PointingHand) } else { response }
 }
 
 /// `text` with a capital.
@@ -897,14 +1030,25 @@ mod tests {
     use egui_kittest::kittest::{NodeT as _, Queryable as _};
 
     use super::*;
-    use crate::stitch::Thread;
+    use crate::stitch::Planned;
+
+    fn red() -> Spool {
+        Spool { rgb: [200, 0, 0], name: "Carmine".into(), named: Some("Carmine".into()) }
+    }
 
     fn machine() -> Machine {
-        Machine { id: "m".into(), name: "A machine with its 5 × 7 in hoop".into(), hoop: [130.0, 180.0], extension: "pes".into(), trims: false }
+        Machine {
+            id: "m".into(),
+            name: "A machine with its 5 × 7 in hoop".into(),
+            hoop: [130.0, 180.0],
+            extension: "pes".into(),
+            trims: false,
+            spools: vec![red()],
+        }
     }
 
     fn sewn() -> Sewn {
-        let threads = vec![Thread { rgb: [1, 2, 3], words: "dark blue".into() }];
+        let threads = vec![Thread { rgb: [1, 2, 3], words: "dark blue".into(), places: vec![1] }];
         Sewn {
             file: vec![7, 8],
             picture: Picture { size: [1, 1], rgba: vec![0; 4] },
@@ -914,6 +1058,7 @@ mod tests {
             letters: None,
             stitches: 12_345,
             trims: 2,
+            planned: Planned { file: vec![7], threads: threads.clone() },
             threads,
         }
     }
@@ -961,6 +1106,59 @@ mod tests {
         harness.get_by_label("Put on the 5 × 7 in hoop with your cloth in it.");
         press(&mut harness, "Sew something else");
         assert_eq!(harness.state().view, View::Start);
+    }
+
+    #[test]
+    fn a_person_picks_another_thread_and_goes_back_to_the_design_s_own() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut harness = app(folder.path());
+        harness.run_steps(3);
+        press(&mut harness, "A machine with its 5 × 7 in hoop");
+        press(&mut harness, "Open a picture");
+        answer(&mut harness, sewn());
+        press(&mut harness, "1. Dark blue");
+        harness.get_by_label("Now it is dark blue. Pick the one closest to yours.");
+        press(&mut harness, "Keep it as it is");
+        assert!(harness.query_by_label("Carmine").is_none() && !harness.state().is_working());
+        press(&mut harness, "1. Dark blue");
+        press(&mut harness, "Carmine");
+        assert_eq!(harness.state().asked, [Change { from: [1, 2, 3], to: red() }]);
+        let carmine = vec![Thread { rgb: [200, 0, 0], words: "Carmine".into(), places: vec![1] }];
+        answer(&mut harness, Sewn { threads: carmine, ..sewn() });
+        harness.get_by_label("1. Carmine");
+        // It keeps the thread at another size, and the design's own is a press away.
+        press(&mut harness, "Smaller");
+        assert_eq!(harness.state().asked.len(), 1);
+        answer(&mut harness, sewn());
+        press(&mut harness, "Put its own colors back");
+        assert!(harness.state().asked.is_empty() && harness.state().sewn.is_some());
+        answer(&mut harness, sewn());
+        assert!(harness.query_by_label("Put its own colors back").is_none());
+    }
+
+    #[test]
+    fn a_thread_that_can_t_be_changed_leaves_the_design_as_it_was() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut harness = app(folder.path());
+        harness.run_steps(3);
+        press(&mut harness, "A machine with its 5 × 7 in hoop");
+        press(&mut harness, "Open a picture");
+        answer(&mut harness, sewn());
+        press(&mut harness, "1. Dark blue");
+        press(&mut harness, "Carmine");
+        // The program isn't there.
+        for _ in 0..200 {
+            if !harness.state().is_working() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+            harness.run_steps(1);
+        }
+        harness.run_steps(2);
+        assert!(harness.state().trouble.is_some() && harness.state().changes.is_empty());
+        harness.get_by_label("1. Dark blue");
+        press(&mut harness, "Save to USB stick");
+        assert_eq!(std::fs::read(folder.path().join("My cat.pes")).unwrap(), [7, 8]);
     }
 
     #[test]
