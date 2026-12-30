@@ -719,6 +719,14 @@ pull compensation reaching onto the line's thread. At MC-8, sew the one-pass pie
 - On the dog, find the fur lines that `SC-I0926` names. Do they still read as lines?
 - Count the jump threads you cut on each.
 
+M17.5 starts a satin column drawn in VectorCraft with `underlay_by_width` on
+([the underlay of a column's width](../design/algorithms/satin.md#underlays)). It had no underlay before. At MC-3, sew 3
+columns 1.5, 3 and 6 mm wide and 40 mm long with it on and with it off, side by side, on the cloth of the width ladder:
+
+- Does the column with its underlay stand higher, and does the cloth show less between its stitches?
+- Measure each column's width in its middle. Does one pull in more than the other?
+- Does the underlay show beside the narrow column?
+
 ## Report template
 
 The GitHub issue form *Sew-out report* asks for these fields; this is the same template for notes kept
