@@ -1463,6 +1463,12 @@ why = "inward is the sign of an area that isn't 0, 1 or -1, and dividing by eith
 
 [[equivalent]]
 file = "crates/stitchcraft-engine/src/generators/satin/round.rs"
+mutant = "replace < with <= in End::foot"
+line = "let straight = |(from, to): &(&Point, &Point)| (self.across(**to).abs() - self.half).abs() < STRAY && self.along(**to) >= self.along(**from);"
+why = "a rail's point exactly a hundredth of a millimetre off its line: how its place rounds decides on which side of the limit it falls"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/generators/satin/round.rs"
 mutant = "replace > with >= in End::of"
 line = "let into = first.iter().map(|point| end.along(*point)).find(|along| along.abs() > SAME)?;"
 why = "a point exactly a millionth of a millimetre in lies on the same side of the end as the points after it, and says the same way"

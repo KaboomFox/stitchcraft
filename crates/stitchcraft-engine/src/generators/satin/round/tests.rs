@@ -78,7 +78,8 @@ fn req_sat_038_an_end_that_is_narrow_slanted_or_bends_at_once_stays_square() {
         let (after, ends) = closed(rails.clone(), "start");
         ends == [false, false] && after == rails
     };
-    assert!(stays(band(20.0, 0.79)) && !stays(band(20.0, 0.81)), "narrower than the shortest stitch");
+    assert!(stays(band(20.0, 0.79)) && !stays(band(20.0, 0.8)), "narrower than the shortest stitch");
+    assert!(!stays(band(2.0, 4.0)) && stays(band(1.1, 4.0)), "as long as the half circle, and too short for one");
     assert!(stays([rail(&[(0.0, 2.0), (20.0, 2.0)]), rail(&[(3.0, -2.0), (20.0, -2.0)])]), "slanted");
     // One rail bends off 1.1 mm in, and 1.3: less and more than 0.6 of half the width.
     let bent = |at: f64| [rail(&[(0.0, 2.0), (at, 2.0), (at + 3.0, 5.0)]), rail(&[(0.0, -2.0), (20.0, -2.0)])];
