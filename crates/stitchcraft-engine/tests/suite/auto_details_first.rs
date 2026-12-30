@@ -14,7 +14,7 @@
 use stitchcraft_core::{Budget, Code};
 use stitchcraft_engine::auto::{DETAILS_FIRST, DETAILS_LAST, digitized};
 use stitchcraft_engine::design::{Design, DesignSettings, Element};
-use stitchcraft_engine::{PlanOutcome, plan, plan_tidy};
+use stitchcraft_engine::{InTurn, PlanOutcome, plan, plan_tidy};
 use stitchcraft_plan::{MachineProfile, Rgb, Thread, TrimSupport, profiles};
 use stitchcraft_testkit::designs::{BLUE, automatic, fill};
 
@@ -156,7 +156,7 @@ fn req_auto_274_one_detail_alone_stays_on_top() {
 
 /// The PE800, which cuts no jump thread, and a machine that does.
 fn planned(elements: Vec<Element>, set: &[(&str, &str)]) -> PlanOutcome {
-    plan_tidy(&design(elements, set), profiles::REFERENCE, &Budget::DEFAULT)
+    plan_tidy(&design(elements, set), profiles::REFERENCE, &Budget::DEFAULT, &InTurn)
 }
 
 fn said(outcome: &PlanOutcome) -> Option<String> {
@@ -176,7 +176,7 @@ fn diag_sc_i0934_a_picture_with_loose_thread_between_its_spots_sews_them_first()
 #[test]
 fn req_auto_274_the_second_plan_isnt_made_where_the_order_is_told_or_the_machine_cuts_its_jumps() {
     let once = |elements: Vec<Element>, set: &[(&str, &str)], profile: &MachineProfile| {
-        let tidy = plan_tidy(&design(elements.clone(), set), profile, &Budget::DEFAULT);
+        let tidy = plan_tidy(&design(elements.clone(), set), profile, &Budget::DEFAULT, &InTurn);
         assert_eq!(said(&tidy), None);
         assert_eq!(tidy, plan(&design(elements, set), profile, &Budget::DEFAULT));
     };

@@ -10,6 +10,7 @@
 // `clippy.toml` keeps out of library crates. Its geometry is the engine's.
 #![allow(clippy::disallowed_methods)]
 
+pub mod aside;
 pub mod cli;
 pub mod colours;
 pub mod commands;
