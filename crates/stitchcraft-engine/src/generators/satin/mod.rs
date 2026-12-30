@@ -273,6 +273,14 @@ params! {
             origin Origin::StitchCraft, stability Stability::Experimental;
     }
 
+    "Ends" {
+        /// Which ends of the column are round: over the last half of its width the stitches grow shorter along a
+        /// half circle. A line drawn with round caps gets them when it is digitized automatically.
+        round_ends: Choice = "none", label "Round ends",
+            options ["none" => "None", "start" => "Start", "end" => "End", "both" => "Both"],
+            origin Origin::StitchCraft, stability Stability::Experimental;
+    }
+
     "Random variation" {
         /// How much narrower than the compensated column a stitch may come out on each side, chosen at
         /// random for each stitch, in percent of the column's width there. A ragged edge looks like fur or

@@ -61,6 +61,7 @@ use crate::generators::satin::compensation::pushed;
 use crate::normalize::along::Along;
 use crate::normalize::near::{Look, along_to_segment};
 use crate::normalize::region::geom::{Hit, hit};
+use crate::generators::satin::round;
 use crate::normalize::satin::{Pairing, Rung, SAME_POINT, Satin, add_once, nearest, shared};
 
 /// How far along the line between a rail's 2 nodes the rung added across rails of 2 nodes meets it, in
@@ -91,7 +92,13 @@ pub(crate) fn sections(satin: &Satin, params: &SatinParams, warnings: &mut Vec<D
     let (mut cuts_a, mut cuts_b) = (Vec::new(), Vec::new());
     match &satin.pairing {
         Pairing::Rungs(rungs) => {
-            for rung in rungs {
+            // A rung in a round end pairs what it did before the end closed in: the rails are alike there.
+            let [start, end] = round::ends(&drawn(satin, params, meter)?.0, params.round_ends);
+            let within = |end: Option<round::End>, rung: &&Rung| end.is_some_and(|end| end.holds(rung.points));
+            let from = rungs.iter().take_while(|rung| within(start, rung)).count();
+            let rungs = rungs.get(from..).unwrap_or_default();
+            let to = rungs.len() - rungs.iter().rev().take_while(|rung| within(end, rung)).count();
+            for rung in rungs.get(..to).unwrap_or_default() {
                 let [a, b] = sides(rung);
                 let [a, b] = if params.swap_satin_rails { [b, a] } else { [a, b] };
                 cuts_a.push(cut(a, &first, &rail_a, meter)?);
@@ -167,6 +174,13 @@ pub(crate) fn sewn_rails(satin: &Satin, params: &SatinParams, meter: &mut Meter)
 
 /// `satin`'s rails swapped and turned as `params` say, and which places, first and second, were turned.
 pub(super) fn oriented(satin: &Satin, params: &SatinParams, meter: &mut Meter) -> Result<([Vec<Point>; 2], [bool; 2]), Exhausted> {
+    let (rails, turned) = drawn(satin, params, meter)?;
+    let ends = round::ends(&rails, params.round_ends);
+    Ok((round::rounded(rails, ends, meter)?, turned))
+}
+
+/// [`oriented`], with square ends.
+fn drawn(satin: &Satin, params: &SatinParams, meter: &mut Meter) -> Result<([Vec<Point>; 2], [bool; 2]), Exhausted> {
     let mut rails = satin.rails.clone();
     if params.swap_satin_rails {
         rails.swap(0, 1);

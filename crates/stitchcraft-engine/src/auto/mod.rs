@@ -1116,6 +1116,8 @@ fn columns(
     if style.split {
         wide::split(&mut column);
     }
+    // Round caps end in a half circle, but where the line was cut.
+    let own_ends = rest.get(ROUND_ENDS).is_some();
     let mut made = Digitized::default();
     let (mut satin, mut fill) = (false, false);
     for (n, subpath) in path.subpaths.iter().enumerate() {
@@ -1132,13 +1134,15 @@ fn columns(
             if let Some(found) = satin::rails(&line, style.width, style.join, &mut Vec::new(), meter)? {
                 let mut params = column.clone();
                 satin_settings::even_zigzag(&mut params, &rest, drawn.width, rules, subpath.closed);
+                let round = cut.get(n).copied().unwrap_or_default().map(|cut| !cut && !subpath.closed && style.cap == Cap::Round && !own_ends);
+                round_ends(&mut params, round);
                 // Its sharp corners mitred in its one column, and its bends closed (`REQ-AUTO-233` to `REQ-AUTO-235`).
                 let (mitred, said) = mitre::sewn((&id, &line), &found.rails, style, (rules, &rest), &mut params, meter)?;
                 made.diagnostics.extend(said);
                 // Without that rule, or where a corner can't be made so, a line that turns sharply sews a column per
                 // leg (`REQ-AUTO-178`).
                 let legs =
-                    if mitred.is_some() { Vec::new() } else { ends::mitred(element, &id, &line, &found.rails, style, (&column, &rest), meter)? };
+                    if mitred.is_some() { Vec::new() } else { ends::mitred(element, &id, &line, &found.rails, style, (&column, &rest, round), meter)? };
                 if legs.is_empty() {
                     let shape = Shape::Stroke { path: mitred.unwrap_or(line), width: style.width, join: style.join, cap: style.cap };
                     made.add_on(n, part(element, id, shape, params));
@@ -1167,6 +1171,19 @@ fn columns(
     keep_after(&mut made.elements, &after);
     made.stitches = if satin { Some(Stitches::Satin) } else { fill.then_some(Stitches::FilledStroke) };
     Ok(made)
+}
+
+/// The setting that makes a column's ends round.
+const ROUND_ENDS: &str = "round_ends";
+
+/// Sets which ends of a column with the settings `params` are round, its start and its end.
+fn round_ends(params: &mut ParamSet, round: [bool; 2]) {
+    match round {
+        [true, true] => params.set(ROUND_ENDS, "both"),
+        [true, false] => params.set(ROUND_ENDS, "start"),
+        [false, true] => params.set(ROUND_ENDS, "end"),
+        [false, false] => None,
+    };
 }
 
 /// The centre line of the satin column along `subpath`, drawn with `style`, which starts and ends in the

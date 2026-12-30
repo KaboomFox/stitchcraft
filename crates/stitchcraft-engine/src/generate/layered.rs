@@ -156,9 +156,9 @@ impl<'a> Layered<'a> {
         let mut rng = SplitMix64::for_element(element.id.as_str(), common.as_ref().and_then(|common| common.random_seed));
         let sews = match &element.shape {
             Shape::Fill { .. } => FillMethod::read(&sewing, diagnostics).map(|method| Sews::Fill(region, Box::new(method))),
-            Shape::Stroke { path, width, join, cap } if sewing.stitch_type.family() == Family::Satin => {
+            Shape::Stroke { path, width, join, .. } if sewing.stitch_type.family() == Family::Satin => {
                 clip_not_applied(element, diagnostics);
-                let Some(SatinRead { rails, params, pull, lengths }) = SatinRead::read(&sewing, (path, *width, *join, *cap), diagnostics, meter)? else {
+                let Some(SatinRead { rails, params, pull, lengths }) = SatinRead::read(&sewing, (path, *width, *join), diagnostics, meter)? else {
                     return Ok(None);
                 };
                 let (column, warnings) = Column::new(&rails, &params, &pull, lengths, &mut rng, meter)?;
