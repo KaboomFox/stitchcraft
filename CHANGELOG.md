@@ -23,6 +23,9 @@ What a user can do with this version, before its first release. The entries belo
 - M13.151: small words of a picture sew in Glacial Tiny, a font for capital letters from 2.8 to 8.4 mm, now built into the plug-ins. A
   marked word whose font is too wide for its place even at its smallest is set in the next that fits. A bold text object 4 to
   12 mm in font size sews in Glacial Tiny, where it sewed in Small Font (`REQ-AUTO-081`, `REQ-AUTO-082`, `REQ-FONT-022`).
+- M16.16: there are profiles for 27 more machines of Brother and Baby Lock, with 52 hoops. Each names the maker's page its size is from
+  (`REQ-PRF-005`). None has sewn for the project yet, and each says so. In the simple app a person picks the machine by its name and then
+  its hoop, and `stitch inspect` says the smallest hoop that holds a design in place of every profile.
 - M16.9: in the simple app a person presses a spool and picks another of the machine's threads. `stitch plan`, `stitch lettering` and
   `stitch convert` have `--thread` for it, which moves no stitch (`REQ-CLI-068`), and `stitch convert` has `--preview`.
 - M13.150: a word of a picture that is sewn in a font stays in its place. A font wider than the picture's letters is set smaller until the

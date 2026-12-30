@@ -484,6 +484,10 @@ fn req_auto_082_of_2_bold_fonts_the_boldest_that_sews_every_line_is_taken() {
     assert!(font.is_empty() && fix && message.contains("sew 10.5 mm tall and `bold` sews"), "{message}");
     assert!(set(&[("ab", 50.0)]).1.contains("sew 35.0 mm tall and `bold` sews"));
     assert!(set(&[("ab", 2.0)]).1.contains("sew 1.4 mm tall and `small` sews"));
+    // A font that sews the shortest line exactly at its least, and not the other line, is not the next one up.
+    let from = [three[0].clone(), three[1].clone(), Choice { heights: (objects::CAPITALS * 10.0, 8.0), ..three[2].clone() }];
+    let said = text_chosen(&text_object(&[("ab", 10.0), ("ba", 20.0)], true), &from).1;
+    assert!(said[0].message.contains("sew 7.0 to 14.0 mm tall and `bold` sews"), "{}", said[0].message);
     // The lightest font is never the bold one, though it sews the height and no bold font does.
     assert!(set(&[("ab", 15.0)]).1.ends_with("whose letters are lighter."));
 }

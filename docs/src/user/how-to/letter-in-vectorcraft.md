@@ -73,7 +73,7 @@ An exporter has the fonts it was built with. Those that
 [`cargo xtask download`](../install.md#the-vectorcraft-plug-ins) builds have 12, and so do the browser demo's.
 
 <!-- shot: built-in-fonts -->
-![12 embroidery fonts sewn in dark blue on cream, a page 126 mm wide. Small Font is in thin plain letters. Beside it Glacial Tiny is less than half as tall, in letters that are bold for their height. Barstitch is in heavy block letters, and Regular beside it in lighter ones. Pacificlo is in a round joined script, with Pacificlo tiny half as tall beside it. Allegria is in a slanted script with a long swash on its A, and Auberge in an upright script. Excalibur is in heavy letters with curved feet, and Venezia in letters with square serifs. Roaring 20s is in letters half solid and half thin outline. A large B with a curl at its foot stands on the right. Thin jump threads lead from line to line.](../../images/generated/built-in-fonts.png)
+![12 embroidery fonts sewn in dark blue on cream, a page 126 mm wide. Small Font is in thin plain letters. Glacial Tiny beside it is bold and less than half as tall. Barstitch is in heavy block letters, and Regular beside it in lighter ones. Pacificlo is in a round joined script, with Pacificlo tiny half as tall beside it. Allegria is in a slanted script with a long swash on its A, and Auberge in an upright script. Excalibur is in heavy letters with curved feet, and Venezia in letters with square serifs. Roaring 20s is in letters half solid and half thin outline. A large B with a curl at its foot stands on the right. Thin jump threads lead from line to line.](../../images/generated/built-in-fonts.png)
 <!-- /shot -->
 
 *Each font writes its name, but for the B in Initials Medium. The thin lines are jump threads.*
