@@ -22,7 +22,7 @@ Where that isn't what the drawing shows, a [message](diagnostics.md#sc-w0802) sa
 | Style sheets with element, class and id selectors, and `*` | The styles they give | The same |
 | Dashes (`stroke-dasharray`) | Each dash, with the line's caps. Gaps of 0.4 mm or less close | The line without gaps |
 | Arrowheads and other markers | The markers, after their line | Nothing of them |
-| `opacity`, `fill-opacity`, `stroke-opacity`, a colour's alpha | The colour that shows over most of the shape, on white where nothing is beneath it | The shape's full colour |
+| `opacity`, `fill-opacity`, `stroke-opacity`, a colour's alpha | The colour that shows over most of the shape, on white where nothing is beneath it. A faint gloss or shade over shapes of several colours is left out | The shape's full colour |
 | Linear and radial gradients | The colour the gradient shows on average | The first colour, or the whole gradient in a [linear gradient fill](../stitches/linear-gradient-fill.md) |
 | A stroke of width 0 | Nothing | A line |
 | Text | Lettering in an [embroidery font](../how-to/set-text-in-a-font.md) | Nothing. Convert it to paths |

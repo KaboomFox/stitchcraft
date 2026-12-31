@@ -206,6 +206,17 @@ The letters of an embroidery font sew so too, and a text says it once ([letterin
   element's thread, and of 2 at as many, the lighter. An `opacity` is a veil over its element with all in it:
   what is under the veil is composed first and faded as one picture. The search has half of the budget, and
   when that is spent, the elements left are laid over white, which `SC-W0802` says.
+- **A sheen is left out** (M13.162, `REQ-SVG-028`, `document/shown.rs`). A gloss over a whole logo is faint, and sewn in one
+  thread it hides all the shapes it only tints. The reader weighs 2 mistakes at the points it looked at: how far the element's thread
+  is from what the drawing shows, and how far the threads beneath are without it. When the second is
+  smaller in all, the element isn't sewn, and `SC-W0802` says so. Over one colour its thread is exact, so there it
+  sews. Beneath a point lies the highest element that sews, so many faint layers over one another are weighed from
+  the lowest up, and one of them sews once they add up. More than a tenth of a pale
+  ray shows on bare fabric, so it is a part of its own and sews. White over fabric doesn't show and isn't counted. An
+  element with a command tied to it sews too.
+  Measured on 2026-12-30 on 183 logos with something see-through: 157 sew as before. 12 of the others sewed as a blank
+  blob or without a main part, the lighthouse in its blue disc and the blades of a fan among them. 1 comes out in patches, a mesh of 40 soft
+  gradients. All 183 take 2 % more stitches, 1,013 thread changes where they took 963, and 6 sew over 4 fills where 5 did.
 - **One thread for colours nearly alike** (`REQ-SVG-026`, `document/shown.rs`). The colours above come out a shade
   apart where the drawing means one. One less than 3 by CIEDE2000 from another element's thread takes that
   thread, the nearest, unless the thread sews something whose box meets the element's. In a drawing of a city, 4

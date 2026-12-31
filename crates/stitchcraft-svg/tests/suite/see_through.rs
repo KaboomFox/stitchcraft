@@ -408,3 +408,89 @@ fn req_svg_026_a_thread_that_takes_a_colour_s_place_is_said() {
         "{said:?}"
     );
 }
+
+/// A red square and a blue one beside it, 20 mm each, with `over` drawn over them.
+fn two(over: &str) -> Svg {
+    automatic(&format!(r#"<rect id="a" width="20" height="20" fill="red"/><rect id="b" x="20" width="20" height="20" fill="blue"/>{over}"#))
+}
+
+#[test]
+fn req_svg_028_a_sheen_over_shapes_of_several_colours_is_left_out_and_one_over_one_colour_sews() {
+    let sheen = r#"<rect id="sheen" width="40" height="20" fill="white" opacity="0.1"/>"#;
+    let read = two(sheen);
+    assert_eq!(ids(&read), ["svg:a:fill", "svg:b:fill"]);
+    let expected = "warning SC-W0802: The fill of `sheen` is so faint that the shapes beneath it look more like the drawing without it than under one \
+                    thread; it is left out.";
+    assert_eq!(warnings(&read), [expected]);
+    // A shade as well as a gloss, one that fades, and a line.
+    let gradient = r##"<linearGradient id="g"><stop stop-color="#000" stop-opacity="0.2"/><stop offset="1" stop-opacity="0"/></linearGradient><rect width="40" height="20" fill="url(#g)"/>"##;
+    let line = r#"<path d="M0,10 H40" fill="none" stroke="black" stroke-width="6" opacity="0.1"/>"#;
+    for over in [r#"<rect width="40" height="20" opacity="0.1"/>"#, gradient, line] {
+        assert_eq!(ids(&two(over)), ["svg:a:fill", "svg:b:fill"], "{over}");
+    }
+    // Over the red alone one thread is exact, so it sews. So does one that hides more than it lets through.
+    let half = two(r#"<rect id="sheen" width="20" height="20" fill="white" opacity="0.1"/>"#);
+    near(element(&half, "svg:sheen:fill").thread.color, laid(WHITE, 0.1, RED), 1);
+    assert_eq!(ids(&two(r#"<rect id="fog" width="40" height="20" fill="white" opacity="0.9"/>"#)), ["svg:a:fill", "svg:b:fill", "svg:fog:fill"]);
+    // Its own shape in a drawing without automatic digitizing sews in its full colour, as in Ink/Stitch.
+    let body = format!(r#"<rect width="20" height="20" fill="red"/><rect x="20" width="20" height="20" fill="blue"/>{sheen}"#);
+    assert_eq!(svg(millimetres(&body)).design.elements().len(), 3);
+}
+
+#[test]
+fn req_svg_028_sheens_over_one_another_are_weighed_against_what_sews() {
+    // Each of 12 is faint, and together they are white. Each is weighed against the threads beneath, not against the picture
+    // with the sheens left out, so once enough are left out one sews.
+    let read = two(&r#"<rect width="40" height="20" fill="white" opacity="0.3"/>"#.repeat(12));
+    let sewn = read.design.elements();
+    assert!(sewn.len() > 2 && sewn.len() < 14, "{}", sewn.len());
+    assert!(read.design.elements()[2].thread.color.g > 100, "{}", read.design.elements()[2].thread.color);
+}
+
+#[test]
+fn req_svg_028_a_sheen_is_weighed_against_the_colour_a_see_through_shape_sews_in() {
+    // Beneath 3 quarters of the sheen lies red that is half see-through and sews in pink, much nearer than red.
+    let body = r#"<rect id="a" width="30" height="20" fill="red" opacity="0.5"/><rect id="b" x="30" width="10" height="20" fill="blue"/>
+        <rect width="40" height="20" fill="white" opacity="0.1"/>"#;
+    let read = automatic(body);
+    assert_eq!(ids(&read), ["svg:a:fill", "svg:b:fill"]);
+    near(element(&read, "svg:a:fill").thread.color, laid(RED, 0.5, WHITE), 1);
+}
+
+#[test]
+fn req_svg_028_a_part_that_lies_on_bare_fabric_sews() {
+    // A pale bar over 2 lines of a grid: a tenth of it or less on the fabric is an edge, and more is a part of its own.
+    let bar = |height: u32| {
+        let read = two(&format!(r#"<rect id="bar" width="40" height="{height}" fill="black" opacity="0.1"/>"#));
+        ids(&read).len()
+    };
+    assert_eq!([bar(21), bar(24)], [2, 3]);
+    // A white gloss over an open part of the drawing doesn't show there, and sewn it would close it.
+    let gloss = r#"<rect width="40" height="30" fill="white" opacity="0.1"/>"#;
+    assert_eq!(ids(&two(gloss)), ["svg:a:fill", "svg:b:fill"]);
+}
+
+#[test]
+fn req_svg_028_a_text_keeps_its_place_when_a_sheen_before_it_is_left_out() {
+    let sheen = r#"<rect width="40" height="20" fill="white" opacity="0.1"/>"#;
+    let text = r#"<text x="1" y="30" font-size="8">a</text>"#;
+    let after = |body: &str| two(body).texts.iter().map(|text| text.after).collect::<Vec<_>>();
+    assert_eq!([after(&format!("{sheen}{text}")), after(&format!("{text}{sheen}"))], [[2], [2]]);
+    assert_eq!(after(&format!(r#"{sheen}<rect x="50" width="9" height="9"/>{text}"#)), [3]);
+}
+
+#[test]
+fn req_svg_028_a_sheen_with_a_command_tied_to_it_sews() {
+    // Its trim would be lost with it.
+    let file = r##"<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+        xmlns:inkstitch="http://inkstitch.org/namespace" width="100mm" height="100mm" viewBox="0 0 100 100">
+        <metadata><inkstitch:inkstitch_svg_version>4</inkstitch:inkstitch_svg_version></metadata><defs><symbol id="inkstitch_trim"><circle r="1"/></symbol></defs>
+        <rect id="a" width="20" height="20" fill="red"/><rect id="b" x="20" width="20" height="20" fill="blue"/>
+        <rect id="sheen" width="40" height="20" fill="white" opacity="0.1"/>
+        <g><path d="M 50,50 50,50" style="fill:none;stroke:#000" inkscape:connection-start="#t" inkscape:connection-end="#END"/><use id="t" xlink:href="#inkstitch_trim" x="50" y="50"/></g></svg>"##;
+    let sewn = |end: &str| {
+        let read = read_with(file.replace("END", end).as_bytes(), &Budget::DEFAULT, Reading { auto: true, ..Reading::default() }).unwrap();
+        read.design.elements().len()
+    };
+    assert_eq!([sewn("sheen"), sewn("a")], [3, 2]);
+}

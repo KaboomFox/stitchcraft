@@ -1391,6 +1391,15 @@ milestone = "M13"
 status = "active"
 
 [[req]]
+id = "REQ-SVG-028"
+area = "svg"
+level = "L2"
+statement = "An automatic element that a viewer sees through (REQ-SVG-019) isn't sewn when what sews beneath it looks more like the drawing than its own thread would over it: when, at the points REQ-SVG-019 looks at, the threads beneath lie nearer by CIEDE2000 in all to the colours the drawing shows than its own thread does. The thread beneath a point is that of the highest element there that sews, so sheens over one another are weighed from the lowest up. An element that shows on bare fabric, 3 or more from white, at more than a tenth of its points is a part of its own and sews, and so does one with a command tied to it. An element left out takes and gives no thread of REQ-SVG-026. SC-W0802 names each element left out."
+rationale = "Logos have a faint gloss or shade over all of them. In one thread it hid every shape it only tinted: of 183 logos with something see-through, 12 sewed as blank blobs or lost a main part. Of the 183, 157 sew as before and 26 otherwise. One of them comes out in patches, a mesh of 40 soft gradients. No bound on the opacity parts a sheen from a pale shape, and which of the 2 mistakes is smaller does. Without the bound on bare fabric a grid lost its pale lines, 62 % and more of which lay on the fabric. The rays of a fan had 18 and 23 % there and the sheens 3 % at the most."
+milestone = "M13"
+status = "active"
+
+[[req]]
 id = "REQ-GEN-001"
 area = "generators"
 level = "L2"
