@@ -516,12 +516,6 @@ fn fewer(next: Option<usize>, now: usize) -> Option<usize> {
     next.filter(|next| *next < now)
 }
 
-/// The most thread changes that a design laid again is planned whole with, when the one before takes `now` and it can be laid
-/// `left` more times: no more than a photo may take while there is another way to lay it, and then fewer than before.
-fn most(left: usize, now: usize) -> usize {
-    if left == 0 { now.saturating_sub(1) } else { MOST_CHANGES }
-}
-
 /// The document of a photo ordered as said, a few areas of which take a neighbour's thread for it to sew in
 /// [`MOST_CHANGES`] thread changes, and those areas; nothing when none do, or for another design.
 type Share<'a> = dyn Fn(&Ordered, &[u8]) -> Option<Result<(Vec<u8>, Vec<Taken>), Diagnostic>> + 'a;
@@ -572,34 +566,38 @@ fn planned(
     };
     let is = |code: Code| args.tracing.colours.is_none() && traced.iter().any(|said| said.code == code);
     let (photo, lays) = (is(Code::PhotoLaid), is(Code::PhotoLaid) || is(Code::PatchLaid));
-    let mut kept = if photo { within(run.design, MOST_CHANGES) } else { Ok(sewn(run.design)) };
-    let (mut document, mut traced) = (Cow::Borrowed(run.design), traced.to_vec());
-    if let Err(ordered) = &kept
-        && let Some(shared) = share(ordered, run.design)
-    {
+    // A photo laid flat, planned, with its document and what is said of its areas: a few take a neighbour's thread where that brings
+    // it to [`MOST_CHANGES`].
+    let laid = |design: Vec<u8>| {
+        let next = within(&design, MOST_CHANGES);
+        let shared = next.as_ref().err().filter(|_| photo).and_then(|ordered| Some((ordered.changes(), share(ordered, &design)?)));
         match shared {
-            Ok((design, taken)) => {
-                let next = within(&design, MOST_CHANGES);
-                if let Some(now) = changes(&next).filter(|now| *now <= MOST_CHANGES) {
-                    traced.push(trace::threads_shared(ordered.changes(), now, &taken));
-                    (kept, document) = (next, Cow::Owned(design));
+            Some((before, Ok((shared, taken)))) => {
+                let fewer = within(&shared, MOST_CHANGES);
+                match changes(&fewer).filter(|now| *now <= MOST_CHANGES) {
+                    Some(now) => (fewer, shared, Some(trace::threads_shared(before, now, &taken))),
+                    None => (next, design, None),
                 }
             }
-            Err(said) => traced.push(said),
+            Some((_, Err(why))) => (next, design, Some(why)),
+            None => (next, design, None),
         }
-    }
+    };
+    let design = run.design.to_vec();
+    let (mut kept, mut document, mut of_areas) = if photo { laid(design) } else { (Ok(sewn(run.design)), design, None) };
+    let mut traced = traced.to_vec();
     let first = changes(&kept).filter(|first| lays && *first > MOST_CHANGES);
     let mut now = first.unwrap_or_default();
-    for (left, laying) in (0..Laying::AGAIN.len()).rev().zip(Laying::AGAIN) {
+    for laying in Laying::AGAIN {
         if now <= MOST_CHANGES {
             break;
         }
         match again(laying) {
             // The one before stays, unless this one sews with fewer.
             Some(Ok((design, said))) => {
-                let next = within(&design, most(left, now));
-                if let Some(fewer) = fewer(changes(&next), now) {
-                    (kept, document, traced, now) = (next, Cow::Owned(design), said, fewer);
+                let next = laid(design);
+                if let Some(fewer) = fewer(changes(&next.0), now) {
+                    ((kept, document, of_areas), traced, now) = (next, said, fewer);
                 }
             }
             Some(Err(outcome)) => return outcome,
@@ -610,6 +608,7 @@ fn planned(
     if let Some(first) = first {
         traced.push(trace::laid_again(first, sewn.plan.as_ref().map_or(now, |plan| plan.stats().color_changes)));
     }
+    traced.extend(of_areas);
     let run = &Run { design: &document, says: run.says.clone(), ..*run };
     sewn.diagnostics.splice(0..0, traced);
     // A VectorCraft document digitized by default says so first, and how to sew it as drawn (`REQ-AUTO-165`).

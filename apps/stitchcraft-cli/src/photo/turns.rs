@@ -43,6 +43,9 @@ const PAIRED: f64 = 0.5;
 const LEAST: f64 = 1.0;
 /// How many prices make up one square millimetre a step further off: prices are whole numbers, so that sums are exact.
 const FINE: f64 = 1000.0;
+/// The most that the areas cost together, for each square millimetre of the photo. Dearer than that they are what the photo shows,
+/// and a colour fewer loses less.
+const DEAR: f64 = 5.0;
 /// How many of the cheapest rows with turns left out are bettered: where one ends in a row that no other near it betters,
 /// another seldom does.
 const FROM: usize = 20;
@@ -59,7 +62,7 @@ pub struct Taken {
 }
 
 /// The areas of the photo `seen`, ordered as `stopped`, that take a neighbour's thread for it to sew in [`MOST_CHANGES`]
-/// thread changes, the cheapest found; nothing when none are. The photo's middle is sewn at `middle`, in millimetres.
+/// thread changes, the cheapest found; nothing when none are, or when they cost too much for the photo. The photo's middle is sewn at `middle`, in millimetres.
 pub fn taken(stopped: &Stopped, seen: &Seen, middle: [f64; 2], meter: &mut Meter) -> Result<Option<Vec<Taken>>, Exhausted> {
     if stopped.turns.len() > LONGEST {
         return Ok(None);
@@ -72,6 +75,7 @@ pub fn taken(stopped: &Stopped, seen: &Seen, middle: [f64; 2], meter: &mut Meter
         over: held.iter().map(|area| area.over.clone()).collect(),
     };
     let found = Search { areas: &areas, threads: threads.len() }.best(&row, MOST_CHANGES + 1, meter)?;
+    let found = found.filter(|found| found.cost <= price(DEAR * seen.mm2));
     let taken = |found: Found| {
         let sewn = found.turns.iter().filter_map(|&turn| threads.get(*found.row.get(turn)?));
         let changed = held.iter().zip(sewn).filter(|(area, thread)| area.thread != **thread);
@@ -149,6 +153,8 @@ pub struct Seen {
     top: f64,
     /// The pixels in parts laid like their look-alikes ([`super::alike`]), by their places.
     alike: BTreeSet<usize>,
+    /// How much of the cloth it covers, in square millimetres.
+    mm2: f64,
 }
 
 impl Seen {
@@ -157,7 +163,8 @@ impl Seen {
         let mut all: Vec<f64> = out.iter().zip(sheet.opaque()).filter(|(_, opaque)| *opaque).map(|(out, _)| *out).collect();
         all.sort_by(f64::total_cmp);
         let top = all.get(all.len() - all.len().div_ceil(TOP)).copied().unwrap_or_default();
-        Seen { sheet, out, top, alike }
+        let mm2 = number(all.len()) / (sheet.per_mm * sheet.per_mm);
+        Seen { sheet, out, top, alike, mm2 }
     }
 
     /// What the photo shows where `area` shows between the areas `on` it, when the photo's middle is at `middle`; nothing

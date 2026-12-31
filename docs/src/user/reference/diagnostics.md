@@ -2907,7 +2907,8 @@ other thread is, and the more the photo stands out there.
 
 The message gives the thread changes at first and now, how many areas changed and how much they cover.
 `--traced` writes the document with their new threads. Where no such areas bring the photo to 9, it is laid
-again more simply (SC-I1210). Give `--colours 8` to keep every area's own thread.
+again more simply (SC-I1210), and so it is where they would change what the photo shows. Give `--colours 8`
+to keep every area's own thread.
 
 ## SC-I1213
 

@@ -703,11 +703,6 @@ fn req_cli_034_a_photo_laid_again_takes_the_place_of_the_one_before_only_with_fe
 }
 
 #[test]
-fn req_cli_035_the_last_laying_is_planned_whole_only_with_fewer_changes_than_the_one_before() {
-    assert_eq!([(1, 12), (2, 10), (0, 12), (0, 10)].map(|(left, now)| most(left, now)), [9, 9, 11, 9]);
-}
-
-#[test]
 fn req_auto_274_a_bundle_s_rules_hold_the_order_that_was_taken() {
     let given = vec![("auto_base_layer".to_string(), "false".to_string())];
     let said = |code: Code| vec![Diagnostic::new(Code::AutoOrder, "an order"), Diagnostic::new(code, "said")];

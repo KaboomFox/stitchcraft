@@ -257,6 +257,9 @@ fn req_cli_036_the_cheapest_area_takes_its_neighbour_s_thread_when_there_are_too
     let at = |x: usize| if (4..12).contains(&x) && !(6..8).contains(&x) { DARK } else { GREY };
     // What stands out most is its right edge, where none of the 3 areas lies for more than a tenth.
     let photo = seen(20, 4, |x, _| Some(at(x)), |i| number(i % 20) / 10.0);
+    assert!((photo.mm2 - 5.0).abs() < 1e-9);
+    // As a small part of a large photo.
+    let photo = Seen { mm2: 5_000.0, ..photo };
     let taken = |stopped: &Stopped| taken(stopped, &photo, [2.5, 0.5], &mut meter()).unwrap();
     // 10 threads in 11 turns: one goes, and the small grey area takes the dark thread it lies on.
     assert_eq!(taken(&stopped(10, 1.0)), Some(vec![Taken { shape: 3, thread: DARK, mm2: 1.0 }]));
@@ -268,6 +271,19 @@ fn req_cli_036_the_cheapest_area_takes_its_neighbour_s_thread_when_there_are_too
     let turned = |turns: usize| Stopped { turns: [GREY, DARK].into_iter().cycle().take(turns).collect(), ..stopped(2, 1.0) };
     assert_eq!(taken(&turned(14)), Some(Vec::new()));
     assert_eq!(taken(&turned(15)), None);
+}
+
+#[test]
+fn req_cli_036_areas_that_cost_too_much_for_the_photo_keep_their_threads() {
+    let at = |x: usize| if (4..12).contains(&x) && !(6..8).contains(&x) { DARK } else { GREY };
+    // Its tenth to the right stands out, and nothing else.
+    let photo = seen(20, 4, |x, _| Some(at(x)), |i| number(i % 20 / 18));
+    // The small grey area is all of one colour, so in the dark thread it lies as far off as the 2 are apart.
+    let cost = 2.0 * apart(colour(GREY), colour(DARK));
+    let taken = |mm2: f64| taken(&stopped(10, 2.0), &Seen { mm2, ..photo.clone() }, [2.5, 0.5], &mut meter()).unwrap();
+    // 5 for each square millimetre of the photo is the most that they may cost.
+    assert_eq!(taken(cost / 5.0 + 0.001), Some(vec![Taken { shape: 3, thread: DARK, mm2: 2.0 }]));
+    assert_eq!(taken(cost / 5.0 - 0.001), None);
 }
 
 #[test]
@@ -303,9 +319,10 @@ fn req_cli_036_2_eyes_keep_their_thread_though_they_are_the_cheapest_and_a_large
             0.0
         }
     };
-    assert_eq!(taken(&seen(40, 20, at, out)), [(1, FUR)]);
+    let seen = |out: &dyn Fn(usize) -> f64| Seen { mm2: 5_000.0, ..seen(40, 20, at, out) };
+    assert_eq!(taken(&seen(&out)), [(1, FUR)]);
     // In a photo where they stand out no more than anything else, they pay, unless they are laid as a pair.
-    let plain = seen(40, 20, at, |i| number(i % 40));
+    let plain = seen(&|i| number(i % 40));
     assert_eq!(taken(&plain), [(3, FUR), (4, FUR)]);
     let alike = (0..800).filter(|i| in_eye(i % 40, i / 40)).collect();
     assert_eq!(taken(&Seen { alike, ..plain }), [(1, FUR)]);
