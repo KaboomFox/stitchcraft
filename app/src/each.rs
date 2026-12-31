@@ -10,13 +10,13 @@ use std::path::PathBuf;
 
 use serde_json::Value;
 
-use crate::stitch::{Border, Cloth, Machine, NO_GLYPH, Picture, Programs, Trouble, folder, is_picture, items, lacking, read};
+use crate::stitch::{Border, Cloth, Face, Machine, NO_GLYPH, Picture, Programs, Trouble, folder, is_picture, items, lacking, read};
 
 /// What the names are like.
 #[derive(Clone, Debug)]
 pub struct Like {
-    /// The folder of their font.
-    pub font: &'static str,
+    /// The letters they are set in.
+    pub face: Face,
     /// How tall the capitals are, in millimetres. A name that is too long is set smaller.
     pub height: Option<f32>,
     /// The threads they sew in, as `--thread` takes them.
@@ -107,11 +107,12 @@ impl Programs {
         let (list, made, drawn, beside) = (at("list.txt"), at("made"), at("all.png"), at("beside").with_extension(&machine.extension));
         let wrote = |error: std::io::Error| Trouble::of("", &error.to_string());
         std::fs::write(&list, names.join("\n")).map_err(wrote)?;
-        let font = self.fonts.join(like.font);
+        let font = self.fonts.join(like.face.font);
         let mut words = vec![OsStr::new("--list"), list.as_os_str(), OsStr::new("--font"), font.as_os_str(), OsStr::new("--fit")];
         words.extend([OsStr::new("--folder"), made.as_os_str(), OsStr::new("--preview"), drawn.as_os_str()]);
         words.extend([OsStr::new("--profile"), OsStr::new(&machine.id)]);
         let mut more: Vec<String> = like.threads.iter().map(|thread| format!("--thread={thread}")).collect();
+        more.extend(like.face.bow.asked().map(ToString::to_string));
         more.extend(like.height.map(|height| format!("--height={height:.2}")));
         more.extend(like.border.map(|border| format!("--patch={}", border.asked())));
         more.extend(like.line.then(|| "--baste".to_string()));

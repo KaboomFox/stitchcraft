@@ -59,6 +59,23 @@ fn req_cli_079_each_name_is_the_file_that_stitch_lettering_makes_of_it() {
 }
 
 #[test]
+fn req_cli_079_a_bend_bends_every_name_as_stitch_lettering_does() {
+    let (dir, [font, out, _]) = place("bent");
+    assert_eq!(stitch(&["names", "HiH", "HH", "--font", &font, "--folder", &out, "--bend", "-90"]).status, Status::Done);
+    for name in ["HiH", "HH"] {
+        let [bent, straight] = ["-90", "0"].map(|bend| {
+            // A design is called what its file is.
+            std::fs::create_dir_all(dir.join(bend)).unwrap();
+            let alone = dir.join(bend).join(format!("{name}.pes")).display().to_string();
+            assert_eq!(stitch(&["lettering", name, "--font", &font, "--bend", bend, "-o", &alone]).status, Status::Done);
+            read(&alone)
+        });
+        let made = read(Path::new(&out).join(format!("{name}.pes")));
+        assert!(made == bent && made != straight, "{name}");
+    }
+}
+
+#[test]
 fn req_cli_079_a_design_goes_with_each_as_stitch_join_puts_it() {
     let (dir, [font, out, _]) = place("joined");
     let [design, letters, both] = ["design.pes", "letters.pes", "both.pes"].map(|file| dir.join(file).display().to_string());

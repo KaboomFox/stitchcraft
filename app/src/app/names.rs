@@ -3,16 +3,21 @@
 //! **Why every lettering is shown.** The name of a font says nothing to the people the app is for, and the name of a grandchild in 8
 //! letterings says everything. `stitch` sews a name in a moment, so the pictures are of the stitches themselves. A lettering chosen
 //! is a design like any other: it is looked at, made larger, turned and saved as a picture is.
+//!
+//! **Bent words.** Names on patches and round pictures are arched. 3 buttons do it here, before the lettering is chosen, so that every picture shows
+//! the name as it will be. How far it bends is one choice less: a third of a circle suits a short name and a long one.
 
-use super::{App, Design, Frame, View, framed};
-use crate::look::{bold, quiet};
-use crate::stitch::letterings;
+use super::{App, Design, Frame, View, framed, wide};
+use crate::look::{bold, main_button, plain_button, quiet};
+use crate::stitch::{Bow, Face, letterings};
 use eframe::egui::{self, Ui, vec2};
 
 /// What the letterings show before anything is typed.
 pub const SAMPLE: &str = "Anna";
 /// How long after the last key the letterings are sewn, in seconds, so that not every letter typed sews them all.
 const PAUSE: f64 = 0.35;
+/// How wide the 3 buttons that bend the words are together, in points.
+const BENDS: f32 = 560.0;
 /// How much may be typed.
 const LONGEST: usize = 80;
 
@@ -21,6 +26,8 @@ const LONGEST: usize = 80;
 pub struct Typed {
     /// What is typed, as it is typed.
     pub text: String,
+    /// How the words are bent.
+    pub bow: Bow,
     /// When it last changed, until the letterings are sewn again.
     pub changed: Option<f64>,
     /// Whether the keyboard goes to the words when they are next drawn.
@@ -63,15 +70,23 @@ impl App {
         self.typed.changed = None;
         let Some(machine) = self.machine.clone() else { return };
         let words = self.typed.words().unwrap_or_else(|| SAMPLE.to_string());
-        let designs = letterings().map(|(font, _)| Design::Words(words.clone(), font)).collect();
+        let bow = self.typed.bow;
+        let designs = letterings().map(|(font, _)| Design::Words(words.clone(), Face { font, bow })).collect();
         self.lettered.sew(ctx, &self.programs, designs, machine);
+    }
+
+    /// Bends the words as `bow` says, in every lettering.
+    pub fn bend(&mut self, ctx: &egui::Context, bow: Bow) {
+        self.typed.bow = bow;
+        self.sew_letterings(ctx);
     }
 
     /// Opens what is typed in the lettering of the font `font`.
     pub fn choose_lettering(&mut self, ctx: &egui::Context, font: &'static str) {
+        let face = Face { font, bow: self.typed.bow };
         match self.typed.words() {
-            Some(words) if self.adding => self.put_name(ctx, words, font),
-            Some(words) => self.open(ctx, Design::Words(words, font)),
+            Some(words) if self.adding => self.put_name(ctx, words, face),
+            Some(words) => self.open(ctx, Design::Words(words, face)),
             None => self.typed.focus = true,
         }
     }
@@ -107,7 +122,24 @@ impl App {
             }
         }
         ui.label(quiet("Press Enter for a second line."));
-        ui.add_space(16.0);
+        ui.add_space(10.0);
+        let mut bent = None;
+        ui.allocate_ui(vec2(BENDS, 48.0), |ui| {
+            ui.columns(Bow::ALL.len(), |columns| {
+                for (column, (bow, name)) in columns.iter_mut().zip(Bow::ALL) {
+                    let chosen = self.typed.bow == bow;
+                    let button = wide(column, if chosen { main_button(name) } else { plain_button(name) }, 48.0);
+                    button.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, chosen, name));
+                    if button.clicked() {
+                        bent = Some(bow);
+                    }
+                }
+            });
+        });
+        if let Some(bow) = bent {
+            self.bend(ui.ctx(), bow);
+        }
+        ui.add_space(12.0);
         ui.label(bold("Press the letters you like", 24.0));
         ui.add_space(8.0);
         let gap = 20.0;

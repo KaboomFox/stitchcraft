@@ -107,10 +107,10 @@ impl App {
         if self.together.is_some() {
             return self.like_the_name_beside();
         }
-        let (Some(Design::Words(_, font)), Some(sewn)) = (&self.design, &self.sewn) else { return None };
+        let (Some(Design::Words(_, face)), Some(sewn)) = (&self.design, &self.sewn) else { return None };
         // Each thread of the letters by its colour. A border's follows them.
         Some(Like {
-            font,
+            face: *face,
             height: sewn.letters.map(|letters| letters.height),
             threads: self.threads_changed(sewn),
             turn: sewn.turn,
@@ -449,7 +449,7 @@ mod tests {
     fn a_person_makes_the_same_for_other_names_and_saves_them_all() {
         let folder = tempfile::tempdir().unwrap();
         let mut harness = app(folder.path());
-        (harness.state_mut().machine, harness.state_mut().design) = (Some(machine()), Some(Design::Words("Anna\nRose".into(), "pacificlo")));
+        (harness.state_mut().machine, harness.state_mut().design) = (Some(machine()), Some(Design::Words("Anna\nRose".into(), "pacificlo".into())));
         harness.state_mut().view = View::Look;
         let letters = Some(Letters { height: 14.0, heights: [10.0, 20.0], lacking: false });
         answer(&mut harness, crate::stitch::Sewn { letters, ..sewn() });

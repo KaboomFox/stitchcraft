@@ -52,3 +52,4 @@ For a page of text, make a text object and give it the effect [StitchCraft Lette
 ## Without VectorCraft
 
 `stitch lettering` [bends a text](set-text-in-a-font.md#bend-the-text) too, and makes the machine file straight away. An agent has the same option in its tool `lettering`.
+The simple app has **Arched up** and **Arched down** above the letters to choose from.

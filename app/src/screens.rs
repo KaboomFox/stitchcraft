@@ -9,7 +9,7 @@ use std::sync::mpsc::{Receiver, channel};
 use eframe::egui;
 
 use crate::app::{App, Ask, View};
-use crate::stitch::{Programs, letterings};
+use crate::stitch::{Bow, Programs, letterings};
 
 /// What it types.
 const NAME: &str = "Grandma Rose";
@@ -66,6 +66,7 @@ pub fn take(options: eframe::NativeOptions, folder: PathBuf) -> eframe::Result {
                 "7-spools",
                 "6-look",
                 "5-name-sewn",
+                "25-arched-name",
                 "4-name",
                 "3-start",
                 "24-own-hoop",
@@ -132,6 +133,7 @@ impl App {
             View::Hoop => self.choose_first(ctx),
             View::Saved if taken == "18-on-fabric-saved" => self.back(ctx),
             View::Start | View::Made => self.write(ctx, NAME),
+            View::Names if taken == "4-name" => self.bend(ctx, Bow::Up),
             View::Names => {
                 if let Some((font, _)) = letterings().next() {
                     self.choose_lettering(ctx, font);

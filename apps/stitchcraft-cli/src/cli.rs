@@ -1078,6 +1078,9 @@ pub struct NamesArgs {
     /// The capitals' height in millimetres, as `stitch lettering --height` takes it.
     #[arg(long, value_name = "MM", value_parser = number)]
     pub height: Option<f64>,
+    /// Bends each name along an arc, as `stitch lettering --bend` does.
+    #[arg(long, value_name = lettering::BEND.takes, value_parser = number, default_value = lettering::BEND.default, allow_hyphen_values = true)]
+    pub bend: f64,
     /// Set a name smaller that the hoop doesn't hold, with the design and the border that go with it. The others keep their size,
     /// and the report says which are smaller.
     #[arg(long)]

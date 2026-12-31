@@ -854,6 +854,11 @@ Options:
       --height <MM>
           The capitals' height in millimetres, as `stitch lettering --height` takes it
 
+      --bend <DEGREES>
+          Bends each name along an arc, as `stitch lettering --bend` does
+          
+          [default: 0]
+
       --fit
           Set a name smaller that the hoop doesn't hold, with the design and the border that go with it. The others keep their size, and the report says which are smaller
 

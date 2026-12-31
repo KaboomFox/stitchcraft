@@ -27,8 +27,63 @@ pub struct Programs {
 pub enum Design {
     /// A picture or a drawing.
     File(PathBuf),
-    /// Words, and the lettering's folder in [`Programs::fonts`].
-    Words(String, &'static str),
+    /// Words, and the letters they are set in.
+    Words(String, Face),
+}
+
+/// How words are bent.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Bow {
+    /// Not at all.
+    #[default]
+    Straight,
+    /// As an arch, over a picture.
+    Up,
+    /// As a bowl, under one.
+    Down,
+}
+
+impl Bow {
+    /// Each with what a person reads on its button.
+    pub const ALL: [(Bow, &'static str); 3] = [(Bow::Straight, "Straight"), (Bow::Up, "Arched up"), (Bow::Down, "Arched down")];
+
+    /// What `stitch` is asked for it: a third of a circle, which reads as a curve in words of any length.
+    pub fn asked(self) -> Option<&'static str> {
+        match self {
+            Bow::Straight => None,
+            Bow::Up => Some("--bend=120"),
+            Bow::Down => Some("--bend=-120"),
+        }
+    }
+
+    /// Its name in a work that is kept.
+    pub fn kept(self) -> &'static str {
+        match self {
+            Bow::Straight => "straight",
+            Bow::Up => "up",
+            Bow::Down => "down",
+        }
+    }
+
+    /// The one kept as `name`.
+    pub fn read(name: &str) -> Option<Bow> {
+        Bow::ALL.into_iter().map(|(bow, _)| bow).find(|bow| bow.kept() == name)
+    }
+}
+
+/// The letters that words are set in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Face {
+    /// The lettering's folder in [`Programs::fonts`].
+    pub font: &'static str,
+    pub bow: Bow,
+}
+
+impl From<&'static str> for Face {
+    /// The font `font`, straight.
+    fn from(font: &'static str) -> Face {
+        Face { font, bow: Bow::Straight }
+    }
 }
 
 /// The letterings a person chooses from: the font's folder, and what the app calls it.
@@ -177,7 +232,7 @@ impl Programs {
         match (design, border) {
             (Design::File(file), None) => self.sew_file(file, machine, turn, size, (None, cloth)),
             (Design::File(file), border) if sized_with_its_border(design) => self.sew_file(file, machine, turn, size, (border, cloth)),
-            (Design::Words(text, font), None) => self.set(text, font, machine, turn, size),
+            (Design::Words(text, face), None) => self.set(text, *face, machine, turn, size),
             (_, Some(border)) => self.in_a_border(design, machine, turn, size, border),
         }
         .map_err(|trouble| match design {
@@ -189,11 +244,11 @@ impl Programs {
         })
     }
 
-    /// `text` set in the font `font`, as [`Programs::sew`] says.
-    fn set(&self, text: &str, font: &str, machine: &Machine, turn: u16, height: Option<f32>) -> Result<Sewn, Trouble> {
-        match self.letter(text, font, machine, turn, height) {
+    /// `text` set in `face`, as [`Programs::sew`] says.
+    fn set(&self, text: &str, face: Face, machine: &Machine, turn: u16, height: Option<f32>) -> Result<Sewn, Trouble> {
+        match self.letter(text, face, machine, turn, height) {
             // Words too long at the smallest their font sews at may still lie along the hoop.
-            Err(trouble) if trouble.is_too_large() => self.letter(text, font, machine, (turn + 90) % 360, height),
+            Err(trouble) if trouble.is_too_large() => self.letter(text, face, machine, (turn + 90) % 360, height),
             sewn => sewn,
         }
     }
@@ -202,11 +257,11 @@ impl Programs {
     fn in_a_border(&self, design: &Design, machine: &Machine, turn: u16, size: Option<f32>, border: Border) -> Result<Sewn, Trouble> {
         let inside = |room: [f32; 2]| match design {
             Design::File(file) => self.finished(file, (machine, room), turn, size),
-            Design::Words(text, font) => {
-                let sewn = self.set(text, font, machine, turn, size)?;
+            Design::Words(text, face) => {
+                let sewn = self.set(text, *face, machine, turn, size)?;
                 let times = filling(sewn.size, room) / longer(sewn.size);
                 // Set again they lie as they do now, though smaller they might fit across the hoop.
-                if times < 1.0 { self.letter(text, font, machine, sewn.turn, Some(sewn.asked(times, room))) } else { Ok(sewn) }
+                if times < 1.0 { self.letter(text, *face, machine, sewn.turn, Some(sewn.asked(times, room))) } else { Ok(sewn) }
             }
         };
         // `stitch convert` leaves the stitches as they are, so whether the border still fits is seen here. A circle's corners say how much
@@ -237,10 +292,11 @@ impl Programs {
         Ok(Sewn { whole: sewn.whole, sizes, nameless: sewn.nameless, turn: sewn.turn, letters: sewn.letters, trims, planned, ..made })
     }
 
-    /// `text` set in the font `font`, its capitals `height` millimetres tall, or as tall as the hoop holds.
-    pub fn letter(&self, text: &str, font: &str, machine: &Machine, turn: u16, height: Option<f32>) -> Result<Sewn, Trouble> {
-        let (font, height) = (self.fonts.join(font), height.map(|height| format!("{height:.2}")));
+    /// `text` set in `face`, its capitals `height` millimetres tall, or as tall as the hoop holds.
+    pub fn letter(&self, text: &str, face: Face, machine: &Machine, turn: u16, height: Option<f32>) -> Result<Sewn, Trouble> {
+        let (font, height) = (self.fonts.join(face.font), height.map(|height| format!("{height:.2}")));
         let mut words = [OsStr::new("--font"), font.as_os_str(), OsStr::new("--fit")].to_vec();
+        words.extend(face.bow.asked().map(OsStr::new));
         if let Some(height) = &height {
             words.extend([OsStr::new("--height"), OsStr::new(height)]);
         }
@@ -920,8 +976,14 @@ mod tests {
             trims: true,
             spools: Vec::new(),
         };
-        let words = missing.sew(&Design::Words("Anna".into(), "a_font"), &machine, 0, None).unwrap_err();
+        let words = missing.sew(&Design::Words("Anna".into(), "a_font".into()), &machine, 0, None).unwrap_err();
         assert!(words.plain == UNLETTERED && words.details.contains("no/such/program"));
+    }
+
+    #[test]
+    fn a_bend_is_asked_for_and_kept_by_its_name() {
+        assert_eq!(Bow::ALL.map(|(bow, _)| bow.asked()), [None, Some("--bend=120"), Some("--bend=-120")]);
+        assert!(Bow::ALL.iter().all(|(bow, _)| Bow::read(bow.kept()) == Some(*bow)) && Bow::read("sideways").is_none());
     }
 
     #[test]
@@ -969,7 +1031,7 @@ mod tests {
     #[test]
     fn only_a_planned_design_is_asked_for_as_large_as_its_patch() {
         let file = |name: &str| Design::File(name.into());
-        let designs = [file("a.png"), file("a.svg"), file("a.pes"), Design::Words("Rose".into(), "a-font")];
+        let designs = [file("a.png"), file("a.svg"), file("a.pes"), Design::Words("Rose".into(), "a-font".into())];
         assert_eq!(designs.map(|design| sized_with_its_border(&design)), [true, true, false, false]);
     }
 
