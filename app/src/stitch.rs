@@ -36,6 +36,72 @@ pub fn letterings() -> impl Iterator<Item = (&'static str, &'static str)> {
     include_str!("../letterings.txt").lines().filter(|line| !line.starts_with('#')).filter_map(|line| line.split_once(' '))
 }
 
+/// The shape of a patch's border.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Edge {
+    /// Along the design's own outline.
+    AroundIt,
+    /// A circle.
+    Circle,
+    /// A rectangle.
+    Square,
+}
+
+impl Edge {
+    /// Each with what a person reads on its button.
+    pub const ALL: [(Edge, &'static str); 3] = [(Edge::AroundIt, "Around it"), (Edge::Circle, "Circle"), (Edge::Square, "Square")];
+}
+
+/// The border that makes a design a patch.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Border {
+    /// Its shape.
+    pub edge: Edge,
+    /// Whether a piece of fabric lies under the design, which the machine first shows the place of and then holds: an appliqué. It stops after each.
+    pub fabric: bool,
+}
+
+impl Border {
+    /// A border of this shape, without fabric.
+    pub const fn of(edge: Edge) -> Border {
+        Border { edge, fabric: false }
+    }
+
+    /// What `--patch` of `stitch` is told.
+    pub fn asked(self) -> String {
+        let edge = match self.edge {
+            Edge::AroundIt => "outline",
+            Edge::Circle => "circle",
+            Edge::Square => "rectangle",
+        };
+        if self.fabric { format!("{edge},fabric") } else { edge.to_string() }
+    }
+
+    /// The border that [`Border::asked`] wrote.
+    pub fn read(asked: &str) -> Option<Border> {
+        let every = Edge::ALL.into_iter().flat_map(|(edge, _)| [false, true].map(|fabric| Border { edge, fabric }));
+        every.into_iter().find(|border| border.asked() == asked)
+    }
+
+    /// The room inside a border as large as `hoop`. A circle has a square's: whatever fits that has its corners inside the circle.
+    pub fn room(self, hoop: [f32; 2]) -> [f32; 2] {
+        let [across, down] = hoop.map(|side| side - TAKEN);
+        match self.edge {
+            Edge::Circle => [across.min(down) * std::f32::consts::FRAC_1_SQRT_2; 2],
+            Edge::AroundIt | Edge::Square => [across, down],
+        }
+    }
+}
+
+/// What a border takes of a hoop's side, in millimetres: on each side the 4 it is wide and the 1.5 it lies away, as `stitch` makes it.
+const TAKEN: f32 = 11.0;
+
+/// Whether the size that `design` is asked for is all of the patch's: a picture and a drawing are planned with their border. A finished file's
+/// and words' is what is inside it, since the border goes round their stitches.
+pub fn sized_with_its_border(design: &Design) -> bool {
+    matches!(design, Design::File(file) if matches!(kind(file), Kind::Picture | Kind::Drawing))
+}
+
 impl Programs {
     /// The programs beside the app, or the ones `STITCHCRAFT_STITCH` and `STITCHCRAFT_VECTORCRAFT` name, for whoever works on the app.
     /// `STITCHCRAFT_FONTS` names the folder of fonts, as it does for `stitch`.
@@ -54,7 +120,7 @@ impl Programs {
     }
 
     /// Runs the command `name` of `stitch` with `words` and gives the report it writes to `report`.
-    fn run(&self, name: &str, words: &[&OsStr], report: &Path) -> Result<Value, Trouble> {
+    pub fn run(&self, name: &str, words: &[&OsStr], report: &Path) -> Result<Value, Trouble> {
         let mut command = Command::new(&self.stitch);
         command.arg(name).arg("--report").arg(report).args(words);
         #[cfg(windows)]
@@ -99,23 +165,75 @@ impl Programs {
     /// capitals, in millimetres. Without a size a picture is as large as the hoop holds, a drawing as large as it is drawn, and
     /// words as large as their font is made for. What doesn't fit is made as large as the hoop holds.
     pub fn sew(&self, design: &Design, machine: &Machine, turn: u16, size: Option<f32>) -> Result<Sewn, Trouble> {
-        match design {
-            Design::File(design) => self.sew_file(design, machine, turn, size),
-            Design::Words(text, font) => match self.letter(text, font, machine, turn, size) {
-                // Words too long at the smallest their font sews at may still lie along the hoop.
-                Err(trouble) if trouble.is_too_large() => self.letter(text, font, machine, (turn + 90) % 360, size),
-                sewn => sewn,
-            },
+        self.sew_with(design, machine, turn, size, None)
+    }
+
+    /// [`Programs::sew`], with a border that makes the design a patch. `size` counts it where [`sized_with_its_border`] says so.
+    pub fn sew_with(&self, design: &Design, machine: &Machine, turn: u16, size: Option<f32>, border: Option<Border>) -> Result<Sewn, Trouble> {
+        match (design, border) {
+            (Design::File(file), None) => self.sew_file(file, machine, turn, size, None),
+            (Design::File(file), border) if sized_with_its_border(design) => self.sew_file(file, machine, turn, size, border),
+            (Design::Words(text, font), None) => self.set(text, font, machine, turn, size),
+            (_, Some(border)) => self.in_a_border(design, machine, turn, size, border),
         }
         .map_err(|trouble| match design {
+            _ if border.is_some() && trouble.is_too_large() => Trouble { plain: NO_ROOM_FOR_BORDER, ..trouble },
             Design::Words(..) if trouble.is_too_large() => Trouble { plain: TOO_LONG, ..trouble },
             Design::Words(..) if trouble.plain == UNOPENED => Trouble { plain: UNLETTERED, ..trouble },
             _ => trouble,
         })
     }
 
+    /// `text` set in the font `font`, as [`Programs::sew`] says.
+    fn set(&self, text: &str, font: &str, machine: &Machine, turn: u16, height: Option<f32>) -> Result<Sewn, Trouble> {
+        match self.letter(text, font, machine, turn, height) {
+            // Words too long at the smallest their font sews at may still lie along the hoop.
+            Err(trouble) if trouble.is_too_large() => self.letter(text, font, machine, (turn + 90) % 360, height),
+            sewn => sewn,
+        }
+    }
+
+    /// Words or a finished `design`, with `border` round its stitches: what is inside is made as much smaller as the border needs.
+    fn in_a_border(&self, design: &Design, machine: &Machine, turn: u16, size: Option<f32>, border: Border) -> Result<Sewn, Trouble> {
+        let inside = |room: [f32; 2]| match design {
+            Design::File(file) => self.finished(file, (machine, room), turn, size),
+            Design::Words(text, font) => {
+                let sewn = self.set(text, font, machine, turn, size)?;
+                let times = filling(sewn.size, room) / longer(sewn.size);
+                // Set again they lie as they do now, though smaller they might fit across the hoop.
+                if times < 1.0 { self.letter(text, font, machine, sewn.turn, Some(sewn.asked(times, room))) } else { Ok(sewn) }
+            }
+        };
+        // `stitch convert` leaves the stitches as they are, so whether the border still fits is seen here. A circle's corners say how much
+        // smaller what is inside has to be.
+        let sewn = inside(machine.hoop.map(|side| side - TAKEN))?;
+        let size = sewn.size;
+        let made = self.bordered(sewn, machine, border)?;
+        let Some(times) = smaller(made.size, machine.hoop) else { return Ok(made) };
+        let made = self.bordered(inside(size.map(|side| side * times + 1.0))?, machine, border)?;
+        if smaller(made.size, machine.hoop).is_none() {
+            return Ok(made);
+        }
+        let [across, down] = made.size;
+        Err(Trouble::of(TOO_LARGE, &format!("{TOO_LARGE}: {across} × {down} mm with its border")))
+    }
+
+    /// `sewn` with `border` round its stitches.
+    fn bordered(&self, sewn: Sewn, machine: &Machine, border: Border) -> Result<Sewn, Trouble> {
+        let folder = folder()?;
+        let file = folder.path().join("inside").with_extension(&machine.extension);
+        std::fs::write(&file, &sewn.file).map_err(|error| Trouble::of("", &error.to_string()))?;
+        let made = self.write("convert", machine, 0, &[file.as_os_str(), OsStr::new("--patch"), OsStr::new(&border.asked())], &[])?;
+        // The border is as wide round a design of any size.
+        let (now, own) = (longer(made.size), longer(sewn.size));
+        let sizes = sewn.sizes.map(|sizes| sizes.map(|size| (now - TAKEN) * size / own + TAKEN));
+        let trims = made.trims.max(sewn.trims);
+        let planned = Planned { trims, ..made.planned };
+        Ok(Sewn { whole: sewn.whole, sizes, nameless: sewn.nameless, turn: sewn.turn, letters: sewn.letters, trims, planned, ..made })
+    }
+
     /// `text` set in the font `font`, its capitals `height` millimetres tall, or as tall as the hoop holds.
-    fn letter(&self, text: &str, font: &str, machine: &Machine, turn: u16, height: Option<f32>) -> Result<Sewn, Trouble> {
+    pub fn letter(&self, text: &str, font: &str, machine: &Machine, turn: u16, height: Option<f32>) -> Result<Sewn, Trouble> {
         let (font, height) = (self.fonts.join(font), height.map(|height| format!("{height:.2}")));
         let mut words = [OsStr::new("--font"), font.as_os_str(), OsStr::new("--fit")].to_vec();
         if let Some(height) = &height {
@@ -125,25 +243,57 @@ impl Programs {
         self.write("lettering", machine, turn, &words, &[OsStr::new("--"), OsStr::new(text)])
     }
 
+    /// The design in the machine file `design`, which a person bought or made elsewhere. Its stitches are those it has, so it is turned
+    /// to fit the `room` it has in the hoop, and made larger or smaller by no more than they allow.
+    fn finished(&self, design: &Path, (machine, room): (&Machine, [f32; 2]), turn: u16, size: Option<f32>) -> Result<Sewn, Trouble> {
+        let made = |turn: u16, more: &[String]| {
+            let words: Vec<&OsStr> = std::iter::once(design.as_os_str()).chain(more.iter().map(OsStr::new)).collect();
+            self.write("convert", machine, turn, &words, &[])
+        };
+        let as_it_is = made(turn, &[])?;
+        let own = longer(as_it_is.size);
+        let Some((on_its_side, times)) = fitted(as_it_is.size, room, size) else {
+            let [across, down] = as_it_is.size;
+            return Err(Trouble::of(TOO_LARGE, &format!("{TOO_LARGE}: {across} × {down} mm")));
+        };
+        let turn = if on_its_side { (turn + 90) % 360 } else { turn };
+        let mut more = Vec::new();
+        if (times - 1.0).abs() > 0.002 {
+            // Down, so that a design as large as the hoop's room isn't rounded out of it.
+            more.push(format!("--scale={:.1}", ((times * 1000.0 + 0.01).floor() / 10.0).max(FINISHED[0] * 100.0)));
+        }
+        let sewn = if more.is_empty() && turn == as_it_is.turn { as_it_is } else { made(turn, &more)? };
+        Ok(Sewn { whole: Some(longer(sewn.size)), sizes: Some(FINISHED.map(|times| own * times)), ..sewn })
+    }
+
     /// The design in the file `design`, as [`Programs::sew`] says.
-    fn sew_file(&self, design: &Path, machine: &Machine, turn: u16, size: Option<f32>) -> Result<Sewn, Trouble> {
+    fn sew_file(&self, design: &Path, machine: &Machine, turn: u16, size: Option<f32>, border: Option<Border>) -> Result<Sewn, Trouble> {
+        match kind(design) {
+            Kind::Finished => return self.finished(design, (machine, machine.hoop), turn, size),
+            Kind::Unread => return Err(Trouble { plain: UNREAD, details: design.display().to_string() }),
+            Kind::Picture | Kind::Drawing => {}
+        }
         let asked = size.map(|size| format!("{size:.1}"));
-        let sewn = match self.plan(design, machine, turn, asked.as_deref()) {
-            Err(trouble) if trouble.is_too_large() => self.plan(design, machine, turn, Some("hoop")).map(|sewn| (sewn, None)),
+        let sewn = match self.plan(design, machine, turn, asked.as_deref(), border) {
+            Err(trouble) if trouble.is_too_large() => self.plan(design, machine, turn, Some("hoop"), border).map(|sewn| (sewn, None)),
             sewn => sewn.map(|sewn| (sewn, size)),
         };
-        // A picture's border isn't drawn, so what it was given counts.
-        sewn.map(|(sewn, size)| if is_picture(design) { Sewn { whole: size, ..sewn } } else { sewn })
+        // The paper round a picture isn't sewn, so what it was given counts. A patch is as large as was asked.
+        sewn.map(|(sewn, size)| if is_picture(design) && border.is_none() { Sewn { whole: size, ..sewn } } else { sewn })
     }
 
     /// `design` planned once, with `size` as `--size` takes it.
-    fn plan(&self, design: &Path, machine: &Machine, turn: u16, size: Option<&str>) -> Result<Sewn, Trouble> {
+    fn plan(&self, design: &Path, machine: &Machine, turn: u16, size: Option<&str>, border: Option<Border>) -> Result<Sewn, Trouble> {
         let mut words = [design.as_os_str(), OsStr::new("--auto")].to_vec();
         if is_picture(design) {
             words.extend([OsStr::new("--vectorcraft-cli"), self.vectorcraft.as_os_str()]);
         }
         if let Some(size) = size {
             words.extend([OsStr::new("--size"), OsStr::new(size)]);
+        }
+        let border = border.map(Border::asked);
+        if let Some(border) = &border {
+            words.extend([OsStr::new("--patch"), OsStr::new(border)]);
         }
         self.write("plan", machine, turn, &words, &[])
     }
@@ -174,7 +324,7 @@ impl Programs {
         std::fs::write(&planned, &sewn.planned.file).map_err(|error| Trouble::of("", &error.to_string()))?;
         // Each thread is told by its places, for the file knows the machine's threads and not the design's own.
         let threads = sewn.planned.threads.iter().flat_map(|thread| {
-            let to = changed(thread.rgb, changes);
+            let to = as_asked(after(thread.rgb, changes));
             thread.places.iter().flat_map(move |place| ["--thread".to_string(), format!("{place}={to}")])
         });
         let (threads, picture) = (threads.collect::<Vec<_>>(), at("coloured.png"));
@@ -218,26 +368,55 @@ fn shade(rgb: [u8; 3]) -> (bool, i32, i32) {
     (true, (sixth + 15).rem_euclid(360) / 30, -light)
 }
 
+/// How many times as large what is inside a border has to be for `hoop` to hold a patch of this `size`. None when it does.
+fn smaller(size: [f32; 2], hoop: [f32; 2]) -> Option<f32> {
+    let ([wide, tall], [across, down]) = (size, hoop);
+    let times = |room: f32, side: f32| (room - 1.0 - TAKEN) / (side - TAKEN).max(0.1);
+    (wide > across || tall > down).then(|| times(across, wide).min(times(down, tall)))
+}
+
+/// Whether a finished design so large is turned on its side to fit `hoop`, and how many times as large it sews when its longer side is to
+/// be `wanted` millimetres. None when it doesn't fit even as small as its stitches allow.
+fn fitted([across, down]: [f32; 2], hoop: [f32; 2], wanted: Option<f32>) -> Option<(bool, f32)> {
+    let own = longer([across, down]);
+    let [upright, on_its_side] = [[across, down], [down, across]].map(|size| filling(size, hoop) / own);
+    let turned = upright < 1.0 && on_its_side > upright;
+    let room = if turned { on_its_side } else { upright };
+    let [least, greatest] = FINISHED;
+    (room >= least).then(|| (turned, wanted.map_or(1.0, |wanted| wanted / own).clamp(least, greatest.min(room))))
+}
+
 /// The bytes of the file at `path`.
-fn read(path: &Path) -> Result<Vec<u8>, Trouble> {
+pub fn read(path: &Path) -> Result<Vec<u8>, Trouble> {
     std::fs::read(path).map_err(|error| Trouble::of("", &error.to_string()))
 }
 
 /// What is said of a report without something the app shows.
-fn lacking() -> Trouble {
+pub fn lacking() -> Trouble {
     Trouble::of("", "the report lacks something")
 }
 
-/// What `changes`, made in turn, leave of the thread `rgb`, as `--thread` takes it.
-fn changed(rgb: [u8; 3], changes: &[Change]) -> String {
-    let (mut now, mut named) = (rgb, None);
-    for Change { from, to } in changes {
-        if now == *from {
-            (now, named) = (to.rgb, Some(to));
-        }
-    }
-    let [red, green, blue] = now;
-    named.and_then(|to| to.named.clone()).unwrap_or_else(|| format!("#{red:02x}{green:02x}{blue:02x}"))
+/// The thread that `changes`, made in turn, leave in the place of `rgb`: its colour, and the spool picked if one was.
+pub fn after(rgb: [u8; 3], changes: &[Change]) -> ([u8; 3], Option<&Spool>) {
+    changes.iter().fold((rgb, None), |(now, spool), Change { from, to }| if now == *from { (to.rgb, Some(to)) } else { (now, spool) })
+}
+
+/// The thread `rgb`, or `spool` if one was picked, as `--thread` takes it.
+pub fn as_asked((rgb, spool): ([u8; 3], Option<&Spool>)) -> String {
+    let [red, green, blue] = rgb;
+    spool.and_then(|spool| spool.named.clone()).unwrap_or_else(|| format!("#{red:02x}{green:02x}{blue:02x}"))
+}
+
+/// The longer of 2 sides.
+pub fn longer(size: [f32; 2]) -> f32 {
+    size.into_iter().fold(0.0, f32::max)
+}
+
+/// The longer side of a picture with the proportions of `size` that fills `hoop`, but for the half millimetre `stitch` leaves on each side.
+pub fn filling(size: [f32; 2], hoop: [f32; 2]) -> f32 {
+    let [width, height] = size.map(|side| side.max(0.1));
+    let [across, down] = hoop.map(|side| side - 1.0);
+    longer(size) * (across / width).min(down / height)
 }
 
 /// Another thread that a person picked.
@@ -261,14 +440,40 @@ pub struct Spool {
 }
 
 /// A folder for the files of one run, which goes with it.
-fn folder() -> Result<tempfile::TempDir, Trouble> {
+pub fn folder() -> Result<tempfile::TempDir, Trouble> {
     tempfile::tempdir().map_err(|error| Trouble::of("", &error.to_string()))
 }
 
-/// Whether `design` is a picture, which is traced, by its extension.
-pub fn is_picture(design: &Path) -> bool {
+/// What a file is, by its extension.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    /// A picture, which is traced.
+    Picture,
+    /// A design as a machine sews it.
+    Finished,
+    /// One in a format `stitch` doesn't read. Who sells designs packs each in several formats.
+    Unread,
+    /// A drawing, and whatever else `stitch plan` is given.
+    Drawing,
+}
+
+/// What the file `design` is.
+pub fn kind(design: &Path) -> Kind {
     let extension = design.extension().and_then(OsStr::to_str).unwrap_or_default().to_ascii_lowercase();
-    ["png", "jpg", "jpeg"].contains(&extension.as_str())
+    match extension.as_str() {
+        "png" | "jpg" | "jpeg" => Kind::Picture,
+        "pes" | "pec" | "dst" | "jef" | "exp" | "vp3" => Kind::Finished,
+        "xxx" | "hus" | "vip" | "sew" | "u01" | "art" | "emb" => Kind::Unread,
+        _ => Kind::Drawing,
+    }
+}
+
+/// The endings of the files a person can open.
+pub const OPENED: [&str; 10] = ["png", "jpg", "jpeg", "svg", "pes", "pec", "dst", "jef", "exp", "vp3"];
+
+/// Whether `design` is a picture, which is traced.
+pub fn is_picture(design: &Path) -> bool {
+    kind(design) == Kind::Picture
 }
 
 /// A machine with one of its hoops.
@@ -349,6 +554,10 @@ pub struct Sewn {
     pub size: [f32; 2],
     /// The longer side of all of it, with a border that isn't sewn: what `--size` is given. Not known of a picture that fills the hoop.
     pub whole: Option<f32>,
+    /// Of a design that came as a machine file, the least and the greatest longer side its stitches allow.
+    pub sizes: Option<[f32; 2]>,
+    /// Whether its file names no thread, so that its colours are made up.
+    pub nameless: bool,
     /// How far it was turned to the right, in degrees.
     pub turn: u16,
     /// Of words, how tall their letters are.
@@ -364,6 +573,14 @@ pub struct Sewn {
 }
 
 impl Sewn {
+    /// What `stitch` is told so that the design sews `times` as large in `hoop`: of words the letters' height, which their font keeps
+    /// between 2 heights, and of anything else the size of all of it, whose border grows and shrinks with what is sewn. A picture
+    /// given no size fills the hoop, border and all.
+    pub fn asked(&self, times: f32, hoop: [f32; 2]) -> f32 {
+        let whole = self.whole.unwrap_or_else(|| filling(self.size, hoop));
+        self.letters.map_or(whole * times, |Letters { height, heights: [least, greatest], .. }| (height * times).min(greatest).max(least))
+    }
+
     /// This design as `now`, the file of it in other threads, has it. A DST file doesn't say where a thread is cut, so of the cuts
     /// counted in it and those planned the more are taken.
     fn in_threads_of(self, now: Sewn) -> Sewn {
@@ -371,8 +588,9 @@ impl Sewn {
         Sewn { file: now.file, picture: now.picture, threads: now.threads, trims, ..self }
     }
 
-    fn read(report: &Value, file: Vec<u8>, picture: &[u8]) -> Option<Sewn> {
+    pub fn read(report: &Value, file: Vec<u8>, picture: &[u8]) -> Option<Sewn> {
         let number = |key: &str| report.get(key).and_then(Value::as_u64);
+        let said = |code: &str| items(report, "diagnostics").iter().any(|said| said.get("code").and_then(Value::as_str) == Some(code));
         let mut threads: Vec<Thread> = Vec::new();
         for (place, thread) in (1..).zip(items(report, "threads")) {
             // A stop keeps the thread that is on the machine.
@@ -388,11 +606,13 @@ impl Sewn {
             file,
             picture: Picture::read(picture)?,
             size: pair(report.get("size_mm")?)?,
+            sizes: None,
+            nameless: said(NAMELESS),
             turn: 0,
             letters: number_of(report, "height_mm").zip(report.get("heights_mm").and_then(pair)).map(|(height, heights)| Letters {
                 height,
                 heights,
-                lacking: items(report, "diagnostics").iter().any(|said| said.get("code").and_then(Value::as_str) == Some(NO_GLYPH)),
+                lacking: said(NO_GLYPH),
             }),
             whole: report.get("drawn_mm").and_then(pair).map(|[across, down]| across.max(down)),
             stitches: number("stitches")?,
@@ -421,8 +641,18 @@ impl Picture {
         Picture { size: [down, across], rgba }
     }
 
+    /// It as a PNG file.
+    pub fn png(&self) -> Option<Vec<u8>> {
+        let [width, height] = self.size.map(u32::try_from);
+        let mut file = Vec::new();
+        let mut encoder = png::Encoder::new(&mut file, width.ok()?, height.ok()?);
+        encoder.set_color(png::ColorType::Rgba);
+        encoder.write_header().ok()?.write_image_data(&self.rgba).ok()?;
+        Some(file)
+    }
+
     /// The PNG `bytes`, as `stitch` writes it: 8 bits a channel, with or without alpha.
-    fn read(bytes: &[u8]) -> Option<Picture> {
+    pub fn read(bytes: &[u8]) -> Option<Picture> {
         let mut reader = png::Decoder::new(std::io::Cursor::new(bytes)).read_info().ok()?;
         let mut pixels = vec![0; reader.output_buffer_size()?];
         let frame = reader.next_frame(&mut pixels).ok()?;
@@ -436,16 +666,25 @@ impl Picture {
     }
 }
 
+/// How many times as large a finished design may sew: `stitch convert --scale` takes no other.
+const FINISHED: [f32; 2] = [0.9, 1.1];
 /// `stitch`'s code for a design that doesn't fit the hoop.
 const TOO_LARGE: &str = "SC-E0701";
 /// Its code for characters a font lacks.
 const NO_GLYPH: &str = "SC-W1107";
+/// Its code for a file that names no thread, whose colours are made up.
+const NAMELESS: &str = "SC-W0604";
 /// What is said of a file that can't be sewn, for whatever reason.
 const UNOPENED: &str = "StitchCraft couldn't open this one. Try another picture, or save this one again as a PNG or JPEG file.";
+/// What is said of a machine file in a format that isn't read.
+const UNREAD: &str = "StitchCraft can't read this kind of file yet. If you bought the design, look in its folder for the same one ending in PES, DST, JEF, EXP or VP3.";
 /// What is said of words that can't be sewn.
 const UNLETTERED: &str = "StitchCraft couldn't sew these words in these letters. Go back and choose other letters.";
 /// What is said of words too long for the hoop.
-const TOO_LONG: &str = "These words are too long for your hoop in these letters. Go back and choose Tiny, or put the words on more lines.";
+pub const TOO_LONG: &str = "These words are too long for your hoop in these letters. Go back and choose Tiny, or put the words on more lines.";
+
+/// What is said when a hoop holds the design and not the border round it.
+const NO_ROOM_FOR_BORDER: &str = "Your hoop has no room for this border. Try another one, or choose a bigger hoop.";
 
 /// Why something didn't work.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -597,6 +836,49 @@ mod tests {
     }
 
     #[test]
+    fn a_finished_design_fits_as_it_is_or_turned_or_a_little_smaller() {
+        let hoop = [130.0, 180.0];
+        assert_eq!(fitted([100.0, 100.0], hoop, None), Some((false, 1.0)));
+        // As large as is asked for, and no more than a tenth.
+        assert_eq!(fitted([100.0, 100.0], hoop, Some(105.0)), Some((false, 1.05)));
+        assert_eq!([Some(150.0), Some(20.0)].map(|size| fitted([100.0, 100.0], hoop, size)), [Some((false, 1.1)), Some((false, 0.9))]);
+        assert_eq!(fitted([170.0, 100.0], hoop, None), Some((true, 1.0)), "it lies along the hoop");
+        assert_eq!(fitted([129.0, 189.0], hoop, None), Some((false, 179.0 / 189.0)));
+        assert_eq!(fitted([200.0, 200.0], hoop, None), None);
+    }
+
+    #[test]
+    fn what_is_inside_a_border_gets_smaller_when_the_hoop_does_not_hold_the_patch() {
+        let hoop = [130.0, 180.0];
+        assert_eq!([[130.0, 130.0], [100.0, 180.0]].map(|size| smaller(size, hoop)), [None, None]);
+        // A circle 131 mm across is 120 without the border, and 118 fit.
+        assert_eq!(smaller([131.0, 131.0], hoop), Some(118.0 / 120.0));
+        assert_eq!(smaller([100.0, 191.0], hoop), Some(168.0 / 180.0));
+    }
+
+    #[test]
+    fn a_border_is_asked_for_by_its_shape_and_with_its_fabric() {
+        assert_eq!(Edge::ALL.map(|(edge, _)| Border::of(edge).asked()), ["outline", "circle", "rectangle"]);
+        assert_eq!(Border { fabric: true, ..Border::of(Edge::Circle) }.asked(), "circle,fabric");
+    }
+
+    #[test]
+    fn only_a_planned_design_is_asked_for_as_large_as_its_patch() {
+        let file = |name: &str| Design::File(name.into());
+        let designs = [file("a.png"), file("a.svg"), file("a.pes"), Design::Words("Rose".into(), "a-font")];
+        assert_eq!(designs.map(|design| sized_with_its_border(&design)), [true, true, false, false]);
+    }
+
+    #[test]
+    fn a_file_is_told_by_its_ending_and_every_one_that_is_offered_opens() {
+        assert_eq!(
+            ["a.JPG", "a.Pes", "a.vp3", "a.hus", "a.svg", "a"].map(|name| kind(Path::new(name))),
+            [Kind::Picture, Kind::Finished, Kind::Finished, Kind::Unread, Kind::Drawing, Kind::Drawing]
+        );
+        assert!(OPENED.iter().all(|ending| kind(Path::new(&format!("a.{ending}"))) != Kind::Unread));
+    }
+
+    #[test]
     fn a_picture_is_told_by_its_extension() {
         assert!(is_picture(Path::new("a.JPG")) && is_picture(Path::new("b.png")) && !is_picture(Path::new("c.svg")));
     }
@@ -606,8 +888,8 @@ mod tests {
         let spool = |rgb: [u8; 3], named: Option<&str>| Spool { rgb, name: "Pink".to_string(), named: named.map(str::to_string) };
         let changes = [Change { from: [1, 2, 3], to: spool([9, 9, 9], Some("Pink")) }, Change { from: [9, 9, 9], to: spool([10, 11, 12], None) }];
         // The second of 2 threads of a name is told by its colour.
-        assert_eq!([changed([1, 2, 3], &changes[..1]), changed([1, 2, 3], &changes)], ["Pink", "#0a0b0c"]);
-        assert_eq!(changed([255, 0, 128], &changes), "#ff0080");
+        assert_eq!([as_asked(after([1, 2, 3], &changes[..1])), as_asked(after([1, 2, 3], &changes))], ["Pink", "#0a0b0c"]);
+        assert_eq!(as_asked(after([255, 0, 128], &changes)), "#ff0080");
     }
 
     #[test]

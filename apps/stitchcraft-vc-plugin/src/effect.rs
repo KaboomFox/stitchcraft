@@ -127,13 +127,13 @@ mod tests {
         let exact = params(Family::Satin, &[(stitchcraft_vectorcraft::PREVIEW_LEVEL, json!("exact"))]);
         for mm in [2.0, 3.0, 6.0] {
             let out = sew(Family::Satin, &testing::stroked(&line, points(mm)), &exact).unwrap();
-            // The same object in a document, with the satin effect: what `stitch export` sews of it.
+            // The same object in a document, with the satin effect as it starts: what `stitch export` sews of it.
             let object = json!({
                 "id": 2,
                 "appearance": {
                     "items": [{"kind": "stroke", "width": points(mm), "join": "Miter", "miter_limit": 10, "cap": "Butt",
                                "paint": {"type": "solid", "color": {"model": "rgb", "r": 0, "g": 0, "b": 0}}}],
-                    "effects": [{"id": "plugin.dev.stitchcraft.satin"}]
+                    "effects": [{"id": "plugin.dev.stitchcraft.satin", "params": {"underlay_by_width": true}}]
                 },
                 "kind": {"type": "path", "path": line}
             });

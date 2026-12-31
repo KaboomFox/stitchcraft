@@ -50,7 +50,7 @@ use crate::document::quoted;
 use crate::effect::{followed, refused_plugin};
 use crate::geometry::{self, Unusable};
 use crate::values::settings;
-use crate::wire::{EffectStroke, PathData, yes};
+use crate::wire::{EffectStroke, Paint, PathData, yes};
 use crate::{color, effect_id, effect_name};
 
 /// What a filter is given, read.
@@ -120,6 +120,9 @@ pub struct Object {
     pub name: Option<String>,
     #[serde(default)]
     path: Option<PathData>,
+    /// Its fills, bottom first, each as VectorCraft gave it.
+    #[serde(default)]
+    fills: Vec<Box<RawValue>>,
     /// Its strokes, bottom first, each as VectorCraft gave it.
     #[serde(default)]
     strokes: Vec<Box<RawValue>>,
@@ -158,6 +161,19 @@ impl Object {
         let (at, width, join, cap) = followed(&strokes)?;
         let painted: Painted<'_> = serde_json::from_str(self.strokes.get(at)?.get()).ok()?;
         Some(Stroke { width, join, cap, paint: Json::given(painted.paint?) })
+    }
+
+    /// The colours it is painted in, its fills' and then its strokes', bottom first. A gradient or a pattern has none.
+    pub fn colors(&self) -> Vec<Rgb> {
+        // A fill is its paint, and a stroke has one.
+        let fills = self.fills.iter().map(|raw| Some(&**raw));
+        let strokes = self.strokes.iter().map(|raw| serde_json::from_str::<Painted<'_>>(raw.get()).ok()?.paint);
+        fills.chain(strokes).flatten().filter_map(|paint| color::rgb(serde_json::from_str::<Paint>(paint.get()).ok()?.color.as_ref()?)).collect()
+    }
+
+    /// Whether something fills it.
+    pub fn is_filled(&self) -> bool {
+        !self.fills.is_empty()
     }
 
     /// Its effect records, in order; `None` when VectorCraft gave it none, as before 0.15, which keeps no
@@ -592,6 +608,21 @@ mod tests {
         let start = "error SC-E0806: What VectorCraft passed the filter does not read as its plug-in ABI v1 says.";
         assert!(refused(r#"{"objects": [{"type": "path"}]}"#, "{}").starts_with(&format!("{start} Its objects do not read: missing field `id`")));
         assert!(refused(r#"{"objects": []}"#, "7").starts_with(&format!("{start} Its parameters do not read: invalid type: integer `7`")));
+    }
+
+    #[test]
+    fn an_object_s_colours_are_its_fills_and_then_its_strokes_and_a_gradient_has_none() {
+        let solid = |r: f64, g: f64| json!({"type": "solid", "color": {"model": "rgb", "r": r, "g": g, "b": 0.0}});
+        let read = given(
+            &json!([
+                {"id": 1, "fills": [solid(1.0, 0.0), {"type": "gradient"}], "strokes": [{"paint": solid(0.0, 1.0), "width": 1}, {"paint": null, "width": 1}]},
+                {"id": 2, "strokes": [{"paint": solid(0.0, 1.0), "width": 1}]},
+            ]),
+            &json!({"mode": "filter", "bounds": null, "artboard": null}),
+        );
+        let [both, stroked] = read.objects.as_slice() else { panic!("{} objects", read.objects.len()) };
+        assert_eq!((both.colors(), both.is_filled()), (vec![Rgb::new(255, 0, 0), Rgb::new(0, 255, 0)], true));
+        assert_eq!((stroked.colors(), stroked.is_filled()), (vec![Rgb::new(0, 255, 0)], false));
     }
 
     /// A stroke as VectorCraft gives a filter one, of `paint`, `width` points wide.

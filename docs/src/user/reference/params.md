@@ -54,12 +54,12 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | Group | Parameters | Applies to |
 |---|---|---|
 | [Common parameters](params/common.md) | 18 | every stitch type |
-| [Stroke parameters](params/stroke.md) | 1 | Running stitch, Ripple stitch, Zigzag stitch, Manual stitch |
+| [Stroke parameters](params/stroke.md) | 2 | Running stitch, Ripple stitch, Zigzag stitch, Manual stitch |
 | [Running parameters](params/running.md) | 4 | Running stitch, Ripple stitch |
 | [Repeat parameters](params/repeat.md) | 2 | Running stitch, Ripple stitch, Zigzag stitch, Manual stitch |
 | [Ripple parameters](params/ripple.md) | 20 | Ripple stitch |
 | [Zigzag stroke parameters](params/zigzag-stroke.md) | 3 | Zigzag stitch |
-| [Satin parameters](params/satin.md) | 41 | Satin column, E-stitch, S-stitch, Zigzag satin |
+| [Satin parameters](params/satin.md) | 44 | Satin column, E-stitch, S-stitch, Zigzag satin |
 | [Pull parameters](params/pull.md) | 2 | Satin column, E-stitch, S-stitch, Zigzag satin, Tatami fill |
 | [Fill parameters](params/fill.md) | 2 | Tatami fill, Circular fill, Contour fill, Cross stitch, Guided fill, Linear gradient fill, Meander fill, Tartan fill, Legacy fill |
 | [Tatami parameters](params/tatami.md) | 19 | Tatami fill, Contour fill, Meander fill, Circular fill, Guided fill, Linear gradient fill, Tartan fill |
@@ -76,6 +76,8 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | Key | Label | Group |
 |---|---|---|
 | [`angle`](params/tatami.md#angle) | Angle | Tatami parameters |
+| [`applique`](params/satin.md#applique) | Appliqué | Satin parameters |
+| [`applique_inset_mm`](params/satin.md#applique_inset_mm) | Lines inside by | Satin parameters |
 | [`auto_base_bare_percent`](params/auto.md#auto_base_bare_percent) | Most left to the base layer | Auto parameters |
 | [`auto_base_keep_holes`](params/auto.md#auto_base_keep_holes) | Base layer keeps holes | Auto parameters |
 | [`auto_base_layer`](params/auto.md#auto_base_layer) | Base layer | Auto parameters |
@@ -188,6 +190,7 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | [`herringbone_width_mm`](params/tartan.md#herringbone_width_mm) | Herringbone width | Tartan parameters |
 | [`join_style`](params/ripple.md#join_style) | Join style | Ripple parameters |
 | [`join_style`](params/contour.md#join_style) | Join style | Contour parameters |
+| [`keep_stitches`](params/stroke.md#keep_stitches) | Keep every stitch | Stroke parameters |
 | [`line_count`](params/ripple.md#line_count) | Lines | Ripple parameters |
 | [`lock_custom_end`](params/common.md#lock_custom_end) | Custom end lock | Common parameters |
 | [`lock_custom_start`](params/common.md#lock_custom_start) | Custom start lock | Common parameters |
@@ -263,6 +266,7 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | [`ties`](params/common.md#ties) | Lock stitches | Common parameters |
 | [`trim_after`](params/common.md#trim_after) | Trim after | Common parameters |
 | [`turn_stitches`](params/tatami.md#turn_stitches) | Keep turn stitches | Tatami parameters |
+| [`underlay_by_width`](params/satin.md#underlay_by_width) | Underlay by width | Satin parameters |
 | [`underlay_underpath`](params/tatami.md#underlay_underpath) | Underlay underpath | Tatami parameters |
 | [`underlays_first`](params/common.md#underlays_first) | Underlays first | Common parameters |
 | [`underpath`](params/tatami.md#underpath) | Underpath | Tatami parameters |

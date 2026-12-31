@@ -23,7 +23,7 @@ assumes = ["A-PLAN-1"]
 id = "REQ-PLAN-002"
 area = "plan"
 level = "L0"
-statement = "While sewing (the previous movement was a Normal stitch, with no trim since), every stitch of the plan is no longer than the profile maximum and no shorter than the profile minimum, except lock stitches — into or out of a lock point — which are at least 0.2 mm. A machine file rounds the plan's positions to 0.1 mm (REQ-FMT-002)."
+statement = "While sewing (the previous movement was a Normal stitch, with no trim since), every stitch of the plan is no longer than the profile maximum and no shorter than the profile minimum, except lock stitches — into or out of a lock point — which are at least 0.2 mm, and the stitches of a finished design (REQ-RUN-014), which have no shortest length. A machine file rounds the plan's positions to 0.1 mm (REQ-FMT-002)."
 milestone = "M1"
 status = "active"
 assumes = ["A-PLAN-1", "A-PLAN-2"]
@@ -49,7 +49,7 @@ status = "retired"
 id = "REQ-PLAN-005"
 area = "plan"
 level = "L0"
-statement = "While sewing (the previous movement was a Normal stitch, with no trim since), no stitch lands where the needle already is."
+statement = "While sewing (the previous movement was a Normal stitch, with no trim since), no stitch lands where the needle already is, but for one of a finished design (REQ-RUN-014)."
 milestone = "M1"
 status = "active"
 
@@ -274,6 +274,35 @@ statement = "A JEF file, Janome's, has each colour's index in the Janome palette
 rationale = "Most of Janome's home machines read nothing else. The format is published nowhere, so its facts come from 2 public descriptions and an MIT library, and what they don't say is refused."
 milestone = "M11"
 status = "active"
+
+[[req]]
+id = "REQ-FMT-018"
+area = "formats/dst"
+level = "L2"
+statement = "A DST or EXP file names no thread. Its blocks are read as thread 1, thread 2 and so on, each in a made-up colour, 8 of them in turn, none of them black or white, so that 8 threads in a row differ. SC-W0604 says that the colours are made up."
+rationale = "Every thread was black before, and a picture of the design was a black shape. The colours tell its threads apart in a picture and in VectorCraft."
+milestone = "M17"
+status = "active"
+assumes = ["A-FORMATS-1"]
+
+[[req]]
+id = "REQ-FMT-019"
+area = "formats"
+level = "L1"
+statement = "An EXP file, Melco's and BERNINA's, is moves of at most 12.7 mm, jumps, trims and thread changes, with nothing before or after them. A stop is a thread change. A file is read as EXP when each of its records is one of these and one is a command, and a design without a command gets a jump to nowhere so that it is."
+rationale = "BERNINA's home machines call EXP their own type, and people have designs in it. The file has no header, so what it is has to be told from its records."
+milestone = "M11"
+status = "active"
+assumes = ["A-FORMATS-1"]
+
+[[req]]
+id = "REQ-FMT-020"
+area = "formats"
+level = "L1"
+statement = "A VP3 file, Husqvarna Viking's and PFAFF's, has the design's size and middle, and for each thread its colour, its name, where the needle starts and gets to, and its stitches. A jump is a part of the stitch after it, a stop is the same thread again, and the file ends with a trim. Read, a record longer than 25.5 mm is a jump, and a file cut short anywhere is refused."
+rationale = "Machines of both makers read VP3. The newest have VP4 besides, which StitchCraft doesn't write. VP3 is published nowhere, so its facts come from an MIT library."
+milestone = "M11"
+status = "active"
 assumes = ["A-FORMATS-1"]
 
 [[req]]
@@ -375,6 +404,33 @@ level = "L2"
 statement = "A preview can show a part of a design (`Scene::framed`): a box in millimetres from the hoop's centre, with the margin a whole design has round it. The picture is as large as the box and the margin at its scale, and shows there what the picture of the whole design shows. A stitch that crosses its edge is cut there."
 rationale = "A problem in a stitch or 2 can't be seen in a picture of the whole hoop."
 milestone = "M17"
+status = "active"
+
+[[req]]
+id = "REQ-RND-008"
+area = "render"
+level = "L2"
+statement = "A playback (`Playback::of`) is every needle hole of a design in the order the machine sews it, as the picture has them (REQ-RND-001). Each says whether the thread was sewn, carried loose or cut on the way to it, and each thread the machine is given says at which hole it starts. Its page is one HTML file that holds the design and what plays it. It loads nothing, its policy forbids a connection, and no name in a design becomes a part of the page."
+rationale = "The order shows what a finished picture can't, such as a border sewn before its fill or a jump over the design. A page opens for anyone, and a design is the person's own."
+milestone = "M2"
+status = "active"
+
+[[req]]
+id = "REQ-RND-009"
+area = "render"
+level = "L2"
+statement = "A design can be cut after any of its stitches (`playback::sewn_until`): what is left is the first stitches, in their threads, with what the machine does between them."
+rationale = "A picture of a design half sewn shows its order on paper or in an answer, where nothing can play."
+milestone = "M2"
+status = "active"
+
+[[req]]
+id = "REQ-RND-010"
+area = "render"
+level = "L2"
+statement = "A playback's page prints the design at its real size, on A4 and US letter paper, with 2 lines that cross at the hoop's centre and reach out of the design, a line to measure the print by, the threads in order, and about how long it sews at 600 stitches a minute (`Playback::minutes`). A design larger than a sheet comes on several, with lines to join them at."
+rationale = "A print laid on the cloth shows where the design goes, before the cloth is in the hoop."
+milestone = "M16"
 status = "active"
 
 # ── Parameters ─────────────────────────────────────────────────────────────────────────────────────
@@ -1482,6 +1538,15 @@ milestone = "M7"
 status = "active"
 
 [[req]]
+id = "REQ-RUN-014"
+area = "strokes/manual"
+level = "L2"
+statement = "A manual stitch with keep_stitches set sews every stitch it is drawn with and no other: a stitch shorter than the machine's shortest stays, as does one where the needle already is. Its bean stitch list and its longest stitch change nothing. Nothing after the generator leaves out one of its needle points, and only a stitch longer than the machine sews is split. The needle jumps to it and from it, and between its parts, however near they are. It gets lock stitches only where force_lock_stitches asks for them."
+rationale = "The shortest stitches of a finished design are the knots that hold its thread. Of the stitches of the golden files, about 1 in 100 was left out without this."
+milestone = "M17"
+status = "active"
+
+[[req]]
 id = "REQ-RIP-001"
 area = "strokes/ripple"
 level = "L2"
@@ -1824,6 +1889,15 @@ statement = "Every plan the engine returns passes the plan invariants for its ma
 milestone = "M3"
 status = "active"
 
+[[req]]
+id = "REQ-FIN-004"
+area = "plan/finalize"
+level = "L2"
+statement = "A plan with the stitches of a finished design (REQ-RUN-014) is moved by at most 0.05 mm each way from where REQ-ASM-005 puts it, so that the first of them lies on the 0.1 mm grid of machine files. A design whose stitches lie on that grid then has every one of them in the file it is written to, to the last 0.1 mm, wherever it lies on the page."
+rationale = "A design an odd number of steps wide has its middle halfway between 2 of them, and rounding its places there made stitches 0.1 mm longer or shorter than the file it came from has."
+milestone = "M17"
+status = "active"
+
 # ── Satin ──────────────────────────────────────────────────────────────────────────────────────────
 
 [[req]]
@@ -2159,6 +2233,42 @@ level = "L1"
 statement = "`closed_bends`, StitchCraft's own and off by default, keeps the outside of a satin column's bends (method `satin_column`) as closed as its straight parts. A pair lies the zigzag spacing from the one before where their ends sew, pull compensation included, when that is farther than where they are drawn, and `bend_open_percent` (REQ-SAT-030), 0 by default, says how much farther than the spacing it may lie there so that the inside keeps the spacing. Where one end of the pairs crowds, less than half as far apart as the other over 2 pairs to each side, needle points move in along their stitches there: every second one to where those that reach farther lie as far apart as the points of the other end, every fourth where they crowd more than fourfold, and every eighth stays. A stitch gives up at most half of its width, and none is left shorter than 1 mm by it. The pairs of a mitred corner (REQ-SAT-035), and 2 to each side of them, stay. Off, a column sews as before."
 rationale = "A bend opens by a quarter with `bend_open_percent` 25, and by its pull compensation besides, since its pairs were spaced where the rails are drawn. On borders both showed as slits, and round a round join 2 or 3 stitches were missing, a notch of up to 0.51 mm in the sewn edge. Measured 2026-12-22 (M13.90) the bends of the changed patches read 0.14 fills more at the median than opened ones, 3.48 in all where main reads 3.83. Ink/Stitch has no such setting, so it is off by default."
 milestone = "M13"
+status = "active"
+
+[[req]]
+id = "REQ-SAT-040"
+area = "satin/underlay"
+level = "L2"
+statement = "A satin column with underlay_by_width set and none of its 3 underlays on sews the underlay automatic digitizing gives a column of its width (REQ-AUTO-018): the middle one of the widths of its stitches as drawn. With one of them on, it sews what is on. Its other settings stay as they are, and its top stitches sew where they do without it. The other satin methods don't read it."
+rationale = "A satin without an underlay sinks into the fabric, and which underlay suits it depends on its width. A person who draws one has no reason to know either."
+milestone = "M17"
+status = "active"
+
+[[req]]
+id = "REQ-SAT-039"
+area = "satin/applique"
+level = "L2"
+statement = "A satin column with applique set, drawn as one closed line, sews in 3 steps in its thread. First comes a placement line, as a running stitch round the shape, then a tack-down line along the same line, with a trim and a stop after each. The column comes last, covering both. The 2 lines run applique_inset_mm inside the column's middle line, or a quarter of its width where that is empty. They sew before the first element drawn wholly within the column's outer edge, so that nothing drawn on the fabric is under it. An E-stitch, an S-stitch and a zigzag satin do the same. A column that isn't one closed line, or that no such line fits in, sews without them and says so (SC-W0220). SC-I0221 says what to do at the stops."
+rationale = "Fabric has to be placed, held and cut while the machine waits. Drawn by hand that takes 3 objects of one outline and 2 stops, and each change to the shape is made 3 times."
+milestone = "M17"
+status = "active"
+
+[[req]]
+id = "REQ-PATCH-001"
+area = "satin/patch"
+level = "L2"
+statement = "A design with a patch set sews one satin border round everything it sews, last. The border is `width` wide and starts `gap` outside the design. Its shape is the design's outline, a circle, or a rectangle whose corners have a radius of 1.5 widths or more at the border's middle line. An outline is one closed line whatever the design's parts: its bays are closed with a radius of a quarter of the design's longer side, and with twice that again until one part is left. The border has the underlay of its width, and the thread given or else the darkest thread the design sews. With `fabric`, the lines of an appliqué (REQ-SAT-039) sew before the design. A design that sews nothing gets no border."
+rationale = "A patch is a design with an edge that doesn't fray, and its edge has to lie the same way outside whatever the design is."
+milestone = "M17"
+status = "active"
+
+[[req]]
+id = "REQ-PATCH-002"
+area = "satin/patch"
+level = "L2"
+statement = "A design made a patch of a given size is drawn as much smaller as its border needs, by its outline without a picture's paper and background. A size that the border alone fills changes nothing."
+rationale = "A person who asks for a patch 80 mm across measures the patch, border and all."
+milestone = "M17"
 status = "active"
 
 [[req]]
@@ -3526,6 +3636,42 @@ milestone = "M16"
 status = "active"
 
 [[req]]
+id = "REQ-VC-043"
+area = "vectorcraft"
+level = "L4"
+statement = "File › Open and File › Place in VectorCraft read a PES, PEC, DST or JEF file with StitchCraft's importer. Each stretch of its stitches between 2 cuts of the thread is an object in sewing order, a line through every needle point, in the colour of its thread and named for it. It has StitchCraft Stroke's effect with Manual stitch and keep_stitches, its cut as trim_after and its stop, or a change to a thread of the same colour, as stop_after. Exported again, alone or beside a drawing, the design sews every stitch the file has, to the last 0.1 mm, in the same threads. What the file doesn't say, its threads' colours, and a needle hole alone, which lays no thread, are said. A file that can't be read is declined with the reader's error."
+rationale = "A person buys most designs, and wants a name or a border of their own with them. The stitches are what they paid for, so they stay as they are."
+milestone = "M17"
+status = "active"
+
+[[req]]
+id = "REQ-VC-044"
+area = "vectorcraft"
+level = "L2"
+statement = "StitchCraft Satin starts with underlay_by_width on, so that a satin column drawn in VectorCraft and left as it starts, by hand or by an agent's effect.apply, has the underlay of its width (REQ-SAT-040). Every other parameter starts at the registry's default. A record that StitchCraft writes for an element that doesn't set it says that it is off, and a document's record without it sews without it. The auto preview leaves that underlay out, which lies under the satin, and the exact one shows it."
+rationale = "The dialog shows what a new column gets, and a design made before, or in Ink/Stitch, sews as it did."
+milestone = "M17"
+status = "active"
+
+[[req]]
+id = "REQ-VC-046"
+area = "vectorcraft"
+level = "L2"
+statement = "The Patch Border filter (`<ns>.patch-border`) draws the border of REQ-PATCH-001 round the selected paths: one closed line above them, as wide as the border and in the darkest colour of the selection, with the satin effect on it. Its dialog has the border's shape, its width, its gap and its fabric, with the defaults of `stitch plan --patch`. A fabric turns the effect's `applique` on. The selection stays as it is. A selection with nothing to go round is refused (SC-E0827)."
+rationale = "A border that a person sees on the canvas is moved, recoloured and reshaped like anything they drew."
+milestone = "M17"
+status = "active"
+
+[[req]]
+id = "REQ-VC-045"
+area = "vectorcraft"
+level = "L2"
+statement = "The Playback exporter (`<ns>.playback`) writes an HTML page for File › Export › Export As, with the options of the machine file exporters. It plays the stitches of the file that the document's machine is given (REQ-RND-008), in the design's own colours, and says and refuses what that file's exporter does."
+rationale = "A person who draws in VectorCraft sees there only what a design looks like, and not the order in which it sews."
+milestone = "M2"
+status = "active"
+
+[[req]]
 id = "REQ-VC-042"
 area = "vectorcraft"
 level = "L2"
@@ -4164,6 +4310,24 @@ milestone = "M16"
 status = "active"
 
 [[req]]
+id = "REQ-CLI-074"
+area = "cli"
+level = "L2"
+statement = "`stitch plan --patch SHAPE`, and `stitch export`, make the design a patch (REQ-PATCH-001): `outline`, `circle` or `rectangle`, and after commas any of `width=MM` (4, from 1.5 to 7), `gap=MM` (1.5, from 0 to 50), `thread=THREAD` and `fabric`. A thread is the machine's by its name, or a colour. `--size` is then the patch's size, and a picture without one fills the hoop with its border. A bug report records the patch. Anything else is a usage error that says what a patch takes."
+rationale = "One option keeps the border's measures together, for a person, an agent and the simple app."
+milestone = "M17"
+status = "active"
+
+[[req]]
+id = "REQ-CLI-075"
+area = "cli"
+level = "L2"
+statement = "`stitch convert --patch SHAPE` and `stitch join --patch SHAPE` put the border of `stitch plan --patch` (REQ-CLI-074) round a finished design, and round 2 joined. The border goes by the ground that the stitches cover, and sews last. No stitch of the design changes, and the design gets as much larger as its border. The lines for a `fabric` sew first. What `stitch join` makes has to fit the hoop with its border."
+rationale = "A picture and a name are planned apart and joined, and a bought design has only its stitches. Both make patches."
+milestone = "M17"
+status = "active"
+
+[[req]]
 id = "REQ-CLI-069"
 area = "cli"
 level = "L1"
@@ -4179,6 +4343,24 @@ level = "L1"
 statement = "A picture whose pixels aren't a flat drawing's (REQ-CLI-029) is looked at again without its grain, in `stitch plan`, `stitch export` and `stitch expand`, unless the photo style is asked for. The grain is the standard deviation of the levels in squares of 11 by 11 opaque pixels, the mean over the 3 channels by its square: the one that a quarter of the squares lie below. Over 0.8 levels it is taken off. Each opaque pixel becomes the mean of those of the 5 by 5 round it that lie within 3 times the grain of it in every channel, then the same with steps of 2 pixels, and then with steps of 4 within 2.5 times. What is left is a flat drawing when a quarter of its opaque pixels are flat and 99.75 % of those are of 8 colours, when its ground has at most 12 steps of 4 levels, and when less than 1 % of the picture lies beside the ground, or a quarter of what does is flat and 99.5 % of that is of 7 colours. The ground is the commonest step of the flat pixels and those that lead on from it, each beside the last and with 0.5 % of the flat pixels, and what lies within 2 steps of them. Such a drawing is traced without its grain in its own colours (REQ-CLI-038), and SC-I1220 says so. It is laid as a photo with its grain where REQ-CLI-045 or REQ-CLI-048 tell one. Of a picture over a million pixels tiles of 128 by 128 are looked at first, evenly over it, and all of it only when they pass REQ-CLI-029 without their grain."
 rationale = "Programs that make pictures leave grain, and so do scans. With 3 levels of it none of 61 drawings was told one, all for their flat pixels, and each sewed as a photo in blends of its grain. Of 99 drawings 80 are told without grain, and 73 to 79 now with 6 kinds of it, where 0 to 26 were. Of 40,805 photos none becomes a drawing, 18,470 of them looked at once with every number fixed."
 milestone = "M13"
+status = "active"
+
+[[req]]
+id = "REQ-CLI-072"
+area = "cli"
+level = "L1"
+statement = "`stitch convert --turn` turns a machine file by quarter turns, and `--scale` makes it 90 to 110 percent as large round its middle. Every stitch, jump, trim, stop and thread stays in its order, and each place is rounded once to the grid of 0.1 mm. Another percent is a usage error. Without either, no place changes."
+rationale = "A person buys a design as a machine file and has no drawing of it, so it can't be planned again. Its stitches come nearer together or farther apart as its size changes, and beyond a tenth it sews stiff or lets the cloth show."
+milestone = "M16"
+status = "active"
+
+[[req]]
+id = "REQ-CLI-073"
+area = "cli"
+level = "L1"
+statement = "`stitch preview FILE -o OUT.html` writes the page that plays the file stitch by stitch (REQ-RND-008) on the machine --profile names, under the design's name, and says how many stitches and threads it plays. `--title` names the page. A name that ends in `.json` gets the numbers the page plays and nothing else. `--until N` draws a picture of the first N stitches (REQ-RND-009). A page with --until, --style or --scale is a usage error. An agent asks for both through the tool preview, and its answer to a page has the picture of the file."
+rationale = "The person watches a design sew before thread is spent on it, and one command serves them and their agent."
+milestone = "M2"
 status = "active"
 
 [[req]]

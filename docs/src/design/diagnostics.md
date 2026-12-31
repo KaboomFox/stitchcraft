@@ -1,6 +1,6 @@
 # Diagnostics
 
-<!-- implements: crates/stitchcraft-core/src/diag.rs, crates/stitchcraft-core/src/diag/registry.rs, crates/stitchcraft-core/src/diag/registry/auto.rs, crates/stitchcraft-core/src/diag/registry/pictures.rs, crates/stitchcraft-core/src/text.rs, apps/stitchcraft-cli/src/commands/explain.rs -->
+<!-- implements: crates/stitchcraft-core/src/diag.rs, crates/stitchcraft-core/src/diag/registry.rs, crates/stitchcraft-core/src/diag/registry/auto.rs, crates/stitchcraft-core/src/diag/registry/lettering.rs, crates/stitchcraft-core/src/diag/registry/pictures.rs, crates/stitchcraft-core/src/text.rs, apps/stitchcraft-cli/src/commands/explain.rs -->
 
 A diagnostic is a problem with the user's design or input, explained in the user's terms, with a
 stable code. Diagnostics are values: the engine collects them and keeps planning whatever it can.
@@ -51,7 +51,7 @@ Codes are never reused. A retired code keeps its page with "retired in vX".
 
 The codes are one table in `stitchcraft-core`, the `registry!` block in `src/diag/registry.rs`, which
 defines the `Code` enum. Automatic digitizing's codes, `SC-x09xx`, are written in `src/diag/registry/auto.rs`,
-and those of the pictures `stitch` reads, `SC-x12xx`, in `src/diag/registry/pictures.rs`. That keeps the table's
+those of routing and lettering, `SC-x10xx` and `SC-x11xx`, in `src/diag/registry/lettering.rs`, and those of the pictures `stitch` reads, `SC-x12xx`, in `src/diag/registry/pictures.rs`. That keeps the table's
 file under the size limit. `Code` lists them in the order of their codes.
 Each entry is one line (variant, id, severity, title), and its doc comment is
 the long explanation (Markdown: what it means, why it matters for the sew-out, how to fix it), so the
@@ -129,6 +129,8 @@ another.
 | `SC-E0216` | Error | Satin column has no section to sew (its rungs or push compensation take each section's length off a rail) | M4 |
 | `SC-W0217` | Warning | Satin column is clipped; sewn whole (as in Ink/Stitch) | M8 |
 | `SC-W0219` | Warning | Sharp corners of a satin line not mitred; they sew in a fan, or a column to each side | M13 |
+| `SC-W0220` | Warning | Appliqué's border is no closed line; sewn without its lines | M17 |
+| `SC-I0221` | Info | Appliqué: what to do at its 2 stops | M17 |
 | `SC-W0303` | Warning | Parts of a fill too small to sew left out (3 square CSS pixels or less, as in Ink/Stitch); a fill of no area sews nothing | M5 |
 | `SC-W0304` | Warning | Fill smaller than 1.4 mm² (20 square CSS pixels); a running stitch or a satin column may sew it better | M5 |
 | `SC-W0305` | Warning | Fill part too thin for rows; sewn round its outline (as in Ink/Stitch) | M5 |
@@ -178,7 +180,7 @@ another.
 | `SC-E0601` | Error | Too many colour changes for the file format | M1 |
 | `SC-E0602` | Error | Design too large for the file format (coordinates or data exceed its fields) | M1 |
 | `SC-E0603` | Error | Machine file could not be read (wrong format, truncated, or a record that makes no sense) | M2 |
-| `SC-W0604` | Warning | Thread colours unknown (the file stores none, as DST never does; threads are placeholders) | M2 |
+| `SC-W0604` | Warning | Thread colours unknown (the file stores none, as DST never does; the colours shown are made up) | M2 |
 | `SC-I0605` | Info | Long jumps cut in DST (machines cut the thread before three or more jump records in a row) | M3 |
 | `SC-W0606` | Warning | Threads share a Brother colour (more different threads than a PES file's 61 thread colours) | M3 |
 | `SC-W0607` | Warning | Thread far from its Brother colour (a person sees another colour in the one a PES file names it) | M1 |
@@ -209,8 +211,10 @@ another.
 | `SC-E0821` | Error | VectorCraft tartan's sett not set (StitchCraft Tartan's code can't be read, names letters the register uses for no colour, lacks a stripe or makes a setting longer than the fill's Sett holds, or no selected path takes a sett: nothing changes) | M10 |
 | `SC-W0822` | Warning | Kept thread left out of the picture's trace (no part of the picture is nearer the colour `--keep-colour` kept than the other threads') | M13 |
 | `SC-I0823` | Info | VectorCraft trace's seam fills left out (the clip group named `Seam Fills` that Image Trace's Abutting method draws under its shapes, from the VectorCraft that follows 0.24.1) | M13 |
+| `SC-E0827` | Error | VectorCraft patch border not drawn (StitchCraft Patch Border has nothing selected to go round: nothing changes) | M17 |
 | `SC-E0824` | Error | Hoop of another machine (the Hoop menu of StitchCraft Design Settings or of an exporter lists every machine's hoops, and the machine chosen hasn't that one) | M16 |
-| `SC-I0825` | Info | Threads of a DST file, in their order (a DST file doesn't store colours. VectorCraft's DST exporter names each thread the machine stops for, 10 to a message) | M17 |
+| `SC-I0825` | Info | Threads of a file without colours, in their order (DST and EXP files don't store colours. VectorCraft's exporter names each thread the machine stops for, 10 to a message) | M17 |
+| `SC-I0826` | Info | Needle holes without thread left out (each alone between 2 jumps of a machine file opened in VectorCraft) | M17 |
 | `SC-I0901` | Info | Shapes digitized automatically (`--auto`, a VectorCraft document by default, or VectorCraft's Auto effect), counted by their stitches (running stitches, satin columns or tatami fills) | M13 |
 | `SC-I0902` | Info | Satin column can't be made; filled (a part of an automatic line that turns more tightly than it is wide, is shorter than a CSS pixel or is a dot its cap draws, or a part of an automatic area whose triangles don't make a column round one of its lines or whose column would be read back otherwise) | M13 |
 | `SC-W0903` | Warning | Line too wide to fill; left out (an automatic line whose filled area would reach more than 10 m from the origin) | M13 |

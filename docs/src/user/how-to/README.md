@@ -9,6 +9,7 @@ Each guide solves one problem.
 ## Machine files and hoops
 
 - [Check a machine file before sewing](check-a-file.md) with `stitch inspect` and `stitch preview`
+- [Watch a design sew](watch-a-design-sew.md), stitch by stitch, in a browser, and print it at its real size
 - [Judge a machine file](judge-a-file.md): its stitch lengths, moves, thickness and hoops, in words and as JSON
 - [Use stitch from a program or an agent](use-stitch-from-a-program.md): what it can do and what it found, as JSON
 - [Convert between machine formats](convert-formats.md) with `stitch convert`
@@ -20,12 +21,15 @@ Each guide solves one problem.
 
 - [Embroider a VectorCraft design](embroider-a-vectorcraft-design.md) with the plug-ins and
   `stitch export`
+- [Open a design you bought](open-a-design-you-bought.md), with every stitch it has
 - [Make satin columns and keep presets in VectorCraft](vectorcraft-columns-and-presets.md) with
   VectorCraft's own commands and Graphic Styles
 - [Route satin columns](route-satin-columns.md) in VectorCraft, as Ink/Stitch's Auto-Route Satin Columns
   routes them
 - [Route running stitches](route-running-stitches.md) in VectorCraft, as Ink/Stitch's Auto-Route Running
   Stitch routes them
+- [Make a patch](make-a-patch.md): a satin border round a whole design
+- [Sew an appliqué](sew-an-applique.md): a piece of fabric under a satin border
 - [Sew underlays first](sew-underlays-first.md) where satin columns cross, or a border lies over a fill
 
 ## Text

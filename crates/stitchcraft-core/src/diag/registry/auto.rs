@@ -2,11 +2,11 @@
 //! its own, since automatic digitizing adds a code with most of its steps. An entry is added here, in the order
 //! of its code, and nowhere else.
 
-/// Gives `$before`, the entries before automatic digitizing's, and these to `later_codes`, which adds the
+/// Gives `$before`, the entries before automatic digitizing's, and these to `lettering_codes`, which adds the
 /// entries after them and gives all of them to the macro `$registry`.
 macro_rules! auto_codes {
     ($registry:ident, { $($before:tt)* }) => {
-        later_codes! { $registry, {
+        lettering_codes! { $registry, {
         $($before)*
 
         /// `--auto`, or StitchCraft's Auto effect in VectorCraft, digitized the design's shapes that have no

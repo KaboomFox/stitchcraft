@@ -7,9 +7,9 @@
 //! (VectorCraft 0.17), Test Sheet, Auto-Route Satin Columns and Auto-Route Running Stitch, heavy filters, and
 //! Tartan (VectorCraft 0.15).
 //! Which plug-in a module is is chosen when it is built, by a feature: `stroke`, `satin`, `fill` or `auto`
-//! for a live effect, `pes`, `dst` or `jef` for an exporter, and `settings`, `stroke-to-satin`, `testsheet`,
-//! `route-satins`, `route-runs` or `tartan` for a filter, and `lettering` for the effect that keeps a text
-//! object's embroidery font ([`MODULE`]). Without one it is the M0.6 *hello* effect,
+//! for a live effect, `pes`, `dst`, `jef`, `exp` or `vp3` for an exporter, and `settings`, `stroke-to-satin`, `testsheet`,
+//! `route-satins`, `route-runs`, `patch-border` or `tartan` for a filter, and `lettering` for the effect that keeps a text
+//! object's embroidery font, `open` for the importer of machine files, and `playback` for the page that plays a design ([`MODULE`]). Without one it is the M0.6 *hello* effect,
 //! which the contract tests measure the host's costs with. Everything a module does is ordinary code,
 //! built into every module and tested natively, whichever it is.
 //!
@@ -30,6 +30,7 @@
 //!   with one route;
 //! - [`tartan`]: what the Tartan filter does: the selected paths' tartan fills given the sett of a code;
 //! - [`lettering`]: the Lettering effect, whose record on a text object names the embroidery font it sews in;
+//! - [`open`]: what the Embroidery Files importer does: a machine file's stitches as lines that sew as they are;
 //! - [`fonts`]: the embroidery fonts built into the exporters, which sew those texts;
 //! - `abi`: the exported functions VectorCraft calls. It is the single place in StitchCraft allowed to use
 //!   `unsafe`, because the ABI passes raw pointers into linear memory. This crate therefore does not carry
@@ -44,6 +45,8 @@ pub mod fonts;
 pub mod lettering;
 pub mod machine;
 pub mod manifest;
+pub mod open;
+pub mod patch_border;
 pub mod preview;
 pub mod route_runs;
 pub mod route_satins;
@@ -87,16 +90,22 @@ pub enum Module {
     /// The Auto-Route Running Stitch filter, a heavy one, which replaces the selected running stitches with one
     /// route.
     RouteRuns,
+    /// The Patch Border filter ([`patch_border`]).
+    PatchBorder,
     /// The Tartan filter, which sets the sett of the selected paths' tartan fills from a code of its stripes.
     Tartan,
+    /// The Embroidery Files importer, which opens a machine file as lines that sew as the file has them (`REQ-VC-043`).
+    Open,
+    /// The exporter that writes the page which plays the design stitch by stitch (`REQ-VC-045`).
+    Playback,
     /// The Lettering effect, which keeps the embroidery font a text object sews in, and how its text is set
     /// (`REQ-VC-027`).
     Lettering,
 }
 
 /// What this build of the module is, by its features: the first of `fill`, `satin`, `stroke`, `auto`, `pes`,
-/// `dst`, `jef`, `settings`, `stroke-to-satin`, `testsheet`, `route-satins`, `route-runs`, `tartan` and `lettering`,
-/// or *hello* without any.
+/// `dst`, `jef`, `exp`, `vp3`, `settings`, `stroke-to-satin`, `testsheet`, `route-satins`, `route-runs`, `patch-border`, `tartan`, `lettering`,
+/// `open` and `playback`, or *hello* without any.
 pub const MODULE: Module = if cfg!(feature = "fill") {
     Module::Family(Family::Fill)
 } else if cfg!(feature = "satin") {
@@ -111,6 +120,10 @@ pub const MODULE: Module = if cfg!(feature = "fill") {
     Module::Exporter(FormatId::Dst)
 } else if cfg!(feature = "jef") {
     Module::Exporter(FormatId::Jef)
+} else if cfg!(feature = "exp") {
+    Module::Exporter(FormatId::Exp)
+} else if cfg!(feature = "vp3") {
+    Module::Exporter(FormatId::Vp3)
 } else if cfg!(feature = "settings") {
     Module::Settings
 } else if cfg!(feature = "stroke-to-satin") {
@@ -121,10 +134,16 @@ pub const MODULE: Module = if cfg!(feature = "fill") {
     Module::RouteSatins
 } else if cfg!(feature = "route-runs") {
     Module::RouteRuns
+} else if cfg!(feature = "patch-border") {
+    Module::PatchBorder
 } else if cfg!(feature = "tartan") {
     Module::Tartan
 } else if cfg!(feature = "lettering") {
     Module::Lettering
+} else if cfg!(feature = "open") {
+    Module::Open
+} else if cfg!(feature = "playback") {
+    Module::Playback
 } else {
     Module::Hello
 };
@@ -135,8 +154,15 @@ impl Module {
     pub fn all() -> Vec<Module> {
         let families = Family::ALL.iter().map(|family| Module::Family(*family));
         let exporters = FormatId::ALL.iter().map(|format| Module::Exporter(*format));
-        let filters = [Module::Settings, Module::StrokeToSatin, Module::TestSheet, Module::RouteSatins, Module::RouteRuns, Module::Tartan];
-        std::iter::once(Module::Hello).chain(families).chain([Module::Auto]).chain(exporters).chain(filters).chain([Module::Lettering]).collect()
+        let filters =
+            [Module::Settings, Module::StrokeToSatin, Module::TestSheet, Module::RouteSatins, Module::RouteRuns, Module::PatchBorder, Module::Tartan];
+        std::iter::once(Module::Hello)
+            .chain(families)
+            .chain([Module::Auto])
+            .chain(exporters)
+            .chain(filters)
+            .chain([Module::Lettering, Module::Open, Module::Playback])
+            .collect()
     }
 
     /// The module's name, which is also the feature that builds it ([`MODULE`]): `hello`, the family's id,
@@ -152,8 +178,11 @@ impl Module {
             Module::TestSheet => testsheet::TESTSHEET,
             Module::RouteSatins => route_satins::ROUTE_SATINS,
             Module::RouteRuns => route_runs::ROUTE_RUNS,
+            Module::PatchBorder => patch_border::PATCH_BORDER,
             Module::Tartan => tartan::TARTAN,
             Module::Lettering => stitchcraft_vectorcraft::lettering::LETTERING,
+            Module::Open => open::OPEN,
+            Module::Playback => export::PLAYBACK,
         }
     }
 
@@ -169,14 +198,17 @@ impl Module {
             Module::TestSheet => manifest::testsheet(),
             Module::RouteSatins => manifest::route_satins(),
             Module::RouteRuns => manifest::route_runs(),
+            Module::PatchBorder => manifest::patch_border(),
             Module::Tartan => manifest::tartan(),
             Module::Lettering => manifest::lettering(),
+            Module::Open => manifest::open(),
+            Module::Playback => manifest::playback(),
         }
     }
 
     /// The module's run on `input` with `params` (the parameters JSON), as `vc_run` gives them: the JSON
-    /// it returns. A live effect's input is its object, a filter's the selected objects, and an exporter's
-    /// the whole document.
+    /// it returns. A live effect's input is its object, a filter's the selected objects, an exporter's
+    /// the whole document, and an importer's the file's bytes.
     pub fn run(self, input: &[u8], params: &[u8]) -> Result<Vec<u8>, effect::RunError> {
         match self {
             Module::Hello => effect::hello(input, params),
@@ -188,8 +220,11 @@ impl Module {
             Module::TestSheet => testsheet::run(input, params),
             Module::RouteSatins => route_satins::run(input, params),
             Module::RouteRuns => route_runs::run(input, params),
+            Module::PatchBorder => patch_border::run(input, params),
             Module::Tartan => tartan::run(input, params),
             Module::Lettering => lettering::run(input, params),
+            Module::Open => open::run(input),
+            Module::Playback => export::play(input, params),
         }
     }
 }
@@ -208,13 +243,19 @@ mod tests {
         feature = "auto",
         feature = "pes",
         feature = "dst",
+        feature = "jef",
+        feature = "exp",
+        feature = "vp3",
         feature = "settings",
         feature = "stroke-to-satin",
         feature = "testsheet",
         feature = "route-satins",
         feature = "route-runs",
+        feature = "patch-border",
         feature = "tartan",
-        feature = "lettering"
+        feature = "lettering",
+        feature = "open",
+        feature = "playback"
     )))]
     fn without_a_feature_the_module_is_hello() {
         assert_eq!(MODULE, Module::Hello);
@@ -265,13 +306,18 @@ mod tests {
                 "pes",
                 "dst",
                 "jef",
+                "exp",
+                "vp3",
                 "settings",
                 "stroke-to-satin",
                 "testsheet",
                 "route-satins",
                 "route-runs",
+                "patch-border",
                 "tartan",
-                "lettering"
+                "lettering",
+                "open",
+                "playback"
             ]
         );
         // A filter is given the selection: Auto-Route Satin Columns refuses an empty one.

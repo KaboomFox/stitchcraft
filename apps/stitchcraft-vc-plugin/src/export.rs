@@ -49,7 +49,7 @@ use stitchcraft_params::find;
 use stitchcraft_plan::palette::{Palette, words};
 use stitchcraft_plan::profiles::REFERENCE;
 use stitchcraft_plan::{FormatId, StitchPlan, Thread, TrimSupport};
-use stitchcraft_render::{Settings, Style};
+use stitchcraft_render::{Playback, Settings, Style};
 use stitchcraft_vectorcraft::{AUTO_BY_DEFAULT, base64};
 
 use crate::dialog::own;
@@ -64,6 +64,9 @@ pub const AUTO: &str = "auto";
 /// file, in place of the file. VectorCraft's own exports say `export`, and the browser demo's page says this
 /// one when it runs the module itself.
 pub const PICTURE: &str = "picture";
+/// The Playback exporter's name: its module's, and its plug-in id's last part.
+pub const PLAYBACK: &str = "playback";
+
 /// The most warnings VectorCraft shows of an export (`MAX_WARNINGS` in its `crates/plugins/src/export.rs`).
 pub const MAX_WARNINGS: usize = 100;
 /// The most characters VectorCraft shows of one warning, which the engine keeps its longest warning to.
@@ -146,9 +149,29 @@ struct Declined {
 /// Parameters that aren't the JSON VectorCraft's checks let through, such as a machine its manifest
 /// doesn't offer, are [`RunError::BadInput`].
 pub fn export(format: FormatId, input: &[u8], params: &[u8]) -> Result<Vec<u8>, RunError> {
+    exported(Some(format), input, params)
+}
+
+/// The Playback exporter (`REQ-VC-045`): the page that plays the file its machine would be given of the document `input`, as `stitch
+/// preview` writes it of that file, with the parameters and the refusals of [`export`].
+pub fn play(input: &[u8], params: &[u8]) -> Result<Vec<u8>, RunError> {
+    exported(None, input, params)
+}
+
+/// The file of `format`, or the page that plays the machine's own without one.
+fn exported(format: Option<FormatId>, input: &[u8], params: &[u8]) -> Result<Vec<u8>, RunError> {
     let params: Params = serde_json::from_slice(params).map_err(|_| RunError::BadInput)?;
     let asked = Asked::read(params.machine.as_deref(), params.hoop.as_deref())?;
-    let wanted = Wanted { name: &params.context.name, picture: params.context.mode == PICTURE };
+    let wanted = Wanted {
+        name: &params.context.name,
+        made: if format.is_none() {
+            Made::Page
+        } else if params.context.mode == PICTURE {
+            Made::Picture
+        } else {
+            Made::File
+        },
+    };
     let out = match sewn(format, input, Reading { auto: params.auto, marked_as_drawn: params.auto, ..Reading::default() }, asked, wanted) {
         Ok((file, said)) => serde_json::to_vec(&Exported { data_base64: base64(&file), warnings: warnings(&said) }),
         Err(said) => serde_json::to_vec(&Declined { error: decline(&said) }),
@@ -161,8 +184,19 @@ pub fn export(format: FormatId, input: &[u8], params: &[u8]) -> Result<Vec<u8>, 
 struct Wanted<'a> {
     /// The design's name in the file.
     name: &'a str,
-    /// Whether the picture `stitch export --preview` draws is wanted in place of the file ([`PICTURE`]).
-    picture: bool,
+    /// What is made of it.
+    made: Made,
+}
+
+/// What an export gives back of the file it writes.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Made {
+    /// The file.
+    File,
+    /// The picture `stitch export --preview` draws of it ([`PICTURE`]).
+    Picture,
+    /// The page that plays it.
+    Page,
 }
 
 /// The file of `format` that `stitch export` writes of the document `input`, read as `reading` asks and
@@ -170,7 +204,7 @@ struct Wanted<'a> {
 /// the picture of that file, as `wanted` says, with everything said; or everything said, which then holds
 /// an error and leaves the file unwritten.
 fn sewn(
-    format: FormatId,
+    format: Option<FormatId>,
     input: &[u8],
     reading: Reading,
     asked: Asked<'_>,
@@ -178,15 +212,16 @@ fn sewn(
 ) -> Result<(Vec<u8>, Vec<Diagnostic>), Vec<Diagnostic>> {
     let read = stitchcraft_vectorcraft::read_in(input, &Budget::DEFAULT, reading, &mut crate::fonts::built_in()).map_err(|unread| vec![unread])?;
     let profile = asked.profile(read.machine).map_err(|refused| vec![refused])?;
+    let format = format.unwrap_or(profile.format);
     // Planned for the format it is written in, whose limits the file then keeps.
     let outcome = stitchcraft_engine::plan(&read.design, &profile.writing(format), &Budget::DEFAULT);
     let mut said = read.warnings;
     said.extend(outcome.diagnostics);
     let Some(plan) = outcome.plan else { return Err(with_an_error(said)) };
-    if format.palette().is_none() {
-        said.splice(0..0, threads(&plan, profile.palette.palette()));
+    if !format.stores_colors() && wanted.made != Made::Page {
+        said.splice(0..0, threads(&plan, format, profile.palette.palette()));
     }
-    written(&plan, format, wanted.name, said, wanted.picture.then_some(profile.trims))
+    written(&plan, format, wanted, said, profile.trims)
 }
 
 /// How many threads one message names, so that VectorCraft shows each whole ([`MAX_WARNING_CHARS`]).
@@ -194,7 +229,7 @@ const THREADS_NAMED: usize = 10;
 
 /// The threads of `plan` in the order the machine stops for them, which a file without colours can't say. Each is named as
 /// VectorCraft's paint names it, or by its name in `palette` when it is one of those threads, or in words.
-fn threads(plan: &StitchPlan, palette: &Palette) -> Vec<Diagnostic> {
+fn threads(plan: &StitchPlan, format: FormatId, palette: &Palette) -> Vec<Diagnostic> {
     let named = |thread: &Thread| {
         let known = palette.entries.iter().find(|entry| entry.matchable && entry.color == thread.color);
         thread.name.clone().or_else(|| known.map(|entry| entry.name.to_string())).unwrap_or_else(|| words(thread.color))
@@ -208,23 +243,22 @@ fn threads(plan: &StitchPlan, palette: &Palette) -> Vec<Diagnostic> {
             },
         )
         .collect();
-    let said = |some: &[String]| format!("A DST file doesn't store colours. Put the threads on in this order: {}.", some.join(", "));
-    each.chunks(THREADS_NAMED).map(|some| Diagnostic::new(Code::VcThreadsOfDst, said(some))).collect()
+    let said = |some: &[String]| format!("{} files don't store colours. Put the threads on in this order: {}.", format.name(), some.join(", "));
+    each.chunks(THREADS_NAMED).map(|some| Diagnostic::new(Code::VcThreadsInOrder, said(some))).collect()
 }
 
 /// The file of `format`, named `name`, that `plan` is written as, every thread of it, those of an element
 /// sewn in several among them (`REQ-THREAD-003`), and read back, with `said` and what writing it says; or
-/// everything said, which then holds an error and leaves the file unwritten. With `picture`, how the
-/// machine cuts, the file read back is drawn as `stitch export --preview` draws it, and the picture, a PNG,
-/// is given in the file's place.
+/// everything said, which then holds an error and leaves the file unwritten. A picture or a page `wanted` in
+/// the file's place is made of the file read back, on a machine that cuts as `trims` says.
 fn written(
     plan: &StitchPlan,
     format: FormatId,
-    name: &str,
+    wanted: Wanted<'_>,
     mut said: Vec<Diagnostic>,
-    picture: Option<TrimSupport>,
+    trims: TrimSupport,
 ) -> Result<(Vec<u8>, Vec<Diagnostic>), Vec<Diagnostic>> {
-    let file = match stitchcraft_formats::encode(plan, format, name) {
+    let file = match stitchcraft_formats::encode(plan, format, wanted.name) {
         Ok(Encoded { bytes, notes }) => {
             said.extend(notes);
             bytes
@@ -235,8 +269,15 @@ fn written(
         }
     };
     // The picture is of the file read back, so a file that can't be read back has none.
-    let out = match read_back(&file, plan).and_then(|back| picture.map(|trims| drawn(&back, trims)).transpose()) {
-        Ok(png) => png.unwrap_or(file),
+    let made = |back: StitchPlan| match wanted.made {
+        Made::File => Ok(None),
+        Made::Picture => drawn(&back, trims).map(Some),
+        Made::Page => Playback::of(&back, trims, &mut Budget::DEFAULT.meter())
+            .map(|playback| Some(playback.page(wanted.name).into_bytes()))
+            .map_err(|e| e.diagnostic()),
+    };
+    let out = match read_back(&file, plan).and_then(made) {
+        Ok(instead) => instead.unwrap_or(file),
         Err(bug) => {
             said.push(bug);
             file
@@ -315,6 +356,8 @@ fn decline(said: &[Diagnostic]) -> String {
 
 #[cfg(test)]
 mod tests {
+    /// The file of a design called gradient.
+    const GRADIENT: Wanted<'static> = Wanted { name: "gradient", made: Made::File };
     use serde_json::{Value, json};
     use stitchcraft_core::{Fix, Mm};
     use stitchcraft_engine::design::DesignSettings;
@@ -377,7 +420,7 @@ mod tests {
     /// [`file`] of an export to `format`, without the threads of a DST file, which `stitch export` lists apart from what it says.
     fn file_and_said(format: FormatId, out: &Value) -> (String, Vec<String>) {
         let (data, mut told) = file(out);
-        if format == FormatId::Dst {
+        if !format.stores_colors() {
             assert!(told.remove(0).starts_with("info SC-I0825: "), "{told:?}");
         }
         (data, told)
@@ -406,20 +449,20 @@ mod tests {
     #[test]
     fn diag_sc_i0825_a_dst_file_s_threads_are_named_in_the_order_the_machine_stops() {
         let plan = crate::testing::three_threads_plan();
-        let told = threads(&plan, REFERENCE.palette.palette());
-        let line = "info SC-I0825: A DST file doesn't store colours. Put the threads on in this order: 1 red (#c80000), 2 green (#00a000), 3 ";
+        let told = threads(&plan, FormatId::Dst, REFERENCE.palette.palette());
+        let line = "info SC-I0825: DST files don't store colours. Put the threads on in this order: 1 red (#c80000), 2 green (#00a000), 3 ";
         assert!(told.len() == 1 && told[0].one_line().starts_with(line), "{told:?}");
         // One of the machine's threads has its name, and a stop in one thread keeps it.
         let mut plan = plan;
         plan.blocks[0].thread = Thread::new(REFERENCE.palette.palette().entries[1].color);
-        let first = threads(&plan, REFERENCE.palette.palette())[0].one_line();
+        let first = threads(&plan, FormatId::Dst, REFERENCE.palette.palette())[0].one_line();
         assert!(first.contains(&format!("1 {} (", REFERENCE.palette.palette().entries[1].name)), "{first}");
         // Many threads are told in more messages, each of which VectorCraft shows whole.
         let block = plan.blocks[0].clone();
         plan.blocks = (0..25_u8)
             .map(|i| stitchcraft_plan::ColorBlock { thread: Thread::new(stitchcraft_plan::Rgb::new(i * 10, 0, 90)), ..block.clone() })
             .collect();
-        let told: Vec<String> = threads(&plan, REFERENCE.palette.palette()).iter().map(Diagnostic::one_line).collect();
+        let told: Vec<String> = threads(&plan, FormatId::Dst, REFERENCE.palette.palette()).iter().map(Diagnostic::one_line).collect();
         assert!(told.len() == 3 && told[2].contains("order: 21 "), "{told:?}");
         assert!(told.iter().all(|line| line.chars().count() <= MAX_WARNING_CHARS), "{told:?}");
         // A PES file names its threads itself.
@@ -619,20 +662,20 @@ mod tests {
         // exporter writes the plan a document of one would give.
         let plan = crate::testing::three_threads_plan();
         for format in FormatId::ALL {
-            let (bytes, said) = written(&plan, *format, "gradient", Vec::new(), None).unwrap();
+            let (bytes, said) = written(&plan, *format, GRADIENT, Vec::new(), REFERENCE.trims).unwrap();
             assert_eq!(said, Vec::new(), "{format:?}");
             let back = stitchcraft_formats::decode(&bytes).unwrap().plan;
             assert_eq!((back.blocks.len(), back.stats().color_changes, back.stats().stops), (3, 2, 0), "{format:?}");
         }
         // A PES file names each thread by a Brother colour of its own.
-        let (pes, _) = written(&plan, FormatId::PesV1, "gradient", Vec::new(), None).unwrap();
+        let (pes, _) = written(&plan, FormatId::PesV1, GRADIENT, Vec::new(), REFERENCE.trims).unwrap();
         let threads: Vec<_> = stitchcraft_formats::decode(&pes).unwrap().plan.blocks.iter().map(|block| block.thread.color).collect();
         assert!(threads[0] != threads[1] && threads[1] != threads[2] && threads[0] != threads[2], "{threads:?}");
         // What was said before goes on, and an error leaves the file unwritten.
         let said = vec![Diagnostic::new(Code::FillPartsApart, "In parts.")];
-        assert_eq!(written(&plan, FormatId::Dst, "gradient", said.clone(), None).map(|(_, said)| said), Ok(said));
+        assert_eq!(written(&plan, FormatId::Dst, GRADIENT, said.clone(), REFERENCE.trims).map(|(_, said)| said), Ok(said));
         let error = vec![Diagnostic::new(Code::NothingToStitch, "Nothing.")];
-        assert_eq!(written(&plan, FormatId::Dst, "gradient", error.clone(), None), Err(error));
+        assert_eq!(written(&plan, FormatId::Dst, GRADIENT, error.clone(), REFERENCE.trims), Err(error));
     }
 
     #[test]
@@ -654,5 +697,27 @@ mod tests {
         }
         // VectorCraft always passes the file's name; without it, the design is unnamed.
         assert!(exported(FormatId::PesV1, PATCH, b"{}").get("dataBase64").is_some());
+    }
+
+    #[test]
+    fn req_vc_045_the_playback_plays_the_file_the_machine_would_be_given() {
+        use crate::testing::{PATCH, unbase64};
+        let run = |params: &[u8]| -> Value { serde_json::from_slice(&play(PATCH, params).unwrap()).unwrap() };
+        let out = run(br#"{"_context": {"mode": "export", "extension": "html", "name": "My <patch>"}}"#);
+        let page = String::from_utf8(unbase64(out["dataBase64"].as_str().unwrap())).unwrap();
+        assert!(page.starts_with("<!DOCTYPE html>") && page.contains("<h1>My &lt;patch&gt;</h1>"), "{}", &page[..200]);
+        // The steps are those of the PES file that the document exports to for the same machine, in the design's own colours.
+        let file: Value = serde_json::from_slice(&export(FormatId::PesV1, PATCH, b"{}").unwrap()).unwrap();
+        let back = stitchcraft_formats::decode(&unbase64(file["dataBase64"].as_str().unwrap())).unwrap().plan;
+        let played = |plan: &StitchPlan| Playback::of(plan, REFERENCE.trims, &mut Budget::DEFAULT.meter()).unwrap();
+        let steps = |json: &str| json.split("\"steps\":").nth(1).unwrap().split(']').next().unwrap().to_string();
+        assert_eq!(steps(&page), steps(&played(&back).json()));
+        assert_eq!(out["warnings"], file["warnings"]);
+        // Refused as an export is: a hoop its machine doesn't have.
+        let refused = |out: Result<Vec<u8>, RunError>| serde_json::from_slice::<Value>(&out.unwrap()).unwrap()["error"].clone();
+        let wrong = br#"{"machine": "Brother PE800", "hoop": "20 x 60 mm"}"#;
+        if let Ok(out) = play(PATCH, wrong) {
+            assert_eq!(refused(Ok(out)), refused(export(FormatId::PesV1, PATCH, wrong)));
+        }
     }
 }

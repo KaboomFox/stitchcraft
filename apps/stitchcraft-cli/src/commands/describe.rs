@@ -123,7 +123,7 @@ mod tests {
         assert_eq!((&design["long"], &design["required"]), (&Value::Null, &json!(true)));
         assert_eq!((&output["long"], &output["short"], &output["required"]), (&json!("--output"), &json!("-o"), &json!(true)));
         let format = of(&plan["arguments"], "format");
-        assert_eq!((&format["values"], &format["required"]), (&json!(["pes", "dst", "jef"]), &json!(false)));
+        assert_eq!((&format["values"], &format["required"]), (&json!(["pes", "dst", "jef", "exp", "vp3"]), &json!(false)));
         // An option that takes no value, one that may be given again, and one with a default.
         let auto = of(&plan["arguments"], "auto");
         assert_eq!((&auto["value"], &auto["values"]), (&Value::Null, &json!([])));

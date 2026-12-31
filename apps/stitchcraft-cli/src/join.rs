@@ -97,6 +97,13 @@ pub fn turned(plan: StitchPlan, turn: Turn) -> StitchPlan {
     put(plan, |at| turn.apply(at))
 }
 
+/// `plan` made `percent` of its size round the middle of what it sews, each place on the grid of a machine file.
+pub fn scaled(plan: StitchPlan, percent: f64) -> StitchPlan {
+    let Some(middle) = sewn_box(&plan).map(Rect::center) else { return plan };
+    let along = |at: f64, middle: f64| on_grid(middle + (at - middle) * percent / 100.0);
+    put(plan, |at| Point::new(along(at.x(), middle.x()), along(at.y(), middle.y())).ok())
+}
+
 /// `plan` with the middle of what it sews on the middle of the hoop.
 pub fn centred(plan: StitchPlan) -> StitchPlan {
     match sewn_box(&plan) {

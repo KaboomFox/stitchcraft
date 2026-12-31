@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}: how it sews</title>
+<style>
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 18px/1.4 system-ui, sans-serif; color: #26221c; background: #fbf9f5; }
+main { max-width: 60rem; margin: 0 auto; padding: 1rem; }
+h2 { font-size: 1.1rem; }
+h1 { font-size: 1.4rem; margin: 0 0 .75rem; overflow-wrap: anywhere; }
+#cloth { position: relative; background: #efe9dd; border-radius: 12px; overflow: hidden; }
+#cloth canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#where { margin: .75rem 0; min-height: 1.4em; }
+#place { width: 100%; height: 2rem; accent-color: #1f5f8b; }
+#controls { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .5rem 0 1rem; }
+button, select { font: inherit; min-height: 2.75rem; padding: .3rem 1rem; border: 1px solid #857c6d; border-radius: 10px; background: #fff; color: inherit; }
+#play { min-width: 8rem; background: #1f5f8b; border-color: #1f5f8b; color: #fff; font-weight: 600; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid #d98200; outline-offset: 2px; }
+#threads { list-style: none; padding: 0; margin: 0; display: grid; gap: .4rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+#threads button { width: 100%; display: flex; align-items: center; gap: .6rem; text-align: left; }
+#threads button[aria-current="true"] { border: 3px solid #1f5f8b; }
+.paper, #real { display: none; }
+@page { margin: 10mm; }
+@media print {
+  body { background: none; font-size: 11pt; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  main { max-width: none; padding: 0; }
+  .paper, #real { display: block; }
+  section { break-inside: avoid; }
+  .screen { display: none; }
+  h1, p { margin: 0 0 2mm; }
+  .sheet { break-inside: avoid; margin-bottom: 3mm; }
+  .many .sheet { break-before: page; margin: 0; }
+  .sheet canvas { display: block; }
+  #ruler { width: 50mm; height: 3mm; border: .4mm solid #000; border-top: 0; margin: 0 0 1mm; }
+  #threads { display: block; columns: 2; }
+  #threads li { break-inside: avoid; margin-bottom: 1mm; }
+  #threads button { border: 0 !important; padding: 0; min-height: 0; background: none; }
+  .spool { width: 5mm; height: 5mm; }
+}
+.spool { flex: none; width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 1px solid #857c6d; }
+</style>
+</head>
+<body>
+<main>
+<h1>{{title}}</h1>
+<p id="facts"></p>
+<div id="real"></div>
+<div class="paper">
+<div id="ruler"></div>
+<p>The line above is 5 cm long. If yours isn't, print again at 100 % and not “fit to page”.</p>
+<p>Where the 2 dashed lines cross is the middle of the hoop. Lay the page on the cloth, mark the middle and the ends of the lines through it, and put the cloth in the hoop with that mark in the middle.</p>
+</div>
+<div class="screen">
+<div id="cloth"><canvas id="sewn" role="img" aria-label="The design as far as it is sewn"></canvas><canvas id="needle" aria-hidden="true"></canvas></div>
+<p id="where"></p>
+<input id="place" type="range" min="0" step="1" aria-label="How far it is sewn">
+<div id="controls">
+<button id="play" type="button">Play</button>
+<button id="back" type="button">One stitch back</button>
+<button id="on" type="button">One stitch on</button>
+<label>Speed <select id="speed"><option value="slow">Slow</option><option value="normal" selected>Normal</option><option value="fast">Fast</option></select></label>
+<button id="print" type="button">Print at real size</button>
+</div>
+</div>
+<section>
+<h2>Threads, in order</h2>
+<ol id="threads"></ol>
+</section>
+</main>
+<script id="data" type="application/json">{{data}}</script>
+<script>
+{{script}}
+</script>
+</body>
+</html>

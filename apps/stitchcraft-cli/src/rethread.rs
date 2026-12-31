@@ -90,18 +90,7 @@ impl Asked {
     /// The change on a machine with the threads of `palette`. A colour is sewn as it is given, as a drawing's is, and a name that is
     /// no thread is a usage error with the nearest names.
     fn on(&self, palette: &Palette) -> Result<Change, Unchosen> {
-        let to = match &self.to {
-            Colour::Rgb(rgb) => Thread::new(*rgb),
-            named => {
-                let no_pixels = &mut |_, _| Err(Unchosen::Usage(format!("{THREAD} {named} isn't a thread")));
-                let given = colours::given(std::slice::from_ref(named), THREAD, palette, no_pixels)?;
-                given
-                    .first()
-                    .map(|given| Thread::named(given.rgb, given.entry.name))
-                    .ok_or_else(|| Unchosen::Usage(format!("{THREAD} {named} isn't a thread")))?
-            }
-        };
-        Ok(Change { from: self.from, to })
+        Ok(Change { from: self.from, to: chosen(&self.to, THREAD, palette)? })
     }
 }
 
@@ -115,10 +104,32 @@ impl Change {
     /// The change that a setting `value` carries.
     fn read(value: &str) -> Option<Change> {
         let (from, to) = value.split_once('=')?;
-        let (to, name) = to.split_once(' ').map_or((to, None), |(to, name)| (to, Some(name)));
-        let Ok(Colour::Rgb(color)) = colours::colour(to) else { return None };
-        Some(Change { from: From::read(from)?, to: Thread { color, name: name.map(str::to_string) } })
+        Some(Change { from: From::read(from)?, to: carried(to)? })
     }
+}
+
+/// The thread `to`, which `option` names, on a machine with the threads of `palette`.
+fn chosen(to: &Colour, option: &str, palette: &Palette) -> Result<Thread, Unchosen> {
+    let none = || Unchosen::Usage(format!("{option} {to} isn't a thread"));
+    match to {
+        Colour::Rgb(rgb) => Ok(Thread::new(*rgb)),
+        named => {
+            let given = colours::given(std::slice::from_ref(named), option, palette, &mut |_, _| Err(none()))?;
+            given.first().map(|given| Thread::named(given.rgb, given.entry.name)).ok_or_else(none)
+        }
+    }
+}
+
+/// The thread `to`, which `option` names, on a machine with the threads of `palette`, or why it is none.
+pub fn named(to: &Colour, option: &str, palette: &Palette) -> Result<Thread, String> {
+    chosen(to, option, palette).map_err(|Unchosen::Usage(why)| why)
+}
+
+/// The thread a setting carries: its colour, with its name after that if it has one.
+pub fn carried(text: &str) -> Option<Thread> {
+    let (color, name) = text.split_once(' ').map_or((text, None), |(color, name)| (color, Some(name)));
+    let Ok(Colour::Rgb(color)) = colours::colour(color) else { return None };
+    Some(Thread { color, name: name.map(str::to_string) })
 }
 
 /// The changes `asked` for on a machine with the threads of `palette`, or why one names no thread.

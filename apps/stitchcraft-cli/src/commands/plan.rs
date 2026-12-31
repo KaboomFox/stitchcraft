@@ -60,6 +60,7 @@ use crate::aside::AtOnce;
 use crate::cli::{PlanArgs, SubjectArgs};
 use crate::files::{self, Scratch, Unwritten};
 use crate::fonts::FolderFonts;
+use crate::patch;
 use crate::photo::turns::{self, Taken};
 use crate::photo::{Before, Laying, MOST_CHANGES};
 use crate::resize;
@@ -265,6 +266,9 @@ fn read_counted(
     // And how large and which way round the design sews (`REQ-CLI-056`, `REQ-CLI-057`), last, when all of it is there.
     let (sizes, rules): (Vec<_>, Vec<_>) = rules.into_iter().partition(|(key, _)| key == resize::SIZE);
     let (turns, rules): (Vec<_>, Vec<_>) = rules.into_iter().partition(|(key, _)| key == resize::TURN);
+    // And its border, if it is a patch (`REQ-CLI-072`).
+    let (patches, rules): (Vec<_>, Vec<_>) = rules.into_iter().partition(|(key, _)| key == patch::PATCH);
+    let patch = patch::read(&patches.iter().map(|(_, patch)| patch.as_str()).collect::<Vec<_>>())?;
     // The threads of `--thread` (`REQ-CLI-068`) are the plan's, not the design's: `sew_by` changes them.
     let rules: Vec<_> = rules.into_iter().filter(|(key, _)| key != rethread::THREAD).collect();
     let marks: Vec<&str> = marks.iter().map(|(_, mark)| mark.as_str()).collect();
@@ -277,7 +281,9 @@ fn read_counted(
         let (design, said) =
             if marks.is_empty() { (design, Vec::new()) } else { crate::text::replaced(design, &marks, &mut FolderFonts::from_env())? };
         warnings.extend(said);
-        Ok((resize::resized(design.automatic_with(&rules), &sizes, &turns)?, warnings, counted))
+        let mut design = design.automatic_with(&rules);
+        design.patch = patch;
+        Ok((resize::resized(design, &sizes, &turns)?, warnings, counted))
     })
 }
 
@@ -403,6 +409,10 @@ pub fn run_with(args: &PlanArgs, models: &Provider) -> Outcome {
         Ok(changes) => changes,
         Err(why) => return Outcome::usage(why),
     };
+    let bordered = match args.patch.as_ref().map(|patch| patch.rule(threads_of.palette.palette())).transpose() {
+        Ok(rule) => rule,
+        Err(why) => return Outcome::usage(why),
+    };
     let cut = if args.subject.subject {
         match subject::cut(&bytes, &args.subject.marks.marks(), models) {
             Ok(cut) => Some(cut),
@@ -430,8 +440,11 @@ pub fn run_with(args: &PlanArgs, models: &Provider) -> Outcome {
     // The picture traced: the subject cut out of it, or itself.
     let placed = cut.as_ref().map_or(bytes.as_slice(), |cut| cut.png.as_slice());
     let mut rules = args.reading.rules_of(&traced_said, tracing.is_some() && trace::is_cut_out(placed));
-    // A picture is traced at its size, a drawing scaled to it.
-    rules.extend(args.tracing.size.filter(|_| !picture).map(|size| size.rule(profile)));
+    // A picture is traced at its size, a drawing scaled to it. A patch of either is as large as asked, or fits the hoop.
+    let size =
+        if args.patch.is_some() { args.tracing.size.or(picture.then_some(resize::Size::Hoop)) } else { args.tracing.size.filter(|_| !picture) };
+    rules.extend(size.map(|size| size.rule(profile)));
+    rules.extend(bordered);
     rules.extend(args.turn.map(resize::turn_rule));
     rules.extend(changes.iter().map(Change::rule));
     let subject = cut.as_ref().map(|cut| &cut.record);

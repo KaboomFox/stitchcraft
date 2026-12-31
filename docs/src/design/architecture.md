@@ -51,7 +51,7 @@ tools: stitchcraft-xtask (`xtask/`, run as `cargo xtask`)
 | `stitchcraft-params` | L0 | `params!`, `ParamSpec`, `ParamSet`, value parsing and validation, the registry audit (the list of declarations is `stitchcraft_engine::registry`) | know any stitch algorithm |
 | `stitchcraft-plan` | L1 | `Stitch`, `StitchKind`, `ColorBlock`, `StitchPlan`, `Thread`, palettes, `MachineProfile`, plan invariants | generate stitches; read/write files |
 | `stitchcraft-outlines` | L1 | font files read, a line of text shaped and each glyph's outline in font units ([fonts](fonts.md#glyph-outlines)). skrifa and harfrust are allowed here alone | read files from disk; know how a glyph sews |
-| `stitchcraft-engine` | L2 | `Design`/`Element`/`Shape`, automatic digitizing, normalization, generators, plan assembly, finalizing for the machine, the check of the plan that is returned, and from M10.4 routing | depend on formats, render or any adapter |
+| `stitchcraft-engine` | L2 | `Design`/`Element`/`Shape`, automatic digitizing, normalization, generators, the borders of appliqués and patches, plan assembly, finalizing for the machine, the check of the plan that is returned, and from M10.4 routing | depend on formats, render or any adapter |
 | `stitchcraft-formats` | L2 | readers/writers (PES/PEC, DST, …), quantization, format limits | depend on engine (it encodes *plans*) |
 | `stitchcraft-render` | L2 | CPU preview images of plans (thread look, simple look, overlays) | depend on engine |
 | `stitchcraft-svg` | L3 | SVG → `Design` (geometry, styles, `inkstitch:*` attributes, commands), plan → SVG, and embroidery fonts in Ink/Stitch's format (`font`, M14.1) | contain stitch logic |

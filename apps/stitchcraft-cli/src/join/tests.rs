@@ -183,3 +183,10 @@ fn a_distance_and_a_place_are_read_or_refused() {
     }
     assert!(at("5").is_err() && at("1,2,3").is_err());
 }
+
+#[test]
+fn a_design_made_larger_keeps_its_middle() {
+    // From (10, 0) to (14, 10), round (12, 5).
+    let larger = sewn_box(&scaled(plan(&[RED, BLUE]), 110.0)).unwrap();
+    assert_eq!(larger, rect([(9.8, -0.5), (14.2, 10.5)]));
+}

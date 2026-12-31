@@ -110,8 +110,11 @@ fn req_vc_015_a_record_holds_each_setting_as_its_dialog_row_takes_it() {
         Value::Object(held),
         json!({"bean_stitch_repeats": 2, "lock_start": "back_forth", "running_stitch_length_mm": 2.5, "trim_after": true})
     );
-    // A satin column's `satin_column` is its effect's to set.
-    assert_eq!(record_params(Module::Family(Family::Satin), &set(&[("satin_column", "true")]), &schemas(Family::Satin)), Ok(Map::new()));
+    // A satin column's `satin_column` is its effect's to set. A new satin starts with the underlay of its width (`REQ-VC-044`), so one
+    // that doesn't set that says it is off.
+    let satin = |pairs: &[(&str, &str)]| Value::Object(record_params(Module::Family(Family::Satin), &set(pairs), &schemas(Family::Satin)).unwrap());
+    assert_eq!(satin(&[("satin_column", "true")]), json!({"underlay_by_width": false}));
+    assert_eq!(satin(&[("underlay_by_width", "true")]), json!({"underlay_by_width": true}));
     // A setting the effect doesn't declare, a value of another kind, and one out of its row's range: each
     // VectorCraft would drop, refuse or change.
     let refused = |pairs: &[(&str, &str)]| record_params(Module::Family(Family::Stroke), &set(pairs), &schemas(Family::Stroke)).unwrap_err();
@@ -268,7 +271,8 @@ fn req_vc_015_a_record_and_a_paint_are_made_once_for_the_settings_and_thread_the
     assert_eq!((paint(&mut made, red), made.paints.len()), (first, 2));
 }
 
-/// What the filter wrote for TS-06 before M6.22, byte for byte: strokes, of 2 threads, each with a record.
+/// What the filter wrote for TS-06, byte for byte: strokes, of 2 threads, each with a record. As before M6.22, but for
+/// the satins, which say that they have no underlay by width (M17.5).
 const TS_06_WRITTEN: &str = include_str!("ts-06-written.json");
 
 #[test]

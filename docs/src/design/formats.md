@@ -4,7 +4,7 @@
 
 `stitchcraft-formats` encodes a `StitchPlan` into machine files and decodes machine files into plans.
 PES (Brother) and DST (Tajima) came first because the first target machine is a Brother and DST is the
-lingua franca every machine and digitizer reads. JEF (Janome) follows them.
+lingua franca every machine and digitizer reads. JEF (Janome), EXP (Melco, BERNINA) and VP3 (Husqvarna Viking, PFAFF) follow them.
 
 <!-- shot: testsheet-ts-02 -->
 ![TS-02 as it will sew on a machine that cuts no jump. It has 4 red rows of 2 dashes on the left and 4 blue ones on the right. Loose threads join the dashes and the rows on both sides, thinner than the stitches. A green line lies below them, with a gap at its stop.](../images/generated/testsheet-ts-02.png)
@@ -172,6 +172,37 @@ its header (`crates/stitchcraft-formats/src/jef/mod.rs`, `REQ-FMT-017`).
 
 No JEF file of StitchCraft's has sewn on a machine yet.
 
+## EXP (Melco, BERNINA)
+
+Melco's machines read EXP, and BERNINA's home machines call it their own type. It is the smallest format of all: moves and 3 commands, with no
+header, name, colours, hoop or end. The layout is as pyembroidery (MIT) reads and writes it. The table of its records is in the
+module's documentation (`crates/stitchcraft-formats/src/exp.rs`, `REQ-FMT-019`).
+
+- **Commands.** A stitch is 2 signed bytes of up to 12.7 mm each way, up being positive. It has a trim of its own. A stop is a thread change, as in DST.
+- **Threads.** The file doesn't name them. They are read in made-up colours (`SC-W0604`), and the exporter in VectorCraft lists them in order (`SC-I0825`). So the
+  BERNINA profiles stay on PES, which names each thread and which those machines read too.
+- **How it is told apart.** The file has nothing at its start to know it by. It is taken for EXP when every record of it is a move or a known command, and one is a
+  command. Text and other files fail that within a few bytes. A design without a command gets a jump to nowhere at its start.
+
+The nightly fuzzing reads any bytes as EXP. No EXP file of StitchCraft's has sewn on a machine yet.
+
+## VP3 (Husqvarna Viking, PFAFF)
+
+VP3 is Husqvarna Viking's and PFAFF's file type. The guide of the PFAFF creative icon lists it, on the page its profile cites. Their newest type is VP4,
+which StitchCraft doesn't read or write. The layout of VP3 is as pyembroidery (MIT) reads and writes it. Its sections lie one in
+another, down to the stitches of each thread. The table of them is in the module's documentation
+(`crates/stitchcraft-formats/src/vp3.rs`, `REQ-FMT-020`).
+
+- **Threads.** The file has each thread's colour as it is, with its name, brand and number. The other formats StitchCraft writes need a palette for
+  that, or leave it out. `FormatId::stores_colors` tells the formats that say their colours from DST and EXP.
+- **There are no jumps.** A record goes from one hole to the next, however far. Past 25.5 mm the machine doesn't sew on the way. The thread
+  lies the same either way, so a jump is a part of the stitch after it. Read back, a longer record is a jump, as is the way to a thread's first hole
+  and to the first after a trim. A shorter one is a stitch, also where the design had a jump.
+- **Commands.** The file has a trim. A stop is the same thread again, as in PES. The last trim is for the machine and is left out when a file is read.
+- **What nobody explains.** A 12, a 100 twice and a text about its producer are in every file the source knows, and in ours.
+
+The profiles of these machines stay on PES, which their guides say they read. No VP3 file of StitchCraft's has sewn on a machine yet.
+
 ## Reading
 
 `stitch inspect` and the round-trip tests read machine files back. Readers treat every file as possibly
@@ -190,6 +221,8 @@ and size (`REQ-CLI-008`).
 | PES / PEC | the PEC block of any PES version (`#PES0001` … `#PES0060`), and bare `#PEC0001` files; the block must start with `LA:` | A colour change to the same palette entry is a **stop**, as PEC writes stops. StitchCraft's writer gives different threads different entries, so only threads beyond the palette's 61 colours read back as a stop. Whether the stitch data starts with the **origin field** (below). |
 | DST | the header's label and every record | Three or more jumps in a row are a **trim** before them where something was sewn since the thread was last cut or changed, as DST machines read them (`REQ-FMT-008`); a trim's own spelling at the start of the run — up to 8 jumps of at most 1 mm that end where they started — moves the frame nowhere and is not kept as jumps. Colours: none — each block gets a placeholder thread, and a stop reads as a colour change. |
 | JEF | the colours and every record of a file with no more between them, as JEF+ has | Any run of jumps to nowhere is one **trim**. A change to colour 0 or to the colour that is on is a **stop**. |
+| EXP | every record of a file with no others | A **trim** is a record of its own. Each thread change starts a **block** in a made-up colour, a stop too. |
+| VP3 | the first design of a file, with every record | A record longer than 25.5 mm, the way to a thread's first hole and to the first after a trim are **jumps**. The same thread again is a **stop**. |
 
 **The PEC origin field** (`REQ-FMT-009`). Brother's software, pystitch and StitchCraft write 4 bytes
 before the first record, shaped like a long jump on both axes. They hold the offset from the corner of
@@ -225,8 +258,8 @@ StitchCraft has a trim flag on every jump already, so only PES files with plain 
 `--thread` puts other threads in between the 2 (`REQ-CLI-068`): the stitches read are the stitches written.
 Records carry over
 literally (a DST file's 12 mm jump pieces stay separate jumps in a PES file), and what the new format
-cannot say is reported instead of guessed. A DST file's threads are placeholders, all black (`SC-W0604`).
-A PES file made from one names each by the Brother colour nearest black that is still free.
+cannot say is reported instead of guessed. A DST file's threads are placeholders, in
+8 made-up colours, one after the other (`SC-W0604`). A PES file made from one names each by the nearest Brother colour that is still free.
 
 ### Judging a file
 
@@ -274,8 +307,6 @@ did not report (`REQ-FMT-015`, a property test).
 
 | Format | Machines | Milestone | Notes |
 |---|---|---|---|
-| EXP | Melco, Bernina | M11 | 2-byte records, `0x80` escape codes for commands |
-| VP3 | Husqvarna Viking, Pfaff | M11 | Nested length-prefixed sections; thread descriptions as strings |
 | XXX | Singer | M11 | |
 | U01 | Barudan | M11 | |
 | HUS, VIP | Husqvarna (older) | — | Compressed; read-only candidates after 1.0 |
@@ -297,6 +328,8 @@ did not report (`REQ-FMT-015`, a property test).
 | `REQ-FMT-011` | A PES design whose top-left corner lies more than 204.7 mm from the start is refused, not written with its origin field wrapped round |
 | `REQ-FMT-012` | PEC thumbnails draw stitches only inside their frames, so the stitch data's end mark is followed by `00` |
 | `REQ-FMT-017` | JEF files name their colours, their hoop and their stitches as the sources agree, and a design larger than the known hoops is refused |
+| `REQ-FMT-019` | EXP files are records and nothing else, and are told apart by them |
+| `REQ-FMT-020` | VP3 files have each thread as it is and every hole, and are refused where they are cut short |
 | `REQ-THREAD-002` | Different threads get different palette entries, of least total difference, and a thread read from a file keeps its entry |
 
 The pyembroidery oracle is a conformance case (`conformance/cases/formats/pyembroidery-oracle.toml`): a

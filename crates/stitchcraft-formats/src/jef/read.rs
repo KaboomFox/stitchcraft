@@ -107,7 +107,7 @@ pub(crate) fn decode_up_to(bytes: &[u8], max: usize) -> Result<Decoded, DecodeEr
             byte => return Err(DecodeError::BadRecord { format: FORMAT, at: bytes.len() - records.len() - 3, byte }),
         }
     }
-    Ok(Decoded { format: FORMAT.to_string(), palette: Some(PaletteId::Janome), name: String::new(), plan: recorder.finish(), warnings })
+    Ok(Decoded { format: FORMAT.to_string(), palette: Some(PaletteId::Janome), colors: true, name: String::new(), plan: recorder.finish(), warnings })
 }
 
 #[cfg(test)]

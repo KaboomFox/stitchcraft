@@ -40,6 +40,7 @@ each row, which VectorCraft paints solid, and the cases measure how much of the 
 objects, keeps the embroidery font a text sews in and lettering's settings, which the exporters read with
 the document (`src/lettering.rs`, `REQ-VC-027`). The exporters are built with the fonts they sew texts in
 (`src/fonts.rs`, `REQ-FONT-021`, and [Fonts](#fonts) below).
+From M17.9 *StitchCraft Patch Border*, a heavy filter, draws a satin border round the selection (`src/patch_border.rs`, `REQ-VC-046`).
 Without a feature the module is M0.6's *hello* effect, which returns the object's geometry unchanged. The
 contract tests measure the host's costs with it (`docs/src/design/vectorcraft-integration.md`).
 
@@ -52,7 +53,7 @@ cargo build -p stitchcraft-vc-plugin --release --target wasm32-unknown-unknown -
 ```
 
 The feature is the family, `stroke`, `satin` or `fill`, `auto` for the Auto effect, the machine format, `pes`
-`dst` or `jef`, or the filter, `settings`, `stroke-to-satin`, `testsheet`, `route-satins`, `route-runs` or `tartan`.
+`dst`, `jef`, `exp` or `vp3`, or the filter, `settings`, `stroke-to-satin`, `testsheet`, `route-satins`, `route-runs`, `patch-border` or `tartan`.
 `lettering` is the effect that keeps a text object's embroidery font.
 Without one, the build is *hello*. Each build writes the same file, so copy it before building the next.
 `cargo xtask compat contract --ref <tag>` builds every module into `target/compat/plugins/` and loads them into

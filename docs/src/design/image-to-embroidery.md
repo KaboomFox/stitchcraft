@@ -6856,6 +6856,12 @@ family's dialog, and a shape that sets them is still automatic. VectorCraft's Au
 from its dialog for the paths it is on and those inside the group it is on, and with `--auto` every other
 shape takes the defaults.
 
+## A border round the design
+
+A design that is made a patch gets its border after all of the above ([patches](algorithms/satin.md#patches)). The border goes by the elements that digitizing made,
+and is none of them. So the order chosen for the threads leaves it last, and the thread between 2 parts never runs under it. When a design is planned again for
+its thickness or its loose thread, the border is made again with it.
+
 ## Previews in VectorCraft
 
 The Auto effect is a live effect like the plug-ins of each stitch family

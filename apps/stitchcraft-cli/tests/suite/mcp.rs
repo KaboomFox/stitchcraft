@@ -99,6 +99,10 @@ fn req_cli_052_an_agent_plans_a_drawing_and_sees_it() {
     let drawn = call(&dir, "preview", &json!({ "file": "in/sheet.pes", "output": "out/sheet.png", "scale": 2, "style": "simple" }));
     let png = std::fs::read(dir.join("out").join("sheet.png")).unwrap();
     assert_eq!(picture(&drawn).unwrap().len(), png.len().div_ceil(3) * 4, "the picture asked for, and no other");
+    // The page a person watches the design sew in comes with the picture of the file it plays.
+    let played = call(&dir, "preview", &json!({ "file": "in/sheet.pes", "output": "out/sheet.html" }));
+    assert!(picture(&played).unwrap().starts_with(PNG) && played["structuredContent"]["page"]["stitches"].as_u64() > Some(0), "{played}");
+    assert!(std::fs::read_to_string(dir.join("out").join("sheet.html")).unwrap().starts_with("<!DOCTYPE html>"));
     let described = call(&dir, "describe", &json!({ "parts": ["profiles", "exit-statuses"] }));
     let described: Value = serde_json::from_str(said(&described)).unwrap();
     assert_eq!(described["profiles"][0]["id"], "brother-pe800-5x7");
@@ -160,7 +164,7 @@ fn req_cli_053_each_command_is_a_tool_with_its_own_arguments() {
     let plan = &listed[1];
     assert_eq!(plan["inputSchema"]["required"], json!(["design", "output"]));
     let of = |name: &str| &plan["inputSchema"]["properties"][name];
-    assert_eq!((&of("auto")["type"], &of("format")["enum"]), (&json!("boolean"), &json!(["pes", "dst", "jef"])));
+    assert_eq!((&of("auto")["type"], &of("format")["enum"]), (&json!("boolean"), &json!(["pes", "dst", "jef", "exp", "vp3"])));
     assert_eq!((&of("set")["type"], &of("design")["type"], &of("size")["type"]), (&json!("array"), &json!("string"), &json!(["string", "number"])));
     assert!(of("design")["description"].is_string() && listed[9]["inputSchema"]["properties"]["scale"]["default"].is_string());
     let read_only: Vec<&str> = (listed.as_array().unwrap().iter())

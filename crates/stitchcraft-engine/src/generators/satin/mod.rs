@@ -70,8 +70,13 @@ pub const SATIN_METHODS: &[ChoiceOption] =
 /// VectorCraft adapter sets it from which of StitchCraft's effects an object has, and the plug-in leaves
 /// it out of its dialogs.
 pub const SATIN_COLUMN: &str = "satin_column";
+/// The key of the setting that has a border sew an appliqué (`applique.rs`).
+pub const APPLIQUE: &str = "applique";
 /// The key of the distance between a satin column's stitches along it.
 pub(crate) const ZIGZAG_SPACING: &str = "zigzag_spacing_mm";
+
+/// The key of the setting that has a satin column's width choose its underlay (`REQ-SAT-040`), on in VectorCraft for a new column.
+pub const UNDERLAY_BY_WIDTH: &str = "underlay_by_width";
 
 /// The keys of the settings that turn on a satin column's centre walk, contour and zigzag underlays, which
 /// automatic digitizing sets by a column's width.
@@ -227,6 +232,19 @@ params! {
             origin Origin::StitchCraft, stability Stability::Experimental;
     }
 
+    "Appliqué" {
+        /// Sew a piece of fabric on under this column, its border. The machine first sews a line that shows where the
+        /// fabric goes, and stops: lay the fabric over the line. It sews the line again through the fabric, and
+        /// stops: cut the fabric close outside the line. Then the column covers the line and the cut edge. The
+        /// column has to be drawn as one closed line, the edge of the fabric. An E-stitch does as well as a satin
+        /// column. Ink/Stitch doesn't read it, and sews the column alone.
+        applique: Toggle = "false", label "Appliqué", origin Origin::StitchCraft;
+
+        /// How far inside the middle of the column the 2 lines lie. Empty, it is a quarter of the column's width,
+        /// so that the column covers the lines and up to 3 quarters of its width of fabric outside them.
+        applique_inset_mm: OptionalLength = "", label "Lines inside by", range (0.0, 25.0), when applique == "true", origin Origin::StitchCraft;
+    }
+
     "Rails" {
         /// Which rails are sewn against the way they are drawn, so that both run the same way. Automatic
         /// reverses the second rail when it runs against the first.
@@ -338,6 +356,14 @@ params! {
         /// How many stitches the staggered splits take to come back to where they started. A fraction draws
         /// diagonals that show less than whole numbers do.
         split_staggers: Number = "4", label "Staggers", range (0.01, 100.0), when split_method == "staggered";
+    }
+
+    "Underlay" {
+        /// Sew the underlay that suits the column's width, when none of the underlays below is on: a centre walk
+        /// under a column narrower than 2 mm, a contour up to 4 mm, and a contour and a zigzag under a wider one.
+        /// Automatic digitizing chooses by the same widths. Turn one on below to choose for yourself. Without an
+        /// underlay a satin sinks into the fabric, and its edges come out ragged.
+        underlay_by_width: Toggle = "false", label "Underlay by width", applies &[StitchType::SatinColumn], origin Origin::StitchCraft;
     }
 
     "Centre walk underlay" {
@@ -580,6 +606,24 @@ impl SatinParams {
     pub(crate) fn mitred(&self) -> bool {
         self.mitred_corners != "none"
     }
+
+    /// Whether one of its underlays is on.
+    pub(crate) fn underlaid(&self) -> bool {
+        self.center_walk_underlay || self.contour_underlay || self.zigzag_underlay
+    }
+
+    /// Whether its column's width chooses its underlay (`REQ-SAT-037`): it asks for that, and has none on.
+    pub(crate) fn takes_underlay_by_width(&self) -> bool {
+        self.underlay_by_width && self.satin_method == StitchType::SatinColumn.id() && !self.underlaid()
+    }
+
+    /// Turns on the underlays of a column `width` wide, those automatic digitizing gives one ([`crate::auto::underlay`]).
+    fn take_underlay_of(&mut self, width: Mm) {
+        let on = crate::auto::underlay(width);
+        self.center_walk_underlay = on.contains(&CENTER_WALK_UNDERLAY);
+        self.contour_underlay = on.contains(&CONTOUR_UNDERLAY);
+        self.zigzag_underlay = on.contains(&ZIGZAG_UNDERLAY);
+    }
 }
 
 impl Column {
@@ -620,7 +664,11 @@ impl Column {
         (column.placed, column.across, column.top) = (placed, !stitches.is_empty(), stitches);
         column.cuts = pairs::pairs(&column.sections, params.zigzag_spacing_mm.get(), &mut Processor::inset([0.0; 2], [0.0; 2]), meter)?;
         warnings.extend(lie::leaning(&column.cuts, min_stitch));
-        column.layers = underlay::underlays(&column.sections, params, min_stitch, peaks, &mut warnings, meter)?;
+        if column.params.takes_underlay_by_width() {
+            column.params.take_underlay_of(underlay::width(&column.cuts, meter)?);
+            column.odd = underlay::ends_at_end(&column.params);
+        }
+        column.layers = underlay::underlays(&column.sections, &column.params, min_stitch, peaks, &mut warnings, meter)?;
         // The needle's travel between the pieces and the line it follows to the start and the end keep to the
         // shortest stitch alike: the length is raised once, with one warning.
         column.travel = raised("running_stitch_length_mm", lengths.travel, min_stitch, &mut warnings);
@@ -659,7 +707,7 @@ impl Column {
         }
         // Its top stitches alone have no centre walk before them, and run from the rails' starts.
         let (layers, mut top, odd, hints) = match layer {
-            Layer::Whole | Layer::Base => (self.layers.clone(), self.top.clone(), self.odd, hints.clone()),
+            Layer::Whole | Layer::Base | Layer::Kept => (self.layers.clone(), self.top.clone(), self.odd, hints.clone()),
             Layer::Underlay => (self.layers.clone(), Vec::new(), self.odd, Hints { end: None, ..hints.clone() }),
             Layer::Top => (Vec::new(), self.top.clone(), false, Hints { start: None, ..hints.clone() }),
         };
@@ -851,7 +899,7 @@ fn top_stitches(
 
 #[cfg(test)]
 mod tests {
-    use stitchcraft_params::Family;
+    use stitchcraft_params::{Family, ParamSet};
 
     use super::*;
 
@@ -860,6 +908,19 @@ mod tests {
         let of = |families: &[Family]| -> Vec<StitchType> { StitchType::ALL.iter().copied().filter(|t| families.contains(&t.family())).collect() };
         assert_eq!(STROKES_AND_SATINS, of(&[Family::Stroke, Family::Satin]));
         assert_eq!(SATINS, of(&[Family::Satin]));
+    }
+
+    #[test]
+    fn one_underlay_that_is_on_is_enough_and_none_is_not() {
+        let with = |key: Option<&str>| {
+            let mut params = ParamSet::new();
+            for underlay in [CENTER_WALK_UNDERLAY, CONTOUR_UNDERLAY, ZIGZAG_UNDERLAY] {
+                params.set(underlay, if key == Some(underlay) { "true" } else { "false" });
+            }
+            SatinParams::from_set(&params).unwrap().params.underlaid()
+        };
+        assert_eq!([CENTER_WALK_UNDERLAY, CONTOUR_UNDERLAY, ZIGZAG_UNDERLAY].map(|key| with(Some(key))), [true; 3]);
+        assert!(!with(None));
     }
 
     #[test]

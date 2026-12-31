@@ -138,7 +138,7 @@ fn read_pec(block: &[u8], base: usize, max: usize) -> Result<Decoded, DecodeErro
             }
         }
     }
-    Ok(Decoded { format: String::new(), palette: Some(PaletteId::BrotherPec), name, plan: recorder.finish(), warnings })
+    Ok(Decoded { format: String::new(), palette: Some(PaletteId::BrotherPec), colors: true, name, plan: recorder.finish(), warnings })
 }
 
 /// The lowest and highest corners of the positions a design reaches, in 0.1 mm.

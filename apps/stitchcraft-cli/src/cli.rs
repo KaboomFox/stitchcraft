@@ -62,16 +62,16 @@ pub enum Command {
     Font(FontArgs),
     /// Write a machine-checkpoint test sheet (docs/src/plan/machine-testing.md).
     Testsheet(TestsheetArgs),
-    /// Read a machine file (PES, PEC, DST or JEF) and describe it: size, stitches, threads, stitch lengths.
+    /// Read a machine file (PES, PEC, DST, JEF, EXP or VP3) and describe it: size, stitches, threads, stitch lengths.
     Inspect(InspectArgs),
     /// Compare a design with an earlier one, or 2 machine files: what sews better now, what sews worse, and the problems
     /// that are new or gone. With --output it draws both side by side.
     Compare(CompareArgs),
-    /// Draw a machine file (PES, PEC, DST or JEF) as a picture of what it will sew (PNG).
+    /// Draw a machine file (PES, PEC, DST, JEF, EXP or VP3) as a picture of what it will sew (PNG).
     Preview(PreviewArgs),
-    /// Write a machine file (PES, PEC, DST or JEF) in another format.
+    /// Write a machine file (PES, PEC, DST, JEF, EXP or VP3) in another format.
     Convert(ConvertArgs),
-    /// Join 2 machine files (PES, PEC, DST or JEF) into one, such as a picture and a name, or a design you bought and a
+    /// Join 2 machine files (PES, PEC, DST, JEF, EXP or VP3) into one, such as a picture and a name, or a design you bought and a
     /// date. The second lies below the first, on another side of it or where you say. No stitch of either changes.
     Join(JoinArgs),
     /// List the built-in machine profiles.
@@ -242,6 +242,12 @@ pub struct PlanArgs {
     /// moves. Given more than once, each changes what the one before left.
     #[arg(long, value_name = "FROM=TO", value_parser = crate::rethread::asked)]
     pub thread: Vec<crate::rethread::Asked>,
+    /// Make the design a patch, with a satin border round it: `outline` follows the design, `circle` and `rectangle` go round
+    /// it. Its measures may follow, with commas between: width=MM (4), gap=MM between the design and the border (1.5),
+    /// thread=THREAD (the darkest of the design), and `fabric`, which has the machine first show where the patch's fabric goes
+    /// and hold it, with a stop after each. `--size` is then the size of the whole patch.
+    #[arg(long, value_name = "SHAPE", value_parser = crate::patch::option)]
+    pub patch: Option<Box<crate::patch::Asked>>,
     /// How a picture is traced.
     #[command(flatten)]
     pub tracing: TracingArgs,
@@ -842,7 +848,7 @@ pub struct InspectArgs {
 /// `stitch compare`.
 #[derive(Debug, Args)]
 pub struct CompareArgs {
-    /// The earlier design, an SVG file or a VectorCraft document (.vectorcraft), or machine file (PES, PEC, DST or JEF).
+    /// The earlier design, an SVG file or a VectorCraft document (.vectorcraft), or machine file (PES, PEC, DST, JEF, EXP or VP3).
     pub before: PathBuf,
     /// The changed one.
     pub after: PathBuf,
@@ -866,9 +872,17 @@ pub struct CompareArgs {
 pub struct PreviewArgs {
     /// The machine file.
     pub file: PathBuf,
-    /// The picture to write (PNG).
+    /// The picture to write (PNG), or with a name that ends in `.html` a page that plays the design stitch by
+    /// stitch, in the order it sews, and prints it at its real size with its threads. The page opens in any browser, also without a network. With `.json` it is
+    /// the threads and steps that the page plays, for a program that draws them itself.
     #[arg(long, short)]
     pub output: PathBuf,
+    /// The name on a page. Without it the page has the name in the file, or the file's own.
+    #[arg(long, value_name = "NAME")]
+    pub title: Option<String>,
+    /// Draw only the first N stitches: what is on the fabric by then. A page plays the design to its end.
+    #[arg(long, value_name = "N", value_parser = clap::value_parser!(u32).range(1..))]
+    pub until: Option<u32>,
     /// How the picture looks.
     #[arg(long, value_enum, default_value_t = PreviewStyle::Realistic)]
     pub style: PreviewStyle,
@@ -922,6 +936,17 @@ pub struct ConvertArgs {
     /// moves. Given more than once, each changes what the one before left.
     #[arg(long, value_name = "FROM=TO", value_parser = crate::rethread::asked)]
     pub thread: Vec<crate::rethread::Asked>,
+    /// Sew it so many percent as large, from 90 to 110. The stitches stay the same ones, nearer together or farther apart, so a
+    /// design that needs more is to be planned again from its drawing.
+    #[arg(long, value_name = "PERCENT", value_parser = crate::resize::percent)]
+    pub scale: Option<f64>,
+    /// Turn it in the hoop: 90 to the right, -90 to the left, 180, or 0 for none.
+    #[arg(long, value_name = "DEGREES", value_parser = crate::resize::turn, allow_negative_numbers = true)]
+    pub turn: Option<Turn>,
+    /// Make it a patch, with a satin border round its stitches, as `stitch plan --patch` takes it. The border goes round the design as
+    /// it is, which gets that much larger.
+    #[arg(long, value_name = "SHAPE", value_parser = crate::patch::option)]
+    pub patch: Option<Box<crate::patch::Asked>>,
     /// The machine that sews the file (see `stitch profiles`), whose threads --thread names and whose cuts --preview shows; by
     /// default the reference machine, which `stitch profiles` lists first.
     #[arg(long, short)]
@@ -967,6 +992,10 @@ pub struct JoinArgs {
     /// the first file and then those of the added one.
     #[arg(long, value_name = "FROM=TO", value_parser = crate::rethread::asked)]
     pub thread: Vec<crate::rethread::Asked>,
+    /// Make it a patch, with a satin border round its stitches, as `stitch plan --patch` takes it. The border goes round the design as
+    /// it is, which gets that much larger.
+    #[arg(long, value_name = "SHAPE", value_parser = crate::patch::option)]
+    pub patch: Option<Box<crate::patch::Asked>>,
     /// The machine that sews the file (see `stitch profiles`), whose hoop has to hold it; by default the reference machine,
     /// which `stitch profiles` lists first.
     #[arg(long, short)]
@@ -1003,6 +1032,10 @@ pub enum Format {
     Dst,
     /// Janome JEF.
     Jef,
+    /// Melco EXP, for BERNINA's machines too.
+    Exp,
+    /// Husqvarna Viking and PFAFF VP3.
+    Vp3,
 }
 
 impl From<Format> for FormatId {
@@ -1011,6 +1044,8 @@ impl From<Format> for FormatId {
             Format::Pes => FormatId::PesV1,
             Format::Dst => FormatId::Dst,
             Format::Jef => FormatId::Jef,
+            Format::Exp => FormatId::Exp,
+            Format::Vp3 => FormatId::Vp3,
         }
     }
 }

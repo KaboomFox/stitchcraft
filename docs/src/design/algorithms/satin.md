@@ -1,6 +1,6 @@
 # Satin generators
 
-<!-- implements: crates/stitchcraft-engine/src/normalize/satin.rs, crates/stitchcraft-engine/src/normalize/near.rs, crates/stitchcraft-engine/src/normalize/centre_line.rs, crates/stitchcraft-engine/src/generators/satin/**, crates/stitchcraft-engine/src/generators/pull.rs -->
+<!-- implements: crates/stitchcraft-engine/src/applique.rs, crates/stitchcraft-engine/src/patch.rs, crates/stitchcraft-engine/src/patch/tests.rs, crates/stitchcraft-engine/src/normalize/satin.rs, crates/stitchcraft-engine/src/normalize/near.rs, crates/stitchcraft-engine/src/normalize/centre_line.rs, crates/stitchcraft-engine/src/generators/satin/**, crates/stitchcraft-engine/src/generators/pull.rs -->
 
 A satin column is a band of closely spaced stitches that swing from one edge to the other. It is the
 signature look of lettering and borders, and the stitch type where pull compensation and underlay
@@ -604,6 +604,15 @@ underlay on leaves the top stitches as they were.
 | Contour | `contour_underlay`, `_stitch_length_mm`, `_stitch_tolerance_mm`, `_inset_mm`, `_inset_percent` | Pairs every `_stitch_tolerance_mm`, inset by `_inset_mm` plus `_inset_percent` of the width on each side, and a running stitch along each side. Each side then stops short of the column's start by the first rail's inset in millimetres and of its end by the second's, as push compensation shortens a rail. A side too short for that keeps its length (`SC-W0206`). The first rail's side goes towards the column's end, and the second's back |
 | Zigzag | `zigzag_underlay`, `_spacing_mm`, `_inset_mm`, `_inset_percent`, `_max_stitch_length_mm` | Pairs every half `_spacing_mm`, inset by its own insets, which are half the contour's when left empty. It zigzags to the column's end through one end of each pair, the rails taking turns. It comes back through the other ends. Each way, a rail's points lie the spacing apart. A stitch longer than `_max_stitch_length_mm` is split into equal parts |
 
+**The underlay of a column's width.** `underlay_by_width` is StitchCraft's own setting (`REQ-SAT-040`). With none of the 3 underlays on, the
+column's width chooses, as in [automatic digitizing](../image-to-embroidery.md). Under 2 mm the column has a centre walk and up to 4 mm a contour. A wider
+one has a contour with a zigzag. The width is the middle one of all its stitches', so a pointed end doesn't decide for the
+whole column. An underlay that a person turns on takes its place. The setting is off where a file doesn't set it, since Ink/Stitch sews such a
+column bare. StitchCraft Satin in VectorCraft starts with it on ([starting settings](../vectorcraft-integration.md#starting-settings)).
+
+It doesn't add pull compensation. Automatic digitizing puts the needle 0.1 mm inside the drawn edge, and a column set by hand puts it on the edge, so
+the second already sews 0.2 mm wider.
+
 A centre walk with an odd number of repeats ends at the column's end. The contour's first side then goes
 back and its second side on, the zigzag starts from the end, and the top stitches run from the end to the
 start. Straight stitches join each part to the next, all of one length and no longer than the column's
@@ -815,6 +824,52 @@ through the middles of the cuts, a place takes the cut of the point at that frac
 
 Ink/Stitch's Cut Satin Column cuts a column this way at each of its `satin_cut_point` commands, or where
 a stroke selected with it crosses its rails. No step plans such a tool in StitchCraft.
+
+## Appliqué
+
+`applique` is StitchCraft's own setting (`REQ-SAT-039`): the column is the border of a piece of fabric. It is a step before all others, in `applique.rs`
+of the engine. A border becomes 3 elements in its thread: a placement line, a tack-down line and the border. Both lines are ordinary
+running stitch with `trim_after` and `stop_after` on, so no later stage knows of appliqué. A person who draws it by hand makes the same 3 objects.
+
+**Where the lines run.** The border's closed line bounds the fabric's area. The lines are the edge of that area shrunk by `applique_inset_mm`, with
+round corners, or by a quarter of the border's width. A border 4 mm wide then covers 3 mm outside the line, which is the room for a cut edge that isn't
+straight. A shape with a narrow part can shrink to 2 areas or more, and each has its line. MC-3 measures whether a quarter
+holds ([machine testing](../../plan/machine-testing.md)).
+
+**When they sew.** Just before the border, unless something is drawn on the fabric below it, as in a patch whose border is drawn last. They then sew
+before the first element whose drawn points all lie within the border's outer edge. An element with a point outside that edge is the ground, and sews
+first. The rule goes by the drawn points, so a curve that bulges past the edge between 2 of them counts as within.
+
+**The border's start.** The border starts at its own start, since the thread is trimmed after the lines. The point nearest the lines' end can lie just
+before that start, and the way on to it is then a whole lap. A border that sets `start_at_nearest_point` keeps it.
+
+**What it refuses.** A column of 2 rails and an open one don't bound a piece of fabric. They sew without the lines, and `SC-W0220` says so.
+
+## Patches
+
+A design's `patch` asks for a border in satin that goes round all it sews (`REQ-PATCH-001`). It is made in `patch.rs` of the engine, after automatic digitizing and
+before planning. There the elements are the ones that sew, so paper that a picture leaves bare isn't inside the border, and every host has it.
+
+**The outline.** The elements' areas, and their lines as wide as they are drawn, join into one area without its holes. That area grows by the gap, half the
+border's width and a closing radius, and shrinks by the closing radius again. What is left is the border's middle line, whose bays are at least that round.
+
+The radius is a quarter of the design's longer side. It was chosen by eye on 6 designs, drawings and photos and words. With 12 mm on
+designs 90 mm large the border followed each letter and tuft of fur, and with 48 mm the heart lost its cleft. Parts that stay apart double the radius until the
+outline is one.
+
+**A circle and a rectangle** go round the middle of the design's box. A rectangle's corners turn in 1.5 widths of the border, which leaves its inner edge a whole
+width to fan the stitches in. A tighter corner sewed as a dark lump in the pictures.
+
+**Its size.** `patch::factor` says how much smaller the design is drawn for the patch to have the size asked (`REQ-PATCH-002`). It goes by the design as drawn
+without its paper, and pull compensation then moves the edge by less than 0.5 mm.
+
+**Round a finished design.** A machine file has no shapes. `patch::round_stitches` marks the squares of 0.4 mm that its stitches cross, and joins them into the
+area that the border goes round. The border is planned by itself where the design lies, and joined on as `stitch join` joins 2 files, so no stitch of the design
+moves (`REQ-CLI-075`).
+
+**Its thread** is the darkest the design sews, or the one given. Most patches have a dark edge, and the thread is on the machine already.
+
+With `fabric` the border is an [appliqué's](#appliqué), and the 2 lines for the fabric sew before everything else.
 
 ## Variants (P2, M7)
 

@@ -3,7 +3,7 @@
 //! The file is read the way `stitch inspect` reads it and written with the same writers as
 //! `stitch testsheet`, so the needle goes down at exactly the same 0.1 mm positions (both formats use
 //! that unit, so nothing is rounded twice). What the new format cannot say is reported, never guessed:
-//! a DST file stores no thread colours, so a PES file made from one names a placeholder colour for every
+//! a DST file stores no thread colours, so a PES file made from one names a made-up colour for every
 //! thread (`SC-W0604`). The other way round, DST records a stop as a pause for the next thread, which is
 //! what a stop is, but its machines cut the thread before every jump longer than 24.2 mm, where a PES
 //! machine leaves a jump thread: `SC-I0605` says how many. The summary's size and counts are the new
@@ -12,6 +12,7 @@
 //!
 //! `--thread` sews other threads than the file's (`REQ-CLI-068`), and `--preview` draws what comes out. So a finished design takes
 //! the threads a person has without being planned again, which a photo needs up to a minute for.
+//! `--turn` and `--scale` fit a design that a person bought to their hoop (`REQ-CLI-072`).
 
 use std::fmt::Write as _;
 use std::path::Path;
@@ -25,8 +26,10 @@ use stitchcraft_plan::{FormatId, MachineProfile, StitchPlan, TrimSupport};
 use super::plan::picture;
 use super::report::{self, Report};
 use super::{Entries, Outcome, Status, asked_profile, describe_file, describe_plan, describe_threads, distinct, output_format};
-use super::{reader_warnings, render_diagnostics, unknown_colors};
+use super::{reader_warnings, render_diagnostics};
 use crate::cli::ConvertArgs;
+use crate::join::{scaled, turned};
+use crate::patch;
 use crate::rethread;
 
 /// Runs `stitch convert`.
@@ -37,6 +40,10 @@ pub fn run(args: &ConvertArgs) -> Outcome {
     };
     let changes = match rethread::on(&args.thread, profile.palette.palette()) {
         Ok(changes) => changes,
+        Err(why) => return Outcome::usage(why),
+    };
+    let patch = match args.patch.as_ref().map(|patch| patch.on(profile.palette.palette())).transpose() {
+        Ok(patch) => patch,
         Err(why) => return Outcome::usage(why),
     };
     let format = match output_format(args.format, &args.output) {
@@ -56,10 +63,24 @@ pub fn run(args: &ConvertArgs) -> Outcome {
     report.say("warnings", json!(decoded.warnings));
     let warnings = reader_warnings(&decoded);
     let mut diagnostics = Vec::new();
-    if format.palette().is_some() {
-        diagnostics.extend(unknown_colors(&decoded));
+    if format.stores_colors() {
+        diagnostics.extend(decoded.unknown_colors());
     }
-    let (plan, unsewn) = rethread::rethreaded(std::mem::take(&mut decoded.plan), &changes, profile.trims);
+    // Turned and resized first, so that the picture and the counts are of what sews. Without either the file stays where it lies.
+    let mut plan = std::mem::take(&mut decoded.plan);
+    if let Some(percent) = args.scale {
+        plan = scaled(plan, percent);
+    }
+    if let Some(turn) = args.turn {
+        plan = turned(plan, turn);
+    }
+    let (mut plan, unsewn) = rethread::rethreaded(plan, &changes, profile.trims);
+    if let Some(patch) = &patch {
+        plan = match patch::round(plan, patch, profile) {
+            Ok(plan) => plan,
+            Err(refused) => return report.refuse(warnings, &[refused]),
+        };
+    }
     decoded.plan = plan;
     diagnostics.extend(unsewn);
     // The design's name goes into the file's label; a file without one is named after the output.
@@ -134,6 +155,8 @@ pub(super) fn written(
 mod tests {
     use std::path::PathBuf;
 
+    use stitchcraft_core::Point;
+    use stitchcraft_engine::design::Turn;
     use stitchcraft_testkit::equivalence::{dst_events, events};
 
     use stitchcraft_testkit::temp::TempDir;
@@ -146,8 +169,23 @@ mod tests {
         PathBuf::from(format!("{}/../../conformance/{path}", env!("CARGO_MANIFEST_DIR")))
     }
 
+    fn plain(file: PathBuf, output: PathBuf) -> ConvertArgs {
+        ConvertArgs {
+            file,
+            output,
+            format: None,
+            thread: Vec::new(),
+            patch: None,
+            scale: None,
+            turn: None,
+            profile: None,
+            preview: None,
+            report: ReportArgs::default(),
+        }
+    }
+
     fn convert(file: PathBuf, output: PathBuf, format: Option<Format>) -> Outcome {
-        run(&ConvertArgs { file, output, format, thread: Vec::new(), profile: None, preview: None, report: ReportArgs::default() })
+        run(&ConvertArgs { format, ..plain(file, output) })
     }
 
     fn read(path: &PathBuf) -> stitchcraft_formats::Decoded {
@@ -179,7 +217,7 @@ mod tests {
         let (source, output) = (conformance("golden/testsheets/TS-01.dst"), dir.join("TS-01-from-dst.bin"));
         let out = convert(source.clone(), output.clone(), Some(Format::Pes));
         assert_eq!(out.status, Status::Done, "{}", out.stderr);
-        assert!(out.stderr.starts_with("warning SC-W0604: DST stores no thread colours; every thread is a black placeholder."), "{}", out.stderr);
+        assert!(out.stderr.starts_with("warning SC-W0604: DST stores no thread colours, so the colours shown are made up."), "{}", out.stderr);
         assert_eq!(events(&read(&output).plan), events(&read(&source).plan));
         // A file that cannot be written: what was said is printed all the same (REQ-CLI-006).
         let nowhere = dir.join("no-such-folder").join("TS-01.pes");
@@ -190,6 +228,40 @@ mod tests {
             "{}",
             out.stderr
         );
+    }
+
+    #[test]
+    fn req_cli_072_a_finished_file_is_turned_and_made_smaller_stitch_for_stitch() {
+        let dir = TempDir::new("convert");
+        let source = conformance("golden/plans/patch.pes");
+        let made = |scale: Option<f64>, turn: Option<Turn>| {
+            let output = dir.join("made.pes");
+            let args = ConvertArgs { scale, turn, ..plain(source.clone(), output.clone()) };
+            assert_eq!(run(&args).status, Status::Done);
+            read(&output).plan
+        };
+        let before = read(&source).plan;
+        let size = |plan: &StitchPlan| crate::join::sewn_box(plan).map(|sewn| [sewn.width(), sewn.height()]).unwrap();
+        let near =
+            |got: [f64; 2], want: [f64; 2]| assert!(got.iter().zip(want).all(|(got, want)| (got - want).abs() < 0.11), "{got:?}, not {want:?}");
+        let [width, height] = size(&before);
+        assert_ne!(width, height);
+        let smaller = made(Some(90.0), None);
+        near(size(&smaller), [width * 0.9, height * 0.9]);
+        let on_its_side = made(None, Some(Turn::RIGHT));
+        near(size(&on_its_side), [height, width]);
+        // Every stitch is there, in its order, and goes the same way.
+        for (after, turn) in [(&smaller, Turn::NONE), (&on_its_side, Turn::RIGHT)] {
+            assert_eq!(after.stats(), before.stats());
+            let ways = before.sewn_stitches().into_iter().zip(after.sewn_stitches());
+            for (before, after) in ways.filter(|(before, _)| before.length() > 1.0) {
+                let way = |from: Point, to: Point| Point::new(to.x() - from.x(), to.y() - from.y()).unwrap();
+                let (was, is) = (turn.apply(way(before.from, before.to)).unwrap(), way(after.from, after.to));
+                let along = was.x() * is.x() + was.y() * is.y();
+                assert!(along / (was.distance(Point::ORIGIN) * is.distance(Point::ORIGIN)) > 0.97, "{was:?} {is:?}");
+            }
+        }
+        assert_eq!(events(&made(None, None)), events(&before));
     }
 
     #[test]

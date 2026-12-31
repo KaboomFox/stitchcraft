@@ -19,10 +19,12 @@
 
 pub mod error;
 mod key;
+pub mod playback;
 pub mod raster;
 pub mod scene;
 
 pub use error::RenderError;
+pub use playback::{Playback, Step, Threading};
 pub use raster::{Image, MAX_SIDE, Settings, Style};
 pub use scene::{Arrival, GridPoint, Hole, Mark, Scene};
 use stitchcraft_core::Meter;

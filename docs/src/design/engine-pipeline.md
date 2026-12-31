@@ -367,6 +367,8 @@ beyond that length can cause.
   `d59c9ab`).
 - Manual stitch is sewn without locks unless `force_lock_stitches` is set, because its points are placed
   by hand.
+- A manual stitch that keeps the stitches of [a finished design](algorithms/strokes.md#the-stitches-of-a-finished-design)
+  (`keep_stitches`) starts and ends with a jump, however near the next group is (`REQ-RUN-014`).
 - A group with fewer than two needle points is sewn without locks: it has no stitch to lock.
 - [Lock stitches](algorithms/locks.md) specifies the lock itself: its shape (`lock_start`, `lock_end`),
   its size and its shortest stitch (0.2 mm).
@@ -483,7 +485,7 @@ them. What is left to fit comes from joining groups and from settings the machin
    The rule is one function, which a generator that joins pieces of its own also applies, as a tatami fill does to its
    rows and the travel between them, so that finalize finds nothing of its stitches to thin. A satin
    column joins its parts by rules of its own instead, since the end of a top stitch must not move
-   ([satin](algorithms/satin.md#underlays)).
+   ([satin](algorithms/satin.md#underlays)). A stitch of a finished design (`Role::Kept`) has none and stays.
 2. **The longest stitch.** A stitch longer than `profile.max_stitch` is split into the fewest equal parts
    no longer than it (`SC-I0703`, `REQ-FIN-001`). Such a stitch comes from a stitch placed by hand, a
    custom lock's long step, a satin column wider than the machine's longest stitch, a tatami fill whose
@@ -491,7 +493,8 @@ them. What is left to fit comes from joining groups and from settings the machin
    long. Each part counts against the design's stitch budget.
 3. **The hoop's centre.** The fitted plan is moved so the design's origin is at the hoop's centre, and
    turned about it by the design's turn on export ([origin](#origin-stop-position-and-turn-on-export),
-   `REQ-ASM-005`).
+   `REQ-ASM-005`). A plan with [a finished design](algorithms/strokes.md#the-stitches-of-a-finished-design) is then moved by at most
+   0.05 mm more, onto the 0.1 mm grid of machine files. Each stitch of that design is then written as its own file had it (`REQ-FIN-004`).
 4. **Colour limits:** colour changes and stops above what the format the plan is written in records →
    `SC-E0601`. That is the profile's own, or the one `--format` or an exporter writes, planned for with
    `MachineProfile::writing`: a DST file records 999 colour changes, where the PE800's own PES records 255.

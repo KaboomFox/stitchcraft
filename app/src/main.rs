@@ -4,9 +4,12 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod app;
+mod both;
 mod look;
 mod screens;
 mod stitch;
+mod watch;
+mod works;
 
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
@@ -37,12 +40,22 @@ impl eframe::App for Window {
 
 /// The system's own windows to open and save a file.
 fn system() -> Ask {
-    let pictures = ["png", "jpg", "jpeg", "svg"];
     Ask {
-        open: Box::new(move || rfd::FileDialog::new().set_title("Open a picture").add_filter("Pictures", &pictures).pick_file()),
+        open: Box::new(|| rfd::FileDialog::new().set_title("Open a picture").add_filter("Pictures and designs", &stitch::OPENED).pick_file()),
         save: Box::new(|name| {
             let dialog = rfd::FileDialog::new().set_title("Save to my USB stick").set_file_name(name);
             stick().into_iter().fold(dialog, |dialog, stick| dialog.set_directory(stick)).save_file()
+        }),
+        show: Box::new(|page| {
+            // The system opens a page with whichever browser the person has.
+            let opener = if cfg!(target_os = "macos") {
+                "open"
+            } else if cfg!(windows) {
+                "explorer"
+            } else {
+                "xdg-open"
+            };
+            std::process::Command::new(opener).arg(page).spawn().map(drop)
         }),
     }
 }
@@ -82,7 +95,12 @@ fn main() -> eframe::Result {
         options,
         Box::new(|cc| {
             let remembered = cc.storage.and_then(|storage| storage.get_string(MACHINE));
-            Ok(Box::new(Window(App::new(&cc.egui_ctx, Programs::find(), system(), remembered))))
+            let mut app = App::new(&cc.egui_ctx, Programs::find(), system(), remembered);
+            // Beside the machine that is remembered.
+            if let Some(folder) = eframe::storage_dir(NAME) {
+                app.keep_works_in(folder.join("made"));
+            }
+            Ok(Box::new(Window(app)))
         }),
     )
 }
