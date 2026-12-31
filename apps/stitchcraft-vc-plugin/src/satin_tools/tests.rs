@@ -68,6 +68,24 @@ fn req_vc_047_a_line_drawn_across_a_column_cuts_it_and_goes() {
 }
 
 #[test]
+fn req_vc_047_a_column_is_what_its_first_stitch_effect_that_is_on_makes_it() {
+    let with = |effects: Value| {
+        let mut column = column(1);
+        column["effects"] = effects;
+        ran(&[column, across(2, 10.0)], 0)["error"].is_null()
+    };
+    let satin = json!({"id": "plugin.dev.stitchcraft.satin", "params": {}});
+    let off = |mut effect: Value| {
+        effect["visible"] = json!(false);
+        effect
+    };
+    let shadow = json!({"id": "stylize.dropShadow", "params": {}});
+    let fill = json!({"id": "plugin.dev.stitchcraft.fill", "params": {}});
+    assert!(with(json!([satin])) && with(json!([shadow, satin])) && with(json!([off(fill.clone()), satin])));
+    assert!(!with(json!([off(satin.clone())])) && !with(json!([fill, satin])) && !with(json!([shadow])));
+}
+
+#[test]
 fn req_vc_047_only_a_line_with_a_stroke_and_no_fill_or_satin_cuts() {
     let bare = |mut line: Value| {
         line["strokes"] = json!([]);
