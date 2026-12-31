@@ -606,7 +606,7 @@ pub fn threads_shared(first: usize, now: usize, taken: &[Taken]) -> Diagnostic {
 fn not_read(why: &str) -> Diagnostic {
     let message = format!("The picture's colours could not be read, so it was traced in the machine's threads, as a flat drawing is: {why}");
     Diagnostic::new(Code::PhotoNotRead, message)
-        .with_fix(Fix::Hint("Nothing to do for a flat drawing. For a photo, give a PNG or JPEG file of at most 50 megapixels.".to_string()))
+        .with_fix(Fix::Hint("Nothing to do for a flat drawing. For a photo, give a PNG, JPEG or HEIC file of at most 50 megapixels.".to_string()))
 }
 
 /// The flat drawing `bytes`, whose colours are `drawn`, traced in exactly those, as it is or without its grain and with its rims painted

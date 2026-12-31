@@ -881,7 +881,12 @@ mod tests {
 
     #[test]
     fn a_picture_is_told_by_its_extension() {
-        assert!(is_picture(Path::new("a.JPG")) && is_picture(Path::new("IMG_1.HEIC")) && is_picture(Path::new("b.png")) && !is_picture(Path::new("c.svg")));
+        assert!(
+            is_picture(Path::new("a.JPG"))
+                && is_picture(Path::new("IMG_1.HEIC"))
+                && is_picture(Path::new("b.png"))
+                && !is_picture(Path::new("c.svg"))
+        );
     }
 
     #[test]
