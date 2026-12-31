@@ -1892,3 +1892,9 @@ file = "apps/stitchcraft-cli/src/photo/patch/threads.rs"
 mutant = "replace < with <= in is_lit"
 line = "|| (shade && wide <= ALL_STRIPS && miss < SHADE && (LIGHTS[0]..1.0).contains(&by))"
 why = "a darker colour is missed by its change of light too, a computed number that never brings it to exactly the bound"
+
+[[equivalent]]
+file = "apps/stitchcraft-cli/src/commands/names.rs"
+mutant = "replace < with <= in Work<'_>::alike"
+line = "let Some((patch, letters)) = patch.zip(one.reports.first()).filter(|_| wide < least[0] || tall < least[1]) else { return Ok(one) };"
+why = "the least is the largest patch's side less a part of a millimetre, and a border drawn that large again is the one it has: it matters only for a side equal to that to the last digit"
