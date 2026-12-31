@@ -4829,6 +4829,15 @@ milestone = "M13"
 status = "active"
 
 [[req]]
+id = "REQ-AUTO-286"
+area = "auto"
+level = "L2"
+statement = "On a machine that cuts jumps longer than a length by itself, the letters of a word end and start so far apart that it cuts the thread between them. The letters are areas that digitizing made, with `auto_join_letters` on. A word is 3 letters or more of one thread that stand together, as REQ-AUTO-255 says of a word, and lie on one colour or on bare cloth. Of each 2 letters in one thread that sew one after the other, the first ends and the second starts at the 2 places of their outlines whose distance is the least more than 1 mm over that length. A letter with an outline sewn after it ends where the outline does, whose nearest ring is turned to end there. The pieces of the base layer that lie under such letters are parted the same way. 2 letters keep the join of REQ-AUTO-253 where they lie nearer than 0.6 mm, where either sews lower than 4 mm and they lie no farther apart than 2.5 mm, and where they have no 2 places so far apart. SC-I0939 counts the threads and says what length to set on the machine."
+rationale = "The owner's wish of 2026-12-31: a machine that can cut the thread between letters is to do so. The letters of a word stand a millimetre or 2 apart, and the shortest length that these machines cut from is 5 mm, so none did. Which places a letter ends and starts at is digitizing's to choose. On 10 pictures of text the thread lying loose fell from 173 to 53 mm and on 20 words in large letters from 135 to 22 mm. In 165 pictures no warning and no thread change came with it. A cut puts a knot on both letters, too much for one lower than 4 mm. Rows end up to a millimetre from the place they are told: planned 0.3 mm over the length in place of 1 mm, 72 mm lay loose on the texts and not 57."
+milestone = "M13"
+status = "active"
+
+[[req]]
 id = "REQ-AUTO-267"
 area = "auto"
 level = "L2"

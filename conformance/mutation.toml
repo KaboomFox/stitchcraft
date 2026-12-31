@@ -1910,3 +1910,15 @@ file = "crates/stitchcraft-svg/src/document/mask.rs"
 mutant = "replace + with * in frame"
 line = "let corners = [(x0 - 1.0, y0 - 1.0), (x1 + 1.0, y0 - 1.0), (x1 + 1.0, y1 + 1.0), (x0 - 1.0, y1 + 1.0)];"
 why = "the frame only has to go round all the mask shows, and without its millimetre more it still does"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/openings.rs"
+mutant = "replace && with || in opened"
+line = "let wide = |element: &Element| cuts.is_some() && made.contains(&element.id) && feet::on(element);"
+why = "it only saves the work of a design with no letter: what is wide is looked at again, by the same 3 questions, before a letter is parted"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/openings/cuts.rs"
+mutant = "replace < with <= in turned"
+line = "points.dedup_by(|a, b| a.distance(*b) < SAME);"
+why = "2 points exactly the rounding's width apart are one point or 2 to the eye and to the needle alike"

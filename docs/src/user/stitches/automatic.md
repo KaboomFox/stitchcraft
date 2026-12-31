@@ -652,6 +652,11 @@ Set [`auto_stops`](../reference/params/auto.md#auto_stops) to 0 for none, or hig
 [`auto_stop_jump_mm`](../reference/params/auto.md#auto_stop_jump_mm) for the shortest jump thread that gets
 one. On the command line: `--set auto_stops=0`.
 
+Some machines cut a jump thread by themselves when it is longer than a length you set. With the profile of such a machine,
+the letters of a word in a picture end and start far enough apart for the machine to cut the thread between them. Turn on the
+machine's trimming of jump stitches, and set its length to the one that `SC-I0939` names, 5 mm on most machines. Letters lower than
+4 mm stay joined by a thread at their foot. A machine that cuts no jump, such as the PE800, joins all letters so.
+
 ### Corners of a line
 
 A line sewn as a satin column has its corners mitred. The stitches lie square to each side of the corner and get

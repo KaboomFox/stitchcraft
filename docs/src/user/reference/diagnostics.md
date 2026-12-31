@@ -165,6 +165,7 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-I0935`](#sc-i0935) | Info | Small letters sewn as lines |
 | [`SC-I0936`](#sc-i0936) | Info | Small letters sewn in one shade |
 | [`SC-I0937`](#sc-i0937) | Info | Fills not turned apart |
+| [`SC-I0939`](#sc-i0939) | Info | Threads between letters for the machine to cut |
 | [`SC-E1001`](#sc-e1001) | Error | Nothing to route |
 | [`SC-I1002`](#sc-i1002) | Info | Element left out of the route |
 | [`SC-W1003`](#sc-w1003) | Warning | Piece of a routed satin column may sew otherwise |
@@ -2261,6 +2262,17 @@ budget allows, so every fill sews at the angle its shape sets, level unless `aut
 
 Nothing needs doing: the design sews as it would with `auto_turn_fills` off. A picture traced in fewer colours
 has fewer shapes and needs less work.
+
+## SC-I0939
+
+**Info** — Threads between letters for the machine to cut
+
+Your machine trims a jump by itself when it is longer than a length you set on it. So the letters of a word end and
+start far enough apart for the machine to cut the thread between them, and no thread shows from letter to letter.
+
+Before you sew, turn on the machine's trimming of jump stitches, and set its length to the one in the message. With a
+longer one the machine leaves these threads, and you cut them by hand. To have the letters joined by a thread at
+their foot instead, choose a machine profile that doesn't cut.
 
 ## SC-E1001
 

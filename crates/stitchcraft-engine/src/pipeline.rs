@@ -34,7 +34,7 @@ use crate::auto::feet::ways;
 use crate::auto::glyphs::{Framed, Placing, Planner, last, moved};
 use crate::auto::thick::Pulls;
 use crate::auto::thick::Thickest;
-use crate::auto::{self, Sewing, Stopped, sewing_again, thick};
+use crate::auto::{self, Sewing, Stopped, cut_from, sewing_again, thick};
 use crate::check;
 use crate::design::{Design, Element, Frame, Lettered};
 use crate::finalize::{Finalized, fitted};
@@ -234,6 +234,7 @@ fn digitized<'d>(design: &'d Design, profile: &MachineProfile, budget: &Budget, 
     // A glyph's trial plans count its jumps, and a stop before one would hide it: they are planned as for a machine
     // that cuts its jumps, which gets no stops (`REQ-AUTO-231`).
     let trial = MachineProfile { trims: TrimSupport::Command, ..profile.clone() };
+    again.cuts = cut_from(profile);
     let route = |one: &Design, sewn: Sewing<'static>| decide::decided(one, sewn, &trial, budget);
     let read = |one: &Design, sewn: &Sewing<'static>| decide::thickest(one, sewn, &trial, budget);
     sewing_again(design, budget, strict, Some(&Planner { route: &route, read: &read }), again)

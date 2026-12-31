@@ -82,7 +82,7 @@ pub(crate) use under::Thick;
 
 use std::collections::BTreeSet;
 
-use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Labels, Meter, Point};
+use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Labels, Meter, Mm, Point};
 use stitchcraft_params::{Family, StitchType, Validated};
 use stitchcraft_plan::Rgb;
 
@@ -307,6 +307,8 @@ pub(crate) struct Again {
     pub(crate) thick: Option<Thick>,
     /// The most thread changes that planning goes on with: one ordered in more stops there (`REQ-CLI-035`).
     pub(crate) most: Option<usize>,
+    /// The longest jump that the machine leaves, one that cuts longer ones by itself (`REQ-AUTO-286`).
+    pub(crate) cuts: Option<Mm>,
     /// The order the design is in, when it takes more thread changes than `most`: it isn't digitized further.
     pub(crate) stopped: Option<Stopped>,
     /// The layers flattened, which none changes either.
