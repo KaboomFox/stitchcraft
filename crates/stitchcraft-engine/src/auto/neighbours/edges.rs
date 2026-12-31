@@ -31,6 +31,7 @@ pub(super) fn moved(shapes: &mut Shapes, early: &[Option<Vec<Polygon>>], from: F
     let (mut said, mut bold) = (Vec::new(), BTreeSet::new());
     let small = small(shapes, budget);
     let mut made: Vec<(usize, Vec<Polygon>)> = Vec::new();
+    let mut early = Early::new(early, from);
     for index in 0..shapes.len() {
         let (Some(id), Some(region), Some(rules)) = (shapes.id(index), shapes.region(index).map(<[Polygon]>::to_vec), shapes.rules(index)) else {
             continue;
@@ -45,33 +46,44 @@ pub(super) fn moved(shapes: &mut Shapes, early: &[Option<Vec<Polygon>>], from: F
         // shape reaches under it.
         // Where the needle lies on the edge, as in a photo, no line is kept clear.
         let clear = from == From::Whole || by > 0.0;
-        let before = if clear { before(shapes, early, from, index, meter).unwrap_or_default() } else { Vec::new() };
+        let before = if clear { early.before(shapes, index, meter).unwrap_or_default() } else { Vec::new() };
         if by == 0.0 && before.is_empty() {
             continue;
         }
         let found = covering(shapes, index, &region, true, meter).and_then(|(parts, fills)| {
             let parts: Vec<(Envelope, &Polygon)> = parts.iter().map(|part| (Envelope::of(&part.outline), part)).collect();
+            // Of each place in turn how far its edge moves alone, and how far inside its own edge the needle of a shape beside it lies: the
+            // same in every try.
+            let mut known: Vec<(f64, Option<f64>)> = Vec::new();
             // `apart` holds the parts that the area came to in each try: near where they came apart it doesn't keep back.
-            let moved = |before: &[Laid], apart: &[Vec<Polygon>], meter: &mut Meter| {
+            let mut moved = |clear: bool, apart: &[Vec<Polygon>], meter: &mut Meter| {
+                let mut turn = 0;
                 let far = |place: Point, meter: &mut Meter| {
-                    // Beside a thin line the area keeps back under a later shape too, or the line would narrow where that one starts.
-                    let under = covered(place, &parts, fills, meter)?.is_some();
-                    let alone = if under { 0.0 } else { by };
-                    if under && from == From::Whole {
-                        return Ok(alone);
-                    }
-                    match beside(place, before, meter)? {
+                    let (alone, theirs) = match known.get(turn) {
+                        Some(known) => *known,
+                        None => {
+                            // Beside a thin line the area keeps back under a later shape too, or the line would narrow where that one starts.
+                            let under = covered(place, &parts, fills, meter)?.is_some();
+                            let theirs = if under && from == From::Whole { None } else { beside(place, &before, meter)? };
+                            let found = (if under { 0.0 } else { by }, theirs);
+                            known.push(found);
+                            found
+                        }
+                    };
+                    turn += 1;
+                    match theirs.filter(|_| clear) {
                         Some(theirs) if !came_apart(place, apart, meter)? => Ok(2.0 * edge::HALF_THREAD - theirs),
                         _ => Ok(alone),
                     }
                 };
-                edge::moved(&region, (outlined, !before.is_empty()), far, meter)
+                edge::moved(&region, (outlined, clear), far, meter)
             };
-            let mut made = moved(&before, &[], meter)?;
+            let clear = !before.is_empty();
+            let mut made = moved(clear, &[], meter)?;
             let whole = count(&made) <= region.len();
             if from == From::Thin && !whole {
                 // An area that a thin line cuts in 2 closes again where it came apart. It may fall into parts without the line too.
-                let alone = count(&moved(&[], &[], meter)?);
+                let alone = count(&moved(false, &[], meter)?);
                 let mut apart = Vec::new();
                 for _ in 0..TRIES {
                     let Ok(parts) = &made else { break };
@@ -79,7 +91,7 @@ pub(super) fn moved(shapes: &mut Shapes, early: &[Option<Vec<Polygon>>], from: F
                         break;
                     }
                     apart.push(parts.clone());
-                    made = moved(&before, &apart, meter)?;
+                    made = moved(clear, &apart, meter)?;
                 }
             }
             Ok(made)
@@ -99,7 +111,7 @@ pub(super) fn moved(shapes: &mut Shapes, early: &[Option<Vec<Polygon>>], from: F
 }
 
 /// How far inside its edge the needle of the shape among `before` lies that has a piece beside `place`, the nearest.
-fn beside(place: Point, before: &[Laid], meter: &mut Meter) -> Result<Option<f64>, Exhausted> {
+fn beside(place: Point, before: &[&Laid], meter: &mut Meter) -> Result<Option<f64>, Exhausted> {
     let mut nearest: Option<(f64, f64)> = None;
     for (bounds, laid) in before {
         meter.charge(1)?;
@@ -147,25 +159,38 @@ const BESIDE: f64 = 0.35;
 /// A shape's box, and each piece of its edges: its middle and how far inside its needle would lie on top.
 type Laid = (Envelope, Vec<(Point, f64)>);
 
-/// The smaller shapes sewn before the area `index`, near it, as `drawn` before any reached under another.
-fn before(shapes: &mut Shapes, drawn: &[Option<Vec<Polygon>>], from: From, index: usize, meter: &mut Meter) -> Result<Vec<Laid>, Failed> {
-    let (Some(Some(own)), Some(bounds)) = (drawn.get(index), shapes.bounds(index)) else { return Ok(Vec::new()) };
-    let own = area_of(own);
-    let mut found = Vec::new();
-    for other in 0..index {
-        let Some(Some(parts)) = drawn.get(other) else { continue };
-        let Some(theirs) = envelope(parts).filter(|theirs| near(&bounds, TOUCHING, theirs)) else { continue };
-        if area_of(parts) >= own {
-            continue;
-        }
-        // A column's rails lie inside its edge as an area's edges do.
-        let Some(inset) = shapes.rules(other).map(edge::inset).or(shapes.column(other).map(|past| past.inset)) else { continue };
-        let laid = if from == From::Thin { edge::laid_thin(parts, inset, meter)? } else { edge::laid(parts, inset, meter)? };
-        if !laid.is_empty() {
-            found.push((theirs, laid));
-        }
+/// The shapes as they were painted before any reached under another, each measured once for all the areas beside it.
+struct Early<'a> {
+    from: From,
+    /// Each one's parts, their box and their area.
+    drawn: Vec<Option<(&'a [Polygon], Envelope, f64)>>,
+    /// Where the thread of each lies, once an area beside it has asked.
+    laid: Vec<Option<Laid>>,
+}
+
+impl<'a> Early<'a> {
+    fn new(drawn: &'a [Option<Vec<Polygon>>], from: From) -> Self {
+        let measured = |parts: &'a Option<Vec<Polygon>>| parts.as_deref().and_then(|parts| Some((parts, envelope(parts)?, area_of(parts))));
+        Early { from, drawn: drawn.iter().map(measured).collect(), laid: drawn.iter().map(|_| None).collect() }
     }
-    Ok(found)
+
+    /// The smaller shapes sewn before the area `index`, near it.
+    fn before(&mut self, shapes: &mut Shapes, index: usize, meter: &mut Meter) -> Result<Vec<&Laid>, Failed> {
+        let (Some(Some((_, _, own))), Some(bounds)) = (self.drawn.get(index), shapes.bounds(index)) else { return Ok(Vec::new()) };
+        let mut beside = Vec::new();
+        for (other, (drawn, laid)) in self.drawn.iter().zip(&mut self.laid).enumerate().take(index) {
+            let Some((parts, theirs, _)) = drawn.as_ref().filter(|(_, theirs, area)| near(&bounds, TOUCHING, theirs) && area < own) else { continue };
+            // A column's rails lie inside its edge as an area's edges do.
+            let Some(inset) = shapes.rules(other).map(edge::inset).or(shapes.column(other).map(|past| past.inset)) else { continue };
+            if laid.is_none() {
+                let found = if self.from == From::Thin { edge::laid_thin(parts, inset, meter)? } else { edge::laid(parts, inset, meter)? };
+                *laid = Some((*theirs, found));
+            }
+            beside.push(other);
+        }
+        let laid = beside.into_iter().filter_map(|other| self.laid.get(other)?.as_ref());
+        Ok(laid.filter(|(_, pieces)| !pieces.is_empty()).collect())
+    }
 }
 
 /// Which elements of `shapes` are letters of a word that is small ([`edge::is_small`]), by its tallest letter. A glyph of a font

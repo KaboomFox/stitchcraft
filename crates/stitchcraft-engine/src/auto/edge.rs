@@ -164,10 +164,13 @@ pub(super) fn moved(
         }
         let mut pieces: Vec<Vec<Piece>> = part.rings().map(pieces).collect();
         meter.charge(pieces.iter().map(|ring| ring.len() as u64).sum())?;
-        let widths = widths(&pieces, meter)?;
+        for piece in pieces.iter_mut().flatten() {
+            piece.by = far(piece.middle(), meter)?;
+        }
+        // Most of an area's edge may lie under later shapes, where it stays.
+        let widths = widths_where(&pieces, |piece| piece.by != 0.0, meter)?;
         for (piece, width) in pieces.iter_mut().flatten().zip(widths) {
-            let by = far(piece.middle(), meter)?;
-            piece.by = if by == 0.0 { 0.0 } else { share(by, width, outlined) };
+            piece.by = if piece.by == 0.0 { 0.0 } else { share(piece.by, width, outlined) };
         }
         for ring in &pieces {
             rings.push(simplify(&joined(ring, beside), TOLERANCE, meter)?);
@@ -259,6 +262,11 @@ fn pieces(ring: &[Point]) -> Vec<Piece> {
 /// For each of `pieces`, how wide the area is there, and whether the edge across runs along it, where that is under
 /// [`LOOKED`]. A unit of `meter` for each piece looked at.
 fn widths(pieces: &[Vec<Piece>], meter: &mut Meter) -> Result<Vec<Option<(f64, bool)>>, Exhausted> {
+    widths_where(pieces, |_| true, meter)
+}
+
+/// The same, looked for at the pieces that are `asked` for alone, and `None` at the others.
+fn widths_where(pieces: &[Vec<Piece>], asked: impl Fn(&Piece) -> bool, meter: &mut Meter) -> Result<Vec<Option<(f64, bool)>>, Exhausted> {
     /// The side of a cell that pieces are looked up by: from a cell, those within reach lie in it and the 8 round it.
     const CELL: f64 = LOOKED + STEP;
     #[allow(clippy::cast_possible_truncation)] // A design lies within 10 m of the origin.
@@ -275,7 +283,11 @@ fn widths(pieces: &[Vec<Piece>], meter: &mut Meter) -> Result<Vec<Option<(f64, b
     // The pieces in the 9 cells round the one looked from. Pieces follow each other along the edge, so most look from the cell
     // of the one before.
     let (mut from, mut round) = (None, Vec::new());
-    for &(at, (nx, ny)) in &all {
+    for (piece, &(at, (nx, ny))) in pieces.iter().flatten().zip(&all) {
+        if !asked(piece) {
+            widths.push(None);
+            continue;
+        }
         let (x, y) = cell(at);
         if from != Some((x, y)) {
             (from, round) = (Some((x, y)), Vec::new());
