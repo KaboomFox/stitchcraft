@@ -187,11 +187,21 @@ fn req_auto_026_digitized_dogs_lay_no_thread_that_shows_where_it_should_not() {
     // of 1.34 mm at one corner of the dogs on turf has no hidden way and stays a stitch.
     // With a run on its own colour (M13.132, `REQ-AUTO-053`) that move lies on its own colour, and the running dog in 9 threads leaves
     // one jump thread fewer.
-    let recorded = [("dog-on-turf-6", 0, 43), ("dog-on-turf-9", 0, 51), ("dog-running-6", 0, 33), ("dog-running-9", 0, 46)];
+    // With areas that keep back from the thin lines sewn before them (M13.155, `REQ-AUTO-283`), the dog on turf in 6 threads leaves
+    // one more and the one in 9 one fewer.
+    let recorded = [("dog-on-turf-6", 0, 44), ("dog-on-turf-9", 0, 50), ("dog-running-6", 0, 33), ("dog-running-9", 0, 46)];
     let recorded = recorded.map(|(name, moves, jumps)| (name.to_string(), moves, jumps));
     // No stitch is astray since M13.137. The 9 that the case listed before were rows and stitches of outlines that reached past
     // their shape's edge, over a neighbour.
-    assert_eq!((found, apart), (Vec::new(), recorded.to_vec()), "the stitches astray, and the moves and jumps");
+    // Since M13.155 there are 3, each a row of a line drawn narrower than a thread. The areas beside the line covered it, and it now
+    // shows as wide as its thread. Where such a row shows it lies 0.21 mm past its shape's edge at the most, half a thread.
+    let astray = [
+        ("dog-on-turf-6", "vc:65:fill", [(5005.0, 5005.0), (4942.0, 4794.0)], 220.0),
+        ("dog-running-6", "vc:72:fill", [(5600.0, 5900.0), (6000.0, 5900.0)], 400.0),
+        ("dog-running-9", "vc:19:fill", [(3043.0, 4752.0), (3400.0, 4750.0)], 357.0),
+    ];
+    let astray = astray.map(|(name, element, ends, length)| (name.to_string(), element.to_string(), ends, length));
+    assert_eq!((found, apart), (astray.to_vec(), recorded.to_vec()), "the stitches astray, and the moves and jumps");
 }
 
 /// What the top thread of each traced dog leaves to the base layer, as measured: how many slivers, how many
@@ -219,8 +229,9 @@ fn req_auto_026_digitized_dogs_lay_no_thread_that_shows_where_it_should_not() {
 /// turf in 6 threads leaves 0.07 mm² more bare in 2 pieces sewn as rows where the cap takes their points, and none
 /// with the cap off, either way (the cap's choices, M13.103).
 /// With shapes sewn as wide as drawn (M13.137), 9, 22, 2 and 25, and no sliver.
+/// With areas that keep back from the thin lines sewn before them (M13.155, `REQ-AUTO-283`), 14, 28, 4 and 13.
 const SLIVERS: [(&str, usize, usize, f64, f64); 4] =
-    [("dog-on-turf-6", 0, 0, 0.0, 9.0), ("dog-on-turf-9", 0, 0, 0.0, 22.0), ("dog-running-6", 0, 0, 0.0, 2.0), ("dog-running-9", 0, 0, 0.0, 25.0)];
+    [("dog-on-turf-6", 0, 0, 0.0, 14.0), ("dog-on-turf-9", 0, 0, 0.0, 28.0), ("dog-running-6", 0, 0, 0.0, 4.0), ("dog-running-9", 0, 0, 0.0, 13.0)];
 
 #[test]
 #[cfg_attr(debug_assertions, ignore = "release only: CI's perf job runs tests/auto_photos.rs")]
@@ -280,8 +291,10 @@ fn req_auto_027_digitized_dogs_show_no_fabric_and_leave_the_slivers_recorded() {
 /// 6 threads scraps of black pass for a word and sew upright rows, and 1 mm² more on each reads 3 fills. Their thickest
 /// spots stay the same.
 /// With shapes sewn as wide as drawn (M13.137), 27.75, 26.0, 27.0 and 36.5: 117.25 mm² together where they were 126.75.
+/// With areas that keep back from the thin lines sewn before them (M13.155, `REQ-AUTO-283`), 19.75, 25.25, 17.0 and 38.5: 100.5 mm²
+/// together, since an area no longer lies on such a line.
 const THICK: [(&str, f64, f64); 4] =
-    [("dog-on-turf-6", 2775.0, 0.0), ("dog-on-turf-9", 2600.0, 0.0), ("dog-running-6", 2700.0, 0.0), ("dog-running-9", 3650.0, 0.0)];
+    [("dog-on-turf-6", 1975.0, 0.0), ("dog-on-turf-9", 2525.0, 0.0), ("dog-running-6", 1700.0, 0.0), ("dog-running-9", 3850.0, 0.0)];
 
 #[test]
 #[cfg_attr(debug_assertions, ignore = "release only: CI's perf job runs tests/auto_photos.rs")]
@@ -332,7 +345,9 @@ fn req_auto_067_digitized_dogs_sew_thick_on_the_area_recorded() {
 /// +0.01 is within the noise of a reading.
 /// With shapes sewn as wide as drawn (M13.137), 4.13, 3.71, 3.45 and 3.49. The dog on turf in 6 threads sews its thickest at a new
 /// spot, where 7 fills meet and the top of each shows, which the cap can't lower ([`NOISE`]).
-const THICKEST: [(&str, f64); 4] = [("dog-on-turf-6", 413.0), ("dog-on-turf-9", 371.0), ("dog-running-6", 345.0), ("dog-running-9", 349.0)];
+/// With areas that keep back from the thin lines sewn before them (M13.155, `REQ-AUTO-283`), 4.13, 3.69, 3.54 and 3.70: the running
+/// dogs sew 0.09 and 0.21 more at their thickest, under the warning's limit.
+const THICKEST: [(&str, f64); 4] = [("dog-on-turf-6", 413.0), ("dog-on-turf-9", 369.0), ("dog-running-6", 354.0), ("dog-running-9", 370.0)];
 
 #[test]
 #[cfg_attr(debug_assertions, ignore = "release only: CI's perf job runs tests/auto_photos.rs")]
@@ -359,7 +374,8 @@ fn req_auto_073_digitized_dogs_sew_their_thickest_spot_as_recorded() {
 /// 3.91.
 /// With shapes sewn as wide as drawn (M13.137), none is left. With a run on its own colour (M13.132) the running dog in 9 threads joins
 /// it: that run is one more thread over 4 fills, in place of a jump thread that showed ([`NOISE`]).
-const FILLS_ALONE: [(&str, f64); 1] = [("dog-running-9", 412.0)];
+/// With areas that keep back from the thin lines sewn before them (M13.155, `REQ-AUTO-283`), none is left.
+const FILLS_ALONE: [(&str, f64); 0] = [];
 
 /// How far above the warning's limit a dog's spot of fills alone may read, in fills (`REQ-AUTO-102`). A spot's reading moves by
 /// 0.71 fills in the median design with where the measure's grid falls (`REQ-AUTO-215`), and this is half of it. Since M13.137 the
@@ -376,7 +392,8 @@ const NOISE: f64 = 0.35;
 /// pieces sewn as rows keeping their row ends clear (M13.102) every dog is still listed, at the readings [`THICKEST`]
 /// gives and says why.
 /// With shapes sewn as wide as drawn (M13.137) every dog is still listed, the dog on turf in 6 threads above the limit ([`NOISE`]).
-const ROWS_ABOVE: [(&str, f64); 4] = [("dog-on-turf-6", 413.0), ("dog-on-turf-9", 371.0), ("dog-running-6", 345.0), ("dog-running-9", 349.0)];
+/// With areas that keep back from thin lines (M13.155) too, at the readings [`THICKEST`] gives.
+const ROWS_ABOVE: [(&str, f64); 4] = [("dog-on-turf-6", 413.0), ("dog-on-turf-9", 369.0), ("dog-running-6", 354.0), ("dog-running-9", 370.0)];
 
 /// Each of `planned` whose thickest spot sews above the cap where no satin column lies, or above the warning's
 /// limit, with it in hundredths of a fill, after checking that none sews above that limit by more than [`NOISE`].
@@ -456,8 +473,9 @@ fn req_auto_103_digitized_dogs_with_lines_kept_and_details_last_sew_above_the_ca
 /// 3.70 where it read 3.69, within the noise of a reading, not split by cause.
 /// With shapes sewn as wide as drawn (M13.137), 4.28, 3.54, 3.71 and 3.68: the dog on turf in 9 threads leaves the limit alone, and
 /// the one in 6 threads sews above it ([`NOISE`]).
+/// With areas that keep back from the thin lines sewn before them (M13.155, `REQ-AUTO-283`), 4.28, 3.70, 3.61 and 3.57.
 const ROWS_ABOVE_DETAILS_LAST: [(&str, f64, bool); 4] =
-    [("dog-on-turf-6", 428.0, false), ("dog-on-turf-9", 354.0, false), ("dog-running-6", 371.0, false), ("dog-running-9", 368.0, false)];
+    [("dog-on-turf-6", 428.0, false), ("dog-on-turf-9", 370.0, false), ("dog-running-6", 361.0, false), ("dog-running-9", 357.0, false)];
 
 /// The dogs with details last, as REQ-AUTO-103 sews them: each one's thickest spot in hundredths of a fill and
 /// its thread changes, with `auto_thread_once` on, as by default, and whether `SC-W0927` is said, and with it
@@ -479,11 +497,13 @@ const ROWS_ABOVE_DETAILS_LAST: [(&str, f64, bool); 4] =
 /// With the pieces sewn as rows keeping their row ends clear (M13.102), the running dog in 6 threads sews 3.70 on and
 /// off, within the noise of a reading, not split by cause.
 /// With shapes sewn as wide as drawn (M13.137), 4.28, 3.54, 3.71 and 3.68 on, and 4.28, 3.42, 3.71 and 3.68 off, the threads as before.
+/// With areas that keep back from the thin lines sewn before them (M13.155, `REQ-AUTO-283`), 4.28, 3.70, 3.61 and 3.57 on, and 4.28,
+/// 3.77, 3.61 and 3.57 off, the threads as before.
 const DETAILS_LAST: [(&str, f64, usize, bool, f64, usize); 4] = [
     ("dog-on-turf-6", 428.0, 5, false, 428.0, 5),
-    ("dog-on-turf-9", 354.0, 8, false, 342.0, 8),
-    ("dog-running-6", 371.0, 5, false, 371.0, 5),
-    ("dog-running-9", 368.0, 8, false, 368.0, 8),
+    ("dog-on-turf-9", 370.0, 8, false, 377.0, 8),
+    ("dog-running-6", 361.0, 5, false, 361.0, 5),
+    ("dog-running-9", 357.0, 8, false, 357.0, 8),
 ];
 
 #[test]
