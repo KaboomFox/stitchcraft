@@ -2503,3 +2503,20 @@ id = "likeness-badge"
 kind = "likeness"
 drawing = "badge"
 alt = "A six-sided badge 3 times side by side. The first is the drawing, white mountains and the word CAMP on green in a border of black and gold. The second is the thread, whose letters are thicker. The third is pale and marks the faults. Thin green lines run along the edges, purple lies round the letters, and the inside of the A is dark red."
+
+[[shot]]
+id = "pine-badge"
+kind = "stitch"
+file = "docs/fixtures/pine-badge.pes"
+style = "realistic"
+scale = 6.0
+alt = "A round badge. A black satin ring goes round a gold disc with a black pine tree and a red sun, all sewn, on beige fabric."
+
+[[shot]]
+id = "pine-badge-on-black"
+kind = "stitch"
+file = "docs/fixtures/pine-badge-on-black.pes"
+style = "realistic"
+scale = 6.0
+fabric = "#000000"
+alt = "The badge on black fabric. Only the gold disc and the red sun are sewn. The pine tree and the round edge are the bare black fabric."

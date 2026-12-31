@@ -116,6 +116,7 @@ impl App {
             turn: sewn.turn,
             border: self.border,
             line: self.line,
+            cloth: None,
             beside: None,
         })
     }
@@ -136,6 +137,7 @@ impl App {
             turn: sewn.turn,
             border: self.border,
             line: self.line,
+            cloth: sewn.cloth.clone(),
         })
     }
 

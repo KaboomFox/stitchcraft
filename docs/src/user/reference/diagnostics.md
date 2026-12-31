@@ -111,6 +111,7 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-E0828`](#sc-e0828) | Error | HEIC photo not opened on this computer |
 | [`SC-E0821`](#sc-e0821) | Error | VectorCraft tartan's sett not set |
 | [`SC-E0824`](#sc-e0824) | Error | Hoop of another machine |
+| [`SC-E0829`](#sc-e0829) | Error | Fabric's colour not known |
 | [`SC-W0804`](#sc-w0804) | Warning | Element geometry invalid or out of range |
 | [`SC-W0803`](#sc-w0803) | Warning | VectorCraft file from a newer format version; read best-effort |
 | [`SC-E0806`](#sc-e0806) | Error | VectorCraft file could not be read |
@@ -166,6 +167,7 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-I0935`](#sc-i0935) | Info | Small letters sewn as lines |
 | [`SC-I0936`](#sc-i0936) | Info | Small letters sewn in one shade |
 | [`SC-I0937`](#sc-i0937) | Info | Fills not turned apart |
+| [`SC-I0938`](#sc-i0938) | Info | The fabric's colour not sewn |
 | [`SC-E1001`](#sc-e1001) | Error | Nothing to route |
 | [`SC-I1002`](#sc-i1002) | Info | Element left out of the route |
 | [`SC-W1003`](#sc-w1003) | Warning | Piece of a routed satin column may sew otherwise |
@@ -1437,6 +1439,16 @@ chosen, so nothing was changed or written: a design planned for another hoop cou
 
 The message names both, and the hint the machine's hoops. Choose one of them, or `usual`, the largest.
 
+## SC-E0829
+
+**Error** — Fabric's colour not known
+
+StitchCraft Design Settings in VectorCraft takes the colour of the fabric as text. What was typed names no colour, so
+none of the settings was kept, and the document is as it was.
+
+Type the name of a thread, such as black, white or red, or a colour as #rrggbb. Leave it empty to have every
+colour sewn.
+
 ## SC-W0804
 
 **Warning** — Element geometry invalid or out of range
@@ -2268,6 +2280,17 @@ budget allows, so every fill sews at the angle its shape sets, level unless `aut
 
 Nothing needs doing: the design sews as it would with `auto_turn_fills` off. A picture traced in fewer colours
 has fewer shapes and needs less work.
+
+## SC-I0938
+
+**Info** — The fabric's colour not sewn
+
+The design says what colour its fabric has. The shapes of the picture in that colour, or a shade off it, aren't sewn, and
+nothing sews under them: the fabric shows there. It also says so when nothing in the picture has the colour, or
+when finding it needed more work than the budget allows. Then all of the picture sews.
+
+Nothing needs doing when the design goes on fabric of that colour. To sew the whole picture, leave `--fabric`
+out, and the fabric's colour in StitchCraft Design Settings.
 
 ## SC-E1001
 

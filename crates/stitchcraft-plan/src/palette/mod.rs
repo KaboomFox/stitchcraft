@@ -276,11 +276,27 @@ fn nearest_pairs_first(
     }
 }
 
+/// The colour that `text` names: `#rrggbb`, or the name of a thread that Brother's palette has, in any case, such as black. `None` for any other text.
+pub fn named(text: &str) -> Option<Rgb> {
+    let text = text.trim();
+    if let Some(hex) = text.strip_prefix('#') {
+        let is_hex = hex.len() == 6 && hex.chars().all(|c| c.is_ascii_hexdigit());
+        return is_hex.then(|| u32::from_str_radix(hex, 16).ok()).flatten().map(Rgb::from_hex);
+    }
+    BROTHER_PEC.entries.iter().find(|entry| entry.matchable && entry.name.eq_ignore_ascii_case(text)).map(|entry| entry.color)
+}
+
 #[cfg(test)]
 mod tests {
     use stitchcraft_core::Point;
 
     use super::*;
+
+    #[test]
+    fn a_colour_is_named_by_a_thread_or_by_its_numbers() {
+        assert_eq!([" black ", "BLACK", "#000000", "#0a5BcF"].map(named), [0, 0, 0, 0x0A5BCF].map(|hex| Some(Rgb::from_hex(hex))));
+        assert_eq!(["", "blackish", "#00000", "#00000g", "#+12345", "000000"].map(named), [None; 6]);
+    }
     use crate::{PlanBuilder, Provenance, Role};
 
     /// Spot checks against the published table (pyembroidery's PEC thread set).

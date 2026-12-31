@@ -77,7 +77,7 @@ fn run_sample(args: &SampleArgs) -> Outcome {
         said.extend(lettering::per_glyph(diagnostics));
         if let (Some(bytes), Some(back)) = (file, back) {
             planned.push(Some((path.clone(), bytes.len(), hex(&Sha256::digest(&bytes)), back.stats(), back.bounds())));
-            let preview = args.preview.as_deref().map(|preview| (numbered(preview, number), picture(&back, profile.trims)));
+            let preview = args.preview.as_deref().map(|preview| (numbered(preview, number), picture(&back, profile.trims, None)));
             let preview = match preview {
                 Some((path, Ok(image))) => Some((path, image.png)),
                 Some((_, Err(undrawn))) => {

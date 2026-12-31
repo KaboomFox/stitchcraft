@@ -22,7 +22,7 @@ use stitchcraft_core::{Diagnostic, Point, Rect};
 use stitchcraft_engine::baste::basted;
 use stitchcraft_formats::{Encoded, read_back};
 use stitchcraft_plan::profiles::REFERENCE;
-use stitchcraft_plan::{FormatId, MachineProfile, StitchPlan, TrimSupport};
+use stitchcraft_plan::{FormatId, MachineProfile, Rgb, StitchPlan, TrimSupport};
 
 use super::plan::picture;
 use super::report::{self, Report};
@@ -96,7 +96,7 @@ pub fn run(args: &ConvertArgs) -> Outcome {
     let name = if decoded.name.is_empty() { stem } else { decoded.name.clone() };
     let headline = format!("{} · {} → {}", args.file.display(), decoded.format, format.name());
     let made = Made { plan: &decoded.plan, name: &name, headline, warnings, diagnostics, profile: None };
-    written(made, (&args.output, format), (args.preview.as_deref(), profile.trims), report)
+    written(made, (&args.output, format), (args.preview.as_deref(), profile.trims, args.cloth.fabric), report)
 }
 
 /// A finished plan made of machine files, to be written as one.
@@ -115,12 +115,12 @@ pub(super) struct Made<'a> {
     pub profile: Option<&'a MachineProfile>,
 }
 
-/// `made` written to `output` in `format`, drawn to `preview` as a machine that cuts as `trims` says leaves it, and summed up from the
-/// file read back.
+/// `made` written to `output` in `format`, drawn to `preview` on cloth of the colour `fabric` as a machine that cuts as `trims` says
+/// leaves it, and summed up from the file read back.
 pub(super) fn written(
     mut made: Made<'_>,
     (output, format): (&Path, FormatId),
-    (preview, trims): (Option<&Path>, TrimSupport),
+    (preview, trims, fabric): (Option<&Path>, TrimSupport, Option<Rgb>),
     mut report: Report<'_>,
 ) -> Outcome {
     let Encoded { bytes, notes } = match stitchcraft_formats::encode(made.plan, format, made.name) {
@@ -135,7 +135,7 @@ pub(super) fn written(
         Ok(back) => back,
         Err(bug) => return report.refuse(made.warnings, &[bug]),
     };
-    let image = match preview.map(|path| (path, picture(&back, trims))) {
+    let image = match preview.map(|path| (path, picture(&back, trims, fabric))) {
         Some((path, Ok(image))) => Some((path, image)),
         Some((_, Err(undrawn))) => return report.refuse(made.warnings, &[undrawn]),
         None => None,
@@ -170,7 +170,7 @@ mod tests {
     use stitchcraft_testkit::temp::TempDir;
 
     use super::*;
-    use crate::cli::{Format, ReportArgs};
+    use crate::cli::{ClothArgs, Format, ReportArgs};
 
     /// `path` under `conformance/`.
     fn conformance(path: &str) -> PathBuf {
@@ -180,6 +180,7 @@ mod tests {
     fn plain(file: PathBuf, output: PathBuf) -> ConvertArgs {
         ConvertArgs {
             baste: false,
+            cloth: ClothArgs::default(),
             file,
             output,
             format: None,

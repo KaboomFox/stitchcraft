@@ -138,6 +138,7 @@ choose **Object › Plug-ins › StitchCraft Design Settings**, set them, and pr
 - **Machine**, the machine the design is planned for, the Brother PE800 by default.
 - **Hoop**, one of that machine's, its largest by default (`usual`).
 - **Basting line**, a loose line that [holds the cloth](hold-the-cloth.md).
+- **Fabric color**, which [isn't sewn](leave-the-fabric-bare.md).
 - **Shortest jump**, **Shortest stitch** and **Narrowest satin stroke**, in millimetres. Rest the pointer
   on a label for what each does.
 - **Turn on export**, for a machine that doesn't turn a design to fit its hoop. In the machine file, 90

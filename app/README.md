@@ -36,6 +36,9 @@ finished design don't suit another size, and words change theirs with − and +.
 **Hold the cloth first** sews a loose line round the design before it, with `--baste`. The size shown stays the design's, and the picture has the line.
 It is put in as other threads are, so a photo isn't planned again.
 
+**My cloth is this color, so don't sew it** is under the threads that a press on a colour offers, with `--fabric`. The picture and the hoop take the cloth's colour, and **Sew it too** undoes it.
+It isn't offered for words, for a design somebody bought or for one in only 1 colour, which wouldn't sew at all.
+
 **Made before.** Whenever a design is saved, the app keeps the work too. It copies the picture and writes down what was chosen for it. The first
 page shows the last 4, and a link leads to the others. A press opens one as it was, and saved again it takes its own place. The last 40 are kept, in the app's own
 folder on the computer.

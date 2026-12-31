@@ -109,7 +109,8 @@ pub fn run(args: &NamesArgs) -> Outcome {
     };
     report.say("names", made.iter().map(facts).collect());
     let more = |one: &One| smaller(one, usual).map(|height| format!(", its letters smaller to fit: {height:.1} mm")).unwrap_or_default();
-    let all = All { made: &made, folder: &args.folder, preview: args.preview.as_deref(), profile, called: ["name", "names"] };
+    let all =
+        All { made: &made, folder: &args.folder, preview: args.preview.as_deref(), profile, fabric: args.cloth.fabric, called: ["name", "names"] };
     all.written(&report, more)
 }
 

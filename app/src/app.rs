@@ -24,7 +24,8 @@ use crate::look::{
     words,
 };
 use crate::stitch::{
-    Border, Change, Design, Edge, Letters, Line, Machine, Picture, Programs, Sewn, Spool, Thread, Trouble, filling, letterings, longer,
+    Border, Change, Cloth, Design, Edge, Letters, Line, Machine, Picture, Programs, Sewn, Spool, Thread, Trouble, after, filling, letterings, longer,
+    sized_with_its_border,
 };
 
 /// The designs to start from, by name.
@@ -197,8 +198,11 @@ pub struct App {
     border: Option<Border>,
     /// Whether a loose line sews round it first, to hold the cloth.
     line: bool,
-    /// The design as it was before another border was asked for, with the border it had, to go back to when the hoop has no room for the new one.
-    before_border: Option<(Sewn, Option<Border>)>,
+    /// The cloth, once a person has told by a thread that it is that colour: then that isn't sewn.
+    cloth: Option<Cloth>,
+    /// The design as it was before another border or cloth was asked for, with those it had. It is gone back to when the hoop has no room
+    /// for the border, or nothing is left to sew on the cloth.
+    before: Option<(Sewn, Option<Border>, Option<Cloth>)>,
     sewn: Option<Sewn>,
     /// The threads picked in the place of the design's, in the order they were picked.
     changes: Vec<Change>,
@@ -254,7 +258,8 @@ impl App {
             turn: 0,
             border: None,
             line: false,
-            before_border: None,
+            cloth: None,
+            before: None,
             sewn: None,
             changes: Vec::new(),
             asked: Vec::new(),
@@ -347,7 +352,7 @@ impl App {
             Answer::Sewn(Ok(sewn)) => {
                 self.drawn = Some(texture(ctx, &sewn.picture));
                 self.turn = sewn.turn;
-                self.before_border = None;
+                self.before = None;
                 self.changes = std::mem::take(&mut self.asked);
                 match self.kept.take() {
                     Some(name) => self.open_with(ctx, name, *sewn),
@@ -363,9 +368,9 @@ impl App {
             }
             Answer::Machines(Err(trouble)) | Answer::Sewn(Err(trouble)) | Answer::Both(Err(trouble)) => {
                 self.let_go();
-                if let Some((sewn, border)) = self.before_border.take() {
+                if let Some((sewn, border, cloth)) = self.before.take() {
                     self.drawn = Some(texture(ctx, &sewn.picture));
-                    (self.sewn, self.border) = (Some(sewn), border);
+                    (self.sewn, self.border, self.cloth) = (Some(sewn), border, cloth);
                 }
                 self.trouble = Some(trouble);
             }
@@ -377,9 +382,9 @@ impl App {
         self.machine = Some(machine);
         self.view = View::Start;
         if let Some(design) = self.design.clone() {
-            let (name, border) = (self.keep_name(), self.border);
+            let (name, border, cloth) = (self.keep_name(), self.border, self.cloth.take());
             // With a name the border goes round both, once the design is planned without it.
-            self.open_bordered(ctx, design, border.filter(|_| name.is_none()));
+            self.open_bordered(ctx, design, (border.filter(|_| name.is_none()), cloth));
             (self.kept, self.border) = (name, border);
         }
     }
@@ -387,15 +392,15 @@ impl App {
     /// Opens `design`: a picture at the size that fills the hoop, and a drawing as large as it is drawn if it fits.
     fn open(&mut self, ctx: &egui::Context, design: Design) {
         self.close_work();
-        self.open_bordered(ctx, design, None);
+        self.open_bordered(ctx, design, (None, None));
     }
 
-    /// [`App::open`], as a patch with a `border`.
-    fn open_bordered(&mut self, ctx: &egui::Context, design: Design, border: Option<Border>) {
+    /// [`App::open`], as a patch with a `border`, for a `cloth`.
+    fn open_bordered(&mut self, ctx: &egui::Context, design: Design, (border, cloth): (Option<Border>, Option<Cloth>)) {
         self.design = Some(design);
         (self.size, self.turn, self.border, self.together, self.kept) = (None, 0, border, None, None);
-        self.line = false;
-        self.before_border = None;
+        (self.line, self.cloth) = (false, cloth);
+        self.before = None;
         self.show_whole();
         self.changes.clear();
         self.sew(ctx);
@@ -406,10 +411,10 @@ impl App {
         let (Some(design), Some(machine)) = (self.design.clone(), self.machine.clone()) else { return };
         (self.sewn, self.saved, self.view) = (None, None, View::Look);
         let (programs, size, turn, border, changes) = (self.programs.clone(), self.size, self.turn, self.border, self.changes.clone());
-        let line = self.line;
+        let (line, cloth) = (self.line, self.cloth.clone());
         self.asked.clone_from(&changes);
         self.start(ctx, move || {
-            let sewn = programs.sew_with(&design, &machine, turn, size, border);
+            let sewn = programs.sew_with(&design, &machine, turn, size, (border, cloth.as_ref()));
             let coloured =
                 sewn.and_then(|sewn| if changes.is_empty() && !line { Ok(sewn) } else { programs.coloured(sewn, &machine, &changes, line) });
             Answer::Sewn(coloured.map(Box::new))
@@ -426,6 +431,36 @@ impl App {
             changes.push(Change { from: thread.rgb, to });
             self.colour(ctx, changes);
         }
+    }
+
+    /// The colour of the cloth on the screen: a person's own, once they told it.
+    fn cloth_seen(&self) -> Color32 {
+        let told = self.sewn.as_ref().and_then(|sewn| sewn.cloth.as_ref());
+        told.map_or(CLOTH, |Cloth { rgb: [red, green, blue], .. }| Color32::from_rgb(*red, *green, *blue))
+    }
+
+    /// The cloth that a person means by the picture's `thread`. None where all of the design sews: words, a design that somebody else
+    /// made, one with a name beside it, or one in that colour alone.
+    fn cloth_like(&self, thread: &Thread) -> Option<Cloth> {
+        let (Some(design), Some(sewn), None) = (&self.design, &self.sewn, &self.together) else { return None };
+        // The picture's own colour, whatever thread sews in its place.
+        let own = sewn.planned.threads.iter().find(|own| after(own.rgb, &self.changes).0 == thread.rgb)?;
+        let others = sewn.planned.threads.iter().any(|other| other.rgb != own.rgb);
+        (sized_with_its_border(design) && others).then(|| Cloth { rgb: own.rgb, words: own.words.clone() })
+    }
+
+    /// Lays the design on cloth of its first thread's colour.
+    pub fn lay_on_first(&mut self, ctx: &egui::Context) {
+        let cloth = self.sewn.as_ref().and_then(|sewn| sewn.threads.first()).and_then(|thread| self.cloth_like(thread));
+        self.lay_on(ctx, cloth);
+    }
+
+    /// Sews the design for a `cloth` whose colour it leaves bare, or all of it.
+    pub fn lay_on(&mut self, ctx: &egui::Context, cloth: Option<Cloth>) {
+        self.before = self.sewn.clone().map(|sewn| (sewn, self.border, self.cloth.take()));
+        (self.cloth, self.picking) = (cloth, None);
+        self.show_whole();
+        self.sew(ctx);
     }
 
     /// Gives the design as it was planned the `changes` of threads. Its stitches are known, so what is shown stays until the answer comes,
@@ -542,7 +577,7 @@ impl App {
         let words = self.view == View::Look && matches!(self.design, Some(Design::Words(..)));
         // An answer still to come is of a design nobody wants now.
         (self.work, self.trouble, self.design, self.drawn) = (None, None, None, None);
-        self.before_border = None;
+        self.before = None;
         self.close_work();
         (self.together, self.kept) = (None, None);
         self.view = if words { View::Names } else { View::Start };
@@ -575,7 +610,8 @@ impl App {
                 .show(ui, |ui| if self.view == View::Look { self.look_side(ui) } else { self.saved_side(ui) });
         }
         egui::CentralPanel::default().frame(egui::Frame::new().fill(CLOTH)).show(ui, |ui| {
-            weave(ui.painter(), ui.max_rect());
+            let on_it = matches!(self.view, View::Look | View::Saved);
+            weave(ui.painter(), ui.max_rect(), if on_it { self.cloth_seen() } else { CLOTH });
             match self.view {
                 View::Hoop => self.page(ui, App::hoops),
                 View::Start => self.page(ui, App::designs),
@@ -728,7 +764,7 @@ impl App {
                 let pressed = card(ui, each, &machine.name, |painter, place| {
                     let scale = 250.0 / tallest;
                     let [across, down] = machine.hoop.map(|side| side * scale);
-                    hoop(painter, Rect::from_center_size(place.center_top() + vec2(0.0, 172.0), vec2(across, down)));
+                    hoop(painter, Rect::from_center_size(place.center_top() + vec2(0.0, 172.0), vec2(across, down)), CLOTH);
                     let [across, down] = machine.hoop;
                     words(painter, place.center_bottom() - vec2(0.0, 58.0), Align2::CENTER_CENTER, &capital(&size), 21.0, true, INK);
                     words(
@@ -826,7 +862,7 @@ impl App {
             let inner = room.shrink(18.0);
             let scale = (inner.width() / across).min(inner.height() / down);
             if in_hoop && ready {
-                hoop(&painter, Rect::from_center_size(room.center(), vec2(across, down) * scale));
+                hoop(&painter, Rect::from_center_size(room.center(), vec2(across, down) * scale), self.cloth_seen());
             }
             if ready && self.stage_both(ui, room, in_hoop.then_some(scale), &drawn) {
                 // The name is on top, to be dragged.
@@ -946,6 +982,12 @@ impl App {
                 } else if ui.add(link("Put its own colors back").min_size(vec2(0.0, 40.0))).clicked() {
                     self.colour(ui.ctx(), Vec::new());
                 }
+                if let (Some(cloth), true) = (&sewn.cloth, self.together.is_none()) {
+                    ui.label(quiet(format!("{} isn't sewn: your cloth shows there.", capital(&cloth.words))).size(17.0));
+                    if ui.add(link("Sew it too").min_size(vec2(0.0, 40.0))).clicked() {
+                        self.lay_on(ui.ctx(), None);
+                    }
+                }
                 if let Some(pressed) = threads(ui, &sewn, true) {
                     self.picking = Some(pressed);
                 }
@@ -1060,12 +1102,12 @@ impl App {
             }
         }
         if chosen != self.border {
-            let before = self.sewn.clone().map(|sewn| (sewn, self.border));
+            let before = self.sewn.clone().map(|sewn| (sewn, self.border, self.cloth.clone()));
             self.border = chosen;
             if self.together.is_some() {
                 self.border_both(ui.ctx());
             } else {
-                self.before_border = before;
+                self.before = before;
                 self.sew(ui.ctx());
             }
         }
@@ -1215,7 +1257,8 @@ impl App {
     /// The spools of the machine, to pick one in the place of `thread`.
     fn spools(&mut self, ui: &mut Ui, thread: &Thread) {
         let spools = self.machine.as_ref().map(|machine| machine.spools.clone()).unwrap_or_default();
-        let (mut close, mut picked) = (false, None);
+        let (mut close, mut picked, mut bare) = (false, None, false);
+        let like = self.cloth_like(thread);
         let frame = egui::Frame::new().fill(Color32::WHITE).corner_radius(24).inner_margin(28);
         egui::Modal::new(egui::Id::unique("spools")).frame(frame).show(ui.ctx(), |ui| {
             ui.set_width(920.0_f32.min(ui.ctx().content_rect().width() - 100.0));
@@ -1247,8 +1290,16 @@ impl App {
                 });
             });
             ui.add_space(12.0);
-            close = wide(ui, plain_button("Keep it as it is"), 56.0).clicked();
+            ui.columns(1 + usize::from(like.is_some()), |columns| {
+                if let [left, _] = columns {
+                    bare = wide(left, plain_button("My cloth is this color, so don't sew it"), 56.0).clicked();
+                }
+                close = columns.last_mut().is_some_and(|right| wide(right, plain_button("Keep it as it is"), 56.0).clicked());
+            });
         });
+        if bare {
+            return self.lay_on(ui.ctx(), like);
+        }
         if let Some(picked) = picked {
             self.pick(ui.ctx(), picked);
         } else if close || ui.input(|input| input.key_pressed(egui::Key::Escape)) {
@@ -1298,7 +1349,7 @@ impl App {
                 "Press Above, On it or Below, or drag the name with the mouse. With − and + you change the size of the name or the picture. When you like it, put your USB stick in the computer and press \"Save to USB stick\"."
             }
             View::Look => {
-                "This is how your design will look sewn. With − and + you change its size. Press a thread to sew another color in its place. When you like it, put your USB stick in the computer and press \"Save to USB stick\"."
+                "This is how your design will look sewn. With − and + you change its size. Press a thread to sew another color in its place, or to leave that color to your cloth. When you like it, put your USB stick in the computer and press \"Save to USB stick\"."
             }
             View::Saved => "Your design is on the stick. Take the stick to your machine and follow the steps, one at a time.",
         };
@@ -1584,6 +1635,7 @@ mod tests {
         let threads = vec![Thread { rgb: [1, 2, 3], words: "dark blue".into(), places: vec![1], metres: 21.0 }];
         Sewn {
             line: None,
+            cloth: None,
             file: vec![7, 8],
             picture: Picture { size: [1, 1], rgba: vec![0; 4] },
             size: [100.0, 50.0],
@@ -1629,6 +1681,17 @@ mod tests {
         send.send(Answer::Sewn(Ok(Box::new(sewn)))).unwrap();
         (harness.state_mut().work, harness.state_mut().trouble) = (Some(receive), None);
         harness.run_steps(3);
+    }
+
+    /// Waits until the work is done.
+    fn settled(harness: &mut Harness<'static, App>) {
+        for _ in 0..200 {
+            if !harness.state().is_working() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+            harness.run_steps(1);
+        }
     }
 
     #[test]
@@ -1724,13 +1787,7 @@ mod tests {
         press(&mut harness, "1. Dark blue, 23 yd");
         press(&mut harness, "Carmine");
         // The program isn't there.
-        for _ in 0..200 {
-            if !harness.state().is_working() {
-                break;
-            }
-            std::thread::sleep(std::time::Duration::from_millis(10));
-            harness.run_steps(1);
-        }
+        settled(&mut harness);
         harness.run_steps(2);
         assert!(harness.state().trouble.is_some() && harness.state().changes.is_empty());
         harness.get_by_label("1. Dark blue, 23 yd");
@@ -1903,7 +1960,7 @@ mod tests {
         press(&mut harness, "A machine");
         press(&mut harness, "Open a picture");
         answer(&mut harness, sewn());
-        harness.state_mut().before_border = Some((sewn(), None));
+        harness.state_mut().before = Some((sewn(), None, None));
         (harness.state_mut().sewn, harness.state_mut().border) = (None, Some(Border::of(Edge::Circle)));
         let (send, receive) = channel();
         send.send(Answer::Sewn(Err(Trouble { plain: "No room.", details: String::new() }))).unwrap();
@@ -1915,6 +1972,50 @@ mod tests {
     }
 
     #[test]
+    fn a_colour_of_the_picture_is_left_to_the_cloth_and_sewn_again() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut harness = app(folder.path());
+        harness.run_steps(3);
+        press(&mut harness, "A machine");
+        press(&mut harness, "Open a picture");
+        let bare = "My cloth is this color, so don't sew it";
+        // The cloth can't be the only colour there is.
+        answer(&mut harness, sewn());
+        press(&mut harness, "1. Dark blue, 23 yd");
+        assert!(harness.query_by_label(bare).is_none());
+        press(&mut harness, "Keep it as it is");
+        let thread = |rgb, words: &str, place| Thread { rgb, words: words.into(), places: vec![place], metres: 1.0 };
+        let threads = vec![thread([0, 0, 0], "black", 1), thread([200, 0, 0], "red", 2)];
+        let of_two = Sewn { planned: Planned { file: vec![7], threads: threads.clone(), trims: 0 }, threads, ..sewn() };
+        answer(&mut harness, of_two.clone());
+        // Another thread sews in the black's place now, and the picture's own colour is what the cloth has.
+        let grey = Spool { rgb: [90, 90, 90], name: "Grey".into(), named: None };
+        harness.state_mut().changes = vec![Change { from: [0, 0, 0], to: grey }];
+        let shown = vec![thread([90, 90, 90], "Grey", 1), thread([200, 0, 0], "red", 2)];
+        harness.state_mut().sewn = Some(Sewn { threads: shown, ..of_two.clone() });
+        harness.run_steps(3);
+        press(&mut harness, "1. Grey, 2 yd");
+        let black = Cloth { rgb: [0, 0, 0], words: "black".into() };
+        let asked = harness.state().picking.clone().and_then(|thread| harness.state().cloth_like(&thread));
+        assert_eq!(asked, Some(black.clone()));
+        press(&mut harness, bare);
+        assert!(harness.state().picking.is_none());
+        // Nothing sews here, so it is as it was before, and the answer is what it would be.
+        settled(&mut harness);
+        assert!(harness.state().sewn.is_some() && harness.state().cloth.is_none() && harness.state().trouble.is_some());
+        harness.state_mut().cloth = Some(black.clone());
+        answer(&mut harness, Sewn { cloth: Some(black.clone()), ..of_two.clone() });
+        harness.get_by_label("Black isn't sewn: your cloth shows there.");
+        // Another machine sews on the same cloth, and another picture on a new one.
+        harness.state_mut().choose(&egui::Context::default(), machine());
+        assert_eq!(harness.state().cloth, Some(black.clone()));
+        answer(&mut harness, Sewn { cloth: Some(black), ..of_two });
+        press(&mut harness, "Sew it too");
+        settled(&mut harness);
+        assert!(harness.state().sewn.is_some() && harness.state().cloth.is_some() && harness.state().trouble.is_some());
+    }
+
+    #[test]
     fn trouble_is_said_in_plain_words_and_back_leads_out_of_it() {
         let folder = tempfile::tempdir().unwrap();
         let mut harness = app(folder.path());
@@ -1922,13 +2023,7 @@ mod tests {
         press(&mut harness, "A machine");
         press(&mut harness, "Open a picture");
         // The program isn't there, so its thread answers with trouble.
-        for _ in 0..200 {
-            if !harness.state().is_working() {
-                break;
-            }
-            std::thread::sleep(std::time::Duration::from_millis(10));
-            harness.run_steps(1);
-        }
+        settled(&mut harness);
         harness.run_steps(2);
         harness.get_by_label_contains("couldn't open this one");
         assert!(harness.query_by_label("Save to USB stick").is_none());

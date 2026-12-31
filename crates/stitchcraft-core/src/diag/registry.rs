@@ -930,6 +930,13 @@ macro_rules! codes {
         /// The message names both, and the hint the machine's hoops. Choose one of them, or `usual`, the largest.
         VcHoopOfAnotherMachine = "SC-E0824", Error, "Hoop of another machine";
 
+        /// StitchCraft Design Settings in VectorCraft takes the colour of the fabric as text. What was typed names no colour, so
+        /// none of the settings was kept, and the document is as it was.
+        ///
+        /// Type the name of a thread, such as black, white or red, or a colour as #rrggbb. Leave it empty to have every
+        /// colour sewn.
+        VcFabricUnknown = "SC-E0829", Error, "Fabric's colour not known";
+
         /// An element's geometry cannot be used: its path data or its list of points has an error (the path is
         /// stitched up to the error, as SVG viewers draw it), its transform is not valid (it is skipped with
         /// everything inside it), it draws nothing, or it lies more than 10 metres from the document's origin,

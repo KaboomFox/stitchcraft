@@ -92,6 +92,7 @@ pub struct DesignSettings {          // since M3.8; read from an Ink/Stitch file
     pub rotate_on_export: Turn,      // the plan turned about the hoop's centre as it is written (M8.9); none by default
     pub cap: Option<auto::Held>,     // what the cap holds the parts digitizing made to, which Expand keeps (M13.26)
     pub basting: bool,               // whether a loose line sews round the design first (M16.11); off by default
+    pub fabric: Option<Rgb>,         // the fabric's colour, which digitizing leaves unsewn (M16.19); none by default
 }
 
 pub enum Shape {

@@ -102,6 +102,9 @@ pub fn sized_with_its_border(design: &Design) -> bool {
     matches!(design, Design::File(file) if matches!(kind(file), Kind::Picture | Kind::Drawing))
 }
 
+/// The border that a design gets, and the cloth it goes on.
+pub type On<'a> = (Option<Border>, Option<&'a Cloth>);
+
 impl Programs {
     /// The programs beside the app, or the ones `STITCHCRAFT_STITCH` and `STITCHCRAFT_VECTORCRAFT` name, for whoever works on the app.
     /// `STITCHCRAFT_FONTS` names the folder of fonts, as it does for `stitch`.
@@ -165,18 +168,20 @@ impl Programs {
     /// capitals, in millimetres. Without a size a picture is as large as the hoop holds, a drawing as large as it is drawn, and
     /// words as large as their font is made for. What doesn't fit is made as large as the hoop holds.
     pub fn sew(&self, design: &Design, machine: &Machine, turn: u16, size: Option<f32>) -> Result<Sewn, Trouble> {
-        self.sew_with(design, machine, turn, size, None)
+        self.sew_with(design, machine, turn, size, (None, None))
     }
 
-    /// [`Programs::sew`], with a border that makes the design a patch. `size` counts it where [`sized_with_its_border`] says so.
-    pub fn sew_with(&self, design: &Design, machine: &Machine, turn: u16, size: Option<f32>, border: Option<Border>) -> Result<Sewn, Trouble> {
+    /// [`Programs::sew`], with a border that makes the design a patch, and for a cloth whose colour a picture leaves bare. `size` counts
+    /// the border where [`sized_with_its_border`] says so.
+    pub fn sew_with(&self, design: &Design, machine: &Machine, turn: u16, size: Option<f32>, (border, cloth): On<'_>) -> Result<Sewn, Trouble> {
         match (design, border) {
-            (Design::File(file), None) => self.sew_file(file, machine, turn, size, None),
-            (Design::File(file), border) if sized_with_its_border(design) => self.sew_file(file, machine, turn, size, border),
+            (Design::File(file), None) => self.sew_file(file, machine, turn, size, (None, cloth)),
+            (Design::File(file), border) if sized_with_its_border(design) => self.sew_file(file, machine, turn, size, (border, cloth)),
             (Design::Words(text, font), None) => self.set(text, font, machine, turn, size),
             (_, Some(border)) => self.in_a_border(design, machine, turn, size, border),
         }
         .map_err(|trouble| match design {
+            _ if cloth.is_some() && trouble.details.starts_with(NOTHING) => Trouble { plain: ALL_BARE, ..trouble },
             _ if border.is_some() && trouble.is_too_large() => Trouble { plain: NO_ROOM_FOR_BORDER, ..trouble },
             Design::Words(..) if trouble.is_too_large() => Trouble { plain: TOO_LONG, ..trouble },
             Design::Words(..) if trouble.plain == UNOPENED => Trouble { plain: UNLETTERED, ..trouble },
@@ -267,23 +272,23 @@ impl Programs {
     }
 
     /// The design in the file `design`, as [`Programs::sew`] says.
-    fn sew_file(&self, design: &Path, machine: &Machine, turn: u16, size: Option<f32>, border: Option<Border>) -> Result<Sewn, Trouble> {
+    fn sew_file(&self, design: &Path, machine: &Machine, turn: u16, size: Option<f32>, on: On<'_>) -> Result<Sewn, Trouble> {
         match kind(design) {
             Kind::Finished => return self.finished(design, (machine, machine.hoop), turn, size),
             Kind::Unread => return Err(Trouble { plain: UNREAD, details: design.display().to_string() }),
             Kind::Picture | Kind::Drawing => {}
         }
         let asked = size.map(|size| format!("{size:.1}"));
-        let sewn = match self.plan(design, machine, turn, asked.as_deref(), border) {
-            Err(trouble) if trouble.is_too_large() => self.plan(design, machine, turn, Some("hoop"), border).map(|sewn| (sewn, None)),
+        let sewn = match self.plan(design, machine, turn, asked.as_deref(), on) {
+            Err(trouble) if trouble.is_too_large() => self.plan(design, machine, turn, Some("hoop"), on).map(|sewn| (sewn, None)),
             sewn => sewn.map(|sewn| (sewn, size)),
         };
         // The paper round a picture isn't sewn, so what it was given counts. A patch is as large as was asked.
-        sewn.map(|(sewn, size)| if is_picture(design) && border.is_none() { Sewn { whole: size, ..sewn } } else { sewn })
+        sewn.map(|(sewn, size)| if is_picture(design) && on.0.is_none() { Sewn { whole: size, ..sewn } } else { sewn })
     }
 
     /// `design` planned once, with `size` as `--size` takes it.
-    fn plan(&self, design: &Path, machine: &Machine, turn: u16, size: Option<&str>, border: Option<Border>) -> Result<Sewn, Trouble> {
+    fn plan(&self, design: &Path, machine: &Machine, turn: u16, size: Option<&str>, (border, cloth): On<'_>) -> Result<Sewn, Trouble> {
         let mut words = [design.as_os_str(), OsStr::new("--auto")].to_vec();
         if is_picture(design) {
             words.extend([OsStr::new("--vectorcraft-cli"), self.vectorcraft.as_os_str()]);
@@ -295,7 +300,9 @@ impl Programs {
         if let Some(border) = &border {
             words.extend([OsStr::new("--patch"), OsStr::new(border)]);
         }
-        self.write("plan", machine, turn, &words, &[])
+        let asked = cloth.map(Cloth::asked);
+        words.extend(asked.as_deref().map(OsStr::new));
+        Ok(Sewn { cloth: cloth.cloned(), ..self.write("plan", machine, turn, &words, &[])? })
     }
 
     /// What the command `name` of `stitch` makes for `machine`, turned `turn` degrees, told `first` and, after everything else, `last`.
@@ -333,6 +340,8 @@ impl Programs {
         words.extend([OsStr::new("--profile"), OsStr::new(&machine.id)]);
         words.extend(threads.iter().map(OsStr::new));
         words.extend(line.then_some(OsStr::new("--baste")));
+        let cloth = sewn.cloth.as_ref().map(Cloth::asked);
+        words.extend(cloth.as_deref().map(OsStr::new));
         let report = self.run("convert", &words, &at("report.json"))?;
         let now = Sewn::read(&report, read(&file)?, &read(&picture)?).ok_or_else(lacking)?;
         let round = line && now.line.is_none();
@@ -421,6 +430,22 @@ pub fn filling(size: [f32; 2], hoop: [f32; 2]) -> f32 {
     let [width, height] = size.map(|side| side.max(0.1));
     let [across, down] = hoop.map(|side| side - 1.0);
     longer(size) * (across / width).min(down / height)
+}
+
+/// The cloth a person sews on, as they told it by a colour of their picture: that colour isn't sewn.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Cloth {
+    /// Its colour.
+    pub rgb: [u8; 3],
+    /// The colour in words.
+    pub words: String,
+}
+
+impl Cloth {
+    /// What `stitch` is told of it.
+    pub fn asked(&self) -> String {
+        format!("--fabric={}", as_asked((self.rgb, None)))
+    }
 }
 
 /// Another thread that a person picked.
@@ -563,6 +588,8 @@ pub enum Line {
 pub struct Sewn {
     /// The loose line round it, if one was asked for. It is in the file and in the picture, and not in the size.
     pub line: Option<Line>,
+    /// The cloth whose colour isn't sewn, if one was told.
+    pub cloth: Option<Cloth>,
     /// The machine file.
     pub file: Vec<u8>,
     /// The picture of its stitches.
@@ -640,6 +667,7 @@ impl Sewn {
         }
         Some(Sewn {
             line: said(NO_LINE).then_some(Line::NoRoom),
+            cloth: None,
             planned: Planned { file: file.clone(), threads: threads.clone(), trims: number("trims")? },
             file,
             picture: Picture::read(picture)?,
@@ -709,6 +737,8 @@ impl Picture {
 const FINISHED: [f32; 2] = [0.9, 1.1];
 /// `stitch`'s code for a design that doesn't fit the hoop.
 const TOO_LARGE: &str = "SC-E0701";
+/// Its code for a design with nothing to sew.
+const NOTHING: &str = "SC-E0010";
 /// Its code for characters a font lacks.
 pub const NO_GLYPH: &str = "SC-W1107";
 /// Its code for a design round which the hoop has no room for a loose line.
@@ -724,6 +754,8 @@ const UNLETTERED: &str = "StitchCraft couldn't sew these words in these letters.
 /// What is said of words too long for the hoop.
 pub const TOO_LONG: &str = "These words are too long for your hoop in these letters. Go back and choose Tiny, or put the words on more lines.";
 
+/// What is said when all of a design has the cloth's colour.
+const ALL_BARE: &str = "On cloth of this color nothing is left to sew, so the design is as it was.";
 /// What is said when a hoop holds the design and not the border round it.
 const NO_ROOM_FOR_BORDER: &str = "Your hoop has no room for this border. Try another one, or choose a bigger hoop.";
 

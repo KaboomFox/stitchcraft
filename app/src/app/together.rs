@@ -108,7 +108,7 @@ impl App {
         let known = (picture.filter(|_| same_picture).cloned(), together.both.as_ref().filter(|_| same_name).map(|both| both.name.clone()));
         let (programs, name, turn) = (self.programs.clone(), together.name.clone(), together.turn);
         self.asked.clone_from(&changes);
-        let beside = Beside { design, size: self.size, turn: self.turn, changes, border: self.border, line: self.line };
+        let beside = Beside { design, size: self.size, turn: self.turn, changes, border: self.border, line: self.line, cloth: self.cloth.clone() };
         self.start(ctx, move || Answer::Both(programs.both(&beside, &name, known, &machine, turn).map(Box::new)));
     }
 
@@ -162,7 +162,7 @@ impl App {
         };
         let height = both.name.letters.map(|letters| letters.height);
         let beside = Some(each::Beside { file: both.picture.planned.file.clone(), threads: both.threads.clone(), at: both.at });
-        Some(Like { font: name.font, height, threads, turn: *turn, border: both.border, line: self.line, beside })
+        Some(Like { font: name.font, height, threads, turn: *turn, border: both.border, line: self.line, cloth: both.picture.cloth.clone(), beside })
     }
 
     /// The name that goes with the picture, to put with it again on another machine.

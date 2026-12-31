@@ -746,6 +746,11 @@ M16.11 adds [a basting line](../user/how-to/hold-the-cloth.md). At MC-3, sew `do
 - Does the line come out in one pull, and does its loose start lie outside the design?
 - Are stitches of 6 mm loose enough to pull and tight enough to hold? The value is StitchCraft's own.
 
+M16.19 leaves [the fabric's colour unsewn](../user/how-to/leave-the-fabric-bare.md). At MC-3, sew `docs/fixtures/pine-badge-on-black.pes` on black cotton:
+
+- Does the edge of the bare tree look as clean as the edge of a sewn one, from 1 m and close up?
+- Does the gold pull away from the bare parts, so that the tree sews wider than it is drawn?
+
 M17.11 says [how long a design sews and how much thread it takes](../user/how-to/watch-a-design-sew.md#how-long-it-sews-and-how-much-thread-it-takes).
 At MC-3, for 2 designs of the checkpoint, one of fills and one of letters:
 

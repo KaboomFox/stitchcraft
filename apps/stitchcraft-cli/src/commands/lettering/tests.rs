@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use stitchcraft_testkit::temp::TempDir;
 
 use super::*;
-use crate::cli::Format;
+use crate::cli::{ClothArgs, Format};
 use stitchcraft_svg::lettering::{Align, ColourSort, TextPosition, Trim, VerticalPosition};
 
 /// A glyph of one satin column, 2 mm wide and 10 mm tall, standing on the baseline with its left rail at
@@ -44,6 +44,7 @@ pub(in crate::commands) fn font_in(dir: &TempDir, settings: &str) -> PathBuf {
 fn args(text: &str, font: &Path, output: PathBuf) -> LetteringArgs {
     LetteringArgs {
         baste: false,
+        cloth: ClothArgs::default(),
         report: crate::cli::ReportArgs::default(),
         text: text.to_string(),
         font: font.to_path_buf(),

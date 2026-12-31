@@ -176,6 +176,10 @@ pub const stitchcraft_engine::auto::END_REACH: f64
 pub const stitchcraft_engine::auto::EVEN_BELOW: &str
 pub const stitchcraft_engine::auto::EVEN_OPEN: &str
 pub const stitchcraft_engine::auto::EXTRA_WIDTH: &str
+pub const stitchcraft_engine::auto::FABRIC_ALIKE: f64
+pub const stitchcraft_engine::auto::FABRIC_HELP: &str
+pub const stitchcraft_engine::auto::FABRIC_LABEL: &str
+pub const stitchcraft_engine::auto::FABRIC_NAME: &str
 pub const stitchcraft_engine::auto::FILL_ANGLE: &str
 pub const stitchcraft_engine::auto::FILL_OUTLINE: &str
 pub const stitchcraft_engine::auto::FILL_UNEVEN: &str
@@ -382,6 +386,7 @@ pub struct stitchcraft_engine::design::DesignSettings
 pub stitchcraft_engine::design::DesignSettings::basting: bool
 pub stitchcraft_engine::design::DesignSettings::cap: core::option::Option<stitchcraft_engine::auto::Held>
 pub stitchcraft_engine::design::DesignSettings::collapse_len: stitchcraft_core::units::Mm
+pub stitchcraft_engine::design::DesignSettings::fabric: core::option::Option<stitchcraft_plan::thread::Rgb>
 pub stitchcraft_engine::design::DesignSettings::min_satin_stroke_width: stitchcraft_core::units::Mm
 pub stitchcraft_engine::design::DesignSettings::min_stitch_len: core::option::Option<stitchcraft_core::units::Mm>
 pub stitchcraft_engine::design::DesignSettings::origin: core::option::Option<stitchcraft_core::units::Point>

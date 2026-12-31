@@ -207,7 +207,7 @@ fn written(
         let said = if fold { per_glyph(sewn.diagnostics) } else { sewn.diagnostics };
         return report.refuse(String::new(), &said);
     };
-    let image = match args.preview.as_ref().map(|path| (path, picture(&back, profile.trims))) {
+    let image = match args.preview.as_ref().map(|path| (path, picture(&back, profile.trims, args.cloth.fabric))) {
         Some((path, Ok(image))) => Some((path, image)),
         Some((_, Err(undrawn))) => {
             diagnostics.push(undrawn);

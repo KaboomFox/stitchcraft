@@ -521,9 +521,9 @@ fn req_cli_008_the_picture_is_of_the_file_as_written() {
         sew(Source::Svg, &std::fs::read(fixture("strokes.svg")).unwrap(), (Reading::default(), &[]), profiles::REFERENCE, FormatId::Dst, "picture");
     let drawn = std::fs::read(&preview).unwrap();
     let (back, plan) = (sewn.back.as_ref().unwrap(), sewn.plan.as_ref().unwrap());
-    assert_eq!(drawn, picture(back, profiles::REFERENCE.trims).unwrap().png);
-    assert_eq!(drawn, picture(plan, profiles::REFERENCE.trims).unwrap().png, "the jump thread the PE800 leaves");
-    let cutting = |plan| picture(plan, TrimSupport::Command).unwrap().png;
+    assert_eq!(drawn, picture(back, profiles::REFERENCE.trims, None).unwrap().png);
+    assert_eq!(drawn, picture(plan, profiles::REFERENCE.trims, None).unwrap().png, "the jump thread the PE800 leaves");
+    let cutting = |plan| picture(plan, TrimSupport::Command, None).unwrap().png;
     assert_ne!(cutting(back), cutting(plan), "the plan's jump thread, where the file cuts");
     let back = sewn.back.unwrap();
     assert_eq!(back.blocks.iter().map(|b| &b.thread).collect::<Vec<_>>(), sewn.plan.unwrap().blocks.iter().map(|b| &b.thread).collect::<Vec<_>>());

@@ -99,7 +99,7 @@ pub fn run(args: &JoinArgs) -> Outcome {
     let name = if names.is_empty() { stem } else { names };
     let headline = format!("{} and {} → {}", args.first.display(), args.added.display(), format.name());
     let made = Made { plan: &plan, name: &name, headline, warnings, diagnostics, profile: Some(profile) };
-    written(made, (&args.output, format), (args.preview.as_deref(), profile.trims), report)
+    written(made, (&args.output, format), (args.preview.as_deref(), profile.trims, args.cloth.fabric), report)
 }
 
 /// The plan of `added`, whose threads, when its file names none, are numbered on after `count` others.

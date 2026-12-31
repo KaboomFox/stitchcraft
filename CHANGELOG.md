@@ -20,6 +20,8 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M16.19: the fabric's colour isn't sewn wherever a picture has it, such as black letters on a black cap (`REQ-AUTO-284`). `--fabric` names it (`REQ-CLI-084`), and
+  so do StitchCraft Design Settings in VectorCraft and a press on the colour in the simple app.
 - M17.11: `stitch` says about how many minutes a design sews and about how much of each thread it takes (`REQ-PLAN-011`), in its answers and reports. The time goes by the speed the
   machine's maker gives, which `stitch profiles` lists. The playback's
   page has both, from VectorCraft too, and the simple app shows them beside the design.

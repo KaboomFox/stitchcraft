@@ -127,7 +127,7 @@ use marks::Marks;
 pub(crate) use neighbours::default_base_layer;
 pub(crate) use neighbours::{Again, Thick, near};
 use neighbours::{Background, Flattened, Past, Sewn, no_area, parts_of, speck};
-pub use neighbours::{Stopped, StoppedArea, TOUCHING, is_part};
+pub use neighbours::{FABRIC_ALIKE, FABRIC_HELP, FABRIC_LABEL, FABRIC_NAME, Stopped, StoppedArea, TOUCHING, is_part};
 pub(crate) use openings::led;
 pub use params::{
     ADVANCED, AutoParams, CLEAN_LINES, COLUMN_OVERLAP, COLUMN_REACH, CORNERS_MITRED, DETAILS_FIRST, DETAILS_LAST, EVEN_BELOW, EVEN_OPEN, EXTRA_WIDTH,
@@ -536,7 +536,7 @@ fn digitized_again<'d>(design: &'d Design, budget: &Budget, strict: bool, mut ag
     // the layers are flattened: what shows of the background inside the picture is sewn.
     let background = neighbours::background(design, rules.first().and_then(Option::as_ref), budget);
     // So is the plain paper that isn't the lowest shape (`REQ-AUTO-264`). The shapes left are the design from here on.
-    let cleared = neighbours::cleared(design, &rules, background.as_ref(), budget);
+    let cleared = unsewn(design, &rules, background.as_ref(), budget);
     let (mut rules, others) = (cleared.of(rules), cleared.of(others));
     diagnostics.extend(cleared.said);
     let design = cleared.design.as_ref().unwrap_or(design);
@@ -705,6 +705,14 @@ fn layered<'d>(
     (neighbours::flattened(design, &kept, grounds, budget), letters, None)
 }
 
+/// `design` without the picture's paper (`REQ-AUTO-264`), and without what has the colour of the fabric that its settings name (`REQ-AUTO-284`).
+fn unsewn(design: &Design, rules: &[Option<AutoParams>], background: Option<&Background>, budget: &Budget) -> neighbours::Cleared {
+    let found = matches!(background, Some(Background::Found));
+    let cleared = neighbours::cleared(design, rules, background, budget);
+    let left = cleared.of(rules.to_vec());
+    cleared.then(design, |design| neighbours::bared(design, &left, found, budget))
+}
+
 /// The elements of `design` as drawn, but for a picture's paper and its background, which digitizing leaves out: what a size is measured of before the design
 /// is digitized at that size ([`crate::patch::factor`]).
 pub(crate) fn without_paper(design: &Design, budget: &Budget) -> Vec<Element> {
@@ -714,7 +722,7 @@ pub(crate) fn without_paper(design: &Design, budget: &Budget) -> Vec<Element> {
     let rules: Vec<Option<AutoParams>> =
         design.elements().iter().map(|element| if element.automatic { read(element, &mut unsaid) } else { None }).collect();
     let background = neighbours::background(design, rules.first().and_then(Option::as_ref), budget);
-    let cleared = neighbours::cleared(design, &rules, background.as_ref(), budget);
+    let cleared = unsewn(design, &rules, background.as_ref(), budget);
     // The background is the lowest shape.
     let below = usize::from(matches!(background, Some(Background::Found)));
     cleared.design.as_ref().unwrap_or(design).elements().iter().skip(below).cloned().collect()
@@ -737,7 +745,7 @@ pub fn as_merged(design: &Design, budget: &Budget) -> Result<Design, Diagnostic>
     let smoothed = smooth::outlines(cut, &rules, budget, &mut diagnostics);
     let cut = smoothed.as_ref().unwrap_or(cut);
     let background = neighbours::background(cut, rules.first().and_then(Option::as_ref), budget);
-    let cleared = neighbours::cleared(cut, &rules, background.as_ref(), budget);
+    let cleared = unsewn(cut, &rules, background.as_ref(), budget);
     let mut rules = cleared.of(rules);
     let cut = cleared.design.as_ref().unwrap_or(cut);
     let elements = cut.elements();

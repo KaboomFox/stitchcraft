@@ -470,6 +470,14 @@ macro_rules! auto_codes {
         /// Nothing needs doing: the design sews as it would with `auto_turn_fills` off. A picture traced in fewer colours
         /// has fewer shapes and needs less work.
         AutoAngles = "SC-I0937", Info, "Fills not turned apart";
+
+        /// The design says what colour its fabric has. The shapes of the picture in that colour, or a shade off it, aren't sewn, and
+        /// nothing sews under them: the fabric shows there. It also says so when nothing in the picture has the colour, or
+        /// when finding it needed more work than the budget allows. Then all of the picture sews.
+        ///
+        /// Nothing needs doing when the design goes on fabric of that colour. To sew the whole picture, leave `--fabric`
+        /// out, and the fabric's colour in StitchCraft Design Settings.
+        AutoFabric = "SC-I0938", Info, "The fabric's colour not sewn";
         } }
     };
 }

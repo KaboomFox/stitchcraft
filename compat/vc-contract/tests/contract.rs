@@ -654,8 +654,8 @@ fn req_vc_013_the_settings_filter_keeps_the_machine_each_exporter_plans_for() {
     // its objects.
     let mut kept = dialog.clone();
     assert!(["machine", "hoop"].iter().all(|key| kept.remove(*key).is_some()));
-    // A design without a basting line keeps nothing of it.
-    assert_eq!(kept.remove("basting_line"), Some(json!(false)));
+    // A design without a basting line, or one that names no fabric, keeps nothing of it.
+    assert_eq!(["basting_line", "fabric_colour"].map(|key| kept.remove(key)), [Some(json!(false)), Some(json!(""))]);
     kept.insert("profile".into(), json!("brother-pe800-small"));
     kept.insert("rotate_on_export".into(), json!(90.0));
     assert_eq!(document_data, Some(Some(Value::Object(kept))));

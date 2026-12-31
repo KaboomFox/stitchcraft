@@ -10,7 +10,7 @@ use std::path::PathBuf;
 
 use serde_json::Value;
 
-use crate::stitch::{Border, Machine, NO_GLYPH, Picture, Programs, Trouble, folder, is_picture, items, lacking, read};
+use crate::stitch::{Border, Cloth, Machine, NO_GLYPH, Picture, Programs, Trouble, folder, is_picture, items, lacking, read};
 
 /// What the names are like.
 #[derive(Clone, Debug)]
@@ -27,6 +27,8 @@ pub struct Like {
     pub border: Option<Border>,
     /// Whether a loose line sews round each first.
     pub line: bool,
+    /// The cloth whose colour isn't sewn.
+    pub cloth: Option<Cloth>,
     /// The picture that goes with every name.
     pub beside: Option<Beside>,
 }
@@ -68,6 +70,8 @@ pub struct InSizes {
     pub border: Option<Border>,
     /// Whether a loose line sews round it first.
     pub line: bool,
+    /// The cloth whose colour isn't sewn.
+    pub cloth: Option<Cloth>,
 }
 
 impl Programs {
@@ -86,6 +90,7 @@ impl Programs {
         more.push(format!("--sizes={}", mm.join(",")));
         more.extend(of.border.map(|border| format!("--patch={}", border.asked())));
         more.extend(of.line.then(|| "--baste".to_string()));
+        more.extend(of.cloth.as_ref().map(Cloth::asked));
         if of.turn != 0 {
             more.push(format!("--turn={}", of.turn));
         }
@@ -110,6 +115,7 @@ impl Programs {
         more.extend(like.height.map(|height| format!("--height={height:.2}")));
         more.extend(like.border.map(|border| format!("--patch={}", border.asked())));
         more.extend(like.line.then(|| "--baste".to_string()));
+        more.extend(like.cloth.as_ref().map(Cloth::asked));
         if like.turn != 0 {
             more.push(format!("--turn={}", like.turn));
         }

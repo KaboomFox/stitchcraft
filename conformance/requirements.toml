@@ -4337,6 +4337,15 @@ milestone = "M16"
 status = "active"
 
 [[req]]
+id = "REQ-CLI-084"
+area = "cli"
+level = "L1"
+statement = "`--fabric` names the colour of the fabric that a design goes on (REQ-AUTO-284), for each command that reads a design: a thread that Brother's palette has, by its name in any case, or a colour as `#rrggbb`. Any other text is a usage error. It goes before the colour that a VectorCraft document keeps, which is read without the option. The picture of `--preview` lies on fabric of that colour. `stitch lettering`, `stitch convert`, `stitch join` and `stitch names` take `--fabric` for that picture alone, and sew all of the design."
+rationale = "A person knows what they sew on. A picture doesn't."
+milestone = "M16"
+status = "active"
+
+[[req]]
 id = "REQ-CLI-083"
 area = "cli"
 level = "L1"
@@ -5564,6 +5573,15 @@ level = "L2"
 statement = "An open end of a line drawn with a round cap, where the cap shows, is a round end (REQ-SAT-038) of the satin column that sews the line: no needle point lies outside the half circle that the cap draws, less what the needle lies inside every edge (REQ-AUTO-270). An end cut away under what hides it (REQ-AUTO-258), a butt or a square cap and a closed line get none. A line that sews a column for each leg (REQ-AUTO-178) has its round ends on its first and its last leg. A `round_ends` set on the line goes before its caps."
 rationale = "A sun's rays, a clock's hands and the marks beside a pair of hands sewed as blocks (seen 2026-12-07 on the sun of M13.78). Measured 2026-12-30 on 480 openly licensed drawings at 40, 90 and 120 mm: 2.1, 4.6 and 4.7 % less thread lies outside what was drawn, and as much cloth stays bare."
 milestone = "M13"
+status = "active"
+
+[[req]]
+id = "REQ-AUTO-284"
+area = "auto"
+level = "L2"
+statement = "When a design's settings name the fabric's colour (`DesignSettings::fabric`), an automatic shape whose colour is at most 6.6 from it (CIEDE2000) isn't sewn, and what shows of it under the shapes drawn over it is cut out of every automatic area drawn below it. An area with nothing left isn't sewn. A shape with settings of its own sews as they say. The picture's paper and background (REQ-AUTO-009, REQ-AUTO-264) are found before, by all of the picture. SC-I0938 says how many shapes were left out, that nothing has the colour and which is the nearest, or that finding it needed more than the work budget, and then all of the picture sews."
+rationale = "The black of a logo on a black cap sews as stitches that nobody sees, stiff to wear and in another black. 3 drawings with black parts on 2026-12-31: 8,041 stitches became 5,473, 5,138 became 4,719 and 11,895 became 2,645."
+milestone = "M16"
 status = "active"
 
 [[req]]

@@ -47,7 +47,7 @@ use stitchcraft_engine::names::Names;
 use stitchcraft_engine::{Laid, PlanOutcome, Stopped as Ordered};
 use stitchcraft_formats::{Encoded, read_back};
 use stitchcraft_plan::profiles;
-use stitchcraft_plan::{FormatId, MachineProfile, StitchPlan, TrimSupport};
+use stitchcraft_plan::{FormatId, MachineProfile, Rgb, StitchPlan, TrimSupport};
 use stitchcraft_render::{Image, Settings, Style};
 
 use super::bug_report::{self, Phase, Run};
@@ -58,6 +58,7 @@ use super::{
 };
 use crate::aside::AtOnce;
 use crate::cli::{PlanArgs, SubjectArgs};
+use crate::colours;
 use crate::files::{self, Scratch, Unwritten};
 use crate::fonts::FolderFonts;
 use crate::patch;
@@ -191,6 +192,8 @@ pub struct Sewn {
     pub counted: Counted,
     /// The box round the shapes of the design file as they are drawn, across and down, which `--size` scales.
     pub drawn: Option<[f64; 2]>,
+    /// The fabric's colour, when the options or the document name it: its picture lies on it.
+    pub fabric: Option<Rgb>,
 }
 
 impl Sewn {
@@ -237,11 +240,13 @@ fn sew_by<E>(
                 laid: None,
                 counted: Counted::default(),
                 drawn: None,
+                fabric: None,
             });
         }
     };
     let drawn = design.drawn().map(|drawn| [drawn.width(), drawn.height()]);
-    Ok(Sewn { counted, drawn, ..written_as(planned(&design)?, warnings, format, name, (&rethread::among(rules), trims)) })
+    let fabric = design.settings.fabric;
+    Ok(Sewn { counted, drawn, fabric, ..written_as(planned(&design)?, warnings, format, name, (&rethread::among(rules), trims)) })
 }
 
 /// The design file `design`, of the kind `source`, read as `reading` asks, with the marks, guides and texts
@@ -268,6 +273,7 @@ fn read_counted(
     let (sizes, rules): (Vec<_>, Vec<_>) = rules.into_iter().partition(|(key, _)| key == resize::SIZE);
     let (turns, rules): (Vec<_>, Vec<_>) = rules.into_iter().partition(|(key, _)| key == resize::TURN);
     let (basted, rules): (Vec<_>, Vec<_>) = rules.into_iter().partition(|(key, _)| key == resize::BASTE);
+    let (fabrics, rules): (Vec<_>, Vec<_>) = rules.into_iter().partition(|(key, _)| key == colours::FABRIC);
     // And its border, if it is a patch (`REQ-CLI-072`).
     let (patches, rules): (Vec<_>, Vec<_>) = rules.into_iter().partition(|(key, _)| key == patch::PATCH);
     let patch = patch::read(&patches.iter().map(|(_, patch)| patch.as_str()).collect::<Vec<_>>())?;
@@ -287,6 +293,8 @@ fn read_counted(
         design.patch = patch;
         // A document may ask for its own basting line.
         design.settings.basting |= !basted.is_empty();
+        // The fabric named here goes before the document's own.
+        design.settings.fabric = fabrics.iter().find_map(|(_, fabric)| colours::fabric(fabric).ok()).or(design.settings.fabric);
         Ok((resize::resized(design, &sizes, &turns)?, warnings, counted))
     })
 }
@@ -312,27 +320,30 @@ fn written_as(outcome: PlanOutcome, warnings: Vec<Diagnostic>, format: FormatId,
     names.tell(&mut diagnostics);
     diagnostics.extend(outcome.diagnostics);
     let counted = Counted::default();
-    let Some(plan) = outcome.plan else { return Sewn { diagnostics, plan: None, file: None, back: None, names, laid, counted, drawn: None } };
+    let Some(plan) = outcome.plan else {
+        return Sewn { diagnostics, plan: None, file: None, back: None, names, laid, counted, drawn: None, fabric: None };
+    };
     let (plan, said) = rethread::rethreaded(plan, changes, trims);
     diagnostics.extend(said);
     match stitchcraft_formats::encode(&plan, format, name) {
         Ok(Encoded { bytes, notes }) => {
             diagnostics.extend(notes);
             let back = read_back(&bytes, &plan).map_err(|bug| diagnostics.push(bug)).ok();
-            Sewn { diagnostics, plan: Some(plan), file: Some(bytes), back, names, laid, counted, drawn: None }
+            Sewn { diagnostics, plan: Some(plan), file: Some(bytes), back, names, laid, counted, drawn: None, fabric: None }
         }
         Err(e) => {
             diagnostics.push(e.diagnostic());
-            Sewn { diagnostics, plan: Some(plan), file: None, back: None, names, laid, counted, drawn: None }
+            Sewn { diagnostics, plan: Some(plan), file: None, back: None, names, laid, counted, drawn: None, fabric: None }
         }
     }
 }
 
 /// The picture `stitch plan --preview` draws of the file read back, `back`, on a machine that cuts as
-/// `trims` says, the profile's: the realistic style at the default scale.
-pub fn picture(back: &StitchPlan, trims: TrimSupport) -> Result<Image, Diagnostic> {
+/// `trims` says, the profile's: the realistic style at the default scale, on cloth of the colour `fabric` when it is named.
+pub fn picture(back: &StitchPlan, trims: TrimSupport, fabric: Option<Rgb>) -> Result<Image, Diagnostic> {
     let settings = Settings::new(Style::Realistic, Settings::DEFAULT_SCALE)
         .ok_or_else(|| Diagnostic::new(Code::InternalCheckFailed, "The picture's default settings are out of range."))?;
+    let settings = fabric.map_or(settings, |fabric| settings.on(fabric));
     stitchcraft_render::preview(back, trims, settings, &mut Budget::DEFAULT.meter()).map_err(|e| e.diagnostic())
 }
 
@@ -655,12 +666,12 @@ fn nodes(names: &Names) -> BTreeMap<u64, String> {
 /// printed, before any is written. When anything said is an error, only the report (`REQ-CLI-003`).
 fn written(args: &PlanArgs, run: &Run, sewn: Sewn, phase: &Cell<Phase>, cut: Option<&Subject>) -> Outcome {
     let (profile, format) = (run.profile, run.format);
-    let Sewn { mut diagnostics, plan: Some(plan), file: Some(machine_file), back: Some(back), names, drawn, .. } = sewn else {
+    let Sewn { mut diagnostics, plan: Some(plan), file: Some(machine_file), back: Some(back), names, drawn, fabric, .. } = sewn else {
         return refuse(args, profile, cut, (&sewn.diagnostics, Some(&sewn.names)));
     };
     // The picture is drawn before anything is written, so that one that cannot be drawn stops the rest too.
     phase.set(Phase::Picture);
-    let image = match args.preview.as_ref().map(|path| (path, picture(&back, profile.trims))) {
+    let image = match args.preview.as_ref().map(|path| (path, picture(&back, profile.trims, fabric))) {
         Some((path, Ok(image))) => Some((path, image)),
         Some((_, Err(e))) => {
             diagnostics.push(e);

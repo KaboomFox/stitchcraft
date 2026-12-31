@@ -38,6 +38,7 @@ pub stitchcraft_core::diag::Code::AutoDetailsFirst
 pub stitchcraft_core::diag::Code::AutoDigitized
 pub stitchcraft_core::diag::Code::AutoEndsLeft
 pub stitchcraft_core::diag::Code::AutoExpandLost
+pub stitchcraft_core::diag::Code::AutoFabric
 pub stitchcraft_core::diag::Code::AutoFrameRows
 pub stitchcraft_core::diag::Code::AutoGround
 pub stitchcraft_core::diag::Code::AutoGuideUnused
@@ -218,6 +219,7 @@ pub stitchcraft_core::diag::Code::UnderlaysFirstAlone
 pub stitchcraft_core::diag::Code::UnreadableFile
 pub stitchcraft_core::diag::Code::VcCliNotStarted
 pub stitchcraft_core::diag::Code::VcEffectUnchanged
+pub stitchcraft_core::diag::Code::VcFabricUnknown
 pub stitchcraft_core::diag::Code::VcFeatureIgnored
 pub stitchcraft_core::diag::Code::VcGeometryUnusable
 pub stitchcraft_core::diag::Code::VcHolesAlone
@@ -394,6 +396,7 @@ pub stitchcraft_core::Code::AutoDetailsFirst
 pub stitchcraft_core::Code::AutoDigitized
 pub stitchcraft_core::Code::AutoEndsLeft
 pub stitchcraft_core::Code::AutoExpandLost
+pub stitchcraft_core::Code::AutoFabric
 pub stitchcraft_core::Code::AutoFrameRows
 pub stitchcraft_core::Code::AutoGround
 pub stitchcraft_core::Code::AutoGuideUnused
@@ -574,6 +577,7 @@ pub stitchcraft_core::Code::UnderlaysFirstAlone
 pub stitchcraft_core::Code::UnreadableFile
 pub stitchcraft_core::Code::VcCliNotStarted
 pub stitchcraft_core::Code::VcEffectUnchanged
+pub stitchcraft_core::Code::VcFabricUnknown
 pub stitchcraft_core::Code::VcFeatureIgnored
 pub stitchcraft_core::Code::VcGeometryUnusable
 pub stitchcraft_core::Code::VcHolesAlone

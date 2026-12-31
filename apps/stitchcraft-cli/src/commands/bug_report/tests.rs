@@ -221,6 +221,7 @@ fn req_cli_002_a_bug_found_while_planning_writes_a_bundle() {
         laid: None,
         counted: Counted::default(),
         drawn: None,
+        fabric: None,
     };
     assert!(sewn.found_a_bug());
     assert!(
@@ -232,6 +233,7 @@ fn req_cli_002_a_bug_found_while_planning_writes_a_bundle() {
             names: Names::default(),
             laid: None,
             counted: Counted::default(),
+            fabric: None,
             drawn: None
         }
         .found_a_bug()

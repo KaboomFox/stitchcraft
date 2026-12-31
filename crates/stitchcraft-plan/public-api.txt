@@ -79,6 +79,7 @@ pub stitchcraft_plan::palette::PaletteEntry::name: &'static str
 pub const stitchcraft_plan::palette::FAR: f64
 pub static stitchcraft_plan::palette::BROTHER_PEC: stitchcraft_plan::palette::Palette
 pub static stitchcraft_plan::palette::JANOME: stitchcraft_plan::palette::Palette
+pub fn stitchcraft_plan::palette::named(&str) -> core::option::Option<stitchcraft_plan::thread::Rgb>
 pub fn stitchcraft_plan::palette::words(stitchcraft_plan::thread::Rgb) -> alloc::string::String
 pub mod stitchcraft_plan::plan
 pub enum stitchcraft_plan::plan::Role

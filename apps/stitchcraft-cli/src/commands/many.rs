@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value, json};
 use stitchcraft_core::{Budget, Code, Diagnostic, Severity};
-use stitchcraft_plan::{FormatId, MachineProfile, StitchPlan};
+use stitchcraft_plan::{FormatId, MachineProfile, Rgb, StitchPlan};
 use stitchcraft_render::{Image, Settings, Style};
 
 use super::report::{self, Report};
@@ -126,6 +126,8 @@ pub struct All<'a> {
     pub preview: Option<&'a Path>,
     /// The machine that sews them.
     pub profile: &'a MachineProfile,
+    /// The colour of the cloth in the picture. None for the picture's own.
+    pub fabric: Option<Rgb>,
     /// What one of them is called, and several.
     pub called: [&'a str; 2],
 }
@@ -171,6 +173,7 @@ impl All<'_> {
         let all = beside_each_other(self.made.iter().map(|one| one.in_its_threads(self.profile)).collect());
         let settings = Settings::new(Style::Realistic, SCALE)
             .ok_or_else(|| Diagnostic::new(Code::InternalCheckFailed, "The picture's settings are out of range."))?;
+        let settings = self.fabric.map_or(settings, |fabric| settings.on(fabric));
         stitchcraft_render::preview(&all, self.profile.trims, settings, &mut Budget::DEFAULT.meter()).map_err(|error| error.diagnostic())
     }
 }

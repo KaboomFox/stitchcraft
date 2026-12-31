@@ -37,6 +37,9 @@ traced: `traced-pear.vectorcraft` ([below](#the-traced-pear)) and the owner's do
 | `applique-heart.svg`, `applique-heart.pes` | A heart of fabric with a star on it: a border 4 mm wide with `applique` on, and what `stitch plan` made of it on 2026-12-30 | [sew an appliqué](../src/user/how-to/sew-an-applique.md) |
 | `bird.svg` | A bird with a tail, a beak and 2 legs, whose outline has bays and points | [make a patch](../src/user/how-to/make-a-patch.md) |
 | `cat-and-name-patch.pes` | `cat-and-name.pes` as `stitch convert --patch outline` made a patch of it on 2026-12-30 | [make a patch](../src/user/how-to/make-a-patch.md) |
+| `pine-badge.svg` | A badge drawn for this project, a black pine and a red sun on gold in a black ring | [the fabric's colour unsewn](../src/user/how-to/leave-the-fabric-bare.md) |
+| `pine-badge.pes` | `pine-badge.svg` as `stitch plan --auto --size 76` made it on 2026-12-31 | the same page |
+| `pine-badge-on-black.pes` | `pine-badge.svg` as `stitch plan --auto --fabric black --size 67` made it on 2026-12-31 | the same page |
 | `basted-bird.pes` | `bird.svg` as `stitch plan --auto --baste` made it on 2026-12-31, with a basting line round it | [the basting line](../src/user/how-to/hold-the-cloth.md) |
 | `cat-in-sizes.pes` | The app's design `app/designs/cat.svg` in 3 sizes: the files `stitch plan --auto --sizes 40,60,80` made on 2026-12-31, put side by side with `stitch join` | [the hoop](../src/user/how-to/fit-the-hoop.md) |
 | `pets-and-names.pes` | The app's design `app/designs/cat.svg`, sewn 48 mm large, with 4 names in Pacificlo, 14 mm tall: the files `stitch names` made on 2026-12-31, put side by side with `stitch join` | [one file for each name](../src/user/how-to/one-file-for-each-name.md) |

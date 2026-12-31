@@ -27,11 +27,12 @@
 
 use serde_json::{Map, Value, json};
 use stitchcraft_core::{Code, Diagnostic, Fix, Mm};
-use stitchcraft_engine::auto::Held;
+use stitchcraft_engine::auto::{FABRIC_NAME, Held};
 use stitchcraft_engine::baste;
 use stitchcraft_engine::design::{DesignSettings, SETTINGS, Setting, Turn};
 use stitchcraft_params::ParamSet;
 use stitchcraft_plan::MachineProfile;
+use stitchcraft_plan::palette::named;
 use stitchcraft_plan::profiles::{self, REFERENCE};
 
 /// The name of the Design Settings filter's module: its plug-in id is [`crate::plugin_id`] of it.
@@ -60,6 +61,9 @@ pub fn kept_data(settings: &DesignSettings, machine: &MachineProfile) -> Value {
     // Only where it is on, so that a StitchCraft from before it reads every other document without a warning.
     if settings.basting {
         data.insert(baste::NAME.to_string(), json!(true));
+    }
+    if let Some(fabric) = settings.fabric {
+        data.insert(FABRIC_NAME.to_string(), json!(fabric.to_string()));
     }
     for (key, value) in settings.cap.iter().flat_map(Held::values) {
         data.insert(key.to_string(), json!(value));
@@ -120,6 +124,14 @@ pub(crate) fn kept(plugin_data: Option<&Value>, warnings: &mut Vec<Diagnostic>) 
                     "The design setting `{name}` kept with the document, {}, is not true or false, so no basting line sews",
                     quoted(value)
                 ))),
+            }
+        } else if name == FABRIC_NAME {
+            kept.settings.fabric = value.as_str().and_then(named);
+            if kept.settings.fabric.is_none() {
+                warnings.push(ignored(&format!(
+                    "The design setting `{name}` kept with the document, {}, is not a thread's name or a colour as #rrggbb, so every colour sews",
+                    quoted(value)
+                )));
             }
         } else if name == Turn::NAME {
             match value.as_f64().and_then(Turn::new) {
@@ -222,6 +234,13 @@ mod tests {
         assert_eq!(data.get("basting_line"), Some(&json!(true)));
         assert_eq!(read(&data), (Kept { settings: basting, machine: Some(&BROTHER_PE800_SMALL) }, Vec::new()));
         assert!(!read(&json!({"basting_line": false})).0.settings.basting);
+        // So is the fabric's colour.
+        let fabric = DesignSettings { fabric: Some(stitchcraft_plan::Rgb::new(0, 0, 0)), ..settings };
+        let data = kept_data(&fabric, &BROTHER_PE800_SMALL);
+        assert_eq!(data.get("fabric_colour"), Some(&json!("#000000")));
+        assert_eq!(read(&data), (Kept { settings: fabric, machine: Some(&BROTHER_PE800_SMALL) }, Vec::new()));
+        let (unread, said) = read(&json!({"fabric_colour": "blackish"}));
+        assert!(unread.settings.fabric.is_none() && said.len() == 1 && said[0].contains("so every colour sews"), "{said:?}");
         let (unread, said) = read(&json!({"basting_line": "yes"}));
         assert!(!unread.settings.basting && said.len() == 1 && said[0].contains("is not true or false"), "{said:?}");
         // A document the filter never ran on has the defaults and no machine of its own.

@@ -586,6 +586,9 @@ pub struct DesignSettings {
     pub cap: Option<Held>,
     /// Whether a basting line sews round the design first ([`crate::baste`]).
     pub basting: bool,
+    /// The colour of the fabric it goes on, which automatic digitizing leaves unsewn wherever a picture has it ([`crate::auto::FABRIC_ALIKE`]).
+    /// Without one every colour sews.
+    pub fabric: Option<Rgb>,
 }
 
 impl DesignSettings {
@@ -607,6 +610,7 @@ impl Default for DesignSettings {
             rotate_on_export: Turn::NONE,
             cap: None,
             basting: false,
+            fabric: None,
         }
     }
 }
@@ -1111,6 +1115,7 @@ mod tests {
             min_satin_stroke_width: Mm::ZERO,
             rotate_on_export: Turn::LEFT,
             basting: false,
+            fabric: None,
             cap: None,
         };
         assert!(Design::new(one(), edge).is_ok());

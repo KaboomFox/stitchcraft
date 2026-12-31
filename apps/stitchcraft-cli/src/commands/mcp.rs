@@ -63,7 +63,7 @@ const INVALID_PARAMS: i64 = -32602;
 const INSTRUCTIONS: &str = "StitchCraft plans machine embroidery. Plan a design with the plan tool: its answer has the machine file's size, \
      stitches and threads, everything said about the design, and a picture of how it sews. Look at the picture before you say the \
      design is good. To put a problem right, the objects tool shows which object it is of, and draws an object or an area close up. To let the person watch a design sew stitch by stitch, give the preview tool an output that ends in .html, and tell them to open that page in a browser. It also prints the design at its real size, to lay on the cloth. The folders tool lists the files there are and where you may write. The describe tool lists the embroidery parameters and the machines, and explain says what a diagnostic code means. \
-     Give paths in full.";
+     When the person says what colour their fabric is and the picture has that colour too, offer to leave it unsewn, with fabric of the plan tool. Give paths in full.";
 
 /// What it is told of machines, before the name of the one a plan is for when none is given (REQ-CLI-052).
 const WHICH_MACHINE: &str = "Before the first plan, ask which embroidery machine the person has, unless they said so or the document \

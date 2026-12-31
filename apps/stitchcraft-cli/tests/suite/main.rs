@@ -13,6 +13,7 @@ mod auto_default;
 mod basting;
 mod binary;
 mod expand;
+mod fabric;
 mod inspect_limits;
 mod mcp;
 mod names;
