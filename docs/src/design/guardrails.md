@@ -76,6 +76,11 @@ The coverage job runs them with cargo-nextest too (M0.20). Until then its instru
 another, and the threads of each waited for the memory they all count in. That job took up to 75 minutes, longer than
 any other. Now each test is a process of its own.
 
+The jobs keep their builds in the Actions cache, which holds 10 GB for the whole repository. Only a run on `main`
+saves one, and a pull request reads `main`'s (M0.21). Before, each pull request saved its own, up to 6.5 GB for one, and
+GitHub deleted `main`'s to make room. The coverage job then built everything anew, in 11 minutes. The workflows that
+never run on `main` still save their own, and one of xtask's tests lists them.
+
 cargo-nextest skips the tests that a test program lists as ignored. `tests/picture.rs` lists its own, and named all of
 them, so the macOS and Windows jobs ran none of its 41 until M0.20. One of its tests now checks that list.
 
