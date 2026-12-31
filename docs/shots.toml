@@ -1155,6 +1155,14 @@ scale = 6.0
 alt = "An orange cat's face with blue eyes and a white muzzle, on a beige disc with a blue satin ring. Under the ring the name Biscuit is sewn in blue script letters."
 
 [[shot]]
+id = "basting-line"
+kind = "stitch"
+file = "docs/fixtures/basted-bird.pes"
+style = "realistic"
+scale = 6.0
+alt = "A green bird with a yellow beak and yellow legs. A thin line of long stitches goes round it in a rectangle, a little way outside."
+
+[[shot]]
 id = "cat-in-sizes"
 kind = "stitch"
 file = "docs/fixtures/cat-in-sizes.pes"

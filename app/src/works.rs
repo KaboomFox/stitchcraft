@@ -41,6 +41,8 @@ pub struct Chosen {
     pub turn: u16,
     /// Its border.
     pub border: Option<Border>,
+    /// Whether a loose line sews round it first.
+    pub line: bool,
     /// The threads picked in the place of its own.
     pub changes: Vec<Change>,
     /// The name that goes with it, and how far the 2 are turned together.
@@ -105,6 +107,7 @@ pub fn keep(all: &Path, title: &str, chosen: &Chosen, picture: &Picture, before:
         "size": chosen.size,
         "turn": chosen.turn,
         "border": chosen.border.map(Border::asked),
+        "line": chosen.line,
         "changes": chosen.changes.iter().map(|change| json!({ "from": change.from, "to": spool(&change.to) })).collect::<Vec<_>>(),
         "beside": chosen.name.as_ref().map(|(name, turn)| json!({
             "words": name.words,
@@ -180,6 +183,7 @@ pub fn chosen(folder: &Path) -> Option<Chosen> {
         design,
         size: work.get("size").and_then(number),
         turn: turn(work.get("turn")?)?,
+        line: work.get("line").and_then(Value::as_bool).unwrap_or_default(),
         border: work.get("border").and_then(Value::as_str).and_then(Border::read),
         changes: changes.collect::<Option<_>>()?,
         name,
@@ -211,6 +215,7 @@ mod tests {
             size: Some(80.5),
             turn: 90,
             border: Some(Border { edge: Edge::Circle, fabric: true }),
+            line: true,
             changes: vec![Change { from: [1, 2, 3], to: Spool { named: Some("Carmine".into()), ..spool() } }],
             name: Some((name, 270)),
         }
@@ -238,7 +243,7 @@ mod tests {
         let all = tempfile::tempdir().unwrap();
         let (font, _) = letterings().next().unwrap();
         let words = Design::Words("Anna".into(), font);
-        let plain = Chosen { design: words, size: None, turn: 0, border: None, changes: Vec::new(), name: None };
+        let plain = Chosen { design: words, size: None, turn: 0, border: None, line: false, changes: Vec::new(), name: None };
         assert_eq!(chosen(&keep(all.path(), "Anna", &plain, &picture(), None).unwrap()).unwrap(), plain);
         for spot in [Spot::Above, Spot::On, Spot::Below] {
             let name = Name { words: "Rex".into(), font, height: None, spot, thread: None };
@@ -251,8 +256,15 @@ mod tests {
     fn the_last_made_comes_first_and_one_saved_again_takes_its_own_place() {
         let all = tempfile::tempdir().unwrap();
         let (font, _) = letterings().next().unwrap();
-        let of =
-            |words: &str| Chosen { design: Design::Words(words.into(), font), size: None, turn: 0, border: None, changes: Vec::new(), name: None };
+        let of = |words: &str| Chosen {
+            design: Design::Words(words.into(), font),
+            size: None,
+            turn: 0,
+            border: None,
+            line: false,
+            changes: Vec::new(),
+            name: None,
+        };
         let titles = || kept(all.path()).into_iter().map(|work| work.title).collect::<Vec<_>>();
         let first = keep(all.path(), "1", &of("1"), &picture(), None).unwrap();
         for place in 2..=MOST {

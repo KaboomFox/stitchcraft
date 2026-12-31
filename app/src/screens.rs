@@ -51,6 +51,7 @@ pub fn take(options: eframe::NativeOptions, folder: PathBuf) -> eframe::Result {
                 "18-on-fabric-saved",
                 "17-patch-on-fabric",
                 "21-several-sizes",
+                "22-hold-the-cloth",
                 "15-patch",
                 "12-saved",
                 "20-more-names",
@@ -159,7 +160,9 @@ impl App {
                 self.back(ctx);
                 self.save();
             }
-            View::Look if taken == "15-patch" => {
+            View::Look if taken == "15-patch" => self.hold_the_cloth(ctx, true),
+            View::Look if taken == "22-hold-the-cloth" => {
+                self.hold_the_cloth(ctx, false);
                 self.start_sizes();
                 self.choose_sizes(ctx, &[2.0, 3.0, 4.0]);
             }

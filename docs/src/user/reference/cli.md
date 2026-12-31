@@ -119,6 +119,9 @@ Options:
       --patch <SHAPE>
           Make the design a patch, with a satin border round it: `outline` follows the design, `circle` and `rectangle` go round it. Its measures may follow, with commas between: width=MM (4), gap=MM between the design and the border (1.5), least=MM or least=MMxMM for a circle or a rectangle that is to be no smaller, thread=THREAD (the darkest of the design), and `fabric`, which has the machine first show where the patch's fabric goes and hold it, with a stop after each. `--size` is then the size of the whole patch
 
+      --baste
+          First sew a basting line: a loose line of long stitches round the design, 5 mm outside it or as far as the hoop has room, which holds the cloth to its stabilizer. Pull it out afterwards
+
       --vectorcraft-cli <PROGRAM>
           VectorCraft's command line, which traces a picture; by default `vectorcraft-cli` on the PATH
 
@@ -425,6 +428,9 @@ Options:
       --set <KEY=VALUE>
           Set a setting of automatic digitizing's rules, as KEY=VALUE, on every glyph of a font file that is digitized automatically, such as auto_even_zigzag_open=true (docs/src/user/reference/params/auto.md). May be given several times. The last value of a key counts
 
+      --baste
+          First sew a basting line: a loose line of long stitches round the design, 5 mm outside it or as far as the hoop has room, which holds the cloth to its stabilizer. Pull it out afterwards
+
       --report <OUT.json>
           Also write what the command found, and what was said about it, as JSON. When the design or the file has errors, the report says why, and nothing else is written
 
@@ -709,6 +715,9 @@ Options:
   -p, --profile <PROFILE>
           The machine that sews the file (see `stitch profiles`), whose threads --thread names and whose cuts --preview shows; by default the reference machine, which `stitch profiles` lists first
 
+      --baste
+          First sew a basting line: a loose line of long stitches round the design, 5 mm outside it or as far as the hoop has room, which holds the cloth to its stabilizer. Pull it out afterwards
+
       --preview <PREVIEW>
           Also draw a picture of what the file will sew (PNG)
 
@@ -781,6 +790,9 @@ Options:
 
   -p, --profile <PROFILE>
           The machine that sews the file (see `stitch profiles`), whose hoop has to hold it; by default the reference machine, which `stitch profiles` lists first
+
+      --baste
+          First sew a basting line: a loose line of long stitches round the design, 5 mm outside it or as far as the hoop has room, which holds the cloth to its stabilizer. Pull it out afterwards
 
       --preview <PREVIEW>
           Also draw a picture of what the file will sew (PNG)
@@ -866,6 +878,9 @@ Options:
           - jef: Janome JEF
           - exp: Melco EXP, for BERNINA's machines too
           - vp3: Husqvarna Viking and PFAFF VP3
+
+      --baste
+          First sew a basting line: a loose line of long stitches round the design, 5 mm outside it or as far as the hoop has room, which holds the cloth to its stabilizer. Pull it out afterwards
 
       --preview <PREVIEW>
           Also draw one picture of all of them, beside each other (PNG)

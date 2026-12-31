@@ -100,6 +100,7 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-E0701`](#sc-e0701) | Error | Design does not fit the hoop |
 | [`SC-W0702`](#sc-w0702) | Warning | Design is larger than the comfort zone |
 | [`SC-I0703`](#sc-i0703) | Info | Stitches longer than the machine's longest stitch; split |
+| [`SC-W0704`](#sc-w0704) | Warning | No room in the hoop for a basting line; left out |
 | [`SC-E0801`](#sc-e0801) | Error | SVG could not be read |
 | [`SC-W0802`](#sc-w0802) | Warning | SVG feature ignored |
 | [`SC-I0805`](#sc-i0805) | Info | Object left out, as the file asks |
@@ -1272,6 +1273,16 @@ sags; the machine may refuse it.
 
 To choose where the needle goes down instead, add nodes (manual stitch) or set
 `max_stitch_length_mm`.
+
+## SC-W0704
+
+**Warning** — No room in the hoop for a basting line; left out
+
+A basting line was asked for, and the hoop has no room for it: the line sews outside the design, and the
+design reaches almost to the edge of the hoop. The design sews without the line.
+
+Sew the design a little smaller, choose a larger hoop, or pin the cloth to its stabilizer outside the
+design.
 
 ## SC-E0801
 

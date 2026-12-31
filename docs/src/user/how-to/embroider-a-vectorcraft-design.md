@@ -137,6 +137,7 @@ choose **Object › Plug-ins › StitchCraft Design Settings**, set them, and pr
 
 - **Machine**, the machine the design is planned for, the Brother PE800 by default.
 - **Hoop**, one of that machine's, its largest by default (`usual`).
+- **Basting line**, a loose line that [holds the cloth](hold-the-cloth.md).
 - **Shortest jump**, **Shortest stitch** and **Narrowest satin stroke**, in millimetres. Rest the pointer
   on a label for what each does.
 - **Turn on export**, for a machine that doesn't turn a design to fit its hoop. In the machine file, 90
@@ -147,7 +148,7 @@ The document saves them. The exporters and `stitch export` plan the design for t
 unless the export's **Machine** and **Hoop** options or `--profile` name another. They use its settings as they use
 an SVG file's design settings. Whatever is selected, the filter leaves every object as it is.
 
-VectorCraft opens the dialog at the defaults each time, not at what the document keeps, so set all 6 when
+VectorCraft opens the dialog at the defaults each time, not at what the document keeps, so set all 7 when
 you run it again. A live effect isn't given what the document keeps. The stitches shown as you work are
 planned for `brother-pe800-5x7` with the default settings, and a longer shortest stitch shows only in the
 machine file and in `stitch export --preview`. A setting that StitchCraft can't read keeps its default,

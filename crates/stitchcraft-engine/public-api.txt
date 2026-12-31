@@ -232,6 +232,11 @@ pub fn stitchcraft_engine::auto::expand(&stitchcraft_engine::design::Design, &st
 pub fn stitchcraft_engine::auto::is_part(f64, bool, &stitchcraft_engine::auto::AutoParams) -> bool
 pub fn stitchcraft_engine::auto::rules(&stitchcraft_params::set::ParamSet) -> core::option::Option<stitchcraft_engine::auto::AutoParams>
 pub fn stitchcraft_engine::auto::underlay(stitchcraft_core::units::Mm) -> &'static [&'static str]
+pub mod stitchcraft_engine::baste
+pub const stitchcraft_engine::baste::HELP: &str
+pub const stitchcraft_engine::baste::LABEL: &str
+pub const stitchcraft_engine::baste::NAME: &str
+pub fn stitchcraft_engine::baste::basted(stitchcraft_plan::plan::StitchPlan, &stitchcraft_plan::profile::MachineProfile, stitchcraft_core::units::Point) -> (stitchcraft_plan::plan::StitchPlan, core::option::Option<stitchcraft_core::diag::Diagnostic>)
 pub mod stitchcraft_engine::common
 pub struct stitchcraft_engine::common::CommonParams
 pub stitchcraft_engine::common::CommonParams::digitized_as: <stitchcraft_params::kinds::Choice as stitchcraft_params::kinds::ParamKind>::Value
@@ -374,6 +379,7 @@ impl stitchcraft_engine::design::Design
 pub fn stitchcraft_engine::design::Design::drawn(&self) -> core::option::Option<stitchcraft_core::rect::Rect>
 pub fn stitchcraft_engine::design::Design::scaled(&self, f64) -> core::result::Result<stitchcraft_engine::design::Design, stitchcraft_core::diag::Diagnostic>
 pub struct stitchcraft_engine::design::DesignSettings
+pub stitchcraft_engine::design::DesignSettings::basting: bool
 pub stitchcraft_engine::design::DesignSettings::cap: core::option::Option<stitchcraft_engine::auto::Held>
 pub stitchcraft_engine::design::DesignSettings::collapse_len: stitchcraft_core::units::Mm
 pub stitchcraft_engine::design::DesignSettings::min_satin_stroke_width: stitchcraft_core::units::Mm

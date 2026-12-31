@@ -31,6 +31,7 @@ Each guide solves one problem.
   Stitch routes them
 - [Make a patch](make-a-patch.md): a satin border round a whole design
 - [Sew an appliqué](sew-an-applique.md): a piece of fabric under a satin border
+- [Hold the cloth with a basting line](hold-the-cloth.md), for a towel or a cap that doesn't go in the hoop
 - [Sew underlays first](sew-underlays-first.md) where satin columns cross, or a border lies over a fill
 
 ## Text

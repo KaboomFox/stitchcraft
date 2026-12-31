@@ -25,6 +25,8 @@ pub struct Like {
     pub turn: u16,
     /// The border of each.
     pub border: Option<Border>,
+    /// Whether a loose line sews round each first.
+    pub line: bool,
     /// The picture that goes with every name.
     pub beside: Option<Beside>,
 }
@@ -64,6 +66,8 @@ pub struct InSizes {
     pub turn: u16,
     /// Its border, which a size counts.
     pub border: Option<Border>,
+    /// Whether a loose line sews round it first.
+    pub line: bool,
 }
 
 impl Programs {
@@ -81,6 +85,7 @@ impl Programs {
         let mut more: Vec<String> = of.threads.iter().map(|thread| format!("--thread={thread}")).collect();
         more.push(format!("--sizes={}", mm.join(",")));
         more.extend(of.border.map(|border| format!("--patch={}", border.asked())));
+        more.extend(of.line.then(|| "--baste".to_string()));
         if of.turn != 0 {
             more.push(format!("--turn={}", of.turn));
         }
@@ -104,6 +109,7 @@ impl Programs {
         let mut more: Vec<String> = like.threads.iter().map(|thread| format!("--thread={thread}")).collect();
         more.extend(like.height.map(|height| format!("--height={height:.2}")));
         more.extend(like.border.map(|border| format!("--patch={}", border.asked())));
+        more.extend(like.line.then(|| "--baste".to_string()));
         if like.turn != 0 {
             more.push(format!("--turn={}", like.turn));
         }

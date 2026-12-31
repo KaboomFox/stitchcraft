@@ -740,6 +740,12 @@ columns 1.5, 3 and 6 mm wide and 40 mm long with it on and with it off, side by 
 - Measure each column's width in its middle. Does one pull in more than the other?
 - Does the underlay show beside the narrow column?
 
+M16.11 adds [a basting line](../user/how-to/hold-the-cloth.md). At MC-3, sew `docs/fixtures/basted-bird.pes` on a towel laid on hooped stabilizer:
+
+- Does the towel stay where it was laid? Compare with the bird sewn without the line.
+- Does the line come out in one pull, and does its loose start lie outside the design?
+- Are stitches of 6 mm loose enough to pull and tight enough to hold? The value is StitchCraft's own.
+
 M17.9 adds [appliqué](../user/how-to/sew-an-applique.md). At MC-3, sew `docs/fixtures/applique-heart.svg` with a piece of cotton as the fabric:
 
 - Does the machine stop after each of the 2 lines, and does it sew on in place after the hoop was off?

@@ -20,6 +20,8 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M16.11: a basting line, a loose line round the design that sews first and holds the cloth (`REQ-BASTE-001`). `--baste` asks for it (`REQ-CLI-083`), the simple app has it as
+  **Hold the cloth first**, and in VectorCraft it is a tick in StitchCraft Design Settings.
 - M16.17: `stitch plan --sizes 40,60,80` makes a machine file for each size (`REQ-CLI-081`), each planned with the stitches it needs. The simple app has it as **Several
   sizes**, and an agent as `sizes` of the tool `plan`.
 - M17.12: `stitch names` makes a machine file for each name of a list, alone, with a design or as a patch (`REQ-CLI-079`, `REQ-CLI-080`). It writes nothing until

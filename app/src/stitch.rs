@@ -316,8 +316,9 @@ impl Programs {
         Ok(Sewn { turn, ..sewn })
     }
 
-    /// `sewn` with `changes` made in turn to the threads it was planned in. The stitches stay, so a photo needs no second minute.
-    pub fn coloured(&self, sewn: Sewn, machine: &Machine, changes: &[Change]) -> Result<Sewn, Trouble> {
+    /// `sewn` with `changes` made in turn to the threads it was planned in, and with `line` a loose line round it that sews first. The stitches
+    /// stay, so a photo needs no second minute.
+    pub fn coloured(&self, sewn: Sewn, machine: &Machine, changes: &[Change], line: bool) -> Result<Sewn, Trouble> {
         let folder = folder()?;
         let at = |name: &str| folder.path().join(name);
         let (planned, file) = (at("design").with_extension(&machine.extension), at("coloured").with_extension(&machine.extension));
@@ -331,9 +332,12 @@ impl Programs {
         let mut words = vec![planned.as_os_str(), OsStr::new("--output"), file.as_os_str(), OsStr::new("--preview"), picture.as_os_str()];
         words.extend([OsStr::new("--profile"), OsStr::new(&machine.id)]);
         words.extend(threads.iter().map(OsStr::new));
+        words.extend(line.then_some(OsStr::new("--baste")));
         let report = self.run("convert", &words, &at("report.json"))?;
         let now = Sewn::read(&report, read(&file)?, &read(&picture)?).ok_or_else(lacking)?;
-        Ok(sewn.in_threads_of(now))
+        let round = line && now.line.is_none();
+        let line = if round { Some(Line::Round(now.size, sewn.without_line())) } else { now.line.clone() };
+        Ok(sewn.in_threads_of(Sewn { line, ..now }))
     }
 }
 
@@ -543,9 +547,20 @@ pub struct Letters {
     pub lacking: bool,
 }
 
+/// The loose line round a design that holds the cloth.
+#[derive(Clone, Debug)]
+pub enum Line {
+    /// It is there: how large the design is with it, and the picture without it.
+    Round([f32; 2], Picture),
+    /// The hoop has no room for it.
+    NoRoom,
+}
+
 /// A design as it sews.
 #[derive(Clone, Debug)]
 pub struct Sewn {
+    /// The loose line round it, if one was asked for. It is in the file and in the picture, and not in the size.
+    pub line: Option<Line>,
     /// The machine file.
     pub file: Vec<u8>,
     /// The picture of its stitches.
@@ -581,11 +596,27 @@ impl Sewn {
         self.letters.map_or(whole * times, |Letters { height, heights: [least, greatest], .. }| (height * times).min(greatest).max(least))
     }
 
+    /// How large what is in its picture is: with the loose line, if one is round it.
+    pub fn drawn(&self) -> [f32; 2] {
+        if let Some(Line::Round(size, _)) = self.line { size } else { self.size }
+    }
+
+    /// Its picture without the loose line.
+    fn without_line(&self) -> Picture {
+        if let Some(Line::Round(_, bare)) = &self.line { bare.clone() } else { self.picture.clone() }
+    }
+
+    /// It as it was planned, before other threads were put in, and without its line.
+    pub fn in_its_own_threads(self) -> Sewn {
+        let (planned, picture) = (self.planned.clone(), self.without_line());
+        Sewn { file: planned.file, threads: planned.threads, trims: planned.trims, picture, line: None, ..self }
+    }
+
     /// This design as `now`, the file of it in other threads, has it. A DST file doesn't say where a thread is cut, so of the cuts
     /// counted in it and those planned the more are taken.
     fn in_threads_of(self, now: Sewn) -> Sewn {
         let trims = now.trims.max(self.planned.trims);
-        Sewn { file: now.file, picture: now.picture, threads: now.threads, trims, ..self }
+        Sewn { line: now.line, file: now.file, picture: now.picture, threads: now.threads, trims, ..self }
     }
 
     pub fn read(report: &Value, file: Vec<u8>, picture: &[u8]) -> Option<Sewn> {
@@ -602,6 +633,7 @@ impl Sewn {
             threads.push(Thread { rgb: colour(thread.get("color")?.as_str()?)?, words, places: vec![place] });
         }
         Some(Sewn {
+            line: said(NO_LINE).then_some(Line::NoRoom),
             planned: Planned { file: file.clone(), threads: threads.clone(), trims: number("trims")? },
             file,
             picture: Picture::read(picture)?,
@@ -672,6 +704,8 @@ const FINISHED: [f32; 2] = [0.9, 1.1];
 const TOO_LARGE: &str = "SC-E0701";
 /// Its code for characters a font lacks.
 pub const NO_GLYPH: &str = "SC-W1107";
+/// Its code for a design round which the hoop has no room for a loose line.
+const NO_LINE: &str = "SC-W0704";
 /// Its code for a file that names no thread, whose colours are made up.
 const NAMELESS: &str = "SC-W0604";
 /// What is said of a file that can't be sewn, for whatever reason.
@@ -788,6 +822,19 @@ mod tests {
             let now = sewn(1, planned).in_threads_of(sewn(2, told));
             assert_eq!((now.file, now.planned.file, now.trims), (vec![2], vec![1], cut));
         }
+    }
+
+    #[test]
+    fn a_line_round_a_design_is_in_its_picture_and_not_in_its_size() {
+        let png = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/icon.png")).unwrap();
+        let report = json!({ "size_mm": [60, 50], "stitches": 5794, "trims": 2, "threads": [], "diagnostics": [{ "code": "SC-W0704" }] });
+        let full = Sewn::read(&report, vec![1], &png).unwrap();
+        assert!(matches!(full.line, Some(Line::NoRoom)) && full.drawn() == [60.0, 50.0]);
+        let bare = Picture { size: [1, 1], rgba: vec![9; 4] };
+        let round = Sewn { line: Some(Line::Round([70.0, 60.0], bare.clone())), file: vec![2], ..full };
+        assert_eq!((round.size, round.drawn()), ([60.0, 50.0], [70.0, 60.0]));
+        let own = round.in_its_own_threads();
+        assert_eq!((own.file, own.picture.rgba, own.line.is_none()), (vec![1], bare.rgba, true));
     }
 
     #[test]

@@ -23,7 +23,9 @@ use crate::look::{
     BLUE, CLOTH, EDGE, GOLD, INK, MARGIN, QUIET, bold, card, dress, hoop, link, main_button, picture, plain_button, quiet, spool, stitched, weave,
     words,
 };
-use crate::stitch::{Border, Change, Design, Edge, Letters, Machine, Picture, Programs, Sewn, Spool, Thread, Trouble, filling, letterings, longer};
+use crate::stitch::{
+    Border, Change, Design, Edge, Letters, Line, Machine, Picture, Programs, Sewn, Spool, Thread, Trouble, filling, letterings, longer,
+};
 
 /// The designs to start from, by name.
 const OURS: [(&str, &[u8]); 4] = [
@@ -193,6 +195,8 @@ pub struct App {
     turn: u16,
     /// The border that makes it a patch.
     border: Option<Border>,
+    /// Whether a loose line sews round it first, to hold the cloth.
+    line: bool,
     /// The design as it was before another border was asked for, with the border it had, to go back to when the hoop has no room for the new one.
     before_border: Option<(Sewn, Option<Border>)>,
     sewn: Option<Sewn>,
@@ -249,6 +253,7 @@ impl App {
             size: None,
             turn: 0,
             border: None,
+            line: false,
             before_border: None,
             sewn: None,
             changes: Vec::new(),
@@ -389,6 +394,7 @@ impl App {
     fn open_bordered(&mut self, ctx: &egui::Context, design: Design, border: Option<Border>) {
         self.design = Some(design);
         (self.size, self.turn, self.border, self.together, self.kept) = (None, 0, border, None, None);
+        self.line = false;
         self.before_border = None;
         self.show_whole();
         self.changes.clear();
@@ -400,10 +406,12 @@ impl App {
         let (Some(design), Some(machine)) = (self.design.clone(), self.machine.clone()) else { return };
         (self.sewn, self.saved, self.view) = (None, None, View::Look);
         let (programs, size, turn, border, changes) = (self.programs.clone(), self.size, self.turn, self.border, self.changes.clone());
+        let line = self.line;
         self.asked.clone_from(&changes);
         self.start(ctx, move || {
             let sewn = programs.sew_with(&design, &machine, turn, size, border);
-            let coloured = sewn.and_then(|sewn| if changes.is_empty() { Ok(sewn) } else { programs.coloured(sewn, &machine, &changes) });
+            let coloured =
+                sewn.and_then(|sewn| if changes.is_empty() && !line { Ok(sewn) } else { programs.coloured(sewn, &machine, &changes, line) });
             Answer::Sewn(coloured.map(Box::new))
         });
     }
@@ -427,9 +435,9 @@ impl App {
             return self.colour_both(ctx, changes);
         }
         let (Some(sewn), Some(machine)) = (self.sewn.clone(), self.machine.clone()) else { return };
-        let programs = self.programs.clone();
+        let (programs, line) = (self.programs.clone(), self.line);
         self.asked.clone_from(&changes);
-        self.start(ctx, move || Answer::Sewn(programs.coloured(sewn, &machine, &changes).map(Box::new)));
+        self.start(ctx, move || Answer::Sewn(programs.coloured(sewn, &machine, &changes, line).map(Box::new)));
     }
 
     /// Chooses the first maker, and then the first machine.
@@ -691,7 +699,7 @@ impl App {
         if self.largest(&model).is_some_and(|largest| largest.id != machine.id) {
             return Some(machine);
         }
-        let holds = |hoop: &&Machine| self.sewn.as_ref().is_some_and(|sewn| sewn.size[0] <= hoop.hoop[0] && sewn.size[1] <= hoop.hoop[1]);
+        let holds = |hoop: &&Machine| self.sewn.as_ref().is_some_and(|sewn| (0..2).all(|side| sewn.drawn().get(side) <= hoop.hoop.get(side)));
         let smallest = self.with_hoops(&model).filter(holds).min_by(|a, b| area(a).total_cmp(&area(b))).map(|hoop| hoop.id.clone());
         smallest.and_then(|id| self.machines.iter().find(|machine| machine.id == id)).or(Some(machine))
     }
@@ -823,7 +831,7 @@ impl App {
             if ready && self.stage_both(ui, room, in_hoop.then_some(scale), &drawn) {
                 // The name is on top, to be dragged.
             } else if let (true, Some(sewn)) = (in_hoop, &self.sewn) {
-                let size = sewn.size.map(|side| (side + 2.0 * MARGIN) * scale);
+                let size = sewn.drawn().map(|side| (side + 2.0 * MARGIN) * scale);
                 picture(&painter, Rect::from_center_size(room.center(), size.into()), &drawn, 0);
             } else {
                 picture(&painter, room, &drawn, 0);
@@ -979,6 +987,7 @@ impl App {
             wide(left, plain_button("Turn"), 48.0).clicked()
         });
         self.border_line(ui);
+        self.hold_line(ui, sewn);
         if matches!(self.design, Some(Design::Words(..))) {
             self.list_line(ui);
         }
@@ -1055,6 +1064,34 @@ impl App {
         }
     }
 
+    /// Sews the design with the loose line round it, or without it.
+    pub fn hold_the_cloth(&mut self, ctx: &egui::Context, line: bool) {
+        self.line = line;
+        self.show_whole();
+        self.colour(ctx, self.changes.clone());
+    }
+
+    /// The loose line that holds the cloth, on or off.
+    fn hold_line(&mut self, ui: &mut Ui, sewn: &Sewn) {
+        ui.add_space(8.0);
+        let text = "Hold the cloth first";
+        let button = wide(ui, if self.line { main_button(text) } else { plain_button(text) }, 48.0);
+        button.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, ui.is_enabled(), self.line, text));
+        if button.clicked() {
+            self.hold_the_cloth(ui.ctx(), !self.line);
+        }
+        match sewn.line {
+            Some(Line::Round(..)) => {
+                ui.label(quiet("It first sews a loose line round the design. Pull it out when you are done.").size(17.0));
+            }
+            Some(Line::NoRoom) => {
+                ui.add_space(6.0);
+                note(ui, |ui| ui.label(RichText::new("Your hoop has no room for the loose line. Make the design smaller.").size(18.0)));
+            }
+            None => {}
+        }
+    }
+
     /// The smallest hoop that holds the design, and a page to see on the cloth how large it is.
     fn fits_line(&mut self, ui: &mut Ui) {
         if let Some(hoop) = self.fitting().map(|machine| named(machine).1) {
@@ -1080,6 +1117,7 @@ impl App {
             self.turn_both(ui.ctx());
         }
         self.border_line(ui);
+        self.hold_line(ui, sewn);
         self.name_lines(ui);
     }
 
@@ -1127,6 +1165,11 @@ impl App {
                 format!("Put on the {hoop} with your cloth in it. If the machine asks, pick that hoop."),
             ];
             steps.push("Choose the design, thread the first color and press start.".to_string());
+            let line = matches!(sewn.line, Some(Line::Round(..)));
+            if line {
+                let cut = if machine.trims { "" } else { " When the machine stops, cut its thread and press start again." };
+                steps.push(format!("First it sews a loose line round the design.{cut}"));
+            }
             if self.border.is_some_and(|border| border.fabric) {
                 steps.extend(FABRIC.map(str::to_string));
             } else {
@@ -1134,6 +1177,9 @@ impl App {
             }
             if !machine.trims && sewn.trims > 0 {
                 steps.push("At the end, cut the loose threads between the parts.".to_string());
+            }
+            if line {
+                steps.push("Pull out the loose line round the design.".to_string());
             }
             for (place, step) in steps.iter().enumerate() {
                 ui.horizontal_top(|ui| {
@@ -1504,6 +1550,7 @@ mod tests {
     pub(super) fn sewn() -> Sewn {
         let threads = vec![Thread { rgb: [1, 2, 3], words: "dark blue".into(), places: vec![1] }];
         Sewn {
+            line: None,
             file: vec![7, 8],
             picture: Picture { size: [1, 1], rgba: vec![0; 4] },
             size: [100.0, 50.0],
@@ -1787,6 +1834,30 @@ mod tests {
         press(&mut harness, "Back");
         press(&mut harness, "Open a picture");
         assert!(harness.state().border.is_none());
+    }
+
+    #[test]
+    fn a_loose_line_holds_the_cloth_and_a_person_is_told_how_to_sew_it() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut harness = app(folder.path());
+        (harness.state_mut().machine, harness.state_mut().design) = (Some(machine()), Some(Design::File(folder.path().join("My cat.png"))));
+        harness.state_mut().view = View::Look;
+        answer(&mut harness, sewn());
+        press(&mut harness, "Hold the cloth first");
+        assert!(harness.state().line);
+        answer(&mut harness, Sewn { line: Some(Line::NoRoom), ..sewn() });
+        harness.get_by_label("Your hoop has no room for the loose line. Make the design smaller.");
+        // The design is as large as it was, and the line is 5 mm outside it.
+        answer(&mut harness, Sewn { line: Some(Line::Round([110.0, 60.0], sewn().picture)), ..sewn() });
+        harness.get_by_label("100 × 50 mm, 12,345 stitches");
+        harness.get_by_label("It first sews a loose line round the design. Pull it out when you are done.");
+        press(&mut harness, "Save to USB stick");
+        harness.get_by_label("First it sews a loose line round the design. When the machine stops, cut its thread and press start again.");
+        harness.get_by_label("Pull out the loose line round the design.");
+        // It is for this design, and not for the next.
+        press(&mut harness, "Sew something else");
+        harness.state_mut().open(&egui::Context::default(), Design::File(folder.path().join("My dog.png")));
+        assert!(!harness.state().line);
     }
 
     #[test]

@@ -55,7 +55,7 @@ impl App {
         let small = smaller(&egui::ColorImage::from_rgba_unmultiplied(drawn.size, &drawn.rgba), CARD);
         let picture = Picture { size: small.resolution(), rgba: small.pixels().iter().flat_map(|pixel| pixel.to_srgba_unmultiplied()).collect() };
         let (size, turn, border, changes) = (self.size, self.turn, self.border, self.changes.clone());
-        let chosen = Chosen { design: design.clone(), size, turn, border, changes, name: self.name_as_it_is() };
+        let chosen = Chosen { design: design.clone(), size, turn, border, line: self.line, changes, name: self.name_as_it_is() };
         let kept = works::keep(all, &self.name(), &chosen, &picture, self.works.open.as_deref()).ok();
         (self.works.unkept, self.works.changed) = (kept.is_none(), true);
         if kept.is_some() {
@@ -70,11 +70,11 @@ impl App {
 
     /// Opens the work in `folder` as it was.
     pub(super) fn open_work(&mut self, ctx: &egui::Context, folder: &Path) {
-        let Some(Chosen { design, size, turn, border, changes, name }) = works::chosen(folder) else { return };
+        let Some(Chosen { design, size, turn, border, line, changes, name }) = works::chosen(folder) else { return };
         self.design = Some(design);
         // Its name comes once the design is sewn without it, and the border goes round both.
         (self.size, self.turn, self.border) = (size, turn, border.filter(|_| name.is_none()));
-        (self.together, self.before_border, self.changes) = (None, None, changes);
+        (self.together, self.before_border, self.changes, self.line) = (None, None, changes, line);
         self.show_whole();
         self.sew(ctx);
         (self.kept, self.border) = (name, border);
@@ -211,7 +211,7 @@ mod tests {
         let name = crate::both::Name { words: "Rex".into(), font, height: Some(15.0), spot: crate::both::Spot::Above, thread: Some(red()) };
         let border = Some(Border::of(Edge::AroundIt));
         let design = Design::File(folder.path().join("cat.png"));
-        let chosen = Chosen { design, size: Some(70.0), turn: 0, border, changes: Vec::new(), name: Some((name.clone(), 90)) };
+        let chosen = Chosen { design, size: Some(70.0), turn: 0, border, line: true, changes: Vec::new(), name: Some((name.clone(), 90)) };
         works::keep(all.path(), "cat and Rex", &chosen, &sewn().picture, None).unwrap();
         let mut harness = app(folder.path());
         harness.state_mut().keep_works_in(all.path().to_path_buf());
@@ -228,7 +228,8 @@ mod tests {
         let (folder, all) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
         let (font, _) = crate::stitch::letterings().next().unwrap();
         for words in ["One", "Two", "Three", "Four", "Christopher and Alexander"] {
-            let chosen = Chosen { design: Design::Words(words.into(), font), size: None, turn: 0, border: None, changes: Vec::new(), name: None };
+            let chosen =
+                Chosen { design: Design::Words(words.into(), font), size: None, turn: 0, border: None, line: false, changes: Vec::new(), name: None };
             works::keep(all.path(), words, &chosen, &sewn().picture, None).unwrap();
         }
         let mut harness = app(folder.path());

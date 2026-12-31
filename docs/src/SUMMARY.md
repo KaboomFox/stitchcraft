@@ -26,6 +26,7 @@
     - [Satin columns and presets in VectorCraft](user/how-to/vectorcraft-columns-and-presets.md)
     - [Make a patch](user/how-to/make-a-patch.md)
     - [Sew an appliqué](user/how-to/sew-an-applique.md)
+    - [Hold the cloth with a basting line](user/how-to/hold-the-cloth.md)
     - [Route satin columns](user/how-to/route-satin-columns.md)
     - [Route running stitches](user/how-to/route-running-stitches.md)
     - [Sew underlays first](user/how-to/sew-underlays-first.md)

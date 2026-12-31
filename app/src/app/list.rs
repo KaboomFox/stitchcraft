@@ -115,6 +115,7 @@ impl App {
             threads: self.threads_changed(sewn),
             turn: sewn.turn,
             border: self.border,
+            line: self.line,
             beside: None,
         })
     }
@@ -134,6 +135,7 @@ impl App {
             threads: self.threads_changed(sewn),
             turn: sewn.turn,
             border: self.border,
+            line: self.line,
         })
     }
 

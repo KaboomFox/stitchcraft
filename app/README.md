@@ -33,6 +33,9 @@ hoop is set smaller. Circles and squares come out in one size. No file on the st
 **Several sizes** does the same for a picture or a drawing: a person presses the sizes, of those the hoop has room for. `stitch plan --sizes` plans each anew. The stitches of a
 finished design don't suit another size, and words change theirs with − and +.
 
+**Hold the cloth first** sews a loose line round the design before it, with `--baste`. The size shown stays the design's, and the picture has the line.
+It is put in as other threads are, so a photo isn't planned again.
+
 **Made before.** Whenever a design is saved, the app keeps the work too. It copies the picture and writes down what was chosen for it. The first
 page shows the last 4, and a link leads to the others. A press opens one as it was, and saved again it takes its own place. The last 40 are kept, in the app's own
 folder on the computer.

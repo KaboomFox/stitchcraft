@@ -71,6 +71,8 @@ pub struct Beside {
     pub changes: Vec<Change>,
     /// The border round the design and its name, which makes them a patch.
     pub border: Option<Border>,
+    /// Whether a loose line sews round them first.
+    pub line: bool,
 }
 
 impl Beside {
@@ -248,10 +250,11 @@ impl Programs {
         };
         let shown = |part: &Sewn, changes: &[Change]| match changes {
             [] => Ok(part.picture.clone()),
-            changes => self.coloured(part.clone(), machine, changes).map(|part| part.picture),
+            changes => self.coloured(part.clone(), machine, changes, false).map(|part| part.picture),
         };
         let shown = [shown(&picture, &beside.changes)?, shown(&sewn, &of_name)?];
         let threads = threads_of(&picture, |thread| as_asked(after(thread, &beside.changes))).collect();
+        let joined = if beside.line { self.coloured(joined, machine, &[], true)? } else { joined };
         Ok(Both { joined, threads, shown, picture, name: sewn, at, thread: own, size, border: beside.border, made_smaller, thick })
     }
 
