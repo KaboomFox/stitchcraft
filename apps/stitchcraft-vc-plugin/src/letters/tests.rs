@@ -56,6 +56,21 @@ fn req_vc_049_the_letters_take_the_thread_the_size_and_the_lines_asked_for() {
 }
 
 #[test]
+fn req_vc_049_the_letters_stand_on_the_page_however_they_are_aligned() {
+    let left = |set: Value| made(&set).unwrap().iter().map(|object| starts(object)[0]).fold(f64::INFINITY, f64::min);
+    for align in ["left", "center", "right"] {
+        assert!(
+            (left(json!({"text": "HHH", "text_align": align})) - 10.0).abs() < 0.01,
+            "{align}: {}",
+            left(json!({"text": "HHH", "text_align": align}))
+        );
+    }
+    // Letters too tall for the first line's place stand lower. The test font isn't sewn so tall, so the bounds are made up.
+    let bounds = |top: f64| Rect::around([Point::new(-4.0, top).unwrap(), Point::new(9.0, 1.0).unwrap()]);
+    assert_eq!([stand(bounds(-30.0)), stand(bounds(-31.0)), stand(None)], [[14.0, 40.0], [14.0, 41.0], [10.0, 40.0]]);
+}
+
+#[test]
 fn req_vc_049_the_letters_bend() {
     let (straight, bent) = (made(&json!({})).unwrap(), made(&json!({"bend": 120})).unwrap());
     assert_eq!(straight.len(), bent.len());

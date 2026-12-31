@@ -253,6 +253,15 @@ fn a_text_is_declared_as_vectorcraft_reads_one() {
 }
 
 #[test]
+fn a_colour_is_declared_as_vectorcraft_reads_one() {
+    assert_eq!(serde_json::to_value(Schema::Color { default: "#1a4e9c" }).unwrap(), json!({"type": "color", "default": "#1a4e9c"}));
+    let checked = |default: Value| valid_spec(&json!({"type": "color", "default": default})).is_ok();
+    assert!(checked(json!("#1a4e9c")) && valid_spec(&json!({"type": "color"})).is_ok());
+    // A thread's name is no colour to VectorCraft, nor is half of one.
+    assert!([json!("red"), json!("#1a4e"), json!("#wwwwww"), json!(3)].into_iter().all(|bad| !checked(bad)));
+}
+
+#[test]
 fn req_prm_005_each_family_s_dialog_has_its_own_declaration_of_a_key() {
     // A list for zigzag strokes and one length for satin columns, each with its own range and default.
     const SATIN: &[ParamSpec] = &[ParamSpec {

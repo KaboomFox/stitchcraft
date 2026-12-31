@@ -9,9 +9,14 @@
 use std::cell::Cell;
 
 /// The bytes of a page of WebAssembly memory.
-pub const PAGE: usize = 65_536;
+const PAGE: usize = 65_536;
 /// The pages taken from the host beyond those needed, so that it is asked seldom.
 const SPARE: usize = 15;
+
+/// The address that new pages start at, where the module had `before` pages: what `memory.grow` answers, which is -1 when it gives none.
+pub fn given(before: usize) -> Option<usize> {
+    (before != usize::MAX).then_some(before).and_then(|before| before.checked_mul(PAGE))
+}
 
 /// Memory handed out from its start to its end, by addresses.
 pub struct OneRun {
@@ -107,6 +112,11 @@ mod tests {
         let memory = OneRun::new();
         assert_eq!(memory.take(8, 8, |_| Some(PAGE)), Some(PAGE));
         assert_eq!(memory.take(17 * PAGE, 8, |_| Some(100 * PAGE)), Some(100 * PAGE));
+    }
+
+    #[test]
+    fn the_host_answers_in_pages_and_with_all_ones_for_none() {
+        assert_eq!([given(0), given(3), given(usize::MAX), given(usize::MAX / 2)], [Some(0), Some(3 * PAGE), None, None]);
     }
 
     #[test]

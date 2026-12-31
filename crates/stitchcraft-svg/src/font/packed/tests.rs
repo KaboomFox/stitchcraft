@@ -13,6 +13,7 @@ const SVG: &str = r##"<?xml version="1.0"?>
   <sodipodi:namedview id="base"><sodipodi:guide position="0,40" orientation="0,1" inkscape:label="baseline"/></sodipodi:namedview>
   <g inkscape:label="GlyphLayer-b"><path id="b" d="M 1,50 L 8,60" style="fill:none;stroke:#000000"/></g>
   <defs><font id="face"/></defs>
+  <metadata><inkstitch:min_stitch_len_mm xmlns:inkstitch="http://inkstitch.org/namespace">0.25</inkstitch:min_stitch_len_mm></metadata>
   <g inkscape:label="GlyphLayer-o"><path id="o" d="M 1,50 C 1,40 9,40 9,50 Q 9,60 5,60 Z M 4,50 L 6,50 L 5,52 Z" style="fill:#0a55a3;fill-rule:evenodd"/><path id="o2" d="M 1,50 L 8,60" style="fill:none;stroke:#ff0000;stroke-linecap:round;stroke-linejoin:bevel"/><path id="o3" d="M 1,50 L 8,60" style="fill:none;stroke:#ff0000;stroke-linecap:square;stroke-linejoin:round"/></g>
   <g inkscape:label="GlyphLayer-�"><path id="none" d="M 1,50 L 3,60" style="fill:none;stroke:#000000"/></g>
 </svg>
@@ -54,6 +55,7 @@ fn req_font_075_a_packed_font_reads_as_its_folder() {
     let whole = of(&packed(SVG), None);
     assert_eq!(whole, folder(SVG, None));
     assert_eq!((whole.variants[0].glyphs.len(), whole.settings.kerning_pairs.len()), (4, 4));
+    assert!(whole.variants[0].glyphs.values().all(|glyph| glyph.design.settings.min_stitch_len.map(Mm::get) == Some(0.25)));
 }
 
 #[test]

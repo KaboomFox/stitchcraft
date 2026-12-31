@@ -46,11 +46,10 @@ pub fn atan2(y: f64, x: f64) -> f64 {
 /// between points. The sum under the root is `libm`'s to the last bit, so the result is too, and a test compares them. Numbers outside `USUAL` go to `libm`.
 pub fn hypot(x: f64, y: f64) -> f64 {
     let (x, y) = (x.abs(), y.abs());
-    let (long, short) = if x < y { (y, x) } else { (x, y) };
-    if !(USUAL.contains(&short) && USUAL.contains(&long)) {
+    if !(USUAL.contains(&x) && USUAL.contains(&y)) {
         return libm::hypot(x, y);
     }
-    let ([long, long_off], [short, short_off]) = (squared(long), squared(short));
+    let ([long, long_off], [short, short_off]) = (squared(x.max(y)), squared(x.min(y)));
     (short_off + long_off + short + long).sqrt()
 }
 
