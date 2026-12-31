@@ -1,5 +1,5 @@
 //! The plain paper round a flat picture (`REQ-AUTO-264`), the holes that show it (`REQ-AUTO-265`), the holes that show a ground
-//! of their own colour (`REQ-AUTO-266`), the setting that says how much of it is left out (`REQ-AUTO-267`), and a ground in a
+//! of their own colour (`REQ-AUTO-266`), the holes that go with their word (`REQ-AUTO-289`), the setting that says how much of it is left out (`REQ-AUTO-267`), and a ground in a
 //! colour that paper can't have (`REQ-AUTO-269`).
 
 // Test code may unwrap and index (clippy.toml allows it in tests).
@@ -276,6 +276,76 @@ fn req_auto_265_a_hole_shows_the_paper_in_a_shape_no_wider_than_a_column_or_than
         area("paper", &WHITE, &[&of((0.0, 0.0), (40.0, 30.0)), &hole((3.0, 3.0), (37.0, 27.0))]),
     ];
     assert_eq!(names(on_patch), ["inside", "patch", "ring"]);
+}
+
+/// A line of `letters` on white paper 130 by 40 mm, each its left side, its width and its white holes, in blue and 20 mm high. They are
+/// far broader than a satin column, and what is in each hole is a shape of its own, `white` and 2 numbers.
+fn line(letters: &[(f64, f64, &[Corners])], lowest: bool) -> Vec<Element> {
+    let outer = of((0.0, 0.0), (130.0, 40.0));
+    let cut: Vec<Corners> = letters.iter().map(|(x, wide, _)| hole((*x, 10.0), (x + wide, 30.0))).collect();
+    let rings: Vec<&[(f64, f64)]> = std::iter::once(&outer[..]).chain(cut.iter().filter(|_| !lowest).map(|ring| &ring[..])).collect();
+    let mut elements = vec![area("paper", &WHITE, &rings)];
+    for (at, (x, wide, holes)) in letters.iter().enumerate() {
+        let letter = of((*x, 10.0), (x + wide, 30.0));
+        let rings: Vec<&[(f64, f64)]> = std::iter::once(&letter[..]).chain(holes.iter().map(|ring| &ring[..])).collect();
+        elements.push(area(&format!("letter{at}"), &BLUE, &rings));
+        for (n, [a, _, c, _]) in holes.iter().enumerate() {
+            elements.push(area(&format!("white{at}.{n}"), &WHITE, &[&of(*a, *c)]));
+        }
+    }
+    elements
+}
+
+/// Whether a white shape of `elements` sews.
+fn white(elements: Vec<Element>) -> bool {
+    names(elements).iter().any(|name| name.starts_with("white"))
+}
+
+#[test]
+fn req_auto_289_the_hole_of_a_letter_too_broad_goes_with_the_other_letters_of_its_word() {
+    // The first `closed` of `all` letters have a hole of 4 by 6 mm.
+    let word = |closed: usize, all: usize, lowest: bool| {
+        let holes: Vec<[Corners; 1]> = (0..all).map(|at| 24.0 * at as f64 + 5.0).map(|x| [hole((x + 8.0, 17.0), (x + 12.0, 23.0))]).collect();
+        let letters: Vec<(f64, f64, &[Corners])> =
+            holes.iter().enumerate().map(|(at, holes)| (24.0 * at as f64 + 5.0, 20.0, if at < closed { &holes[..] } else { &[] })).collect();
+        line(&letters, lowest)
+    };
+    assert!(!white(word(1, 4, false)) && !white(word(1, 4, true)));
+    assert_eq!(sewn(word(1, 4, false)).1.len(), 2, "the paper, and the area in the hole");
+    // Half of the letters are too many, and 2 letters are no word.
+    assert_eq!([word(1, 3, false), word(2, 5, false), word(2, 4, false), word(1, 2, false)].map(white), [false, false, true, true]);
+    // The other letters are in its thread and stand by it.
+    let mut others = word(1, 4, false);
+    for letter in others.iter_mut().filter(|letter| ["letter2", "letter3"].contains(&letter.id.as_str())) {
+        letter.thread = RED;
+    }
+    assert!(white(others));
+    let far: [Corners; 1] = [hole((13.0, 17.0), (17.0, 23.0))];
+    assert!(white(line(&[(5.0, 20.0, &far), (50.0, 20.0, &[]), (74.0, 20.0, &[]), (98.0, 20.0, &[])], false)));
+}
+
+#[test]
+fn req_auto_289_letters_joined_have_more_holes_than_one_and_small_ones() {
+    // 3 holes, each `wide` and 10 mm high, in a part of 44 mm, and 2 letters without one beside it.
+    let script = |wide: f64| {
+        let holes = [8.0, 22.0, 36.0].map(|x| hole((x, 15.0), (x + wide, 25.0)));
+        line(&[(5.0, 44.0, &holes), (53.0, 20.0, &[]), (77.0, 20.0, &[])], false)
+    };
+    // They cover a quarter of the part at the most: 174 of 706 mm², and 177 of 703.
+    assert_eq!([script(3.0), script(5.8), script(5.9)].map(white), [false, false, true]);
+    // A drawing has another colour in it, or beside it within its box.
+    let mut drawn = script(3.0);
+    drawn.push(area("nose", &RED, &[&of((6.0, 11.0), (7.0, 12.0))]));
+    assert!(white(drawn));
+    let mut apart = script(3.0);
+    apart.push(area("dot", &RED, &[&of((6.0, 2.0), (9.0, 5.0))]));
+    assert!(!white(apart));
+    // White round a dot is drawn, and the white in the other holes goes all the same.
+    let mut dotted: Vec<Element> = script(3.0).into_iter().filter(|element| element.id.as_str() != "white0.0").collect();
+    dotted.push(area("white0.0", &WHITE, &[&of((8.0, 15.0), (11.0, 25.0)), &hole((9.0, 19.0), (10.0, 21.0))]));
+    dotted.push(area("dot", &BLUE, &[&of((9.0, 19.0), (10.0, 21.0))]));
+    let left: Vec<String> = names(dotted).into_iter().filter(|name| name.starts_with("white")).collect();
+    assert_eq!(left, ["white0.0"]);
 }
 
 /// A seal: the paper, a blue outline 3 mm wide on it, white in the outline, and on that white a red letter with white in its hole.
