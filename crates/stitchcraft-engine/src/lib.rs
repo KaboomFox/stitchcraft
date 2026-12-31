@@ -29,6 +29,7 @@ macro_rules! reach {
 mod applique;
 pub mod assemble;
 pub mod auto;
+pub mod baste;
 mod check;
 pub mod common;
 pub mod design;

@@ -251,6 +251,10 @@ pub struct PlanArgs {
     /// and hold it, with a stop after each. `--size` is then the size of the whole patch.
     #[arg(long, value_name = "SHAPE", value_parser = crate::patch::option)]
     pub patch: Option<Box<crate::patch::Asked>>,
+    /// First sew a basting line: a loose line of long stitches round the design, 5 mm outside it or as far as the hoop has room, which
+    /// holds the cloth to its stabilizer. Pull it out afterwards.
+    #[arg(long)]
+    pub baste: bool,
     /// How a picture is traced.
     #[command(flatten)]
     pub tracing: TracingArgs,
@@ -409,6 +413,10 @@ pub struct LetteringArgs {
     /// May be given several times. The last value of a key counts.
     #[arg(long = "set", value_name = "KEY=VALUE", value_parser = rule)]
     pub set: Vec<(String, String)>,
+    /// First sew a basting line: a loose line of long stitches round the design, 5 mm outside it or as far as the hoop has room, which
+    /// holds the cloth to its stabilizer. Pull it out afterwards.
+    #[arg(long)]
+    pub baste: bool,
     /// The report.
     #[command(flatten)]
     pub report: ReportArgs,
@@ -958,6 +966,10 @@ pub struct ConvertArgs {
     /// default the reference machine, which `stitch profiles` lists first.
     #[arg(long, short)]
     pub profile: Option<String>,
+    /// First sew a basting line: a loose line of long stitches round the design, 5 mm outside it or as far as the hoop has room, which
+    /// holds the cloth to its stabilizer. Pull it out afterwards.
+    #[arg(long)]
+    pub baste: bool,
     /// Also draw a picture of what the file will sew (PNG).
     #[arg(long)]
     pub preview: Option<PathBuf>,
@@ -1007,6 +1019,10 @@ pub struct JoinArgs {
     /// which `stitch profiles` lists first.
     #[arg(long, short)]
     pub profile: Option<String>,
+    /// First sew a basting line: a loose line of long stitches round the design, 5 mm outside it or as far as the hoop has room, which
+    /// holds the cloth to its stabilizer. Pull it out afterwards.
+    #[arg(long)]
+    pub baste: bool,
     /// Also draw a picture of what the file will sew (PNG).
     #[arg(long)]
     pub preview: Option<PathBuf>,
@@ -1069,6 +1085,10 @@ pub struct NamesArgs {
     /// The file format; by default the one the machine reads.
     #[arg(long, value_enum)]
     pub format: Option<Format>,
+    /// First sew a basting line: a loose line of long stitches round the design, 5 mm outside it or as far as the hoop has room, which
+    /// holds the cloth to its stabilizer. Pull it out afterwards.
+    #[arg(long)]
+    pub baste: bool,
     /// Also draw one picture of all of them, beside each other (PNG).
     #[arg(long)]
     pub preview: Option<PathBuf>,

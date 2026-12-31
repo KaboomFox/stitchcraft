@@ -71,6 +71,7 @@ mod auto_stops;
 mod auto_thick;
 mod auto_tour;
 mod auto_wide;
+mod baste;
 mod clips;
 mod element_settings;
 mod fill_circular;

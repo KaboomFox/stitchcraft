@@ -177,7 +177,7 @@ impl Work<'_> {
             tries += 1;
             let letters = self.lettered(&name, &path, height).map_err(|why| self.advised(why))?;
             let set = letters["height_mm"].as_f64();
-            match self.whole(&name, &path, &letters, self.args.patch.as_deref()) {
+            match self.whole(&name, &path, &letters, (self.args.patch.as_deref(), false)) {
                 Ok((bytes, plan, whole)) => return Ok(One { name, path, bytes, plan, reports: std::iter::once(letters).chain(whole).collect() }),
                 Err(Failed::Name(why)) => {
                     let too_large = why.iter().any(|d| d.code == Code::OutsideHoop);
@@ -191,7 +191,7 @@ impl Work<'_> {
         }
     }
 
-    /// `made`, with each circle or rectangle as large as the largest of them, across and down.
+    /// `made`, with each circle or rectangle as large as the largest of them, across and down, and the basting line asked for round each.
     fn alike(&self, made: Vec<One>) -> Result<Vec<One>, Failed> {
         let patch = self.args.patch.as_deref().filter(|patch| crate::patch::asked(patch).is_ok_and(|patch| patch.takes_a_least()));
         let size = |one: &One| sewn_box(&one.plan).map_or([0.0; 2], |sewn| [sewn.width(), sewn.height()]);
@@ -202,9 +202,11 @@ impl Work<'_> {
         let [first, second] = if is_on_its_side { [least[1], least[0]] } else { least };
         let one = |one: One| {
             let [wide, tall] = size(&one);
-            let Some((patch, letters)) = patch.zip(one.reports.first()).filter(|_| wide < least[0] || tall < least[1]) else { return Ok(one) };
-            let patch = format!("{patch},least={first:.1}x{second:.1}");
-            let (bytes, plan, whole) = self.whole(&one.name, &one.path, letters, Some(&patch))?;
+            let larger = patch.filter(|_| wide < least[0] || tall < least[1]).map(|patch| format!("{patch},least={first:.1}x{second:.1}"));
+            // A basting line goes round all of it, so it comes when the size of that is known.
+            let Some(letters) = one.reports.first().filter(|_| larger.is_some() || self.args.baste) else { return Ok(one) };
+            let patch = larger.as_deref().or(self.args.patch.as_deref());
+            let (bytes, plan, whole) = self.whole(&one.name, &one.path, letters, (patch, self.args.baste))?;
             let reports = std::iter::once(letters.clone()).chain(whole).collect();
             Ok(One { bytes, plan, reports, ..one })
         };
@@ -255,14 +257,21 @@ impl Work<'_> {
         (self.design_threads + 1..).zip(threads).filter_map(one).collect()
     }
 
-    /// The letters `set` for `path`, with the design asked for and the border `patch`: the machine file, its plan and its report.
-    fn whole(&self, name: &str, path: &Path, set: &Value, patch: Option<&str>) -> Result<(Vec<u8>, StitchPlan, Option<Value>), Failed> {
+    /// The letters `set` for `path`, with the design asked for, the border `patch` and a basting line where one goes round it: the machine file, its plan and its report.
+    fn whole(
+        &self,
+        name: &str,
+        path: &Path,
+        set: &Value,
+        (patch, baste): (Option<&str>, bool),
+    ) -> Result<(Vec<u8>, StitchPlan, Option<Value>), Failed> {
         let args = self.args;
         let letters = self.at("letters", path);
         let bordered = patch.iter().map(|patch| format!("--patch={patch}"));
+        let line = baste.then(|| "--baste".to_string());
         let (file, report) = if let Some(design) = &args.design {
             let mut words = vec!["join".to_string()];
-            words.extend(bordered);
+            words.extend(bordered.chain(line));
             // The letters' first: a colour of the design's that is changed isn't to be one of theirs.
             words.extend(self.threads_of(set));
             words.extend(args.design_thread.iter().map(|thread| format!("--thread={thread}")));
@@ -277,9 +286,9 @@ impl Work<'_> {
             let file = self.at("whole", path);
             let report = self.command(name, words, &file, &[design.display().to_string(), letters.display().to_string()])?;
             (file, Some(report))
-        } else if patch.is_some() {
+        } else if patch.is_some() || baste {
             let file = self.at("whole", path);
-            let words = std::iter::once("convert".to_string()).chain(bordered).chain(self.threads_of(set)).collect();
+            let words = std::iter::once("convert".to_string()).chain(bordered).chain(line).chain(self.threads_of(set)).collect();
             let report = self.command(name, words, &file, &[letters.display().to_string()])?;
             (file, Some(report))
         } else {

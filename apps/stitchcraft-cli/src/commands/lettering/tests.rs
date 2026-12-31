@@ -43,6 +43,7 @@ pub(in crate::commands) fn font_in(dir: &TempDir, settings: &str) -> PathBuf {
 /// The arguments that set `text` in `font` and write `output`, everything else at its default.
 fn args(text: &str, font: &Path, output: PathBuf) -> LetteringArgs {
     LetteringArgs {
+        baste: false,
         report: crate::cli::ReportArgs::default(),
         text: text.to_string(),
         font: font.to_path_buf(),

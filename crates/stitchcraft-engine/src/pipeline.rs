@@ -20,12 +20,13 @@
 //! the ones before it left (`REQ-GEN-004`), and one that needs more ends planning there: the design needs
 //! more stitches than it may have, so no plan could come of it, and making the rest would only fill memory.
 
+use std::borrow::Cow;
 use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet};
 
 use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Meter, Point};
 use stitchcraft_params::Family;
-use stitchcraft_plan::{MachineProfile, StitchPlan, TrimSupport};
+use stitchcraft_plan::{MachineProfile, StitchPlan, TrimSupport, invariants};
 
 use crate::applique;
 use crate::assemble::{Assembled, assemble_routed};
@@ -35,6 +36,7 @@ use crate::auto::glyphs::{Framed, Placing, Planner, last, moved};
 use crate::auto::thick::Pulls;
 use crate::auto::thick::Thickest;
 use crate::auto::{self, Sewing, Stopped, sewing_again, thick};
+use crate::baste;
 use crate::check;
 use crate::design::{Design, Element, Frame, Lettered};
 use crate::finalize::{Finalized, fitted};
@@ -72,14 +74,37 @@ pub struct PlanOutcome {
 /// work to itself, and the stitches the elements before it left; assembling and finalizing have the work
 /// once more, and the design `budget`'s stitches.
 pub fn plan(design: &Design, profile: &MachineProfile, budget: &Budget) -> PlanOutcome {
-    with_appliques(design, budget, |design| planned_again(design, profile, budget, Again::default()))
+    finished(design, profile, budget, |design| planned_again(design, profile, budget, Again::default()))
 }
 
-/// What `planned` gives of `design` with each border that asks for it made into an appliqué ([`crate::applique`]), and what is said of them first.
-fn with_appliques(design: &Design, budget: &Budget, planned: impl FnOnce(&Design) -> PlanOutcome) -> PlanOutcome {
-    let (design, said) = applique::expanded(design, budget);
-    let mut outcome = planned(&design);
+/// What `planned` gives of `design` with each border that asks for it made into an appliqué ([`crate::applique`]), what is said of them first, and
+/// round it the basting line it asks for.
+fn finished(design: &Design, profile: &MachineProfile, budget: &Budget, planned: impl FnOnce(&Design) -> PlanOutcome) -> PlanOutcome {
+    let bare = without_basting(design);
+    let (expanded, said) = applique::expanded(&bare, budget);
+    let mut outcome = planned(&expanded);
     outcome.diagnostics.splice(0..0, said);
+    if design.settings.basting { basted(outcome, profile) } else { outcome }
+}
+
+/// `design` without its basting line. A design is planned several times on the way to its plan, and the line goes round it once.
+fn without_basting(design: &Design) -> Cow<'_, Design> {
+    let mut bare = Cow::Borrowed(design);
+    if design.settings.basting {
+        bare.to_mut().settings.basting = false;
+    }
+    bare
+}
+
+/// `outcome` with a basting line round its plan. The plan is checked with it, as every plan that is returned is.
+fn basted(mut outcome: PlanOutcome, profile: &MachineProfile) -> PlanOutcome {
+    if let Some(plan) = outcome.plan.take() {
+        let (plan, said) = baste::basted(plan, profile, Point::ORIGIN);
+        outcome.diagnostics.extend(said);
+        let broken = invariants::check(&plan, profile);
+        outcome.diagnostics.extend(broken.iter().map(invariants::Violation::diagnostic));
+        outcome.plan = broken.is_empty().then_some(plan);
+    }
     outcome
 }
 
@@ -103,14 +128,15 @@ impl Two for InTurn {
 /// [`plan`], and where the loose thread of its jumps shows, planned a second time with the details sewn before the area round them:
 /// the one that shows less is the plan (`REQ-AUTO-274`). It costs up to twice the work.
 pub fn plan_tidy(design: &Design, profile: &MachineProfile, budget: &Budget, two: &impl Two) -> PlanOutcome {
-    with_appliques(design, budget, |design| tidy::tidier(|| plan(design, profile, budget), design, profile, budget, two))
+    finished(design, profile, budget, |design| tidy::tidier(|| plan(design, profile, budget), design, profile, budget, two))
 }
 
 /// [`plan_tidy`], unless the design is ordered in more than `most` thread changes: the error is that order, and nothing of it is
 /// sewn, which is most of the work. Only a design whose threads' turns are ordered whole (`auto_tour`) stops there. For a
 /// caller that lays such a design otherwise (`REQ-CLI-035`), or gives a few of its areas another thread (`REQ-CLI-036`).
 pub fn plan_within(design: &Design, profile: &MachineProfile, budget: &Budget, most: usize, two: &impl Two) -> Result<PlanOutcome, Stopped> {
-    let (design, said) = applique::expanded(design, budget);
+    let (basting, bare) = (design.settings.basting, without_basting(design));
+    let (design, said) = applique::expanded(&bare, budget);
     let design = design.as_ref();
     let mut again = Again::default();
     again.order.most = Some(most);
@@ -122,7 +148,7 @@ pub fn plan_within(design: &Design, profile: &MachineProfile, budget: &Budget, m
     again.digitized = [Some(sewn), None];
     let mut outcome = tidy::tidier(|| planned_again(design, profile, budget, again), design, profile, budget, two);
     outcome.diagnostics.splice(0..0, said);
-    Ok(outcome)
+    Ok(if basting { basted(outcome, profile) } else { outcome })
 }
 
 /// [`plan`] by what is known of the design, `again`.

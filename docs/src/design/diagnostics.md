@@ -187,6 +187,7 @@ another.
 | `SC-I0608` | Info | Machine file sews no stitch; nothing to judge (`stitch inspect` has no lengths or thickness to give) | M2 |
 | `SC-E0701` | Error | Design does not fit the hoop | M1 |
 | `SC-W0702` | Warning | Design is larger than the comfort zone (the profile's most accurate area) | M1 |
+| `SC-W0704` | Warning | No room in the hoop for a basting line; left out | M16 |
 | `SC-I0703` | Info | Stitches longer than the machine's longest stitch; split | M3 |
 | `SC-E0801` | Error | SVG could not be read (with the parser's position) | M3 |
 | `SC-W0802` | Warning | SVG feature ignored (e.g. raster image, text not converted to paths, an Ink/Stitch file Ink/Stitch would update or warn about, read as it is) | M3 |

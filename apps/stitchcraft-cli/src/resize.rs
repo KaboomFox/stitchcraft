@@ -21,6 +21,8 @@ use crate::trace::HOOP_MARGIN;
 pub const SIZE: &str = "--size";
 /// The key a turn has there.
 pub const TURN: &str = "--turn";
+/// The key a basting line has there (`REQ-CLI-083`).
+pub const BASTE: &str = "--baste";
 /// What `--size` takes for as large as the hoop holds.
 const HOOP: &str = "hoop";
 

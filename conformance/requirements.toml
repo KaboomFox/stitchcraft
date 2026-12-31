@@ -2254,6 +2254,15 @@ milestone = "M17"
 status = "active"
 
 [[req]]
+id = "REQ-BASTE-001"
+area = "plan/assembly"
+level = "L2"
+statement = "A design whose settings ask for a basting line sews it first: once round a rectangle outside everything the design sews, with one stitch over again at its end. It lies 5 mm outside the design, or as far as the hoop has room for on its nearest side, and no nearer than 1.5 mm. Its stitches are as even as each side allows, up to 6 mm long and no longer than the machine sews, without lock stitches, in the design's first thread. After it the thread is cut, and a machine that makes no cuts stops. No other stitch changes or moves. Where the hoop has no room it is left out, and SC-W0704 says so."
+rationale = "A towel or a cap is laid on a hooped stabilizer, and dense stitches push it about. Loose stitches round the design hold it, and come out by hand."
+milestone = "M16"
+status = "active"
+
+[[req]]
 id = "REQ-PATCH-001"
 area = "satin/patch"
 level = "L2"
@@ -4315,6 +4324,15 @@ area = "cli"
 level = "L1"
 statement = "`stitch plan --sizes`, and `stitch export`, write a machine file for each size given, called as `--output` is with the size after its name. Each file is what `--size` makes of that size with the other options the same. A size given twice is made once. Nothing is written until the hoop fits every one, and SC-E0701 says of each that doesn't fit how large it is. The report has every file, and what was said of each. `--preview` draws all of them in one picture. `--size`, `--traced` and `--cutout` don't go with it."
 rationale = "A logo goes on a cap, a shirt and a bag. A finished design made half as large has its stitches twice as close, so each size is planned anew."
+milestone = "M16"
+status = "active"
+
+[[req]]
+id = "REQ-CLI-083"
+area = "cli"
+level = "L1"
+statement = "`--baste` gives what `stitch plan`, `stitch export`, `stitch lettering`, `stitch convert`, `stitch join` and `stitch names` make the basting line of REQ-BASTE-001. A finished design gets it round its stitches, wherever its file has them. With `stitch names` it goes round each design with its border, and the borders are as large as without it. A VectorCraft document that asks for its own has it without the option. A bug report records it."
+rationale = "What a person sews on is the same whatever the design is made of, a picture, a name or a bought file."
 milestone = "M16"
 status = "active"
 

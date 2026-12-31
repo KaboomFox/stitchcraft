@@ -8,7 +8,8 @@
 use std::path::Path;
 
 use serde_json::json;
-use stitchcraft_core::{Budget, Code, Diagnostic};
+use stitchcraft_core::{Budget, Code, Diagnostic, Point};
+use stitchcraft_engine::baste::basted;
 use stitchcraft_formats::Decoded;
 use stitchcraft_plan::StitchPlan;
 use stitchcraft_plan::profiles::REFERENCE;
@@ -79,7 +80,7 @@ pub fn run(args: &JoinArgs) -> Outcome {
             Err(refused) => return report.refuse(warnings, &[refused]),
         };
     }
-    let plan = centred(args.turn.map_or(plan.clone(), |turn| turned(plan, turn)));
+    let mut plan = centred(args.turn.map_or(plan.clone(), |turn| turned(plan, turn)));
 
     if let Some(unfit) = sewn_box(&plan).and_then(|sewn| profile.check_fit(sewn)) {
         let refused = unfit.code == Code::OutsideHoop;
@@ -89,6 +90,11 @@ pub fn run(args: &JoinArgs) -> Outcome {
         }
     }
     diagnostics.extend(alone.zip(thick(&[&plan])).and_then(|(alone, together)| thicker(alone, together)));
+    if args.baste {
+        let (with, said) = basted(plan, profile, Point::ORIGIN);
+        plan = with;
+        diagnostics.extend(said);
+    }
     let stem = args.output.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
     let name = if names.is_empty() { stem } else { names };
     let headline = format!("{} and {} → {}", args.first.display(), args.added.display(), format.name());

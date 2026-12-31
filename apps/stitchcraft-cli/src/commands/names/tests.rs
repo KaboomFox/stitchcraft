@@ -172,6 +172,27 @@ fn req_cli_082_the_circles_and_the_rectangles_of_a_list_are_as_large_as_the_larg
 }
 
 #[test]
+fn req_cli_083_the_line_goes_round_each_design_and_its_border_is_as_large_as_without_it() {
+    let (dir, [font, out, report]) = place("basted");
+    let design = dir.join("design.pes").display().to_string();
+    assert_eq!(stitch(&["lettering", "HHHHHHHH", "--font", &font, "-o", &design]).status, Status::Done);
+    let sewn = |more: &[&str]| -> Vec<[f64; 3]> {
+        let done = stitch(&[&["names", "H", "HiHiHiHi", "--font", &font, "--folder", &out, "--report", &report], more].concat());
+        assert_eq!(done.status, Status::Done, "{more:?}: {}", done.stderr);
+        let said: Value = serde_json::from_slice(&read(&report)).unwrap();
+        let of = |one: &Value| [&one["size_mm"][0], &one["size_mm"][1], &one["stops"]].map(|value| value.as_f64().unwrap());
+        said["names"].as_array().unwrap().iter().map(of).collect()
+    };
+    for more in [&[][..], &["--patch", "circle"], &["--design", &design]] {
+        let (bare, basted) = (sewn(more), sewn(&[more, &["--baste"]].concat()));
+        for ([wide, tall, stops], [across, down, more_stops]) in bare.into_iter().zip(basted) {
+            assert!((across - wide - 10.0).abs() < 0.15 && (down - tall - 10.0).abs() < 0.15, "{more:?}: {wide} x {tall}, {across} x {down}");
+            assert!(more_stops > stops, "{more:?}");
+        }
+    }
+}
+
+#[test]
 fn req_cli_079_what_every_name_has_is_said_once_and_the_report_has_it_for_each() {
     let (dir, [font, out, report]) = place("said");
     // The font has no x, and sews nothing for it.

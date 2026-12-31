@@ -18,7 +18,8 @@ use std::fmt::Write as _;
 use std::path::Path;
 
 use serde_json::json;
-use stitchcraft_core::Diagnostic;
+use stitchcraft_core::{Diagnostic, Point, Rect};
+use stitchcraft_engine::baste::basted;
 use stitchcraft_formats::{Encoded, read_back};
 use stitchcraft_plan::profiles::REFERENCE;
 use stitchcraft_plan::{FormatId, MachineProfile, StitchPlan, TrimSupport};
@@ -28,7 +29,7 @@ use super::report::{self, Report};
 use super::{Entries, Outcome, Status, asked_profile, describe_file, describe_plan, describe_threads, distinct, output_format};
 use super::{reader_warnings, render_diagnostics};
 use crate::cli::ConvertArgs;
-use crate::join::{scaled, turned};
+use crate::join::{scaled, sewn_box, turned};
 use crate::patch;
 use crate::rethread;
 
@@ -81,8 +82,15 @@ pub fn run(args: &ConvertArgs) -> Outcome {
             Err(refused) => return report.refuse(warnings, &[refused]),
         };
     }
-    decoded.plan = plan;
     diagnostics.extend(unsewn);
+    if args.baste {
+        // A finished design lies wherever its file has it, and the machine sews it in the middle of the hoop.
+        let middle = sewn_box(&plan).map_or(Point::ORIGIN, Rect::center);
+        let (with, said) = basted(plan, profile, middle);
+        plan = with;
+        diagnostics.extend(said);
+    }
+    decoded.plan = plan;
     // The design's name goes into the file's label; a file without one is named after the output.
     let stem = args.output.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
     let name = if decoded.name.is_empty() { stem } else { decoded.name.clone() };
@@ -171,6 +179,7 @@ mod tests {
 
     fn plain(file: PathBuf, output: PathBuf) -> ConvertArgs {
         ConvertArgs {
+            baste: false,
             file,
             output,
             format: None,

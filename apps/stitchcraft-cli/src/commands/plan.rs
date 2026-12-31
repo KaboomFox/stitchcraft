@@ -267,6 +267,7 @@ fn read_counted(
     // And how large and which way round the design sews (`REQ-CLI-056`, `REQ-CLI-057`), last, when all of it is there.
     let (sizes, rules): (Vec<_>, Vec<_>) = rules.into_iter().partition(|(key, _)| key == resize::SIZE);
     let (turns, rules): (Vec<_>, Vec<_>) = rules.into_iter().partition(|(key, _)| key == resize::TURN);
+    let (basted, rules): (Vec<_>, Vec<_>) = rules.into_iter().partition(|(key, _)| key == resize::BASTE);
     // And its border, if it is a patch (`REQ-CLI-072`).
     let (patches, rules): (Vec<_>, Vec<_>) = rules.into_iter().partition(|(key, _)| key == patch::PATCH);
     let patch = patch::read(&patches.iter().map(|(_, patch)| patch.as_str()).collect::<Vec<_>>())?;
@@ -284,6 +285,8 @@ fn read_counted(
         warnings.extend(said);
         let mut design = design.automatic_with(&rules);
         design.patch = patch;
+        // A document may ask for its own basting line.
+        design.settings.basting |= !basted.is_empty();
         Ok((resize::resized(design, &sizes, &turns)?, warnings, counted))
     })
 }
@@ -454,6 +457,7 @@ pub fn run_with(args: &PlanArgs, models: &Provider) -> Outcome {
     rules.extend(size.map(|size| size.rule(profile)));
     rules.extend(bordered);
     rules.extend(args.turn.map(resize::turn_rule));
+    rules.extend(args.baste.then(|| (resize::BASTE.to_string(), "true".to_string())));
     rules.extend(changes.iter().map(Change::rule));
     let subject = cut.as_ref().map(|cut| &cut.record);
     let run = Run {

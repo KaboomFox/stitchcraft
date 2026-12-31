@@ -10,6 +10,7 @@
 //! it by name with `--ignored`.
 
 mod auto_default;
+mod basting;
 mod binary;
 mod expand;
 mod inspect_limits;

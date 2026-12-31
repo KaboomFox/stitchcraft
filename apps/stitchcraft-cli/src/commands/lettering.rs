@@ -194,6 +194,7 @@ fn written(
         Ok(design) => design,
         Err(refused) => return report.refuse(String::new(), &[refused]),
     };
+    design.settings.basting = args.baste;
     if let Some(turn) = args.turn {
         design.settings.rotate_on_export = turn;
     }

@@ -800,6 +800,13 @@ macro_rules! codes {
         /// `max_stitch_length_mm`.
         StitchesSplit = "SC-I0703", Info, "Stitches longer than the machine's longest stitch; split";
 
+        /// A basting line was asked for, and the hoop has no room for it: the line sews outside the design, and the
+        /// design reaches almost to the edge of the hoop. The design sews without the line.
+        ///
+        /// Sew the design a little smaller, choose a larger hoop, or pin the cloth to its stabilizer outside the
+        /// design.
+        BastingLeftOut = "SC-W0704", Warning, "No room in the hoop for a basting line; left out";
+
         /// The SVG file could not be read: it is not well-formed XML, its root is not an `<svg>` element,
         /// its size or viewBox does not read or makes no sense, or it is larger than StitchCraft reads, its
         /// style sheets included. Nothing was stitched.
