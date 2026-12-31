@@ -819,7 +819,8 @@ macro_rules! codes {
         /// Thread covers what is under it, and a shape sews in one thread. With `--auto` a shape painted with a
         /// gradient sews in the colour the gradient shows on average, and one a viewer sees through in the colour
         /// it shows over what is beneath it: the message names the colour, and the thread of another shape where that
-        /// is nearly the same and sews it. A shape with Ink/Stitch's settings, or
+        /// is nearly the same and sews it. A faint gloss or shade over shapes of several colours is left out, since one
+        /// thread over them would hide what it only tints. A shape with Ink/Stitch's settings, or
         /// any shape without `--auto`, sews as Ink/Stitch sews it, in its full colour and with its line whole, and
         /// the message says what the drawing shows otherwise: an opacity, dashes, markers or a stroke of no width.
         /// Dashes whose gaps are narrower than a thread sew as a solid line. Filters and blend modes
