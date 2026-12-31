@@ -223,3 +223,15 @@ fn req_cli_079_a_file_is_called_what_its_name_is_as_far_as_every_system_allows()
 fn a_turn_is_undone() {
     assert_eq!([0.0, 90.0, -90.0, 180.0, 270.0].map(back), [0.0, 270.0, 90.0, 180.0, 90.0]);
 }
+
+#[test]
+fn req_cli_080_letters_are_smaller_from_more_than_half_a_tenth_under_the_usual() {
+    let one = |height: f64| One {
+        name: "a".to_string(),
+        path: PathBuf::new(),
+        bytes: Vec::new(),
+        plan: StitchPlan { blocks: Vec::new(), elements: Vec::new() },
+        reports: vec![json!({ "height_mm": height })],
+    };
+    assert_eq!([10.0 - 0.05, 9.94].map(|height| smaller(&one(height), 10.0)), [None, Some(9.94)]);
+}
