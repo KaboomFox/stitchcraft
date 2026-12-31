@@ -61,7 +61,7 @@ VectorCraft's own format when you save, which keeps each shape's effect.
   of the page's address makes it use WebGL2 when it doesn't appear.
 - A large design can stop the page for a moment. The editor's web build runs a plug-in on the page's own
   thread, and the live preview draws large areas more simply to stay quick.
-- Stroke to Satin and the 2 routing filters are not installed. Each does more work than VectorCraft lets a
+- Stroke to Satin, Satin Tools and the 2 routing filters are not installed. Each does more work than VectorCraft lets a
   plug-in do unasked, and the panel offers them as files. Open one in VectorCraft and allow it when
   VectorCraft asks.
 

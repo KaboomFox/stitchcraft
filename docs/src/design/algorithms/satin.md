@@ -1,6 +1,6 @@
 # Satin generators
 
-<!-- implements: crates/stitchcraft-engine/src/applique.rs, crates/stitchcraft-engine/src/patch.rs, crates/stitchcraft-engine/src/patch/tests.rs, crates/stitchcraft-engine/src/normalize/satin.rs, crates/stitchcraft-engine/src/normalize/near.rs, crates/stitchcraft-engine/src/normalize/centre_line.rs, crates/stitchcraft-engine/src/generators/satin/**, crates/stitchcraft-engine/src/generators/pull.rs -->
+<!-- implements: crates/stitchcraft-engine/src/applique.rs, crates/stitchcraft-engine/src/patch.rs, crates/stitchcraft-engine/src/patch/tests.rs, crates/stitchcraft-engine/src/normalize/satin.rs, crates/stitchcraft-engine/src/normalize/near.rs, crates/stitchcraft-engine/src/normalize/centre_line.rs, crates/stitchcraft-engine/src/generators/satin/**, crates/stitchcraft-engine/src/generators/pull.rs, crates/stitchcraft-engine/src/satin_tools.rs, crates/stitchcraft-engine/src/satin_tools/tests.rs -->
 
 A satin column is a band of closely spaced stitches that swing from one edge to the other. It is the
 signature look of lettering and borders, and the stitch type where pull compensation and underlay
@@ -823,7 +823,24 @@ through the middles of the cuts, a place takes the cut of the point at that frac
   Ink/Stitch doesn't make that piece, and leaves the stretch unsewn (`DEV-ROUTE-004`).
 
 Ink/Stitch's Cut Satin Column cuts a column this way at each of its `satin_cut_point` commands, or where
-a stroke selected with it crosses its rails. No step plans such a tool in StitchCraft.
+a stroke selected with it crosses its rails. StitchCraft cuts so too ([satin tools](#satin-tools)).
+
+## Satin tools
+
+`stitchcraft_engine::satin_tools`, from M17.8, changes how a column is drawn. VectorCraft's
+[Satin Tools filter](../vectorcraft-integration.md#tools-satin-tools) calls it.
+
+**Cut** (`REQ-SAT-041`). A line cuts a column where it crosses the column's centre line, at the cut whose middle lies nearest the crossing, so at most half a
+zigzag spacing from it. The pieces are routing's ([cut in 2](#cut-in-2)): each sews the pairs that the column sewed there. A line that crosses one rail alone cuts nothing. A
+cut at an end leaves nothing on one side, and is none. Ink/Stitch asks for a line across both rails, or a command that marks the place.
+
+**Line** (`REQ-SAT-042`). The centre line within 0.05 mm, as wide as the middle one of the widths of the column's stitches. The settings stay, and the
+line sews as a column of that width. Ink/Stitch's Satin to Stroke takes the satin setting off as well, and the line then sews as a running
+stitch. Here a person changes the effect for that, and changes the width of the column by the line's.
+
+**Columns** (`REQ-SAT-043`). A filled shape is digitized with `auto_stitch` at `satin` and without a base layer, and what comes out has to be
+columns alone. A shape of which a part sews as a fill stays as it is. The columns keep the settings that digitizing gave them, without its own
+rules. Ink/Stitch's Fill to Satin needs rungs that a person draws across the shape, and makes the rails between them.
 
 ## Appliqué
 

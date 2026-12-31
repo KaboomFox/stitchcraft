@@ -1262,6 +1262,23 @@ pub const stitchcraft_engine::route::RUN_TRIMMED: f64
 pub const stitchcraft_engine::route::SATIN_OPTIONS: [stitchcraft_engine::route::RouteOption; 3]
 pub const stitchcraft_engine::route::TRIMMED: f64
 pub fn stitchcraft_engine::route::route(&[stitchcraft_engine::design::Element], &stitchcraft_engine::route::Route, &stitchcraft_engine::design::DesignSettings, &stitchcraft_core::budget::Budget) -> stitchcraft_engine::route::Routed
+pub mod stitchcraft_engine::satin_tools
+pub enum stitchcraft_engine::satin_tools::Unfit
+pub stitchcraft_engine::satin_tools::Unfit::NoArea
+pub stitchcraft_engine::satin_tools::Unfit::NoColumn
+pub stitchcraft_engine::satin_tools::Unfit::NoRails
+pub stitchcraft_engine::satin_tools::Unfit::NotAllColumns
+pub stitchcraft_engine::satin_tools::Unfit::NotCrossed
+pub stitchcraft_engine::satin_tools::Unfit::ReadOtherwise
+impl core::fmt::Display for stitchcraft_engine::satin_tools::Unfit
+pub fn stitchcraft_engine::satin_tools::Unfit::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct stitchcraft_engine::satin_tools::Cut
+pub stitchcraft_engine::satin_tools::Cut::by: alloc::collections::btree::set::BTreeSet<usize>
+pub stitchcraft_engine::satin_tools::Cut::pieces: alloc::vec::Vec<stitchcraft_engine::design::Element>
+pub const stitchcraft_engine::satin_tools::STRAY: f64
+pub fn stitchcraft_engine::satin_tools::columns(&stitchcraft_engine::design::Element, &stitchcraft_engine::design::DesignSettings, &stitchcraft_core::budget::Budget) -> core::result::Result<core::result::Result<alloc::vec::Vec<stitchcraft_engine::design::Element>, stitchcraft_engine::satin_tools::Unfit>, stitchcraft_core::budget::Exhausted>
+pub fn stitchcraft_engine::satin_tools::cut(&stitchcraft_engine::design::Element, &[stitchcraft_engine::design::Path], &stitchcraft_engine::design::DesignSettings, &mut stitchcraft_core::budget::Meter) -> core::result::Result<core::result::Result<stitchcraft_engine::satin_tools::Cut, stitchcraft_engine::satin_tools::Unfit>, stitchcraft_core::budget::Exhausted>
+pub fn stitchcraft_engine::satin_tools::line(&stitchcraft_engine::design::Element, &stitchcraft_engine::design::DesignSettings, &mut stitchcraft_core::budget::Meter) -> core::result::Result<core::result::Result<stitchcraft_engine::design::Element, stitchcraft_engine::satin_tools::Unfit>, stitchcraft_core::budget::Exhausted>
 pub mod stitchcraft_engine::testsheets
 pub mod stitchcraft_engine::testsheets::pictures
 pub enum stitchcraft_engine::testsheets::pictures::Trace

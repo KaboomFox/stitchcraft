@@ -94,6 +94,7 @@ use crate::open::OPEN;
 use crate::patch_border::PATCH_BORDER;
 use crate::route_runs::ROUTE_RUNS;
 use crate::route_satins::ROUTE_SATINS;
+use crate::satin_tools::SATIN_TOOLS;
 use crate::stroke_to_satin::STROKE_TO_SATIN;
 use crate::tartan::TARTAN;
 use crate::testsheet::TESTSHEET;
@@ -461,6 +462,24 @@ pub fn patch_border() -> Manifest {
         description: "Draws a satin border round the selected shapes, which makes a patch of them. It follows their outline, or is a circle or a \
                       rectangle. StitchCraft Satin must be installed.",
         params: crate::patch_border::options(),
+        extensions: Vec::new(),
+        place: false,
+        budget: BudgetClass::Heavy,
+    }
+}
+
+/// The manifest of the Satin Tools filter, which cuts satin columns, makes them of filled shapes and makes lines of them ([`crate::satin_tools`]): a
+/// heavy filter, from VectorCraft 0.17, whose dialog has the tool.
+pub fn satin_tools() -> Manifest {
+    Manifest {
+        id: plugin_id(SATIN_TOOLS),
+        name: "StitchCraft Satin Tools",
+        version: env!("CARGO_PKG_VERSION"),
+        kind: "filter",
+        author: AUTHOR,
+        description: "Cuts the selected satin columns where a line crosses them, makes narrow filled shapes into satin columns, or makes satin columns \
+                      into lines along their middles. StitchCraft Satin must be installed.",
+        params: crate::satin_tools::options(),
         extensions: Vec::new(),
         place: false,
         budget: BudgetClass::Heavy,

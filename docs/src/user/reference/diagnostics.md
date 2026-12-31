@@ -112,6 +112,7 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-E0821`](#sc-e0821) | Error | VectorCraft tartan's sett not set |
 | [`SC-E0824`](#sc-e0824) | Error | Hoop of another machine |
 | [`SC-E0829`](#sc-e0829) | Error | Fabric's colour not known |
+| [`SC-E0830`](#sc-e0830) | Error | VectorCraft satin column not changed |
 | [`SC-W0804`](#sc-w0804) | Warning | Element geometry invalid or out of range |
 | [`SC-W0803`](#sc-w0803) | Warning | VectorCraft file from a newer format version; read best-effort |
 | [`SC-E0806`](#sc-e0806) | Error | VectorCraft file could not be read |
@@ -1448,6 +1449,17 @@ none of the settings was kept, and the document is as it was.
 
 Type the name of a thread, such as black, white or red, or a colour as #rrggbb. Leave it empty to have every
 colour sewn.
+
+## SC-E0830
+
+**Error** — VectorCraft satin column not changed
+
+StitchCraft Satin Tools changed nothing, because nothing selected fits the tool chosen in its dialog. To cut a satin
+column it needs one, and a line drawn across it from side to side. It makes columns of filled shapes that are narrow enough
+for satin all over, and lines of satin columns.
+
+Select what the message names, and check that the satin effect is on the path itself and not on its group. A shape wider
+than 7 mm sews better as a fill.
 
 ## SC-W0804
 

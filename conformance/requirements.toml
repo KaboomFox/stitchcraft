@@ -2245,6 +2245,33 @@ milestone = "M13"
 status = "active"
 
 [[req]]
+id = "REQ-SAT-043"
+area = "satin/tools"
+level = "L1"
+statement = "`satin_tools::columns` makes a filled shape into the satin columns that automatic digitizing sews it with when `auto_stitch` asks for them, without a base layer. Each is drawn with 2 rails and rungs, isn't automatic, and keeps the settings that digitizing gave it except its own rules and `short_stitch_inset`. A shape of which a part sews as a fill, or none as a column, gives no column."
+rationale = "A stem or a letter comes as a filled shape in most drawings, and a person wants the rails to move."
+milestone = "M17"
+status = "active"
+
+[[req]]
+id = "REQ-SAT-042"
+area = "satin/tools"
+level = "L1"
+statement = "`satin_tools::line` makes a satin column into the line through the middles of its stitches, within 0.05 mm, as wide as the middle one of their widths, with the column's settings."
+rationale = "A column drawn as a line gets wider or thinner in one step."
+milestone = "M17"
+status = "active"
+
+[[req]]
+id = "REQ-SAT-041"
+area = "satin/tools"
+level = "L1"
+statement = "`satin_tools::cut` cuts a satin column wherever a line crosses its centre line, at the stitch nearest the crossing, into pieces in the column's order. Each piece has the column's settings and sews its pairs there, and only the column's own ends are round. It says which lines crossed. A line that crosses no centre line, or crosses it at an end, cuts nothing."
+rationale = "A person cuts a column to turn, recolour or part its stitches."
+milestone = "M17"
+status = "active"
+
+[[req]]
 id = "REQ-SAT-040"
 area = "satin/underlay"
 level = "L2"
@@ -3668,6 +3695,15 @@ area = "vectorcraft"
 level = "L2"
 statement = "StitchCraft Satin starts with underlay_by_width on, so that a satin column drawn in VectorCraft and left as it starts, by hand or by an agent's effect.apply, has the underlay of its width (REQ-SAT-040). Every other parameter starts at the registry's default. A record that StitchCraft writes for an element that doesn't set it says that it is off, and a document's record without it sews without it. The auto preview leaves that underlay out, which lies under the satin, and the exact one shows it."
 rationale = "The dialog shows what a new column gets, and a design made before, or in Ink/Stitch, sews as it did."
+milestone = "M17"
+status = "active"
+
+[[req]]
+id = "REQ-VC-047"
+area = "vectorcraft"
+level = "L2"
+statement = "The Satin Tools filter (`<ns>.satin-tools`) does what its dialog names: it cuts the selected satin columns where a selected line crosses them (REQ-SAT-041) and deletes the lines that cut, makes filled shapes into columns in the fill's colour (REQ-SAT-043), or makes columns into lines (REQ-SAT-042). A line that cuts has a stroke, no fill that paints and no satin effect. The first piece keeps the object's id, and the others follow it with its opacity and its name. What the tool doesn't fit stays as it is, and when it fits nothing the filter declines with SC-E0830."
+rationale = "Ink/Stitch has the 3 as tools of its own, and a person who draws satin by hand uses them all the time."
 milestone = "M17"
 status = "active"
 

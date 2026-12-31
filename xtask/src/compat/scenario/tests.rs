@@ -40,6 +40,7 @@ fn every_scenario_checks_only_what_its_runs_export() {
             "picture",
             "route-runs",
             "route-satins",
+            "satin-tools",
             "settings",
             "stroke-to-satin",
             "tartan",

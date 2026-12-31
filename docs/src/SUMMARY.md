@@ -29,6 +29,7 @@
     - [Hold the cloth with a basting line](user/how-to/hold-the-cloth.md)
     - [Leave the fabric's colour unsewn](user/how-to/leave-the-fabric-bare.md)
     - [Route satin columns](user/how-to/route-satin-columns.md)
+    - [Cut, make and thin satin columns](user/how-to/change-satin-columns.md)
     - [Route running stitches](user/how-to/route-running-stitches.md)
     - [Sew underlays first](user/how-to/sew-underlays-first.md)
     - [Set text in an embroidery font](user/how-to/set-text-in-a-font.md)

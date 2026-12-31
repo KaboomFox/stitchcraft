@@ -26,6 +26,7 @@ Each guide solves one problem.
 - [Make satin columns and keep presets in VectorCraft](vectorcraft-columns-and-presets.md) with
   VectorCraft's own commands and Graphic Styles
 - [Route satin columns](route-satin-columns.md) in VectorCraft, as Ink/Stitch's Auto-Route Satin Columns
+- [Cut, make and thin satin columns](change-satin-columns.md) in VectorCraft
   routes them
 - [Route running stitches](route-running-stitches.md) in VectorCraft, as Ink/Stitch's Auto-Route Running
   Stitch routes them

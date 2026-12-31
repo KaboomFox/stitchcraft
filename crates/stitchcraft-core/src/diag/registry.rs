@@ -937,6 +937,14 @@ macro_rules! codes {
         /// colour sewn.
         VcFabricUnknown = "SC-E0829", Error, "Fabric's colour not known";
 
+        /// StitchCraft Satin Tools changed nothing, because nothing selected fits the tool chosen in its dialog. To cut a satin
+        /// column it needs one, and a line drawn across it from side to side. It makes columns of filled shapes that are narrow enough
+        /// for satin all over, and lines of satin columns.
+        ///
+        /// Select what the message names, and check that the satin effect is on the path itself and not on its group. A shape wider
+        /// than 7 mm sews better as a fill.
+        VcSatinUnchanged = "SC-E0830", Error, "VectorCraft satin column not changed";
+
         /// An element's geometry cannot be used: its path data or its list of points has an error (the path is
         /// stitched up to the error, as SVG viewers draw it), its transform is not valid (it is skipped with
         /// everything inside it), it draws nothing, or it lies more than 10 metres from the document's origin,

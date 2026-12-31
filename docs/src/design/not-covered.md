@@ -59,7 +59,7 @@ Counted when this page was written: 2 requirement(s) of level L4, checked by a s
 
 ### vectorcraft
 
-46 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
+47 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
 
 - **A-VECTORCRAFT-1** VectorCraft keeps ABI v1 and its `.vectorcraft` format as documented, also in the versions between 2 that the compatibility gate tests.
 - **A-VECTORCRAFT-2** A picture traced by VectorCraft's command line is VectorCraft's work. Cases check the stitches made from a trace, not the trace.
@@ -111,7 +111,7 @@ Counted when this page was written: 2 requirement(s) of level L4, checked by a s
 
 ### satin
 
-41 active requirement(s), 1 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
+44 active requirement(s), 1 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
 
 - **A-SATIN-1** Ink/Stitch's defaults for a satin column's density and pull compensation suit the reference machine until MC-3 measures them.
 

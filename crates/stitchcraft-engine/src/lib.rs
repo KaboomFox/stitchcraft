@@ -10,7 +10,7 @@
 //! machine and checks it, and `check`, which checks the plan that is returned once nothing takes stitches out
 //! of it; the machine-checkpoint [`testsheets`], drawn in code; and the parameter
 //! [`registry`] with the settings every stitch type shares ([`common`]). [`route`] joins satin columns into one
-//! route, as a host's routing tools and lettering ask. `underlays_first` finds the runs of elements that sew
+//! route, as a host's routing tools and lettering ask, and [`satin_tools`] cut a column in pieces or make the line along its middle. `underlays_first` finds the runs of elements that sew
 //! their underlays before their top stitches, which `plan` sews as 2 layers each. Finalize and the generators that
 //! join pieces of their own leave out stitches shorter than the shortest by one rule, `thin`. `stops` puts a stop
 //! before the longest jump threads for a machine that cuts no jump. Design:
@@ -46,6 +46,7 @@ pub mod patch;
 mod pipeline;
 pub mod registry;
 pub mod route;
+pub mod satin_tools;
 mod stops;
 pub mod testsheets;
 mod thin;

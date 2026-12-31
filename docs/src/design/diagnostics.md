@@ -213,6 +213,7 @@ another.
 | `SC-W0822` | Warning | Kept thread left out of the picture's trace (no part of the picture is nearer the colour `--keep-colour` kept than the other threads') | M13 |
 | `SC-I0823` | Info | VectorCraft trace's seam fills left out (the clip group named `Seam Fills` that Image Trace's Abutting method draws under its shapes, from the VectorCraft that follows 0.24.1) | M13 |
 | `SC-E0827` | Error | VectorCraft patch border not drawn (StitchCraft Patch Border has nothing selected to go round: nothing changes) | M17 |
+| `SC-E0830` | Error | VectorCraft satin column not changed (Satin Tools fits nothing that is selected) | M17 |
 | `SC-E0829` | Error | Fabric's colour not known | M16 |
 | `SC-E0828` | Error | HEIC photo not opened on this computer (the system has no program that reads it, or that program failed) | M16 |
 | `SC-E0824` | Error | Hoop of another machine (the Hoop menu of StitchCraft Design Settings or of an exporter lists every machine's hoops, and the machine chosen hasn't that one) | M16 |

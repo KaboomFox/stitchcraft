@@ -135,7 +135,12 @@ impl Cuttable {
     /// How far along each rail the cut at `fraction` of the centre line cuts it ([`Self::cut_index`]): where
     /// the rail comes nearest the cut's point on it. `None` for a column without cuts.
     pub(crate) fn cut_at(&self, fraction: f64, meter: &mut Meter) -> Result<Option<[f64; 2]>, Exhausted> {
-        let Some([a, b]) = self.cuts.get(self.cut_index(fraction)).copied() else { return Ok(None) };
+        self.cut_across(self.cut_index(fraction), meter)
+    }
+
+    /// How far along each rail the cut `index` cuts it, as [`Self::cut_at`] does.
+    pub(crate) fn cut_across(&self, index: usize, meter: &mut Meter) -> Result<Option<[f64; 2]>, Exhausted> {
+        let Some([a, b]) = self.cuts.get(index).copied() else { return Ok(None) };
         Ok(Some([self.project(0, a, meter)?, self.project(1, b, meter)?]))
     }
 

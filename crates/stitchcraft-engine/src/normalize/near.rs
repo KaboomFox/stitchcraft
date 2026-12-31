@@ -152,7 +152,7 @@ fn turn(a: Point, b: Point, p: Point) -> i8 {
 /// first's: an end they share lies on both. Sides along one line that overlap meet at the second's start
 /// when both its ends lie on the first, at the first's start when both of the first's ends lie on the
 /// second, and otherwise at the end of the second that lies on the first.
-fn meeting(a: Point, b: Point, c: Point, d: Point) -> Option<Point> {
+pub(crate) fn meeting(a: Point, b: Point, c: Point, d: Point) -> Option<Point> {
     if !boxes_meet(a, b, c, d) {
         return None;
     }

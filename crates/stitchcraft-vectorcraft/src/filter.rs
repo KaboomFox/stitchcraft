@@ -171,9 +171,9 @@ impl Object {
         fills.chain(strokes).flatten().filter_map(|paint| color::rgb(serde_json::from_str::<Paint>(paint.get()).ok()?.color.as_ref()?)).collect()
     }
 
-    /// Whether something fills it.
+    /// Whether something fills it. A path that VectorCraft drew without a fill has one all the same, of the paint none.
     pub fn is_filled(&self) -> bool {
-        !self.fills.is_empty()
+        self.fills.iter().any(|raw| serde_json::from_str::<Paint>(raw.get()).is_ok_and(|paint| paint.paints()))
     }
 
     /// Its effect records, in order; `None` when VectorCraft gave it none, as before 0.15, which keeps no
@@ -616,7 +616,7 @@ mod tests {
         let read = given(
             &json!([
                 {"id": 1, "fills": [solid(1.0, 0.0), {"type": "gradient"}], "strokes": [{"paint": solid(0.0, 1.0), "width": 1}, {"paint": null, "width": 1}]},
-                {"id": 2, "strokes": [{"paint": solid(0.0, 1.0), "width": 1}]},
+                {"id": 2, "fills": [{"type": "none"}, null], "strokes": [{"paint": solid(0.0, 1.0), "width": 1}]},
             ]),
             &json!({"mode": "filter", "bounds": null, "artboard": null}),
         );

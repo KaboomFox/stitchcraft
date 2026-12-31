@@ -114,6 +114,7 @@ parameters, which every VectorCraft release takes, and the fill's declares more 
 | `<ns>.route-satins` | heavy filter (VectorCraft 0.17) | satin, stroke | routes the selected satin columns, as Ink/Stitch's Auto-Route Satin Columns does (M10.4, [below](#tools-the-routing-filters)) |
 | `<ns>.route-runs` | heavy filter (VectorCraft 0.17) | stroke | routes the selected strokes, as Ink/Stitch's Auto-Route Running Stitch does (M10.13, [below](#tools-the-routing-filters)) |
 | `<ns>.patch-border` | heavy filter (VectorCraft 0.17) | satin | draws a satin border round the selection, which makes a patch of it (M17.9, [below](#tools-patch-border)) |
+| `<ns>.satin-tools` | heavy filter (VectorCraft 0.17) | satin | cuts satin columns, makes them of filled shapes and makes lines of them (M17.8, [below](#tools-satin-tools)) |
 | `<ns>.tartan` | filter (VectorCraft 0.15) | fill | sets the sett of the selected paths' tartan fills from a code of its stripes (M10.7, [below](#a-tartans-sett)) |
 | `<ns>.lettering` | live effect (VectorCraft 0.14) | a font's own | keeps the embroidery font a text object sews in, and returns its geometry unchanged (M14.4, [below](#lettering)) |
 
@@ -134,7 +135,7 @@ the tests before a release.
 
 **Modules.** The plug-in crate builds one module for each family, chosen by a Cargo feature named after the
 family: `stroke`, `satin` or `fill`, one for each machine format, by its extension: `pes`, `dst`, `jef`, `exp` or `vp3`, and one
-for each filter: `settings`, `stroke-to-satin`, `testsheet`, `route-satins`, `route-runs`, `patch-border` and `tartan`.
+for each filter: `settings`, `stroke-to-satin`, `testsheet`, `route-satins`, `route-runs`, `patch-border`, `satin-tools` and `tartan`.
 The feature `lettering` builds the Lettering effect, and `open` the importer.
 Without one it builds M0.6's *hello* effect. The modules contain the same code, which the native tests run
 whichever it is, and the feature only picks the manifest and the run that `vc_manifest` and `vc_run` serve.
@@ -835,6 +836,19 @@ VectorCraft's host, a contract test routes TS-17C's letters, drawn as lines with
 another its network of lines with the stroke effect, and each prints what the route takes. With
 VectorCraft's command line, a Level B case of each filter routes 2 or 3 lines and checks that the route
 exports as `stitch export` sews it.
+
+### Tools: Satin Tools
+
+From M17.8 a filter, StitchCraft Satin Tools (`<ns>.satin-tools`), does what 3 of Ink/Stitch's satin tools do, with the engine's
+[satin tools](algorithms/satin.md#satin-tools) (`REQ-VC-047`). One filter with a choice in its dialog is one file to install and to allow, where 3 would be 3.
+
+**What it takes.** A satin column is a path whose first StitchCraft effect that is on is the satin effect. Paths with a stroke but no
+fill, and without that effect, are the lines that cut. VectorCraft gives a path without a fill one of the paint `none`, which counts as no fill (`Object::is_filled`).
+
+**What it writes.** The first piece takes the object's place and id, and the others lie just above it. Their satin effect comes where the
+object's first StitchCraft effect was, as Stroke to Satin writes it.
+
+When the chosen tool fits none of the objects, `SC-E0830` gives the reason for the first of them. When it fits some, the others stay as they are.
 
 ### Tools: Patch Border
 

@@ -53,7 +53,7 @@ cargo build -p stitchcraft-vc-plugin --release --target wasm32-unknown-unknown -
 ```
 
 The feature is the family, `stroke`, `satin` or `fill`, `auto` for the Auto effect, the machine format, `pes`
-`dst`, `jef`, `exp` or `vp3`, or the filter, `settings`, `stroke-to-satin`, `testsheet`, `route-satins`, `route-runs`, `patch-border` or `tartan`.
+`dst`, `jef`, `exp` or `vp3`, or the filter, `settings`, `stroke-to-satin`, `testsheet`, `route-satins`, `route-runs`, `patch-border`, `satin-tools` or `tartan`.
 `lettering` is the effect that keeps a text object's embroidery font.
 Without one, the build is *hello*. Each build writes the same file, so copy it before building the next.
 `cargo xtask compat contract --ref <tag>` builds every module into `target/compat/plugins/` and loads them into
