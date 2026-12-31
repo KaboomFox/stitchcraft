@@ -190,3 +190,35 @@ fn a_design_made_larger_keeps_its_middle() {
     let larger = sewn_box(&scaled(plan(&[RED, BLUE]), 110.0)).unwrap();
     assert_eq!(larger, rect([(9.8, -0.5), (14.2, 10.5)]));
 }
+
+#[test]
+fn req_cli_079_designs_shown_together_lie_in_rows_apart_from_each_other() {
+    // Squares of these sizes, each somewhere else.
+    let square = |size: f64| {
+        let corners = [(0.0, 0.0), (size, 0.0), (size, size)].map(|(x, y)| entry(StitchKind::Normal, x - size, y + 2.0 * size));
+        StitchPlan { blocks: vec![ColorBlock { thread: Thread::new(RED), stitches: corners.to_vec() }], elements: Vec::new() }
+    };
+    let plans: Vec<StitchPlan> = [30.0, 10.0, 20.0, 10.0].map(square).to_vec();
+    let rows = beside_each_other(plans);
+    let boxes: Vec<Rect> =
+        rows.blocks.iter().map(|block| sewn_box(&StitchPlan { blocks: vec![block.clone()], elements: Vec::new() }).unwrap()).collect();
+    assert_eq!(boxes.iter().map(|sewn| sewn.width()).collect::<Vec<_>>(), [30.0, 10.0, 20.0, 10.0]);
+    for (place, one) in boxes.iter().enumerate() {
+        assert!(boxes.iter().skip(place + 1).all(|other| !touch(*one, *other)), "{boxes:?}");
+    }
+    let all = sewn_box(&rows).unwrap();
+    // Each row starts at the left, and what is in one starts at one height: 30 and 10 mm, and then 20 and 10.
+    let corners: Vec<(f64, f64)> = boxes.iter().map(|sewn| (sewn.min().x(), sewn.min().y())).collect();
+    assert_eq!(corners, [(0.0, 0.0), (38.0, 0.0), (0.0, 38.0), (28.0, 38.0)]);
+    assert!(boxes[0].min().y() < boxes[3].min().y() && all.width() < 60.0, "{boxes:?}");
+    // One much wider than it is tall is the first of the first row.
+    let wide = [(0.0, 0.0), (100.0, 0.0)].map(|(x, y)| entry(StitchKind::Normal, x, y)).to_vec();
+    let wide = StitchPlan { blocks: vec![ColorBlock { thread: Thread::new(RED), stitches: wide }], elements: Vec::new() };
+    assert_eq!(sewn_box(&beside_each_other(vec![wide])).unwrap().min().y(), 0.0);
+    // 2 of 12 mm with 8 between them are as wide as the row may be: 32 mm, the root of twice 20 by 25.6.
+    let tall = [(0.0, 0.0), (12.0, 0.0), (12.0, 17.6)].map(|(x, y)| entry(StitchKind::Normal, x, y)).to_vec();
+    let tall = StitchPlan { blocks: vec![ColorBlock { thread: Thread::new(RED), stitches: tall }], elements: Vec::new() };
+    let row = sewn_box(&beside_each_other(vec![tall.clone(), tall])).unwrap();
+    assert_eq!((row.width(), row.height()), (32.0, 17.6));
+    assert_eq!(beside_each_other(Vec::new()), StitchPlan { blocks: Vec::new(), elements: Vec::new() });
+}

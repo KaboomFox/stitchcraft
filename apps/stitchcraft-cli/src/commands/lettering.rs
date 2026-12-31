@@ -381,4 +381,4 @@ pub(crate) fn folder(path: &Path) -> io::Result<Vec<(String, Vec<u8>)>> {
 }
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;

@@ -19,6 +19,7 @@
     - [Fit a design to the hoop](user/how-to/fit-the-hoop.md)
     - [Sew in the threads you have](user/how-to/sew-in-your-threads.md)
     - [Put 2 designs in one file](user/how-to/join-designs.md)
+    - [Make one file for each name](user/how-to/one-file-for-each-name.md)
     - [Embroider a VectorCraft design](user/how-to/embroider-a-vectorcraft-design.md)
     - [Open a design you bought](user/how-to/open-a-design-you-bought.md)
     - [Watch a design sew](user/how-to/watch-a-design-sew.md)

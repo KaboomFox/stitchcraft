@@ -74,6 +74,9 @@ pub enum Command {
     /// Join 2 machine files (PES, PEC, DST, JEF, EXP or VP3) into one, such as a picture and a name, or a design you bought and a
     /// date. The second lies below the first, on another side of it or where you say. No stitch of either changes.
     Join(JoinArgs),
+    /// Make one machine file for each name of a list, such as the shirts of a team: the name alone, with a design you have, or as a
+    /// patch. Each is what `stitch lettering` and `stitch join` make. Nothing is written until every name fits the hoop.
+    Names(NamesArgs),
     /// List the built-in machine profiles.
     Profiles(ReportArgs),
     /// Write a machine's threads as a GIMP palette (.gpl), which VectorCraft loads as a swatch library, so
@@ -1008,6 +1011,67 @@ pub struct JoinArgs {
     pub report: ReportArgs,
 }
 
+/// `stitch names`.
+#[derive(Debug, Args)]
+pub struct NamesArgs {
+    /// The names. A backslash and n (`\n`) in one ends a line. A name given twice is made once.
+    #[arg(value_name = "NAME", required_unless_present = "list")]
+    pub names: Vec<String>,
+    /// A text file with more names, one on each line.
+    #[arg(long, value_name = "FILE")]
+    pub list: Option<PathBuf>,
+    /// The font, as `stitch lettering --font` takes it.
+    #[arg(long, value_name = "FONT")]
+    pub font: PathBuf,
+    /// The folder the files go in, each called what its name is. It is made when there is none.
+    #[arg(long, value_name = "DIR")]
+    pub folder: PathBuf,
+    /// The capitals' height in millimetres, as `stitch lettering --height` takes it.
+    #[arg(long, value_name = "MM", value_parser = number)]
+    pub height: Option<f64>,
+    /// Set a name smaller that the hoop doesn't hold, with the design and the border that go with it. The others keep their size,
+    /// and the report says which are smaller.
+    #[arg(long)]
+    pub fit: bool,
+    /// A design that goes with every name: a machine file, as `stitch join` takes its first.
+    #[arg(long, value_name = "FILE")]
+    pub design: Option<PathBuf>,
+    /// The side of the design that the name lies on, as `stitch join --place` takes it.
+    #[arg(long, value_enum, default_value_t = Side::Below, requires = "design")]
+    pub place: Side,
+    /// How far the name lies from the design, in millimetres.
+    #[arg(long, value_name = "MM", default_value_t = 5.0, value_parser = crate::join::distance, allow_negative_numbers = true, requires = "design")]
+    pub gap: f64,
+    /// Where the name lies, in place of --place and --gap, as `stitch join --at` takes it.
+    #[arg(long, value_name = "X,Y", value_parser = crate::join::at, allow_hyphen_values = true, conflicts_with_all = ["place", "gap"], requires = "design")]
+    pub at: Option<[f64; 2]>,
+    /// Turn each design in the hoop, for a machine that doesn't: 90 to the right, -90 to the left, 180, or 0 for none.
+    #[arg(long, value_name = "DEGREES", value_parser = crate::resize::turn, allow_negative_numbers = true)]
+    pub turn: Option<Turn>,
+    /// Sew the names in another thread, as `stitch lettering --thread` takes it: 1=Red sews them in red.
+    #[arg(long, value_name = "FROM=TO", value_parser = crate::rethread::checked)]
+    pub thread: Vec<String>,
+    /// Sew the design in another thread, as `stitch join --thread` does: N=THREAD, the thread's place in the design's own list.
+    #[arg(long, value_name = "FROM=TO", value_parser = crate::rethread::checked, requires = "design")]
+    pub design_thread: Vec<String>,
+    /// Make each a patch, with a satin border, as `stitch plan --patch` takes it.
+    #[arg(long, value_name = "SHAPE", value_parser = crate::patch::checked)]
+    pub patch: Option<String>,
+    /// The machine that sews them (see `stitch profiles`), whose hoop has to hold each; by default the reference machine, which
+    /// `stitch profiles` lists first.
+    #[arg(long, short)]
+    pub profile: Option<String>,
+    /// The file format; by default the one the machine reads.
+    #[arg(long, value_enum)]
+    pub format: Option<Format>,
+    /// Also draw one picture of all of them, beside each other (PNG).
+    #[arg(long)]
+    pub preview: Option<PathBuf>,
+    /// The report.
+    #[command(flatten)]
+    pub report: ReportArgs,
+}
+
 /// A side of a design that another lies on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
 pub enum Side {
@@ -1021,6 +1085,13 @@ pub enum Side {
     Right,
     /// On it, middle on middle.
     On,
+}
+
+impl Side {
+    /// The side as an option names it.
+    pub fn word(self) -> String {
+        self.to_possible_value().map(|value| value.get_name().to_string()).unwrap_or_default()
+    }
 }
 
 /// File formats on the command line.

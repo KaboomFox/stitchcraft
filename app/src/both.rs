@@ -90,6 +90,8 @@ pub struct Both {
     pub picture: Sewn,
     /// The name alone.
     pub name: Sewn,
+    /// The threads the picture sews in here, one for each place in its file's list.
+    pub threads: Vec<String>,
     /// The pictures of the 2, each in the threads it sews in here.
     pub shown: [Picture; 2],
     /// Where the middle of the name is, from the middle of the picture.
@@ -249,7 +251,8 @@ impl Programs {
             changes => self.coloured(part.clone(), machine, changes).map(|part| part.picture),
         };
         let shown = [shown(&picture, &beside.changes)?, shown(&sewn, &of_name)?];
-        Ok(Both { joined, shown, picture, name: sewn, at, thread: own, size, border: beside.border, made_smaller, thick })
+        let threads = threads_of(&picture, |thread| as_asked(after(thread, &beside.changes))).collect();
+        Ok(Both { joined, threads, shown, picture, name: sewn, at, thread: own, size, border: beside.border, made_smaller, thick })
     }
 
     /// The files of a picture and a name as `stitch join` makes one of them, the name's middle `at` from the picture's, in `threads`, one for

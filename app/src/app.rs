@@ -7,6 +7,7 @@
 //! **Why the work runs beside the window.** Tracing a photo takes up to a minute. [`App::start`] gives it to a thread, and the window
 //! says what is going on until the answer comes.
 
+mod list;
 mod made;
 mod names;
 mod sewing;
@@ -56,6 +57,8 @@ pub enum View {
     Made,
     /// Which words, in which letters?
     Names,
+    /// Which other names, for a design that has one?
+    List,
     /// The design as it sews.
     Look,
     /// It is saved, and what to do at the machine.
@@ -68,6 +71,8 @@ pub struct Ask {
     pub open: Box<dyn Fn() -> Option<PathBuf>>,
     /// Where to save a file of this name.
     pub save: Box<dyn Fn(&str) -> Option<PathBuf>>,
+    /// The folder to save several files in.
+    pub folder: Box<dyn Fn() -> Option<PathBuf>>,
     /// Opens a page in the browser, and says whether it could be asked to.
     pub show: Box<dyn Fn(&Path) -> std::io::Result<()>>,
 }
@@ -214,6 +219,8 @@ pub struct App {
     /// [`OURS`] as they sew, and then a name.
     gallery: Gallery,
     typed: names::Typed,
+    /// The names of a list.
+    list: list::List,
     /// What is typed in each lettering.
     lettered: Gallery,
     bigger: bool,
@@ -258,6 +265,7 @@ impl App {
             ours: unpack(),
             gallery: Gallery::default(),
             typed: names::Typed::default(),
+            list: list::List::default(),
             lettered: Gallery::default(),
             bigger: false,
             shown: Shown::CloseUp,
@@ -282,7 +290,12 @@ impl App {
 
     /// Whether an answer is still to come, or a picture of the gallery.
     pub fn is_working(&self) -> bool {
-        self.work.is_some() || self.gallery.coming.is_some() || self.lettered.coming.is_some() || self.typed.changed.is_some() || self.is_threading()
+        self.work.is_some()
+            || self.gallery.coming.is_some()
+            || self.lettered.coming.is_some()
+            || self.typed.changed.is_some()
+            || self.list.is_working()
+            || self.is_threading()
     }
 
     /// Runs `work` on a thread, and draws the window again when it answers.
@@ -505,6 +518,10 @@ impl App {
 
     /// Goes back to choosing a design, or to the letterings when the design is words that aren't saved yet.
     pub fn back(&mut self, ctx: &egui::Context) {
+        if self.view == View::List {
+            (self.list, self.view) = (list::List::default(), View::Look);
+            return;
+        }
         // A name that goes with a picture is typed again, and from there the way leads to the picture alone.
         if self.view == View::Look && self.together.is_some() {
             self.take_name_off(ctx);
@@ -538,6 +555,7 @@ impl App {
         self.gallery.hang(ui.ctx());
         self.hang_works(ui.ctx());
         self.lettered.hang(ui.ctx());
+        self.hear_list(ui.ctx());
         ui.ctx().set_zoom_factor(if self.bigger { BIGGER } else { 1.0 });
         if matches!(self.view, View::Look | View::Saved) {
             let side = egui::Frame::new().fill(Color32::WHITE).inner_margin(28);
@@ -555,6 +573,7 @@ impl App {
                 View::Start => self.page(ui, App::designs),
                 View::Made => self.page(ui, App::made_before),
                 View::Names => self.page(ui, App::names),
+                View::List => self.page(ui, App::names_of_a_list),
                 View::Look | View::Saved => self.stage(ui),
             }
         });
@@ -571,7 +590,7 @@ impl App {
         egui::Frame::new().inner_margin(egui::Margin::symmetric(44, 28)).show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.set_height(48.0);
-                if matches!(self.view, View::Names | View::Made) && ui.add(plain_button("Back").min_size(vec2(90.0, 48.0))).clicked() {
+                if matches!(self.view, View::Names | View::List | View::Made) && ui.add(plain_button("Back").min_size(vec2(90.0, 48.0))).clicked() {
                     self.back(ui.ctx());
                 }
                 ui.label(bold("StitchCraft", 24.0).color(BLUE));
@@ -960,6 +979,9 @@ impl App {
             wide(left, plain_button("Turn"), 48.0).clicked()
         });
         self.border_line(ui);
+        if matches!(self.design, Some(Design::Words(..))) {
+            self.list_line(ui);
+        }
         if add {
             self.add_name(ui.ctx());
         } else if turn {
@@ -1212,6 +1234,9 @@ impl App {
                 "Type the name that goes with your picture. The pictures show it sewn in 8 kinds of letters. Press the one you like."
             }
             View::Names => "Type a name or a few words. The pictures show them sewn in 8 kinds of letters. Press the one you like.",
+            View::List => {
+                "Type the other names under each other, one on each line. The picture shows all of them sewn. The button saves a file for each name."
+            }
             View::Look if self.together.is_some() => {
                 "Press Above, On it or Below, or drag the name with the mouse. With − and + you change the size of the name or the picture. When you like it, put your USB stick in the computer and press \"Save to USB stick\"."
             }
@@ -1492,8 +1517,13 @@ mod tests {
 
     /// The app with a machine to choose, whose programs aren't there and whose files go to `folder`.
     pub(super) fn app(folder: &Path) -> Harness<'static, App> {
-        let (open, save) = (folder.join("My cat.png"), folder.join("My cat"));
-        let ask = Ask { open: Box::new(move || Some(open.clone())), save: Box::new(move |_| Some(save.clone())), show: Box::new(|_| Ok(())) };
+        let (open, save, all) = (folder.join("My cat.png"), folder.join("My cat"), folder.to_path_buf());
+        let ask = Ask {
+            open: Box::new(move || Some(open.clone())),
+            save: Box::new(move |_| Some(save.clone())),
+            folder: Box::new(move || Some(all.clone())),
+            show: Box::new(|_| Ok(())),
+        };
         let programs = Programs { stitch: "no/such/program".into(), vectorcraft: "none".into(), fonts: "none".into() };
         let mut app = App::new(&egui::Context::default(), programs, ask, None);
         (app.machines, app.maker, app.work) = (vec![machine()], Some("Works".into()), None);

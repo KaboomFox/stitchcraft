@@ -1892,3 +1892,9 @@ file = "apps/stitchcraft-cli/src/photo/patch/threads.rs"
 mutant = "replace < with <= in is_lit"
 line = "|| (shade && wide <= ALL_STRIPS && miss < SHADE && (LIGHTS[0]..1.0).contains(&by))"
 why = "a darker colour is missed by its change of light too, a computed number that never brings it to exactly the bound"
+
+[[equivalent]]
+file = "apps/stitchcraft-cli/src/commands/names.rs"
+mutant = "replace < with <= in Work<'_>::made"
+line = "let Some(set) = set.filter(|set| self.args.fit && too_large && *set < smallest) else { break };"
+why = "letters as large as the last ones are too large again, until the tries are over and the same is said"

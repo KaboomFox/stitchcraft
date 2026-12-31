@@ -273,13 +273,14 @@ fn called(tool: &Tool, arguments: &Value, reach: &Reach) -> Value {
         Err(Refused(why)) => return refused(&why),
     };
     let outcome = super::bug_report::guarded(&call.command, || super::run(&call.command));
+    let report: Option<Value> = call.report().and_then(|bytes| serde_json::from_slice(&bytes).ok());
     if outcome.status == Status::Done {
         reach.keep(&call.written);
+        reach.keep(&named_files(report.as_ref()));
     }
     // The line that names the report is of a file that goes with the call.
     let printed = outcome.stdout.split_inclusive('\n').filter(|line| !line.starts_with("  report    ")).collect::<String>();
     let mut content = vec![text(&(printed + &outcome.stderr))];
-    let report: Option<Value> = call.report().and_then(|bytes| serde_json::from_slice(&bytes).ok());
     if outcome.status == Status::Done
         && let Some(png) = call.picture.as_deref().and_then(|file| drawn(file, report.as_ref()))
     {
@@ -290,6 +291,12 @@ fn called(tool: &Tool, arguments: &Value, reach: &Reach) -> Value {
         result["structuredContent"] = report;
     }
     result
+}
+
+/// The files that `stitch names` says in its `report` that it wrote into the folder it was given.
+fn named_files(report: Option<&Value>) -> Vec<PathBuf> {
+    let names = report.and_then(|report| report["names"].as_array()).map(Vec::as_slice).unwrap_or_default();
+    names.iter().filter_map(|name| name["file"]["path"].as_str()).map(PathBuf::from).collect()
 }
 
 /// The picture of `file`: the PNG itself, or how a machine file sews on the machine its `report` names.

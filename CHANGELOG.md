@@ -20,6 +20,8 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M17.12: `stitch names` makes a machine file for each name of a list, alone, with a design or as a patch (`REQ-CLI-079`, `REQ-CLI-080`). It writes nothing until
+  each of them fits the hoop, and `--fit` sets a name smaller that is too long. An agent has it as the tool `names`, and the simple app as **More names like this**.
 - M16.8: `stitch` and the simple app take the HEIC files that an iPhone saves (`REQ-CLI-078`). macOS and Windows open them for `stitch`. A computer that
   can't says so, and what to do on the phone.
 - M16.14: the simple app keeps what a person saves, and shows it on its first page under **Made before**. A press opens it as it was, to change it or to save it again.

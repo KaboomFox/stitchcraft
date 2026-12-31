@@ -119,6 +119,29 @@ pub fn placed(first: &StitchPlan, added: StitchPlan, place: Place) -> StitchPlan
     moved(added, [there.center().x() + x - here.center().x(), there.center().y() + y - here.center().y()])
 }
 
+/// How far designs lie from each other in [`beside_each_other`], in millimetres.
+const APART: f64 = 8.0;
+
+/// `plans` in rows, to look at them together: as many in a row as makes the whole about as wide as it is tall, and never one that is sewn.
+pub fn beside_each_other(plans: Vec<StitchPlan>) -> StitchPlan {
+    let boxes: Vec<Rect> = plans.iter().filter_map(sewn_box).collect();
+    let across = boxes.iter().map(|sewn| sewn.width() + APART).fold(APART, f64::max);
+    let area: f64 = boxes.iter().map(|sewn| (sewn.width() + APART) * (sewn.height() + APART)).sum();
+    let widest = area.sqrt().max(across);
+    let (mut x, mut y, mut tall) = (0.0, 0.0, 0.0_f64);
+    let mut blocks = Vec::new();
+    for plan in plans {
+        let Some(sewn) = sewn_box(&plan) else { continue };
+        // The first of a row always fits: a row is as wide as the widest of them, and what lies between 2.
+        if x + sewn.width() > widest {
+            (x, y, tall) = (0.0, y + tall + APART, 0.0);
+        }
+        blocks.extend(moved(plan, [x - sewn.min().x(), y - sewn.min().y()]).blocks);
+        (x, tall) = (x + sewn.width() + APART, tall.max(sewn.height()));
+    }
+    StitchPlan { blocks, elements: Vec::new() }
+}
+
 /// The threads of `plan`, whose file names none, numbered on after `count` others, as a reader numbers them from 1. Without that the
 /// first thread of one such file would pass for the first of the other.
 pub fn numbered_on(mut plan: StitchPlan, count: usize) -> StitchPlan {

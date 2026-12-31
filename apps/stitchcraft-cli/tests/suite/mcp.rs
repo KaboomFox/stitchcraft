@@ -149,6 +149,7 @@ fn req_cli_053_each_command_is_a_tool_with_its_own_arguments() {
             "preview",
             "convert",
             "join",
+            "names",
             "profiles",
             "palette",
             "cutout",
@@ -186,6 +187,33 @@ fn req_cli_069_an_agent_joins_a_design_it_may_only_read_with_one_it_made() {
     let (one, both) = (report("in/sheet.pes"), &joined["structuredContent"]);
     assert_eq!(both["stitches"].as_u64(), one["stitches"].as_u64().map(|stitches| 2 * stitches));
     assert!(picture(&joined).is_some_and(|image| image.starts_with(PNG)), "the agent sees what comes out");
+}
+
+/// A font of one letter, an `a` that is a line, as a folder of Ink/Stitch's font format.
+const LETTER: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" width="100mm" height="100mm" viewBox="0 0 100 100"><sodipodi:namedview id="base"><sodipodi:guide position="0,30" orientation="0,1" inkscape:label="baseline"/></sodipodi:namedview><g inkscape:groupmode="layer" inkscape:label="GlyphLayer-a"><path id="pa" d="M 0,60 L 4,70" style="fill:none;stroke:#000000;stroke-width:0.4"/></g></svg>"##;
+
+#[test]
+fn req_cli_079_an_agent_makes_a_file_for_each_name_sees_them_all_and_reads_each_back() {
+    let dir = folders("names");
+    std::fs::create_dir(dir.join("in/font")).unwrap();
+    std::fs::write(dir.join("in/font/font.json"), r#"{"name": "Test", "size": 10, "min_scale": 0.5, "max_scale": 4}"#).unwrap();
+    std::fs::write(dir.join("in/font/ltr.svg"), LETTER).unwrap();
+    std::fs::write(dir.join("in/team.txt"), "aa\naaa\n").unwrap();
+    let asked = json!({ "names": ["a"], "list": "in/team.txt", "font": "in/font", "folder": "out/team", "preview": "out/team.png" });
+    let one = ("tools/call", json!({ "name": "inspect", "arguments": { "file": "out/team/aaa.pes" } }));
+    let answers = ask(&dir, &[("tools/call", json!({ "name": "names", "arguments": asked })), one]);
+    let [made, read] = [0, 1].map(|place| answers[place]["result"].clone());
+    assert_eq!((&made["isError"], &read["isError"]), (&json!(false), &json!(false)), "{made} {read}");
+    assert_eq!(made["structuredContent"]["names"].as_array().unwrap().len(), 3);
+    assert!(picture(&made).is_some_and(|image| image.starts_with(PNG)), "the agent sees them all");
+    // A list is read where files are read, and the folder lies where they are written.
+    std::fs::write(dir.join("private.txt"), "a").unwrap();
+    for (key, path) in [("list", "private.txt"), ("folder", "in/team")] {
+        let mut asked = json!({ "names": ["a"], "font": "in/font", "folder": "out/team" });
+        asked[key] = json!(path);
+        let refused = call(&dir, "names", &asked);
+        assert!(refused["isError"] == true && said(&refused).contains(&format!("`{key}`: this server may")), "{refused}");
+    }
 }
 
 #[test]
