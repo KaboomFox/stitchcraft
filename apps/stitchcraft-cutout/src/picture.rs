@@ -1,9 +1,10 @@
-//! The picture the cut-out works on, decoded as its file stores the pixels.
+//! The picture the cut-out works on, decoded as a person sees it.
 //!
 //! **Decoded as VectorCraft decodes it.** The `image` crate decodes a PNG or JPEG file by what its bytes
-//! say it is, whatever its extension, as VectorCraft's `file.place` does. An orientation its metadata
-//! gives is not applied, so the marks a user gives are in the pixels as the file stores them, and the
-//! cut-out, placed by VectorCraft, lies as the picture would.
+//! say it is, whatever its extension, as VectorCraft's `file.place` does.
+//!
+//! **Upright.** A phone held upright stores its photo on its side, with an orientation in the metadata that says how to turn it. An image
+//! viewer turns it, and so does VectorCraft. It is turned here too (`REQ-CLI-077`), and the marks a user gives are in the pixels they see.
 //!
 //! **Bounded.** A picture is at most [`MAX_SIDE`] px on a side and [`MAX_PIXELS`] in all, and the decoder may
 //! allocate no more than [`MAX_ALLOC`], so a small file that claims a huge picture can't exhaust memory. The
@@ -13,7 +14,8 @@
 use std::io::Cursor;
 
 use image::codecs::png::PngEncoder;
-use image::{ImageEncoder as _, ImageReader, Limits};
+use image::metadata::Orientation;
+use image::{DynamicImage, ImageDecoder as _, ImageEncoder as _, ImageReader, Limits};
 use stitchcraft_core::{Code, Diagnostic, Fix};
 
 use crate::work::Work;
@@ -34,8 +36,8 @@ pub struct Picture {
 }
 
 impl Picture {
-    /// The picture in the file `bytes`, a PNG or JPEG file by what its bytes say, decoded as it stores the
-    /// pixels; `SC-E1203` when it can't be read, or is larger than the cut-out takes.
+    /// The picture in the file `bytes`, a PNG or JPEG file by what its bytes say, turned as its metadata
+    /// says; `SC-E1203` when it can't be read, or is larger than the cut-out takes.
     pub fn decode(bytes: &[u8], work: &mut Work) -> Result<Picture, Diagnostic> {
         let reader = || ImageReader::new(Cursor::new(bytes)).with_guessed_format().map_err(|e| unreadable(&e.to_string()));
         // Its size, from its header, before any pixel is decoded.
@@ -50,7 +52,11 @@ impl Picture {
         limits.max_image_height = Some(MAX_SIDE);
         limits.max_alloc = Some(MAX_ALLOC);
         decoding.limits(limits);
-        let decoded = decoding.decode().map_err(|e| unreadable(&e.to_string()))?;
+        let mut decoder = decoding.into_decoder().map_err(|e| unreadable(&e.to_string()))?;
+        // Metadata that doesn't read says nothing of how the picture lies, and an image viewer shows such a picture as it is stored.
+        let orientation = decoder.orientation().unwrap_or(Orientation::NoTransforms);
+        let mut decoded = DynamicImage::from_decoder(decoder).map_err(|e| unreadable(&e.to_string()))?;
+        decoded.apply_orientation(orientation);
         work.charge(pixels)?;
         Picture::new(decoded.width(), decoded.height(), decoded.into_rgba8().into_raw())
     }
@@ -121,7 +127,7 @@ mod tests {
     }
 
     #[test]
-    fn a_picture_is_decoded_as_its_file_stores_the_pixels_whatever_it_is_named() {
+    fn a_picture_is_decoded_by_what_its_bytes_say_and_charged_for_its_pixels() {
         let mut work = Work::new(Budget::DEFAULT);
         let picture = Picture::decode(&png(3, 2, [10, 20, 30, 40]), &mut work).unwrap();
         assert_eq!((picture.width(), picture.height(), picture.pixels()), (3, 2, 6));
@@ -131,6 +137,46 @@ mod tests {
         let mut small = Work::new(Budget { max_work: 5, ..Budget::DEFAULT });
         assert_eq!(Picture::decode(&png(3, 2, [0; 4]), &mut small).unwrap_err().code, stitchcraft_core::Code::BudgetExhausted);
         assert_eq!(picture.view().unwrap().dimensions(), (3, 2));
+    }
+
+    /// The metadata of a picture whose orientation is `value`, 1 to 8, as a camera writes it.
+    fn metadata(value: u8) -> Vec<u8> {
+        // A TIFF header, and one directory of one entry: the tag 0x0112, a short.
+        let mut exif = b"MM\0\x2a\0\0\0\x08\0\x01\x01\x12\0\x03\0\0\0\x01\0".to_vec();
+        exif.extend([value, 0, 0, 0, 0, 0, 0]);
+        exif
+    }
+
+    #[test]
+    fn req_cli_077_a_picture_is_upright_however_the_camera_was_held() {
+        // Seen upright, 3 px across and 2 down: 1 2 3 over 4 5 6. What each orientation has the file store for it, row by row.
+        let stored: [(u8, u32, [u8; 6]); 8] = [
+            (1, 3, [1, 2, 3, 4, 5, 6]),
+            (2, 3, [3, 2, 1, 6, 5, 4]),
+            (3, 3, [6, 5, 4, 3, 2, 1]),
+            (4, 3, [4, 5, 6, 1, 2, 3]),
+            (5, 2, [1, 4, 2, 5, 3, 6]),
+            (6, 2, [3, 6, 2, 5, 1, 4]),
+            (7, 2, [6, 3, 5, 2, 4, 1]),
+            (8, 2, [4, 1, 5, 2, 6, 3]),
+        ];
+        for (orientation, width, pixels) in stored {
+            let rgba: Vec<u8> = pixels.iter().flat_map(|pixel| [*pixel, 0, 0, 255]).collect();
+            let mut file = Vec::new();
+            let mut encoder = PngEncoder::new(&mut file);
+            encoder.set_exif_metadata(metadata(orientation)).unwrap();
+            encoder.write_image(&rgba, width, 6 / width, image::ExtendedColorType::Rgba8).unwrap();
+            let seen = Picture::decode(&file, &mut Work::new(Budget::DEFAULT)).unwrap();
+            let red: Vec<u8> = seen.rgba().iter().copied().step_by(4).collect();
+            assert_eq!((seen.width(), seen.height(), red), (3, 2, vec![1, 2, 3, 4, 5, 6]), "orientation {orientation}");
+        }
+        // A phone's JPEG file says it the same way.
+        let mut file = Vec::new();
+        let mut encoder = image::codecs::jpeg::JpegEncoder::new(&mut file);
+        encoder.set_exif_metadata(metadata(6)).unwrap();
+        encoder.write_image(&[128; 40 * 20 * 3], 40, 20, image::ExtendedColorType::Rgb8).unwrap();
+        let seen = Picture::decode(&file, &mut Work::new(Budget::DEFAULT)).unwrap();
+        assert_eq!((seen.width(), seen.height()), (20, 40));
     }
 
     #[test]

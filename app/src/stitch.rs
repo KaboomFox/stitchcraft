@@ -461,7 +461,7 @@ pub enum Kind {
 pub fn kind(design: &Path) -> Kind {
     let extension = design.extension().and_then(OsStr::to_str).unwrap_or_default().to_ascii_lowercase();
     match extension.as_str() {
-        "png" | "jpg" | "jpeg" => Kind::Picture,
+        "png" | "jpg" | "jpeg" | "heic" | "heif" => Kind::Picture,
         "pes" | "pec" | "dst" | "jef" | "exp" | "vp3" => Kind::Finished,
         "xxx" | "hus" | "vip" | "sew" | "u01" | "art" | "emb" => Kind::Unread,
         _ => Kind::Drawing,
@@ -469,7 +469,7 @@ pub fn kind(design: &Path) -> Kind {
 }
 
 /// The endings of the files a person can open.
-pub const OPENED: [&str; 10] = ["png", "jpg", "jpeg", "svg", "pes", "pec", "dst", "jef", "exp", "vp3"];
+pub const OPENED: [&str; 12] = ["png", "jpg", "jpeg", "heic", "heif", "svg", "pes", "pec", "dst", "jef", "exp", "vp3"];
 
 /// Whether `design` is a picture, which is traced.
 pub fn is_picture(design: &Path) -> bool {
@@ -706,6 +706,7 @@ impl Trouble {
         let plain = match code {
             TOO_LARGE => "This design is too big for your hoop. Choose a bigger hoop.",
             "SC-E0815" => "A part of StitchCraft is missing, so pictures can't be opened. Please install StitchCraft again.",
+            "SC-E0828" => "This computer can't open iPhone photos. On the phone, mail the photo to yourself, save it from the mail and open that.",
             "SC-E0816" => "StitchCraft couldn't turn this picture into shapes. Try another picture: large, clear shapes work best.",
             _ => UNOPENED,
         };
@@ -880,7 +881,12 @@ mod tests {
 
     #[test]
     fn a_picture_is_told_by_its_extension() {
-        assert!(is_picture(Path::new("a.JPG")) && is_picture(Path::new("b.png")) && !is_picture(Path::new("c.svg")));
+        assert!(
+            is_picture(Path::new("a.JPG"))
+                && is_picture(Path::new("IMG_1.HEIC"))
+                && is_picture(Path::new("b.png"))
+                && !is_picture(Path::new("c.svg"))
+        );
     }
 
     #[test]

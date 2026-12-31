@@ -111,7 +111,7 @@ pub enum Fitting {
 }
 
 /// The extensions of the pictures `stitch plan` traces, in any case.
-pub const EXTENSIONS: &[&str] = &["png", "jpg", "jpeg"];
+pub const EXTENSIONS: &[&str] = &["png", "jpg", "jpeg", crate::phone::EXTENSIONS[0], crate::phone::EXTENSIONS[1]];
 /// How many colours Image Trace keeps of a flat drawing when `--colours` doesn't say: its own default. A photo
 /// gets [`crate::photo::COLOURS`].
 pub const COLOURS: u32 = 6;
@@ -606,7 +606,7 @@ pub fn threads_shared(first: usize, now: usize, taken: &[Taken]) -> Diagnostic {
 fn not_read(why: &str) -> Diagnostic {
     let message = format!("The picture's colours could not be read, so it was traced in the machine's threads, as a flat drawing is: {why}");
     Diagnostic::new(Code::PhotoNotRead, message)
-        .with_fix(Fix::Hint("Nothing to do for a flat drawing. For a photo, give a PNG or JPEG file of at most 50 megapixels.".to_string()))
+        .with_fix(Fix::Hint("Nothing to do for a flat drawing. For a photo, give a PNG, JPEG or HEIC file of at most 50 megapixels.".to_string()))
 }
 
 /// The flat drawing `bytes`, whose colours are `drawn`, traced in exactly those, as it is or without its grain and with its rims painted
@@ -789,7 +789,7 @@ fn failed(name: &str, why: &str) -> Diagnostic {
 
 /// What a program said on standard error, `stderr`: its last lines, as many as [`SAID_LINES`] and
 /// [`SAID_CHARS`] keep, escaped; or nothing.
-fn said(stderr: &[u8]) -> Option<String> {
+pub(crate) fn said(stderr: &[u8]) -> Option<String> {
     let text = String::from_utf8_lossy(stderr);
     let lines: Vec<&str> = text.lines().map(str::trim).filter(|line| !line.is_empty()).collect();
     let last = lines.get(lines.len().saturating_sub(SAID_LINES)..).unwrap_or_default();

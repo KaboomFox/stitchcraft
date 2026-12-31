@@ -151,6 +151,7 @@ pub stitchcraft_core::diag::Code::ParamRenamed
 pub stitchcraft_core::diag::Code::ParamUnknown
 pub stitchcraft_core::diag::Code::PatchCutOut
 pub stitchcraft_core::diag::Code::PatchLaid
+pub stitchcraft_core::diag::Code::PhonePhotoUnopened
 pub stitchcraft_core::diag::Code::PhotoLaid
 pub stitchcraft_core::diag::Code::PhotoLaidAgain
 pub stitchcraft_core::diag::Code::PhotoLaidCoarser
@@ -505,6 +506,7 @@ pub stitchcraft_core::Code::ParamRenamed
 pub stitchcraft_core::Code::ParamUnknown
 pub stitchcraft_core::Code::PatchCutOut
 pub stitchcraft_core::Code::PatchLaid
+pub stitchcraft_core::Code::PhonePhotoUnopened
 pub stitchcraft_core::Code::PhotoLaid
 pub stitchcraft_core::Code::PhotoLaidAgain
 pub stitchcraft_core::Code::PhotoLaidCoarser

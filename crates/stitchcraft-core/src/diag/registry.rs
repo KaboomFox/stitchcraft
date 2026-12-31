@@ -899,6 +899,13 @@ macro_rules! codes {
         /// Select the shapes that make the patch. Make text into paths with Type › Create Outlines and a picture with Image Trace first.
         VcPatchNotDrawn = "SC-E0827", Error, "VectorCraft patch border not drawn";
 
+        /// An iPhone saves its photos as HEIC files. `stitch plan`, `stitch expand` and `stitch cutout` have the computer open one: macOS can, and Windows can
+        /// where its HEIC extensions are installed. This computer couldn't. Nothing was written but the report.
+        ///
+        /// The message ends with why. Mail the photo to yourself from the phone, which sends a JPEG file. For the photos to come, choose Settings, Camera,
+        /// Formats, Most Compatible on the phone.
+        PhonePhotoUnopened = "SC-E0828", Error, "HEIC photo not opened on this computer";
+
         /// StitchCraft Tartan, a filter in VectorCraft, sets the sett of the selected paths' tartan fills from a code: a palette code, a
         /// threadcount of colour letters, or the threadcount the Scottish Register of Tartans' search gives. A path takes the sett when its own
         /// first StitchCraft effect is the fill effect, or when it has none, and the filter then gives it the fill effect. It changed nothing:

@@ -20,6 +20,8 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M16.8: `stitch` and the simple app take the HEIC files that an iPhone saves (`REQ-CLI-078`). macOS and Windows open them for `stitch`. A computer that
+  can't says so, and what to do on the phone.
 - M16.14: the simple app keeps what a person saves, and shows it on its first page under **Made before**. A press opens it as it was, to change it or to save it again.
 - M17.9: a border makes a design a patch (`REQ-PATCH-001`, `REQ-PATCH-002`). `stitch plan --patch` has it follow the design or go round it as a circle
   or a rectangle (`REQ-CLI-074`). `stitch convert --patch` and `stitch join --patch` put it round a finished file, such as a picture with a name (`REQ-CLI-075`). In VectorCraft the new filter **StitchCraft Patch Border** draws it round the selection (`REQ-VC-046`). The
@@ -3416,6 +3418,8 @@ What a user can do with this version, before its first release. The entries belo
   scans every text file, documents included.
 
 ### Fixed
+- A photo that a phone took upright sews upright (`REQ-CLI-077`). A phone stores it on its side with a note that says how to turn it, and `stitch` didn't
+  read that note for a photo or a cut-out.
 - The compatibility gate builds its contract tests with the crates VectorCraft patches, as VectorCraft does
   ([compatibility gate](docs/src/design/compatibility-gate.md)). VectorCraft's `main` from 2026-12-26 on does not
   build without them, so the daily run failed there. The tests also fit the form in which VectorCraft's `main`

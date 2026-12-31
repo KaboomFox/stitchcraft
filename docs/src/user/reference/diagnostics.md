@@ -107,6 +107,7 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-E0819`](#sc-e0819) | Error | More than one origin or stop position |
 | [`SC-E0820`](#sc-e0820) | Error | VectorCraft selection not routed |
 | [`SC-E0827`](#sc-e0827) | Error | VectorCraft patch border not drawn |
+| [`SC-E0828`](#sc-e0828) | Error | HEIC photo not opened on this computer |
 | [`SC-E0821`](#sc-e0821) | Error | VectorCraft tartan's sett not set |
 | [`SC-E0824`](#sc-e0824) | Error | Hoop of another machine |
 | [`SC-W0804`](#sc-w0804) | Warning | Element geometry invalid or out of range |
@@ -1391,6 +1392,16 @@ StitchCraft Patch Border, a filter in VectorCraft, draws a satin border round th
 that it can go round. VectorCraft gives a filter the selected paths, and no text and no picture.
 
 Select the shapes that make the patch. Make text into paths with Type › Create Outlines and a picture with Image Trace first.
+
+## SC-E0828
+
+**Error** — HEIC photo not opened on this computer
+
+An iPhone saves its photos as HEIC files. `stitch plan`, `stitch expand` and `stitch cutout` have the computer open one: macOS can, and Windows can
+where its HEIC extensions are installed. This computer couldn't. Nothing was written but the report.
+
+The message ends with why. Mail the photo to yourself from the phone, which sends a JPEG file. For the photos to come, choose Settings, Camera,
+Formats, Most Compatible on the phone.
 
 ## SC-E0821
 
