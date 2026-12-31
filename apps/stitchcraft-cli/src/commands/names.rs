@@ -12,7 +12,7 @@
 //! letters are set a little smaller each time ([`STEP`]) until the hoop holds the whole, or the font sews no smaller.
 //!
 //! **Patches alike.** A circle goes round its own name, so the badges of a team would each have a size of their own. Once all are made, the
-//! smaller ones get their border again, as large as the largest ([`Work::alike`]).
+//! smaller ones get their border again, as large as the largest (`Work::alike`).
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
