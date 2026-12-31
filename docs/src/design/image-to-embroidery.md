@@ -8655,6 +8655,8 @@ all its colours stay:
 - **The row is looked for.** Of the photo's own row each way to leave turns out is tried. From each of the 20 cheapest the
   search goes to the cheapest row that swaps 2 turns or changes one, again and again until none is cheaper. A row of more
   than 14 turns isn't looked at.
+- **All of them together cost no more than 5 for each mm² of the photo** (M13.159). Dearer than that they are what the photo shows, and it is
+  laid again.
 
 The new threads are written into the traced document (`stitchcraft_vectorcraft::recoloured`), which is planned again.
 It is kept when it sews in 9 changes or fewer, and `SC-I1212` says how many areas changed. A design that sews too thick can
@@ -8689,12 +8691,27 @@ eye. It held back 20 to 50 % of a photo's areas, and 2 of the 17 no longer came 
 **Laid again over 9 thread changes** (`REQ-CLI-034`). Where no small areas bring a photo to 9 thread changes,
 `stitch plan` lays the photo again at twice each patch's price. What stands out keeps its first price, since
 dearer for all alike the photo lost an eye. If the design still has more than 9, the photo is laid in 7 colours at the
-first price, and since M13.158 then in 6 and in 5. A new design is kept only when it sews with fewer changes, and `SC-I1210` gives the count before and
+first price, and since M13.158 then in 6 and in 5. Since M13.159 the areas of each such design may take a neighbour's thread too. A new design is kept only when it sews with fewer changes, and `SC-I1210` gives the count before and
 after. Before M13.112 a photo over 9 was always laid again: of 93 photos 3 twice and 5 three times, and none ended over 9. With `--colours` a photo is laid once.
 
 Measured on 2026-12-30 on 103 photos with no setting: 2 were left over 9, both photos of a patch. The first took 10 changes and takes 9 in 6 colours,
 and its gold border gets a few brown patches. The second took 11 and takes 8 in 5 colours. There the light blue behind an eagle becomes the dark blue
 beside it, and the letters lose their ragged second brown. The other 101 sew the same file.
+
+**No large area in a wrong colour** (M13.159). The cheapest areas could be dear ones. In a city's seal, a drawing with too many shades to pass for one,
+the white inside the ring sewed black: 4,710 mm². Measured on 2026-12-30 on 138 pictures laid as photos, against M13.158. In 4 the areas came to 8.5 to 101 for each
+mm², and in the dearest of the others to 4.0. With the limit of 5, and the areas looked at after each laying, 6 pictures sew otherwise:
+
+| Picture | Before | Now |
+|---|---|---|
+| a city's seal | its white ground black | white, in 6 colours. The small star in its middle takes the olive round it |
+| a brigade's patch | its red ring and its red number black | red, in 7 colours |
+| a space mission's patch | half of a white planet grey | white, in 7 colours |
+| a fire department's patch | light blue rims and a ribbon white | light blue, in 6 colours. The green leaves are dark grey |
+| a patch with an eagle | 5 colours, its light blue gone | 8 colours, the light blue there |
+| a police patch | its letters in broken outlines | whole letters, in 6 colours |
+
+All 138 sew in 9 thread changes or fewer.
 
 A laying over 9 is planned no further than its order, but for the one that sews in the end. The colours and the look-alikes come from
 the photo alone. The next laying takes them from the one before.

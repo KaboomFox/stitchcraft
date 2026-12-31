@@ -967,6 +967,9 @@ fn req_cli_036_a_photo_over_9_thread_changes_keeps_its_colours_and_a_small_area_
     let (fills, traced, said) = plan("stacks", &["--colours", "8"]);
     assert!(fills.iter().zip(drawn).all(|(now, was)| (now - was).abs() < 0.1), "{fills:?}");
     assert_eq!((traced, said), (1, [false, false]));
+    // Laid again it is looked at again, and the area takes the thread of what it lies on there.
+    let (fills, traced, said) = plan("12 stacks", &[]);
+    assert_eq!((fills.len(), fills[2].round(), traced, said), (drawn.len(), 1.0, 2, [true, true]));
     // 12 threads can't sew in 10 turns, and those of 10 needn't change.
     let (fills, traced, said) = plan("12 10", &[]);
     assert_eq!((fills.len(), traced, said), (10, 2, [true, false]));

@@ -116,7 +116,8 @@ macro_rules! picture_codes {
         ///
         /// The message gives the thread changes at first and now, how many areas changed and how much they cover.
         /// `--traced` writes the document with their new threads. Where no such areas bring the photo to 9, it is laid
-        /// again more simply (SC-I1210). Give `--colours 8` to keep every area's own thread.
+        /// again more simply (SC-I1210), and so it is where they would change what the photo shows. Give `--colours 8`
+        /// to keep every area's own thread.
         PhotoThreadsShared = "SC-I1212", Info, "Small areas in a neighbour's thread for fewer thread changes";
 
         /// The picture is a flat drawing, such as a logo, and VectorCraft traced it in the colours it is drawn in, not in
