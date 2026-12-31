@@ -615,10 +615,11 @@ exporter reads every plug-in's in the document it is given, and a live effect is
 M6.11 makes a filter keep them (`REQ-VC-013`): *StitchCraft Design Settings*, in Object › Plug-ins
 (`<ns>.settings`, `apps/stitchcraft-vc-plugin/src/settings.rs`). Its dialog has the machine and its hoop, 2 menus
 (`REQ-VC-041`, `apps/stitchcraft-vc-plugin/src/machine.rs`), then each design setting as a length, and the turn on export, a choice of none,
-left and right, as Ink/Stitch's preferences offer it. The settings' names, labels and help come from
+left and right, as Ink/Stitch's preferences offer it. Last comes the [basting line](../user/how-to/hold-the-cloth.md), on or off (M16.11). The settings' names, labels and help come from
 `stitchcraft_engine::design::SETTINGS` and `Turn`, which the SVG adapter reads Ink/Stitch's settings with.
 The machine is StitchCraft's own, as Ink/Stitch's hoop is the page. On OK the filter keeps them all, the
-settings under Ink/Stitch's names, the turn in degrees, and the machine with its hoop as the id of their `profile`:
+settings under Ink/Stitch's names, the turn in degrees, and the machine with its hoop as the id of their `profile`. A design with a basting line has
+`"basting_line": true` beside them:
 
 ```json
 {"profile": "brother-pe800-5x7", "collapse_len_mm": 3, "min_stitch_len_mm": 0, "min_satin_stroke_width_mm": 1, "rotate_on_export": 90}
