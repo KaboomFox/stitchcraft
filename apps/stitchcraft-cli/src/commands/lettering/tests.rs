@@ -98,7 +98,7 @@ fn req_cli_051_the_report_of_a_text_says_its_font_its_file_and_its_picture() {
     let report: serde_json::Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
     assert_eq!(
         (report["text"].as_str(), report["font"].as_str(), report["profile"].as_str()),
-        (Some("Hi"), font.to_str(), Some(profiles::REFERENCE.id))
+        (Some("Hi"), font.to_str(), Some(profiles::REFERENCE.listed_id))
     );
     assert_eq!((report["file"]["path"].as_str(), report["preview"]["path"].as_str()), (output.to_str(), preview.to_str()));
     assert_eq!(report["stitches"].as_u64(), Some(sewn(&output).2 as u64));
@@ -115,7 +115,7 @@ fn req_font_014_a_word_sews_for_the_pe800_inside_its_hoop() {
     let lines: Vec<&str> = out.stdout.lines().collect();
     assert_eq!(lines[0], "Hi · Test Font (testfont)");
     assert!(lines[1].starts_with(&format!("  file      {} (PES", output.display())), "{}", out.stdout);
-    assert_eq!(lines[3], format!("  profile   {} ({})", profiles::REFERENCE.id, profiles::REFERENCE.name));
+    assert_eq!(lines[3], format!("  profile   {} ({})", profiles::REFERENCE.id(), profiles::REFERENCE.name()));
     assert_eq!(lines[4], "  scale     100 % (10.0 mm tall)");
     assert!(out.stdout.contains(&format!("  preview   {} (", preview.display())), "{}", out.stdout);
     assert!(std::fs::read(&preview).unwrap().starts_with(b"\x89PNG"));

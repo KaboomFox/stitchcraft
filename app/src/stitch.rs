@@ -525,6 +525,22 @@ pub struct Machine {
 }
 
 impl Machine {
+    /// How long a side of a hoop of a person's own may be, in millimetres: `stitch` takes no other.
+    pub const OWN_HOOP: std::ops::RangeInclusive<f32> = 10.0..=1000.0;
+
+    /// This machine with a hoop of a person's own, `hoop` large, by the id that `stitch` reads it from.
+    pub fn with_own_hoop(&self, hoop: [f32; 2]) -> Machine {
+        let [across, down] = hoop;
+        let id = format!("{}@{across}x{down}", self.id.split('@').next().unwrap_or_default());
+        let model = self.name.split(" with its ").next().unwrap_or_default();
+        Machine { id, name: format!("{model} with its {across} × {down} mm hoop"), hoop, ..self.clone() }
+    }
+
+    /// Whether its hoop is a person's own.
+    pub fn has_own_hoop(&self) -> bool {
+        self.id.contains('@')
+    }
+
     fn read(profile: &Value) -> Option<Machine> {
         let text = |key: &str| profile.get(key).and_then(Value::as_str);
         Some(Machine {

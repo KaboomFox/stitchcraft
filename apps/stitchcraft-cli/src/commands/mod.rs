@@ -231,9 +231,12 @@ pub fn write_files(files: &[(&Path, &[u8])], said: &str) -> Result<(), Outcome> 
 
 /// The machine profile `--profile` names, `id`, when it names one; the usage error when StitchCraft has no
 /// profile of that name.
-pub fn asked_profile(id: Option<&str>) -> Result<Option<&'static MachineProfile>, Outcome> {
+pub fn asked_profile(id: Option<&str>) -> Result<Option<MachineProfile>, Outcome> {
     id.map(|id| {
-        stitchcraft_plan::profiles::find(id).ok_or_else(|| Outcome::usage(format!("there is no profile `{id}`; `stitch profiles` shows them")))
+        stitchcraft_plan::profiles::find(id).ok_or_else(|| {
+            let own = profiles::own_hoop();
+            Outcome::usage(format!("there is no profile `{id}`; `stitch profiles` shows them, and {own}"))
+        })
     })
     .transpose()
 }
@@ -473,7 +476,7 @@ mod tests {
             b.stitch(Point::new(2.0, 0.0).unwrap(), Provenance::plan(Role::Top));
             b.finish()
         };
-        let obeying = MachineProfile { trims: TrimSupport::Command, ..REFERENCE.clone() };
+        let obeying = MachineProfile { trims: TrimSupport::Command, ..*REFERENCE };
         // The PE800 makes no trim (MC-1): a file's trims are said to be left to the person sewing.
         assert!(trims_unmade(&plan(true), REFERENCE).is_some());
         // Nothing to say of a file without trims, or to a machine that makes them.

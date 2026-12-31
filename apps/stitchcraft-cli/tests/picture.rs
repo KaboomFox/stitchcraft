@@ -429,7 +429,7 @@ fn req_cli_012_stitch_plan_traces_a_picture_with_vectorcraft_s_command_line_and_
     let stdout = text(&out.stdout);
     assert!(stdout.starts_with("badge.png\n") && stdout.ends_with("  report    badge.json\n  traced    traced.vectorcraft\n"), "{stdout}");
     let report: Value = serde_json::from_slice(&std::fs::read(dir.join("badge.json")).unwrap()).unwrap();
-    assert_eq!((&report["design"], &report["profile"]), (&json!("badge.png"), &json!(REFERENCE.id)));
+    assert_eq!((&report["design"], &report["profile"]), (&json!("badge.png"), &json!(REFERENCE.id())));
 }
 
 /// What a run of the stand-in traced in: the names of the swatch library's threads, and Image Trace's
@@ -1388,11 +1388,11 @@ fn req_vc_033_the_traced_document_names_each_shape_and_changes_nothing_else() {
 
 fn req_cli_012_the_picture_is_traced_for_the_machine_at_the_size_and_in_the_colours_asked() {
     let dir = folder("asked", "photo.JPG");
-    let args = ["plan", "photo.JPG", "-o", "photo.pes", "--profile", BROTHER_PE800_4X4.id, "--size", "80", "--colours", "4"];
+    let args = ["plan", "photo.JPG", "-o", "photo.pes", "--profile", BROTHER_PE800_4X4.listed_id, "--size", "80", "--colours", "4"];
     let (out, kept) = stitch(dir.path(), &args, None);
     assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
     assert_eq!(kept.unwrap()["steps"], own_steps("photo.JPG", &BROTHER_PE800_4X4, Some(Mm::new(80.0).unwrap()), 4, Fitting::Defaults));
-    assert!(text(&out.stdout).contains(&format!("  profile   {} (", BROTHER_PE800_4X4.id)), "{}", text(&out.stdout));
+    assert!(text(&out.stdout).contains(&format!("  profile   {} (", BROTHER_PE800_4X4.id())), "{}", text(&out.stdout));
 }
 
 fn req_cli_024_fewer_points_asks_image_trace_for_its_fewest_points_in_every_style_and_only_then() {

@@ -281,7 +281,7 @@ fn after_panic(command: &Command, message: &str) -> Outcome {
             (asked_profile(args.profile.as_deref()), output_format(args.format, &args.output), files::read_capped(&args.design))
     {
         let source = Source::of(&args.design);
-        let profile = machine_for(asked, source, &design);
+        let profile = &machine_for(asked, source, &design);
         let (reading, rules) = (args.reading.reading(source), args.reading.rules());
         let run = Run {
             design_path: &args.design,
@@ -335,7 +335,7 @@ fn make(args: &BugReportArgs, design_path: &Path) -> Outcome {
     };
     let source = Source::of(design_path);
     let (reading, rules) = (args.reading.reading(source), args.reading.rules());
-    let profile = machine_for(asked, source, &design);
+    let profile = &machine_for(asked, source, &design);
     let format = args.format.map_or(profile.format, FormatId::from);
     let run = Run {
         design_path,
@@ -356,14 +356,14 @@ fn make(args: &BugReportArgs, design_path: &Path) -> Outcome {
     };
     report.say("bundle", json!(report::text(&path)));
     report.say("design", json!(report::text(design_path)));
-    report.say("profile", json!(profile.id));
+    report.say("profile", json!(profile.id()));
     report.say("result", json!(bundle.result));
     if let Err(unwritten) = report.write(&[(&path, text.as_bytes())], &[], "") {
         return unwritten;
     }
     let mut out = String::new();
     let _ = writeln!(out, "{}", path.display());
-    let _ = writeln!(out, "  design        {}, planned for {} as {}", bundle.design.file, profile.id, format.name());
+    let _ = writeln!(out, "  design        {}, planned for {} as {}", bundle.design.file, profile.id(), format.name());
     describe(&mut out, &bundle.result);
     let _ = writeln!(out, "To report a bug, attach it to an issue at {ISSUES} and say what goes wrong.");
     let _ = writeln!(out, "{HOLDS_THE_DESIGN}");
@@ -416,7 +416,7 @@ fn bundle(run: &Run, sewn: Result<&Sewn, (&str, Phase)>) -> Bundle {
         platform: format!("{} {}", std::env::consts::OS, std::env::consts::ARCH),
         says: run.says.clone(),
         command: "plan".to_string(),
-        profile: run.profile.id.to_string(),
+        profile: run.profile.id().to_string(),
         format: run.format.extension().to_string(),
         auto: run.reading.auto,
         marked_as_drawn: run.reading.marked_as_drawn,
@@ -515,7 +515,7 @@ fn replay(path: &Path, mut report: Report<'_>) -> Outcome {
         rules: &then.rules,
         name: &name,
         design: &design,
-        profile,
+        profile: &profile,
         format,
         says: then.says.clone(),
         subject,
@@ -571,7 +571,7 @@ struct Replayable {
     bundle: Bundle,
     source: Source,
     design: Vec<u8>,
-    profile: &'static MachineProfile,
+    profile: MachineProfile,
     format: FormatId,
 }
 

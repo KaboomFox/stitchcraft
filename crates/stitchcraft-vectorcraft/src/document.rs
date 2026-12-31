@@ -153,7 +153,7 @@ pub struct VectorCraft {
     /// Every object that sews, in stitching order, with the settings the document keeps.
     pub design: Design,
     /// The machine the document keeps, when it keeps one StitchCraft has ([`crate::settings`]).
-    pub machine: Option<&'static MachineProfile>,
+    pub machine: Option<MachineProfile>,
     /// What was left out or simplified, in document order, and then what of the settings didn't read.
     pub warnings: Vec<Diagnostic>,
     /// How many of the design's elements are automatic only because the reading's `auto` asked: those of
@@ -239,7 +239,7 @@ pub fn read_in(bytes: &[u8], budget: &Budget, reading: Reading, fonts: &mut dyn 
 /// The machine the VectorCraft document `bytes` keeps, read within `budget` before the document itself, so
 /// that the design can be planned for it; `None` when it keeps none StitchCraft has, or doesn't read.
 /// [`read`] says what doesn't.
-pub fn machine(bytes: &[u8], budget: &Budget) -> Option<&'static MachineProfile> {
+pub fn machine(bytes: &[u8], budget: &Budget) -> Option<MachineProfile> {
     let json = container::json(bytes, &mut budget.meter()).ok()?;
     let file: wire::Kept = serde_json::from_slice(&json).ok()?;
     settings::kept(file.document?.unknown.plugin_data.as_ref(), &mut Vec::new()).machine

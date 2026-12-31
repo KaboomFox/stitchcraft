@@ -64,7 +64,7 @@ fn req_cli_001_a_bundle_reproduces_its_plan_byte_for_byte() {
     assert_eq!(written["design"]["svg"].as_str().map(str::as_bytes), Some(std::fs::read(&design).unwrap().as_slice()));
     assert_eq!(
         (written["profile"].as_str(), written["format"].as_str(), written["says"].as_str()),
-        (Some(profiles::REFERENCE.id), Some("pes"), Some("the zigzag looks wrong"))
+        (Some(profiles::REFERENCE.listed_id), Some("pes"), Some("the zigzag looks wrong"))
     );
     let golden = std::fs::read(conformance("golden/plans/strokes.pes")).unwrap();
     assert_eq!(written["result"]["file"]["sha256"].as_str(), Some(hex(&Sha256::digest(&golden)).as_str()));

@@ -505,6 +505,10 @@ trims ([rendering](rendering.md)). The PE800's is `None`, from machine checkpoin
 The other makers' machines are in `profiles/makers.rs`, a line for each with its maker, its hoops, whether it cuts its jump threads and the
 maker's page that says so (`REQ-PRF-005`). A machine with a file type of its own gets a PES or DST file where it reads one, and a Janome that reads JEF alone gets JEF. None of them has a machine-testing record yet, and their evidence starts with that.
 
+A hoop that no list has is `MachineProfile::with_hoop` of a listed machine (`REQ-PRF-006`). Its id says the size, as `brother-pe800-5x7@120x200`, and
+`profiles::find` reads it back. An id is all that a document, a report, a bug report or an agent's call keeps of a machine, so each of them has the size
+without a field for it. `listed_id` and `listed_name` are the listed profile's, and `id()` and `name()` are what code shows and keeps.
+
 A profile is a machine with one hoop, so a machine with 3 hoops has 3 profiles. `profiles::REFERENCE` is
 the reference machine's, the Brother PE800 with its 5 × 7 in hoop
 ([ADR 0013](adr/0013-brother-pe800-reference-machine.md)). Code that means the machine the checkpoints

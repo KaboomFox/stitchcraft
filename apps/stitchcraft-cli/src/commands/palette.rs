@@ -19,8 +19,8 @@ use crate::cli::PaletteArgs;
 
 /// Runs `stitch palette`.
 pub fn run(args: &PaletteArgs) -> Outcome {
-    let profile = match asked_profile(args.profile.as_deref()) {
-        Ok(asked) => asked.unwrap_or(REFERENCE),
+    let profile = &match asked_profile(args.profile.as_deref()) {
+        Ok(asked) => asked.unwrap_or(*REFERENCE),
         Err(outcome) => return outcome,
     };
     let text = gpl(profile);
@@ -33,7 +33,7 @@ pub fn run(args: &PaletteArgs) -> Outcome {
     let threads: Vec<Value> = (palette.entries.iter().filter(|entry| entry.matchable))
         .map(|entry| json!({ "index": entry.index, "name": entry.name, "color": entry.color.to_string() }))
         .collect();
-    report.say("profile", json!(profile.id));
+    report.say("profile", json!(profile.id()));
     report.say("palette", json!(palette.name));
     report.say("threads", json!(threads));
     let files: Vec<(&Path, &[u8])> = writes.iter().map(|path| (*path, text.as_bytes())).collect();
@@ -42,12 +42,12 @@ pub fn run(args: &PaletteArgs) -> Outcome {
     }
     let threads = threads.len();
     let Some(output) = &args.output else { return Outcome::done(text) };
-    Outcome::done(format!("{threads} threads of the {} ({}) written to {}\n", profile.name, palette.name, output.display()))
+    Outcome::done(format!("{threads} threads of the {} ({}) written to {}\n", profile.name(), palette.name, output.display()))
 }
 
 /// `profile`'s threads as a GIMP palette, which says whose they are.
 pub fn gpl(profile: &MachineProfile) -> String {
-    profile.palette.palette().gpl(&format!("The threads of the {}, profile {}, from StitchCraft's stitch palette.", profile.name, profile.id))
+    profile.palette.palette().gpl(&format!("The threads of the {}, profile {}, from StitchCraft's stitch palette.", profile.name(), profile.id()))
 }
 
 /// [`gpl`] with only the threads `kept` (`REQ-AUTO-160`): the swatch library a picture is traced in when a

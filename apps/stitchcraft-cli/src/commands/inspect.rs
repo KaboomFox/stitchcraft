@@ -31,10 +31,11 @@ use quality::{Judge, Quality};
 
 /// Runs `stitch inspect`.
 pub fn run(args: &InspectArgs) -> Outcome {
-    let profile = match asked_profile(args.profile.as_deref()) {
-        Ok(profile) => profile,
+    let asked = match asked_profile(args.profile.as_deref()) {
+        Ok(asked) => asked,
         Err(outcome) => return outcome,
     };
+    let profile = asked.as_ref();
     let writes: Vec<&std::path::Path> = args.report.iter().map(std::path::PathBuf::as_path).collect();
     if let Err(outcome) = distinct(&[&args.file], &writes) {
         return outcome;
@@ -71,7 +72,7 @@ pub fn run(args: &InspectArgs) -> Outcome {
         let _ = writeln!(out, "            ({} stores no colours: each block is a pause for the next thread)", decoded.format);
     }
     if let Some(profile) = profile {
-        let _ = writeln!(out, "  profile   {} ({})", profile.id, profile.name);
+        let _ = writeln!(out, "  profile   {} ({})", profile.id(), profile.name());
     }
     out.push_str(&quality.describe(&judge));
 
@@ -89,7 +90,7 @@ pub fn run(args: &InspectArgs) -> Outcome {
         let mut facts = json!({
             "file": report::file(&args.file, &decoded.format, &bytes),
             "name": decoded.name,
-            "profile": profile.map(|profile| profile.id),
+            "profile": profile.map(|profile| profile.id()),
             "minutes": needs::minutes(plan.stats().stitches, profile),
             "threads": report::threads(plan),
             "warnings": decoded.warnings,

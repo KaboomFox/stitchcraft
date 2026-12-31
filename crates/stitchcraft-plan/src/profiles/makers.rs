@@ -214,8 +214,8 @@ macro_rules! machines {
     ($($made:tt $id:literal $name:literal $trims:tt $source:literal $speed:tt [$($hoop:tt $called:literal),+])+) => {
         /// A profile for each machine and hoop, as the table lists them.
         pub static MAKERS: &[MachineProfile] = &[$($(MachineProfile {
-            id: concat!($id, "-", $hoop),
-            name: concat!($name, " with its ", $called, " hoop"),
+            listed_id: concat!($id, "-", $hoop),
+            listed_name: concat!($name, " with its ", $called, " hoop"),
             maker: made!(maker $made),
             hoop: {
                 let [across, down] = field!($hoop);

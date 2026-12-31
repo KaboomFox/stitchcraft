@@ -35,8 +35,8 @@ use crate::rethread;
 
 /// Runs `stitch convert`.
 pub fn run(args: &ConvertArgs) -> Outcome {
-    let profile = match asked_profile(args.profile.as_deref()) {
-        Ok(asked) => asked.unwrap_or(REFERENCE),
+    let profile = &match asked_profile(args.profile.as_deref()) {
+        Ok(asked) => asked.unwrap_or(*REFERENCE),
         Err(outcome) => return outcome,
     };
     let changes = match rethread::on(&args.thread, profile.palette.palette()) {

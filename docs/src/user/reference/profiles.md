@@ -2,7 +2,7 @@
 
 # Machine profiles
 
-A profile holds the facts about one machine and hoop that decide what StitchCraft may ask of it. Its values are machine facts: they change only with a sew-out report that justifies them, and each profile says where its values come from. The reference machine's profiles come first. The others are from the makers' pages, and their machines haven't sewn StitchCraft's files yet. `stitch profiles` prints the same list.
+A profile holds the facts about one machine and hoop that decide what StitchCraft may ask of it. Its values are machine facts: they change only with a sew-out report that justifies them, and each profile says where its values come from. The reference machine's profiles come first. The others are from the makers' pages, and their machines haven't sewn StitchCraft's files yet. `stitch profiles` prints the same list. A [hoop that isn't listed](../how-to/fit-the-hoop.md#a-hoop-that-isnt-listed) is named by its size.
 
 <!-- shot: testsheet-ts-10b -->
 ![TS-10B as it will sew. The blue frame is 130 mm wide and 180 mm high, as large as the 5 × 7 in hoop's field. It has an F at the top left and a small cross in the centre.](../../images/generated/testsheet-ts-10b.png)

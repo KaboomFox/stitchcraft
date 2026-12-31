@@ -243,7 +243,7 @@ fn req_fin_002_designs_the_machine_cannot_take_give_no_plan() {
 fn req_fin_002_a_design_beyond_the_comfort_zone_is_planned_with_a_warning() {
     // No built-in profile has a comfort zone yet: the reference machine with one of 100 × 100 mm.
     let square = Size::new(Mm::from_tenths(1000), Mm::from_tenths(1000));
-    let comfort = MachineProfile { comfort: Some(square), ..REFERENCE.clone() };
+    let comfort = MachineProfile { comfort: Some(square), ..*REFERENCE };
     let codes = |length: f64, origin: Option<Point>| {
         let design = Design::new(vec![line("a", (0.0, 0.0), length, &RED, &[])], DesignSettings { origin, ..DesignSettings::default() }).unwrap();
         let outcome = plan(&design, &comfort, &Budget::DEFAULT);

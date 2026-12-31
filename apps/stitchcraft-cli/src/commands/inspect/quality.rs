@@ -20,6 +20,7 @@
 //! within that.
 
 use serde_json::{Value, json};
+use std::borrow::Cow;
 use stitchcraft_core::{Exhausted, Meter, Point, Rect};
 use stitchcraft_engine::auto::{AutoParams, THICK_CAP_FILLS, THICK_WARN_FILLS};
 use stitchcraft_engine::design::{DesignSettings, SETTINGS};
@@ -80,7 +81,7 @@ pub struct Lengths {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Outside {
     /// The profile's id.
-    pub profile: &'static str,
+    pub profile: Cow<'static, str>,
     /// Its shortest stitch, in millimetres.
     pub min: f64,
     /// Its longest stitch, in millimetres.
@@ -172,7 +173,7 @@ impl Quality {
         };
         let extent = plan.bounds();
         let hoops =
-            extent.map_or_else(Vec::new, |b| profiles::BUILTIN.iter().filter(|p| p.hoop.holds(b.width(), b.height())).map(|p| p.id).collect());
+            extent.map_or_else(Vec::new, |b| profiles::BUILTIN.iter().filter(|p| p.hoop.holds(b.width(), b.height())).map(|p| p.listed_id).collect());
         Ok(Quality { stats: plan.stats(), extent, lengths, outside, travel, thick, hoops })
     }
 
@@ -292,7 +293,7 @@ fn outside(all: &[f64], profile: &MachineProfile) -> Outside {
     let short: Vec<f64> = all.iter().copied().filter(|length| *length > 0.0 && *length < min - SAME).collect();
     let lock_sized = short.iter().filter(|length| **length >= LOCK_MIN_STITCH.get() - SAME).count();
     let longer = all.iter().filter(|length| **length > max + SAME).count();
-    Outside { profile: profile.id, min, max, shorter: short.len(), lock_sized, longer }
+    Outside { profile: profile.id(), min, max, shorter: short.len(), lock_sized, longer }
 }
 
 /// The runs of jumps in `plan`: a run starts where the needle was before its first jump, or where the

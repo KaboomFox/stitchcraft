@@ -48,8 +48,8 @@ pub fn run(args: &TestsheetArgs) -> Outcome {
     let Some(sheet) = testsheets::find(id) else {
         return Outcome::usage(format!("there is no test sheet `{id}`; `stitch testsheet --list` shows them"));
     };
-    let profile = match asked_profile(args.profile.as_deref()) {
-        Ok(asked) => asked.unwrap_or(sheet.profile),
+    let profile = &match asked_profile(args.profile.as_deref()) {
+        Ok(asked) => asked.unwrap_or(*sheet.profile),
         Err(outcome) => return outcome,
     };
     let format = match output_format(args.format, output) {
@@ -61,7 +61,7 @@ pub fn run(args: &TestsheetArgs) -> Outcome {
     }
     report.say("sheet", json!(sheet.id));
     report.say("title", json!(sheet.title));
-    report.say("profile", json!(profile.id));
+    report.say("profile", json!(profile.id()));
     report.say("checks", json!(sheet.checks));
 
     let plan = match sheet.plan() {
@@ -121,7 +121,7 @@ fn summary(
     let mut out = String::new();
     let _ = writeln!(out, "{} · {}", sheet.id, sheet.title);
     describe_file(&mut out, output, format, bytes);
-    let _ = writeln!(out, "  profile   {} ({})", profile.id, profile.name);
+    let _ = writeln!(out, "  profile   {} ({})", profile.id(), profile.name());
     describe_plan(&mut out, back, Some(profile));
     describe_threads(&mut out, plan, format.palette().map(|id| Entries::Written(id.palette())));
     let _ = writeln!(out, "after sewing, check:");
@@ -194,10 +194,10 @@ mod tests {
         let codes = |found: Vec<Diagnostic>| found.iter().map(|d| d.code).collect::<Vec<_>>();
         assert_eq!(checked(&plan, sheet.profile).map(codes).unwrap(), []);
         // 120 mm across, past a comfort zone of 100 mm.
-        let zoned = MachineProfile { comfort: Some(Size::new(Mm::from_tenths(1000), Mm::from_tenths(1000))), ..sheet.profile.clone() };
+        let zoned = MachineProfile { comfort: Some(Size::new(Mm::from_tenths(1000), Mm::from_tenths(1000))), ..*sheet.profile };
         assert_eq!(checked(&plan, &zoned).map(codes).unwrap(), [Code::OutsideComfortZone]);
         // A machine that sews no stitch of the sheet's: every one breaks the plan's rules.
-        let short = MachineProfile { max_stitch: Mm::from_tenths(4), ..sheet.profile.clone() };
+        let short = MachineProfile { max_stitch: Mm::from_tenths(4), ..*sheet.profile };
         let broken = codes(checked(&plan, &short).unwrap_err());
         assert!(!broken.is_empty() && broken.iter().all(|code| *code == Code::InternalCheckFailed), "{broken:?}");
     }

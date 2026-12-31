@@ -20,6 +20,8 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M17.7: a hoop that isn't listed, by its size. `--profile brother-pe800-5x7@120x200` names one, StitchCraft Design Settings in VectorCraft has `my own size`
+  among the hoops, and the simple app has **My hoop isn't here** (`REQ-PRF-006`, `REQ-VC-048`).
 - M17.8: a new filter in VectorCraft, StitchCraft Satin Tools. It cuts satin columns where a line crosses them, and turns filled shapes into columns and columns into lines
   (`REQ-VC-047`, `REQ-SAT-041` to `REQ-SAT-043`).
 - M16.19: the fabric's colour isn't sewn wherever a picture has it, such as black letters on a black cap (`REQ-AUTO-284`). `--fabric` names it (`REQ-CLI-084`), and

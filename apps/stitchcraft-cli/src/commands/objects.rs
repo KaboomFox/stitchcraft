@@ -139,12 +139,12 @@ pub fn run(args: &ObjectsArgs) -> Outcome {
         }
     };
     let source = Source::of(&args.design);
-    let profile = machine_for(asked, source, &bytes);
+    let profile = &machine_for(asked, source, &bytes);
     let mut rules = args.reading.rules_of(&[], false);
     rules.extend(args.size.map(|size| size.rule(profile)));
     rules.extend(args.turn.map(resize::turn_rule));
     report.say("design", json!(report::text(&args.design)));
-    report.say("profile", json!(profile.id));
+    report.say("profile", json!(profile.id()));
     let (design, said) = match read_design(source, &bytes, (args.reading.reading(source), &rules)) {
         Ok(read) => read,
         Err(unread) => return report.refuse(String::new(), &[unread]),
@@ -385,7 +385,7 @@ fn drawn(
 fn described(args: &ObjectsArgs, profile: &MachineProfile, objects: &[Object], chosen: &BTreeSet<usize>, thickest: Option<&Thickest>) -> String {
     let mut out = String::new();
     let _ = writeln!(out, "{}", args.design.display());
-    let _ = writeln!(out, "  profile   {} ({})", profile.id, profile.name);
+    let _ = writeln!(out, "  profile   {} ({})", profile.id(), profile.name());
     let _ = writeln!(out, "  objects   {} of {}", chosen.len(), objects.len());
     for object in chosen.iter().filter_map(|at| objects.get(*at)) {
         let place = object.place.map_or_else(|| "–".to_string(), |place| place.to_string());

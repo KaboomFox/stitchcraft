@@ -158,7 +158,7 @@ impl All<'_> {
         let [one, several] = self.called;
         let mut stdout = String::new();
         let _ = writeln!(stdout, "{} {} in {}", self.made.len(), if self.made.len() == 1 { one } else { several }, self.folder.display());
-        let _ = writeln!(stdout, "  profile   {} ({})", self.profile.id, self.profile.name);
+        let _ = writeln!(stdout, "  profile   {} ({})", self.profile.id(), self.profile.name());
         for one in self.made {
             let _ = writeln!(stdout, "  {}{})", one.line(), more(one));
         }

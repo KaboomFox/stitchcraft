@@ -183,7 +183,7 @@ fn req_auto_274_the_second_plan_isnt_made_where_the_order_is_told_or_the_machine
     once(spots(), &[(DETAILS_FIRST, "false")], profiles::REFERENCE);
     once(spots(), &[ON], profiles::REFERENCE);
     once(spots(), &[(DETAILS_LAST, "false")], profiles::REFERENCE);
-    let cuts = MachineProfile { trims: TrimSupport::Command, ..profiles::REFERENCE.clone() };
+    let cuts = MachineProfile { trims: TrimSupport::Command, ..*profiles::REFERENCE };
     once(spots(), &[], &cuts);
     // The one thread between 2 eyes is cut at a stop, so none is loose.
     once(eyes(), &[], profiles::REFERENCE);

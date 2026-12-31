@@ -319,7 +319,7 @@ fn off_centre(bounds: Rect, profile: &MachineProfile) -> Option<Diagnostic> {
         "From its origin, which goes to the hoop's centre, the design reaches {:.1} mm sideways and {:.1} mm up or down, but the {} reaches {} mm and {} mm.",
         up_to_tenth(sideways),
         up_to_tenth(upwards),
-        profile.name,
+        profile.name(),
         mm(half_width),
         mm(half_height)
     );
@@ -344,7 +344,7 @@ fn stop_outside(plan: &StitchPlan, profile: &MachineProfile, meter: &mut Meter) 
             "The stop position, where the frame goes before each stop, is {:.1} mm sideways and {:.1} mm up or down from the hoop's centre, but the {} reaches {} mm and {} mm.",
             up_to_tenth(at.x().abs()),
             up_to_tenth(at.y().abs()),
-            profile.name,
+            profile.name(),
             mm(half_width),
             mm(half_height)
         );

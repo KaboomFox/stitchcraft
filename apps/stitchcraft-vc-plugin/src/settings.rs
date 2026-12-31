@@ -16,7 +16,7 @@
 
 use serde::Deserialize;
 use serde_json::{Value, json};
-use stitchcraft_core::{Code, Diagnostic, Fix, Mm};
+use stitchcraft_core::{Code, Diagnostic, Fix, Mm, Size};
 use stitchcraft_engine::auto::{FABRIC_HELP, FABRIC_LABEL, FABRIC_NAME};
 use stitchcraft_engine::baste;
 use stitchcraft_engine::design::{DesignSettings, SETTINGS, Turn};
@@ -27,7 +27,7 @@ use stitchcraft_vectorcraft::settings::{kept_cap, kept_data};
 
 use crate::dialog::{self, own};
 use crate::effect::{RunError, too_old};
-use crate::machine::{self, Asked, DOCUMENT, HOOP, MACHINE};
+use crate::machine::{self, Asked, DOCUMENT, HOOP, MACHINE, OWN, OWN_SIDES, USUAL};
 use crate::manifest::{Param, Schema};
 
 /// The most characters the fabric's colour has: more than the longest thread's name.
@@ -37,7 +37,7 @@ const MAX_COLOUR_CHARS: usize = 40;
 /// links to.
 const PAGE: &str = "user/how-to/embroider-a-vectorcraft-design.html#keep-the-designs-settings-and-machine-with-it";
 
-/// The filter's dialog: the machine and its hoop ([`crate::machine`]), the reference machine by default,
+/// The filter's dialog: the machine and its hoop ([`crate::machine`]), the reference machine by default, the size of a hoop that isn't listed,
 /// then each design setting ([`SETTINGS`]), a length from 0, at its default, and the turn on export, a
 /// choice of the turns Ink/Stitch's preferences offer ([`Turn::CHOICES`]), none by default. Last the basting line ([`baste`]), off by default,
 /// and the fabric's colour, a text, empty by default.
@@ -55,7 +55,12 @@ pub(crate) fn options() -> Vec<(&'static str, Param)> {
     turn.ui.unit = dialog::unit(Kind::Angle);
     let basting = own(Schema::Bool { default: false }, baste::LABEL, baste::HELP, PAGE);
     let fabric = own(Schema::Text { default: "", max_length: MAX_COLOUR_CHARS }, FABRIC_LABEL, FABRIC_HELP, PAGE);
-    machine.into_iter().chain(lengths).chain([(Turn::NAME, turn), (baste::NAME, basting), (FABRIC_NAME, fabric)]).collect()
+    machine
+        .into_iter()
+        .chain(machine::own_sides())
+        .chain(lengths)
+        .chain([(Turn::NAME, turn), (baste::NAME, basting), (FABRIC_NAME, fabric)])
+        .collect()
 }
 
 /// What VectorCraft gives a filter: the selected paths and compound paths, each with its id.
@@ -90,7 +95,14 @@ pub fn run(input: &[u8], params: &[u8]) -> Result<Vec<u8>, RunError> {
     let fabric = params.get(FABRIC_NAME).and_then(Value::as_str).ok_or(RunError::BadInput)?.trim();
     settings.fabric = palette::named(fabric);
     let named = |key: &str| params.get(key).and_then(Value::as_str).filter(|name| *name != DOCUMENT).ok_or(RunError::BadInput);
-    let asked = Asked::read(Some(named(MACHINE)?), Some(named(HOOP)?))?;
+    let hoop = named(HOOP)?;
+    let asked = if hoop == OWN {
+        let [width, height] = OWN_SIDES.map(|key| params.get(key).and_then(Value::as_f64).and_then(|side| Mm::new(side).ok()));
+        let size = Size::new(width.ok_or(RunError::BadInput)?, height.ok_or(RunError::BadInput)?);
+        Asked::read(Some(named(MACHINE)?), Some(USUAL))?.with_own(size)
+    } else {
+        Asked::read(Some(named(MACHINE)?), Some(hoop))?
+    };
     let Some(kept) = params.pointer("/_context/documentData") else { return Ok(effect_error(&cannot_keep())) };
     let machine = match asked.profile(None) {
         Ok(machine) => machine,
@@ -102,7 +114,7 @@ pub fn run(input: &[u8], params: &[u8]) -> Result<Vec<u8>, RunError> {
     // What the cap holds an expanded design's parts to stays as `stitch expand` kept it (`REQ-AUTO-143`).
     settings.cap = kept_cap(kept);
     let objects: Vec<Value> = input.objects.iter().map(|object| json!({"id": object.id})).collect();
-    serde_json::to_vec(&json!({"objects": objects, "documentData": kept_data(&settings, machine)})).map_err(|_| RunError::Encode)
+    serde_json::to_vec(&json!({"objects": objects, "documentData": kept_data(&settings, &machine)})).map_err(|_| RunError::Encode)
 }
 
 /// `SC-E0829`: what was typed for the fabric's colour names none, so nothing is kept.
@@ -179,6 +191,19 @@ mod tests {
     }
 
     #[test]
+    fn req_vc_048_the_filter_keeps_a_hoop_of_a_person_s_own_size() {
+        let profile = |set: Value| ran(&json!({"objects": []}), &set)["documentData"]["profile"].clone();
+        assert_eq!(profile(json!({"hoop": OWN, "hoop_width_mm": 150, "hoop_height_mm": 240.5})), "brother-pe800-5x7@150x240.5");
+        // The 2 lengths say nothing while another hoop is chosen, when the dialog doesn't show them.
+        assert_eq!(profile(json!({"hoop_width_mm": 150, "hoop_height_mm": 240.5})), REFERENCE.id().as_ref());
+        for (_, param) in machine::own_sides() {
+            assert_eq!(param.ui.visible_when, [(HOOP, vec![json!(OWN)])]);
+        }
+        let bad = params(&json!({"hoop": OWN, "hoop_width_mm": "wide"}));
+        assert_eq!(run(br#"{"objects": []}"#, &bad), Err(RunError::BadInput));
+    }
+
+    #[test]
     fn req_auto_143_the_filter_keeps_what_the_cap_holds_an_expanded_design_to() {
         let held = stitchcraft_engine::auto::Held { cap: 3.5, ..stitchcraft_engine::auto::Held::of(&Default::default()).unwrap() };
         let expanded = DesignSettings { cap: Some(held), ..DesignSettings::default() };
@@ -201,6 +226,9 @@ mod tests {
             &expected[..],
             [(MACHINE, Schema::Choice { default: "Brother PE800", .. }), (HOOP, Schema::Choice { default: "usual", .. })]
         ));
+        let [width, height] = [REFERENCE.hoop.width, REFERENCE.hoop.height];
+        expected.push(("hoop_width_mm", Schema::Number { min: 10.0, max: 1000.0, default: width.get() }));
+        expected.push(("hoop_height_mm", Schema::Number { min: 10.0, max: 1000.0, default: height.get() }));
         expected.extend(
             SETTINGS.iter().map(|setting| (setting.name, Schema::Number { min: 0.0, max: setting.max, default: setting.get(&defaults).get() })),
         );
@@ -213,7 +241,7 @@ mod tests {
             assert!(param.ui.label.is_some() && param.ui.help.is_some() && param.ui.help_url.is_some(), "{key}");
         }
         let units: Vec<Option<&str>> = manifest.params.iter().map(|(_, param)| param.ui.unit).collect();
-        assert_eq!(units, [None, None, Some("mm"), Some("mm"), Some("mm"), Some("°"), None, None]);
+        assert_eq!(units, [None, None, Some("mm"), Some("mm"), Some("mm"), Some("mm"), Some("mm"), Some("°"), None, None]);
     }
 
     #[test]

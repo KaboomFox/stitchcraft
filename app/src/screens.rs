@@ -68,6 +68,7 @@ pub fn take(options: eframe::NativeOptions, folder: PathBuf) -> eframe::Result {
                 "5-name-sewn",
                 "4-name",
                 "3-start",
+                "24-own-hoop",
                 "2-machine",
                 "1-maker",
             ];
@@ -127,6 +128,7 @@ impl App {
     /// Does what a person does next.
     fn press_on(&mut self, ctx: &egui::Context, taken: &str) {
         match self.view() {
+            View::Hoop if taken == "2-machine" => self.type_own_hoop(["150", "240"]),
             View::Hoop => self.choose_first(ctx),
             View::Saved if taken == "18-on-fabric-saved" => self.back(ctx),
             View::Start | View::Made => self.write(ctx, NAME),

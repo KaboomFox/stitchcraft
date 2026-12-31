@@ -10,6 +10,7 @@
 mod list;
 mod made;
 mod names;
+mod own_hoop;
 mod sewing;
 mod together;
 
@@ -184,6 +185,8 @@ pub struct App {
     machine: Option<Machine>,
     /// The name of the machine whose hoops are asked about; without one the machine is asked for first.
     model: Option<String>,
+    /// The size of a hoop that isn't in the list, while it is typed.
+    own_hoop: own_hoop::OwnHoop,
     /// Who made the machine, once a person has said.
     maker: Option<String>,
     /// The machine chosen another day, by its profile's id.
@@ -252,6 +255,7 @@ impl App {
             machine: None,
             model: None,
             maker: None,
+            own_hoop: own_hoop::OwnHoop::default(),
             remembered,
             design: None,
             size: None,
@@ -339,9 +343,8 @@ impl App {
         self.work = None;
         match answer {
             Answer::Machines(Ok(machines)) => {
-                let known = machines.iter().find(|machine| Some(&machine.id) == self.remembered.as_ref());
-                if let Some(known) = known {
-                    self.machine = Some(known.clone());
+                if let Some(known) = self.remembered.as_ref().and_then(|id| App::known(&machines, id)) {
+                    self.machine = Some(known);
                     self.view = View::Start;
                 }
                 if let Some(widest) = machines.iter().max_by(|a, b| area(a).total_cmp(&area(b))) {
@@ -380,7 +383,7 @@ impl App {
     /// Chooses `machine`, and sews the design again when one is open.
     fn choose(&mut self, ctx: &egui::Context, machine: Machine) {
         self.machine = Some(machine);
-        self.view = View::Start;
+        (self.view, self.own_hoop) = (View::Start, own_hoop::OwnHoop::default());
         if let Some(design) = self.design.clone() {
             let (name, border, cloth) = (self.keep_name(), self.border, self.cloth.take());
             // With a name the border goes round both, once the design is planned without it.
@@ -658,6 +661,7 @@ impl App {
     /// Who made the machine, which one is it, and which of its hoops?
     fn hoops(&mut self, ui: &mut Ui) {
         match (self.maker.clone(), self.model.clone()) {
+            (_, Some(model)) if self.asks_own_hoop() => self.own_hoop(ui, &model),
             (_, Some(model)) => self.hoops_of(ui, &model),
             (Some(maker), None) => self.models_of(ui, &maker),
             (None, None) => self.makers(ui),
@@ -782,6 +786,7 @@ impl App {
                 }
             }
         });
+        self.own_hoop_link(ui);
     }
 
     /// Which design?
@@ -842,8 +847,7 @@ impl App {
             ui.with_layout(Layout::left_to_right(Align::Center), |ui| ui.add(egui::Label::new(quiet(model.clone()).size(17.0)).truncate()));
             if change.clicked() {
                 // Another hoop is asked for more often than another machine.
-                let several = self.machines.iter().filter(|machine| named(machine).0 == model).count() > 1;
-                (self.maker, self.model, self.view) = (Some(machine.maker.clone()), several.then_some(model), View::Hoop);
+                (self.maker, self.model, self.view) = (Some(machine.maker.clone()), Some(model), View::Hoop);
             }
         });
     }
@@ -1814,7 +1818,7 @@ mod tests {
         press(&mut harness, "2");
         // The hoop isn't asked for: the machine is taken with its largest.
         assert_eq!((harness.state().view, harness.state().machine()), (View::Start, Some("b5")));
-        // Change offers its hoops, and a machine with one hoop leads back to its maker's.
+        // Change offers its hoops, and those of a machine that has one too, since theirs may be another.
         press(&mut harness, "Change");
         press(&mut harness, "Bee 2 with its 4 × 4 in hoop");
         assert_eq!(harness.state().machine(), Some("b4"));
@@ -1824,6 +1828,8 @@ mod tests {
         press(&mut harness, "Works");
         press(&mut harness, "A machine");
         press(&mut harness, "Change");
+        harness.get_by_label("My hoop isn't here");
+        press(&mut harness, "Another machine");
         harness.get_by_label("Which Works do you have?");
     }
 

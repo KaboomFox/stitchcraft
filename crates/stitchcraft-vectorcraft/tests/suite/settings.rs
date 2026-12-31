@@ -37,11 +37,11 @@ fn req_vc_013_a_document_has_the_settings_and_the_machine_the_filter_keeps() {
     let plain = document(4, &square(2, 0.0, 0.0, RED));
     let kept = keeping(&plain, &plugin_id(SETTINGS_FILTER), &kept_data(&settings(), &BROTHER_PE800_SMALL));
     let with = read(&kept, false);
-    assert_eq!((with.design.settings, with.machine, with.warnings.len()), (settings(), Some(&BROTHER_PE800_SMALL), 0));
-    assert_eq!(machine(&kept, &Budget::DEFAULT), Some(&BROTHER_PE800_SMALL));
+    assert_eq!((with.design.settings, with.machine, with.warnings.len()), (settings(), Some(BROTHER_PE800_SMALL), 0));
+    assert_eq!(machine(&kept, &Budget::DEFAULT), Some(BROTHER_PE800_SMALL));
     // A document the filter never ran on has the defaults and no machine of its own, and so has one that
     // keeps only another plug-in's data.
-    let other = keeping(&plain, "org.example.plotter", &json!({"profile": REFERENCE.id, "collapse_len_mm": 10}));
+    let other = keeping(&plain, "org.example.plotter", &json!({"profile": REFERENCE.id(), "collapse_len_mm": 10}));
     for document in [plain, other] {
         let without = read(&document, false);
         assert_eq!((without.design.settings, without.machine), (DesignSettings::default(), None));

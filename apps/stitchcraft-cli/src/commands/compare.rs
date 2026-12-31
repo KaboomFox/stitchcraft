@@ -99,7 +99,7 @@ pub fn run(args: &CompareArgs) -> Outcome {
             .refuse(String::new(), &[Diagnostic::new(Code::InternalCheckFailed, "The registry has lost a value `stitch compare` judges by.")]);
     };
     // Both are judged for one machine: the one asked for, or the one the design changed is for.
-    let profile = match asked.map_or_else(|| machine_of(&args.after), Ok) {
+    let profile = &match asked.map_or_else(|| machine_of(&args.after), Ok) {
         Ok(profile) => profile,
         Err(outcome) => return outcome,
     };
@@ -115,7 +115,7 @@ pub fn run(args: &CompareArgs) -> Outcome {
     let verdict = verdict(&measures, &new, &gone);
     let mut out = String::new();
     let _ = writeln!(out, "{} → {}", args.before.display(), args.after.display());
-    let _ = writeln!(out, "  profile   {} ({})", profile.id, profile.name);
+    let _ = writeln!(out, "  profile   {} ({})", profile.id(), profile.name());
     let _ = writeln!(out, "  verdict   {verdict}");
     for m in &measures {
         let _ = writeln!(out, "  {:<10}{}: {} → {}", m.change.word(), m.what, report::tenth(m.before), report::tenth(m.after));
@@ -126,7 +126,7 @@ pub fn run(args: &CompareArgs) -> Outcome {
     let entry = |m: &Measure| json!({ "measure": m.key, "what": m.what, "before": report::tenth(m.before), "after": report::tenth(m.after), "change": m.change.word() });
     report.say("before", json!(report::text(&args.before)));
     report.say("after", json!(report::text(&args.after)));
-    report.say("profile", json!(profile.id));
+    report.say("profile", json!(profile.id()));
     report.say("verdict", json!(verdict));
     report.say("measures", measures.iter().map(entry).collect());
     report.say("new_problems", new.iter().map(|said| report::diagnostic(said)).collect());
@@ -165,12 +165,12 @@ fn is_machine_file(path: &Path) -> bool {
 }
 
 /// The machine the design at `path` is for, or the reference machine for a machine file.
-fn machine_of(path: &Path) -> Result<&'static MachineProfile, Outcome> {
-    if is_machine_file(path) { Ok(profiles::REFERENCE) } else { bytes_of(path).map(|bytes| machine_for(None, Source::of(path), &bytes)) }
+fn machine_of(path: &Path) -> Result<MachineProfile, Outcome> {
+    if is_machine_file(path) { Ok(*profiles::REFERENCE) } else { bytes_of(path).map(|bytes| machine_for(None, Source::of(path), &bytes)) }
 }
 
 /// The design or the machine file at `path`, as `profile` sews it.
-fn side(path: &Path, args: &CompareArgs, profile: &'static MachineProfile, judge: &Judge, report: &Report<'_>) -> Result<Side, Outcome> {
+fn side(path: &Path, args: &CompareArgs, profile: &MachineProfile, judge: &Judge, report: &Report<'_>) -> Result<Side, Outcome> {
     if trace::is_picture(path) {
         return Err(Outcome::usage("stitch compare takes 2 drawings or machine files: trace a picture first, with `stitch plan --traced`"));
     }

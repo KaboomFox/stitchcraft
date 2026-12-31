@@ -83,7 +83,7 @@ mod tests {
         assert_eq!(REFERENCE.speed, Some(650));
         assert_eq!(on(Some(REFERENCE)), [0, 1, 1, 1, 10]);
         // Of a machine whose speed isn't known, and of none.
-        let unsaid = MachineProfile { speed: None, ..REFERENCE.clone() };
+        let unsaid = MachineProfile { speed: None, ..*REFERENCE };
         assert_eq!([on(Some(&unsaid)), on(None)], [[0, 1, 1, 2, 11]; 2]);
     }
 

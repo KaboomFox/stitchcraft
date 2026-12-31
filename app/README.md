@@ -1,6 +1,6 @@
 # StitchCraft's simple app
 
-A window for people who sew and don't like computers. It asks for the hoop once. After that a person
+A window for people who sew and don't like computers. It asks for the machine once, and names the smallest hoop that holds a design. **My hoop isn't here** asks for the size of one that `stitch` has no profile for. After that a person
 opens a picture, writes a name or takes one of our designs. The window shows it sewn, and one button saves it to a USB stick. It works without
 an account or a network ([ADR-0022](../docs/src/design/adr/0022-a-simple-app-around-the-command-line.md)).
 

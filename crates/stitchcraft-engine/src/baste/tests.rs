@@ -57,7 +57,7 @@ fn req_baste_001_a_line_of_long_stitches_goes_once_round_the_design_and_is_cut_f
     }
     assert!(line.iter().all(|entry| entry.origin.role != Role::Lock));
     // A machine that cuts gets a cut, and one that sews no stitch so long shorter ones.
-    let cuts = MachineProfile { trims: TrimSupport::Command, max_stitch: stitchcraft_core::Mm::new(4.0).unwrap(), ..REFERENCE.clone() };
+    let cuts = MachineProfile { trims: TrimSupport::Command, max_stitch: stitchcraft_core::Mm::new(4.0).unwrap(), ..*REFERENCE };
     let line = added(&plan, &cuts, p(0.0, 0.0));
     assert_eq!((line.last().unwrap().kind, line.len()), (StitchKind::Trim, 2 + 1 + 2 * (13 + 8) + 1));
 }

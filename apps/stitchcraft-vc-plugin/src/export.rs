@@ -211,7 +211,7 @@ fn sewn(
     wanted: Wanted<'_>,
 ) -> Result<(Vec<u8>, Vec<Diagnostic>), Vec<Diagnostic>> {
     let read = stitchcraft_vectorcraft::read_in(input, &Budget::DEFAULT, reading, &mut crate::fonts::built_in()).map_err(|unread| vec![unread])?;
-    let profile = asked.profile(read.machine).map_err(|refused| vec![refused])?;
+    let profile = &asked.profile(read.machine).map_err(|refused| vec![refused])?;
     let format = format.unwrap_or(profile.format);
     // Planned for the format it is written in, whose limits the file then keeps.
     let outcome = stitchcraft_engine::plan(&read.design, &profile.writing(format), &Budget::DEFAULT);

@@ -94,7 +94,7 @@ fn is_on_its_side(turn: Turn) -> bool {
 
 /// `profile` with its hoop turned back, in which a design that `turn` turns has to fit.
 pub fn turned_back(profile: &MachineProfile, turn: Turn) -> MachineProfile {
-    let mut profile = profile.clone();
+    let mut profile = *profile;
     if is_on_its_side(turn) {
         (profile.hoop.width, profile.hoop.height) = (profile.hoop.height, profile.hoop.width);
     }
@@ -197,7 +197,7 @@ mod tests {
     fn req_font_072_a_design_is_shrunk_only_when_the_hoop_doesn_t_hold_it() {
         // Half a millimetre is left on each side, and the bar is 40 by 10 mm.
         let hoop = |across: i32, down: i32| {
-            let mut profile = REFERENCE.clone();
+            let mut profile = *REFERENCE;
             (profile.hoop.width, profile.hoop.height) = (Mm::from_tenths(across * 10), Mm::from_tenths(down * 10));
             profile
         };

@@ -136,7 +136,7 @@ with a design for all of its objects. With the [plug-ins installed](../install.m
 choose **Object › Plug-ins › StitchCraft Design Settings**, set them, and press OK:
 
 - **Machine**, the machine the design is planned for, the Brother PE800 by default.
-- **Hoop**, one of that machine's, its largest by default (`usual`).
+- **Hoop**, one of that machine's, its largest by default (`usual`). For a [hoop that isn't listed](fit-the-hoop.md#a-hoop-that-isnt-listed), choose `my own size`, the last, and give its width and height.
 - **Basting line**, a loose line that [holds the cloth](hold-the-cloth.md).
 - **Fabric color**, which [isn't sewn](leave-the-fabric-bare.md).
 - **Shortest jump**, **Shortest stitch** and **Narrowest satin stroke**, in millimetres. Rest the pointer

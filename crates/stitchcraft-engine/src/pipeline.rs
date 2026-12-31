@@ -259,7 +259,7 @@ fn planned<'d>(design: &'d Design, profile: &MachineProfile, budget: &Budget, st
 fn digitized<'d>(design: &'d Design, profile: &MachineProfile, budget: &Budget, strict: bool, again: &mut auto::Again) -> Sewing<'d> {
     // A glyph's trial plans count its jumps, and a stop before one would hide it: they are planned as for a machine
     // that cuts its jumps, which gets no stops (`REQ-AUTO-231`).
-    let trial = MachineProfile { trims: TrimSupport::Command, ..profile.clone() };
+    let trial = MachineProfile { trims: TrimSupport::Command, ..*profile };
     let route = |one: &Design, sewn: Sewing<'static>| decide::decided(one, sewn, &trial, budget);
     let read = |one: &Design, sewn: &Sewing<'static>| decide::thickest(one, sewn, &trial, budget);
     sewing_again(design, budget, strict, Some(&Planner { route: &route, read: &read }), again)

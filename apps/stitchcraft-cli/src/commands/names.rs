@@ -54,8 +54,8 @@ enum Failed {
 
 /// Runs `stitch names`.
 pub fn run(args: &NamesArgs) -> Outcome {
-    let profile = match asked_profile(args.profile.as_deref()) {
-        Ok(asked) => asked.unwrap_or(REFERENCE),
+    let profile = &match asked_profile(args.profile.as_deref()) {
+        Ok(asked) => asked.unwrap_or(*REFERENCE),
         Err(outcome) => return outcome,
     };
     let names = match listed(args) {
@@ -72,7 +72,7 @@ pub fn run(args: &NamesArgs) -> Outcome {
         return outcome;
     }
     report.say("font", json!(report::text(&args.font)));
-    report.say("profile", json!(profile.id));
+    report.say("profile", json!(profile.id()));
     let scratch = match Scratch::beside(&std::env::temp_dir().join("stitch-names")) {
         Ok(scratch) => scratch,
         Err(error) => return no_folder(&std::env::temp_dir(), &error),
@@ -82,7 +82,7 @@ pub fn run(args: &NamesArgs) -> Outcome {
         Ok(design) => design.map_or(0, |(_, design)| design.plan.color_entries().len()),
         Err(outcome) => return outcome,
     };
-    let work = Work { args, profile, format, design_threads, scratch: scratch.path() };
+    let work = Work { args, profile: *profile, format, design_threads, scratch: scratch.path() };
     let (mut made, mut refused) = (Vec::with_capacity(names.len()), Vec::new());
     for (name, path) in names.into_iter().zip(paths) {
         match work.made(name, path) {
@@ -163,7 +163,7 @@ fn file_name(name: &str) -> String {
 /// All that the names are made with.
 struct Work<'a> {
     args: &'a NamesArgs,
-    profile: &'static MachineProfile,
+    profile: MachineProfile,
     format: FormatId,
     /// How many threads the list of the design has.
     design_threads: usize,
@@ -312,7 +312,7 @@ impl Work<'_> {
         let mut line = vec!["stitch".to_string()];
         line.extend(words);
         line.push(format!("--output={}", output.display()));
-        line.push(format!("--profile={}", self.profile.id));
+        line.push(format!("--profile={}", self.profile.id()));
         line.push(format!("--report={}", kept.display()));
         line.push("--".to_string());
         line.extend(places.iter().cloned());

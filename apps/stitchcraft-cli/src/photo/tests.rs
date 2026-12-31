@@ -590,7 +590,7 @@ fn req_cli_035_a_photo_costs_no_more_the_larger_it_sews_once_its_sheets_are_full
     // The sheets hold what the reference machine's hoops do, and the pick's a photo of 90 mm. In a larger hoop there are fewer pixels to
     // the millimetre.
     let mm2 = |pixels: usize| number(pixels) / (sheet::PER_MM * sheet::PER_MM);
-    let hoops = stitchcraft_plan::profiles::BUILTIN.iter().filter(|profile| profile.id.starts_with("brother-pe800-"));
+    let hoops = stitchcraft_plan::profiles::BUILTIN.iter().filter(|profile| profile.id().starts_with("brother-pe800-"));
     let hoops = hoops.map(|profile| profile.hoop.width.get() * profile.hoop.height.get());
     assert!(hoops.fold(0.0, f64::max) <= mm2(sheet::MOST) && 90.0 * 90.0 <= mm2(sheet::FEW));
 }

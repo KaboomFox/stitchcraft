@@ -28,7 +28,6 @@ use std::path::{Path, PathBuf};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use stitchcraft_core::Budget;
-use stitchcraft_plan::MachineProfile;
 use stitchcraft_render::{Settings, Style};
 
 use super::{Outcome, Status};
@@ -80,7 +79,9 @@ const WITH_VECTORCRAFT: &str = "You also have the tools of VectorCraft, a drawin
 /// All that an agent is told when it connects.
 fn instructions(with_vectorcraft: bool) -> String {
     let besides = if with_vectorcraft { format!(" {WITH_VECTORCRAFT}") } else { String::new() };
-    format!("{INSTRUCTIONS} {WHICH_MACHINE} {}.{besides}", stitchcraft_plan::profiles::REFERENCE.name)
+    let own = super::profiles::own_hoop();
+    // An agent gives the id as `profile`, and finds here how to say a hoop that the list hasn't.
+    format!("{INSTRUCTIONS} {WHICH_MACHINE} {}. The profile can say another size, {own}.{besides}", stitchcraft_plan::profiles::REFERENCE.name())
 }
 
 /// The folders and the program a call may use.
@@ -307,7 +308,7 @@ fn drawn(file: &Path, report: Option<&Value>) -> Option<Vec<u8>> {
     }
     let decoded = stitchcraft_formats::decode(&bytes).ok()?;
     let named = report.and_then(|report| report["profile"].as_str()).and_then(stitchcraft_plan::profiles::find);
-    let machine: &MachineProfile = named.unwrap_or(stitchcraft_plan::profiles::REFERENCE);
+    let machine = &named.unwrap_or(*stitchcraft_plan::profiles::REFERENCE);
     let longest = decoded.plan.bounds().map_or(1.0, |bounds| bounds.width().max(bounds.height()).max(1.0));
     let scale = SCALES.into_iter().find(|scale| f64::from(*scale) * longest <= LONGEST_SIDE)?;
     let settings = Settings::new(Style::Realistic, scale)?;

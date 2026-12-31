@@ -131,6 +131,15 @@ rationale = "A person looks for their own machine by its name. Its values are fa
 milestone = "M16"
 status = "active"
 
+[[req]]
+id = "REQ-PRF-006"
+area = "profile"
+level = "L2"
+statement = "A listed profile's id with `@`, a width, `x` and a height after it, in millimetres, names that machine with a hoop of that size, to a tenth of a millimetre. Each side is 10 to 1000 mm, and any other text names no profile. Its name says the size in the place of the hoop's, all else is the listed profile's, and a comfort zone that the hoop doesn't hold is dropped. The id it gives names it again. `stitch profiles`, the usage error for an unknown profile and an agent's instructions say how such an id is written."
+rationale = "Hoops are sold that no list has, and a design planned for another could sew into the frame. An id is what a document, a report and an agent keep of a machine."
+milestone = "M17"
+status = "active"
+
 # ── Formats (L1) ───────────────────────────────────────────────────────────────────────────────────
 
 [[req]]
@@ -3668,6 +3677,15 @@ area = "vectorcraft"
 level = "L2"
 statement = "The dialog of StitchCraft Lettering takes the font as a choice, `listed_font`, and as text, `font`. The choice offers the fonts apps/stitchcraft-vc-plugin/built-in-fonts.txt lists, by the names their font.json gives them and in that order, the default font first, in every build alike. A text sews in the font `font` names, or, when that is empty, in the one `listed_font` names, or else in the default font. A record without `listed_font`, as one made before M17.10 is, sews as it did."
 rationale = "A person had to know a font's name and type it. VectorCraft checks a record's choice against the plug-in installed, so a list that differed between builds would refuse another build's documents."
+milestone = "M17"
+status = "active"
+
+[[req]]
+id = "REQ-VC-048"
+area = "vectorcraft"
+level = "L2"
+statement = "StitchCraft Design Settings has `my own size` last among its hoops, with a row for the width and one for the height that the machine sews in it, shown only then, each 10 to 1000 mm. The document keeps the machine named with that hoop (REQ-PRF-006), and each export plans for it. An exporter's menu of hoops doesn't offer it."
+rationale = "A person tells the document once which hoop they have, and VectorCraft lets a menu have 64 options."
 milestone = "M17"
 status = "active"
 

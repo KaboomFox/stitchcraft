@@ -615,7 +615,8 @@ exporter reads every plug-in's in the document it is given, and a live effect is
 
 M6.11 makes a filter keep them (`REQ-VC-013`): *StitchCraft Design Settings*, in Object › Plug-ins
 (`<ns>.settings`, `apps/stitchcraft-vc-plugin/src/settings.rs`). Its dialog has the machine and its hoop, 2 menus
-(`REQ-VC-041`, `apps/stitchcraft-vc-plugin/src/machine.rs`), then each design setting as a length, and the turn on export, a choice of none,
+(`REQ-VC-041`, `apps/stitchcraft-vc-plugin/src/machine.rs`). The hoops end with `my own size` (M17.7, `REQ-VC-048`), which shows a row each for its width and its height.
+The exporters don't offer it, because the document keeps it for them. Then come each design setting as a length, and the turn on export, a choice of none,
 left and right, as Ink/Stitch's preferences offer it. Then come the [basting line](../user/how-to/hold-the-cloth.md), on or off (M16.11), and the
 [fabric's colour](../user/how-to/leave-the-fabric-bare.md), a text that `palette::named` reads (M16.19). The settings' names, labels and help come from
 `stitchcraft_engine::design::SETTINGS` and `Turn`, which the SVG adapter reads Ink/Stitch's settings with.

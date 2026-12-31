@@ -35,8 +35,8 @@ pub fn run(args: &PreviewArgs) -> Outcome {
         Ok(settings) => settings,
         Err(outcome) => return outcome,
     };
-    let profile = match asked_profile(args.profile.as_deref()) {
-        Ok(asked) => asked.unwrap_or(profiles::REFERENCE),
+    let profile = &match asked_profile(args.profile.as_deref()) {
+        Ok(asked) => asked.unwrap_or(*profiles::REFERENCE),
         Err(outcome) => return outcome,
     };
     let page = is_page(&args.output);
@@ -56,7 +56,7 @@ pub fn run(args: &PreviewArgs) -> Outcome {
     };
     report.say("from", report::file(&args.file, &decoded.format, &read));
     report.say("warnings", json!(decoded.warnings));
-    report.say("profile", json!(profile.id));
+    report.say("profile", json!(profile.id()));
     let warnings = reader_warnings(&decoded);
     let diagnostics: Vec<_> = decoded.unknown_colors().into_iter().collect();
     if page {
@@ -91,7 +91,7 @@ pub fn run(args: &PreviewArgs) -> Outcome {
     let name = if decoded.name.is_empty() { String::new() } else { format!(" · \"{}\"", decoded.name) };
     let _ = writeln!(out, "  from      {} · {}{name}", args.file.display(), decoded.format);
     let _ = writeln!(out, "  style     {}, {} pixels per millimetre", settings.style().name(), settings.scale());
-    let _ = writeln!(out, "  profile   {} ({})", profile.id, profile.name);
+    let _ = writeln!(out, "  profile   {} ({})", profile.id(), profile.name());
     Outcome { stdout: out, stderr: said, status: Status::Done }
 }
 
@@ -106,14 +106,7 @@ fn is_a(output: &Path, extension: &str) -> bool {
 }
 
 /// `stitch preview FILE -o FILE.html`: the page that plays `decoded`, on the machine `profile`, with what is `said` of the file.
-fn played(
-    args: &PreviewArgs,
-    decoded: &Decoded,
-    profile: &'static MachineProfile,
-    mut report: Report,
-    diagnostics: &[Diagnostic],
-    said: String,
-) -> Outcome {
+fn played(args: &PreviewArgs, decoded: &Decoded, profile: &MachineProfile, mut report: Report, diagnostics: &[Diagnostic], said: String) -> Outcome {
     let playback = match Playback::of(&decoded.plan, profile.trims, &mut Budget::DEFAULT.meter()) {
         Ok(playback) => playback,
         Err(e) => return report.refuse(said, &[e.diagnostic()]),
@@ -134,7 +127,7 @@ fn played(
     if !json {
         let _ = writeln!(out, "  open it   in a browser, which plays it and prints it at its real size. It works without a network");
     }
-    let _ = writeln!(out, "  profile   {} ({})", profile.id, profile.name);
+    let _ = writeln!(out, "  profile   {} ({})", profile.id(), profile.name());
     Outcome { stdout: out, stderr: said, status: Status::Done }
 }
 

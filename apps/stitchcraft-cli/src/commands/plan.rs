@@ -100,7 +100,7 @@ impl Source {
 
     /// The machine the design file `bytes` keeps for itself: a VectorCraft document's, which StitchCraft's
     /// Design Settings filter keeps with it (`REQ-VC-013`). An SVG file keeps none.
-    pub fn machine(self, bytes: &[u8]) -> Option<&'static MachineProfile> {
+    pub fn machine(self, bytes: &[u8]) -> Option<MachineProfile> {
         match self {
             Source::Svg => None,
             Source::VectorCraft => stitchcraft_vectorcraft::machine(bytes, &Budget::DEFAULT),
@@ -354,8 +354,8 @@ pub fn design_name(path: &Path) -> &str {
 
 /// The machine the design file `design`, of the kind `source`, is planned for: the one `--profile` names,
 /// `asked`, or else the one the file keeps, or else the reference machine.
-pub fn machine_for(asked: Option<&'static MachineProfile>, source: Source, design: &[u8]) -> &'static MachineProfile {
-    asked.or_else(|| source.machine(design)).unwrap_or(profiles::REFERENCE)
+pub fn machine_for(asked: Option<MachineProfile>, source: Source, design: &[u8]) -> MachineProfile {
+    asked.or_else(|| source.machine(design)).unwrap_or(*profiles::REFERENCE)
 }
 
 /// Runs `stitch plan`, a picture's subject cut out by the models built in when `--subject` asks.
@@ -415,7 +415,7 @@ pub fn run_with(args: &PlanArgs, models: &Provider) -> Outcome {
     let reading = args.reading.reading(Source::of(&args.design));
     // With `--subject`, the picture's subject is cut out, and VectorCraft traces the cut-out.
     // Turned, the picture lies in the hoop turned back.
-    let tracing_for = &resize::turned_back(asked.unwrap_or(profiles::REFERENCE), args.turn.unwrap_or(Turn::NONE));
+    let tracing_for = &resize::turned_back(&asked.unwrap_or(*profiles::REFERENCE), args.turn.unwrap_or(Turn::NONE));
     let bytes = match if picture { phone::opened(bytes) } else { Ok(bytes) } {
         Ok(bytes) => bytes,
         Err(unopened) => return refuse(args, tracing_for, None, (&[unopened], None)),
@@ -426,7 +426,7 @@ pub fn run_with(args: &PlanArgs, models: &Provider) -> Outcome {
         Err(why) => return Outcome::usage(why),
     };
     // So are the threads a person sews in place of others.
-    let threads_of = if picture { tracing_for } else { machine_for(asked, Source::of(&args.design), &bytes) };
+    let threads_of = if picture { tracing_for } else { &machine_for(asked, Source::of(&args.design), &bytes) };
     let changes = match rethread::on(&args.thread, threads_of.palette.palette()) {
         Ok(changes) => changes,
         Err(why) => return Outcome::usage(why),
@@ -458,7 +458,7 @@ pub fn run_with(args: &PlanArgs, models: &Provider) -> Outcome {
     } else {
         (Source::of(&args.design), Cow::Borrowed(bytes.as_slice()), reading, Vec::new())
     };
-    let profile = machine_for(asked, source, &design);
+    let profile = &machine_for(asked, source, &design);
     // The picture traced: the subject cut out of it, or itself.
     let placed = cut.as_ref().map_or(bytes.as_slice(), |cut| cut.png.as_slice());
     let mut rules = args.reading.rules_of(&traced_said, tracing.is_some() && trace::is_cut_out(placed));
@@ -749,7 +749,7 @@ fn summary(args: &PlanArgs, profile: &MachineProfile, format: FormatId, (plan, b
     let mut out = String::new();
     let _ = writeln!(out, "{}", args.design.display());
     describe_file(&mut out, &args.output, format, machine_file);
-    let _ = writeln!(out, "  profile   {} ({})", profile.id, profile.name);
+    let _ = writeln!(out, "  profile   {} ({})", profile.id(), profile.name());
     describe_plan(&mut out, back, Some(profile));
     describe_threads(&mut out, plan, format.palette().map(|id| Entries::Written(id.palette())));
     shares::describe(&mut out, &shares::shares(plan));
@@ -763,7 +763,7 @@ fn report(args: &PlanArgs, profile: &MachineProfile, made: &Made, diagnostics: &
     let Made { file, planned, subject, names, drawn } = *made;
     let mut report = json!({
         "design": report::text(&args.design),
-        "profile": profile.id,
+        "profile": profile.id(),
         "diagnostics": diagnostics.iter().map(report::diagnostic).collect::<Vec<Value>>(),
     });
     if let Some(names) = names {

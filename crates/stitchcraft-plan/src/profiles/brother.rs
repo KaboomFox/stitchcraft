@@ -16,8 +16,9 @@ use crate::profile::{FormatId, MachineProfile, PaletteId, TrimSupport};
 
 /// The PE800 with its 5 × 7 in hoop, which the other hoops' profiles start from.
 pub(super) const PE800: MachineProfile = MachineProfile {
-    id: "brother-pe800-5x7",
-    name: "Brother PE800 with its 5 × 7 in hoop",
+    listed_id: "brother-pe800-5x7",
+    listed_name: "Brother PE800 with its 5 × 7 in hoop",
+    own_hoop: false,
     maker: "Brother",
     hoop: Size::new(Mm::from_tenths(1300), Mm::from_tenths(1800)),
     comfort: None,
@@ -40,8 +41,8 @@ pub static BROTHER_PE800_5X7: MachineProfile = PE800;
 
 /// The Brother PE800 with its 4 × 4 in hoop.
 pub static BROTHER_PE800_4X4: MachineProfile = MachineProfile {
-    id: "brother-pe800-4x4",
-    name: "Brother PE800 with its 4 × 4 in hoop",
+    listed_id: "brother-pe800-4x4",
+    listed_name: "Brother PE800 with its 4 × 4 in hoop",
     hoop: Size::new(Mm::from_tenths(1000), Mm::from_tenths(1000)),
     evidence: "Hoop: the owner's (2026-10-10). Field: the 4 × 4 in hoop Brother makes, 100 × 100 mm. The rest as \
                for brother-pe800-5x7.",
@@ -50,8 +51,8 @@ pub static BROTHER_PE800_4X4: MachineProfile = MachineProfile {
 
 /// The Brother PE800 with its small hoop, for monograms, cuffs and small patches.
 pub static BROTHER_PE800_SMALL: MachineProfile = MachineProfile {
-    id: "brother-pe800-small",
-    name: "Brother PE800 with its small hoop",
+    listed_id: "brother-pe800-small",
+    listed_name: "Brother PE800 with its small hoop",
     hoop: Size::new(Mm::from_tenths(200), Mm::from_tenths(600)),
     evidence: "Hoop: the owner's, sold as 1 × 2.5 in (2026-10-10). Field: the small hoop Brother makes, 2 × 6 cm. It \
                stands upright here, as the 5 × 7 in's does, until test sheet TS-10C shows which way the machine holds \

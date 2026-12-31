@@ -37,10 +37,11 @@ use crate::{craft_fonts, files, resize, rethread};
 
 /// Runs `stitch lettering`.
 pub fn run(args: &LetteringArgs) -> Outcome {
-    let (format, profile) = match output_format(args.format, &args.output).and_then(|format| Ok((format, asked_profile(args.profile.as_deref())?))) {
-        Ok((format, profile)) => (format, profile.unwrap_or(profiles::REFERENCE)),
+    let (format, profile) = &match output_format(args.format, &args.output).and_then(|format| Ok((format, asked_profile(args.profile.as_deref())?))) {
+        Ok((format, profile)) => (format, profile.unwrap_or(*profiles::REFERENCE)),
         Err(outcome) => return outcome,
     };
+    let format = *format;
     let mut report = Report::new(args.report.report.as_deref());
     let writes: Vec<&Path> = std::iter::once(args.output.as_path()).chain(args.preview.as_deref()).collect();
     if let Err(outcome) = distinct(&[], &report.among(&writes)) {
@@ -48,7 +49,7 @@ pub fn run(args: &LetteringArgs) -> Outcome {
     }
     report.say("text", json!(args.text));
     report.say("font", json!(report::text(&args.font)));
-    report.say("profile", json!(profile.id));
+    report.say("profile", json!(profile.id()));
     if !args.font.is_dir() {
         return match font_file(&args.font, std::env::var_os(craft_fonts::DIR), &report) {
             Ok((name, bytes)) => outlined(args, &name, bytes, (format, profile), report),
@@ -224,7 +225,7 @@ fn written(
     let mut stdout = String::new();
     let _ = writeln!(stdout, "{} · {described}", args.text);
     describe_file(&mut stdout, &args.output, format, &machine_file);
-    let _ = writeln!(stdout, "  profile   {} ({})", profile.id, profile.name);
+    let _ = writeln!(stdout, "  profile   {} ({})", profile.id(), profile.name());
     let _ = writeln!(stdout, "  {size_label:<9} {size}");
     if let Some(path) = path {
         let _ = writeln!(stdout, "  path      {path}");

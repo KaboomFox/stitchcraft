@@ -350,7 +350,7 @@ fn req_vc_013_a_vectorcraft_document_is_planned_with_the_settings_and_for_the_ma
     file["document"]["unknown"] = json!({"pluginData": {plugin_id(SETTINGS_FILTER): kept_data(&settings, &BROTHER_PE800_SMALL)}});
     let kept = dir.join("kept.vectorcraft");
     std::fs::write(&kept, serde_json::to_vec(&file).unwrap()).unwrap();
-    assert_eq!(machine_for(None, Source::VectorCraft, &std::fs::read(&kept).unwrap()), &BROTHER_PE800_SMALL);
+    assert_eq!(machine_for(None, Source::VectorCraft, &std::fs::read(&kept).unwrap()), BROTHER_PE800_SMALL);
     // Planned for the small hoop, which the patch doesn't fit, so nothing is written.
     let small = dir.join("small.pes");
     let out = run(&args(kept.clone(), small.clone()));
@@ -358,14 +358,14 @@ fn req_vc_013_a_vectorcraft_document_is_planned_with_the_settings_and_for_the_ma
     assert!(out.stderr.contains("error SC-E0701: ") && !small.exists(), "{}", out.stderr);
     // `--profile` names another, and the settings still hold: the shortest jump sews the patch otherwise.
     let on_reference = |design: PathBuf, output: PathBuf| {
-        let out = run(&PlanArgs { profile: Some(REFERENCE.id.to_string()), ..args(design, output.clone()) });
+        let out = run(&PlanArgs { profile: Some(REFERENCE.id().to_string()), ..args(design, output.clone()) });
         assert_eq!(out.status, Status::Done, "{}", out.stderr);
-        assert!(out.stdout.contains(&format!("  profile   {} (", REFERENCE.id)), "{}", out.stdout);
+        assert!(out.stdout.contains(&format!("  profile   {} (", REFERENCE.id())), "{}", out.stdout);
         std::fs::read(output).unwrap()
     };
     assert_ne!(on_reference(kept, dir.join("named.pes")), on_reference(vectorcraft("patch.vectorcraft"), dir.join("plain.pes")));
     // An SVG file keeps no machine.
-    assert_eq!(machine_for(None, Source::Svg, &std::fs::read(fixture("strokes.svg")).unwrap()), REFERENCE);
+    assert_eq!(machine_for(None, Source::Svg, &std::fs::read(fixture("strokes.svg")).unwrap()), *REFERENCE);
 }
 
 #[test]
