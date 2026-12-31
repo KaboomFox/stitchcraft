@@ -9,6 +9,7 @@
 //!
 //! **Upright.** The picture that `sips` writes keeps the photo's orientation, and the cut-out's reader turns it (`REQ-CLI-077`).
 
+use std::env::consts::OS;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
@@ -34,18 +35,18 @@ fn is_heic(bytes: &[u8]) -> bool {
 
 /// The picture in the file `bytes`: as it is, or of a HEIC file a JPEG or PNG file that the system makes of it. `SC-E0828` when it can't.
 pub fn opened(bytes: Vec<u8>) -> Result<Vec<u8>, Diagnostic> {
-    if is_heic(&bytes) { written_by(system, &bytes) } else { Ok(bytes) }
+    if is_heic(&bytes) { written_by(|photo, picture| program_of(OS, photo, picture), &bytes) } else { Ok(bytes) }
 }
 
-/// The program that writes the photo of the first file as a picture into the second, or none on a system that has no such program.
-fn system(photo: &Path, picture: &Path) -> Option<Command> {
-    if cfg!(target_os = "macos") {
+/// The program that writes the photo of the first file as a picture into the second, or none on an `os` that has no such program.
+fn program_of(os: &str, photo: &Path, picture: &Path) -> Option<Command> {
+    if os == "macos" {
         let mut sips = Command::new("/usr/bin/sips");
         // In the colours of a screen, since an iPhone's photo has more than those.
         sips.args(["-s", "format", "jpeg", "-s", "formatOptions", "best", "--matchTo", "/System/Library/ColorSync/Profiles/sRGB Profile.icc"]);
         sips.arg(photo).arg("--out").arg(picture);
         Some(sips)
-    } else if cfg!(windows) {
+    } else if os == "windows" {
         let system = std::env::var_os("SystemRoot").map_or_else(|| PathBuf::from(r"C:\Windows"), PathBuf::from);
         let mut shell = Command::new(system.join(r"System32\WindowsPowerShell\v1.0\powershell.exe"));
         shell.args(["-NoProfile", "-NonInteractive", "-Command", WINDOWS]);
@@ -136,6 +137,31 @@ mod tests {
     }
 
     /// The system's own program reads a PNG file as it reads a photo, by its bytes, and what it writes is that picture.
+    #[test]
+    fn req_cli_078_macos_and_windows_have_a_program_for_it_and_no_other_system_has() {
+        let named =
+            |os: &str| program_of(os, Path::new("a.heic"), Path::new("b")).map(|program| program.get_program().to_string_lossy().into_owned());
+        assert!(named("macos").unwrap().ends_with("sips") && named("windows").unwrap().ends_with("powershell.exe"));
+        assert_eq!(named("linux"), None);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn req_cli_078_what_the_program_writes_is_the_picture_unless_it_fails_or_writes_nothing() {
+        let run = |script: &'static str| {
+            let by = move |photo: &Path, picture: &Path| {
+                let mut shell = Command::new("/bin/sh");
+                shell.args(["-c", script, "sh"]).arg(photo).arg(picture);
+                Some(shell)
+            };
+            written_by(by, b"a photo")
+        };
+        assert_eq!(run(r#"cat "$1" > "$2""#).unwrap(), b"a photo");
+        for wrong in [r#"cat "$1" > "$2"; echo no >&2; exit 1"#, r#": > "$2""#, "exit 0"] {
+            assert_eq!(run(wrong).unwrap_err().code, Code::PhonePhotoUnopened, "{wrong}");
+        }
+    }
+
     #[cfg(any(target_os = "macos", windows))]
     #[test]
     fn the_system_writes_a_picture_that_stitch_reads() {
