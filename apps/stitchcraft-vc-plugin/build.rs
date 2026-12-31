@@ -87,14 +87,19 @@ fn pack(name: &str, files: &[(String, PathBuf)], out: &Path) -> Result<String, S
                 all.extend(glyph);
                 let _ = write!(labels, "(({label:?}, {:?}), {from}, {}), ", packed::name_of(&label), all.len());
             }
-            let _ = write!(glyph_files, "GlyphFile {{ path: {path:?}, glyphs: {}, labels: &[{labels}] }}, ", included(&to("glyphs"), &all)?);
+            let _ = write!(
+                glyph_files,
+                "stitchcraft_svg::font::packed::GlyphFile {{ path: {path:?}, glyphs: {}, labels: &[{labels}] }}, ",
+                included(&to("glyphs"), &all)?
+            );
             continue;
         }
         let file = file.canonicalize().map_err(|error| said(&error))?;
         let _ = write!(whole, "({path:?}, include_bytes!({:?})), ", file.display().to_string());
     }
     Ok(format!(
-        "    Folder {{ name: {name:?}, font: Packed {{ files: &[{whole}], glyph_files: &[{glyph_files}], labels: &[{names}], pairs: {pairs} }} }},\n"
+        "    Folder {{ name: {name:?}, font: stitchcraft_svg::font::packed::Packed {{ files: &[{whole}], glyph_files: &[{glyph_files}], \
+         labels: &[{names}], pairs: {pairs} }} }},\n"
     ))
 }
 

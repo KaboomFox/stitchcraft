@@ -10,7 +10,6 @@
 //! whoever publishes the modules publishes it beside them, as the browser demo's build does. A font adds its glyph files' size to each
 //! exporter: the linker leaves the fonts out of the modules that don't sew a document.
 
-use stitchcraft_svg::font::packed::{GlyphFile, Packed};
 use stitchcraft_vectorcraft::lettering::{BuiltIn, Folder};
 
 include!(concat!(env!("OUT_DIR"), "/fonts.rs"));
