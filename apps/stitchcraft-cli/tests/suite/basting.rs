@@ -17,14 +17,14 @@ fn stitch(dir: &TempDir, args: &[&str]) -> Output {
     stitchcraft_testkit::reach::case(Command::new(env!("CARGO_BIN_EXE_stitch"))).args(args).current_dir(dir.path()).output().unwrap()
 }
 
-/// The size of what `args` make, across and down in tenths of a millimetre, and how often the machine stops.
-fn made(dir: &TempDir, args: &[&str]) -> ([i64; 2], u64) {
+/// The size of what `args` make, across and down in millimetres, and how often the machine stops.
+fn made(dir: &TempDir, args: &[&str]) -> ([f64; 2], u64) {
     let out = stitch(dir, &[args, &["-o", "made.pes", "--report", "r.json"]].concat());
     assert_eq!(out.status.code(), Some(0), "{args:?}: {}", String::from_utf8_lossy(&out.stderr));
     let report: Value = serde_json::from_slice(&std::fs::read(dir.join("r.json")).unwrap()).unwrap();
     let find = |report: &Value| report.get("size_mm").map(|_| report.clone());
     let facts = find(&report).or_else(|| report.as_object().unwrap().values().find_map(find)).unwrap();
-    let size = [0, 1].map(|side| (facts["size_mm"][side].as_f64().unwrap() * 10.0).round() as i64);
+    let size = [0, 1].map(|side| facts["size_mm"][side].as_f64().unwrap());
     (size, facts["stops"].as_u64().unwrap())
 }
 
@@ -34,7 +34,7 @@ fn req_cli_083_each_command_that_writes_a_design_gives_it_the_line() {
     for args in [&["plan", CAT, "--auto", "--size", "60"][..], &["convert", HEART], &["join", HEART, HEART]] {
         let (size, stops) = made(&dir, args);
         let (basted, more) = made(&dir, &[args, &["--baste"]].concat());
-        assert!([0, 1].iter().all(|side| (basted[*side] - size[*side] - 100).abs() <= 1), "{args:?}: {size:?} and {basted:?}");
+        assert!([0, 1].iter().all(|side| (basted[*side] - size[*side] - 10.0).abs() < 0.15), "{args:?}: {size:?} and {basted:?}");
         // The reference machine cuts no thread, and stops after the line for the person to.
         assert_eq!(more, stops + 1, "{args:?}");
     }
@@ -51,7 +51,7 @@ fn req_cli_083_a_document_that_asks_for_the_line_has_it_without_the_option() {
     document["document"]["unknown"]["pluginData"]["dev.stitchcraft.settings"] = json!({ "basting_line": true });
     save(&document);
     assert_eq!(made(&dir, &args), asked);
-    assert_eq!(asked.0[0], bare.0[0] + 100);
+    assert!((asked.0[0] - bare.0[0] - 10.0).abs() < 0.15);
 }
 
 #[test]
