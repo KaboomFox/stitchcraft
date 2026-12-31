@@ -151,6 +151,27 @@ fn req_cli_080_a_name_whose_letters_get_no_smaller_is_told_what_to_do() {
 }
 
 #[test]
+fn req_cli_082_the_circles_and_the_rectangles_of_a_list_are_as_large_as_the_largest() {
+    let (dir, [font, out, report]) = place("alike");
+    let design = dir.join("design.pes").display().to_string();
+    assert_eq!(stitch(&["lettering", "HHHHHHHH", "--font", &font, "-o", &design]).status, Status::Done);
+    let sizes = |more: &[&str]| -> Vec<[f64; 2]> {
+        let done = stitch(&[&["names", "H", "HiHiHiHiHiHi", "HH", "--font", &font, "--folder", &out, "--report", &report], more].concat());
+        assert_eq!(done.status, Status::Done, "{more:?}: {}", done.stderr);
+        let said: Value = serde_json::from_slice(&read(&report)).unwrap();
+        said["names"].as_array().unwrap().iter().map(|one| [0, 1].map(|side| one["size_mm"][side].as_f64().unwrap())).collect()
+    };
+    for more in [&["--patch", "circle"][..], &["--patch", "rectangle"], &["--patch", "rectangle", "--design", &design, "--turn", "90"]] {
+        let sizes = sizes(more);
+        let near = |a: [f64; 2], b: [f64; 2]| (a[0] - b[0]).abs() < 0.35 && (a[1] - b[1]).abs() < 0.35;
+        assert!(near(sizes[0], sizes[1]) && near(sizes[2], sizes[1]), "{more:?}: {sizes:?}");
+    }
+    // An outline follows its own name.
+    let outlines = sizes(&["--patch", "outline"]);
+    assert!(outlines[0][0] + 20.0 < outlines[1][0], "{outlines:?}");
+}
+
+#[test]
 fn req_cli_079_what_every_name_has_is_said_once_and_the_report_has_it_for_each() {
     let (dir, [font, out, report]) = place("said");
     // The font has no x, and sews nothing for it.

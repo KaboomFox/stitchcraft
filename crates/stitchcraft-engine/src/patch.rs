@@ -60,6 +60,16 @@ pub struct Patch {
     pub thread: Option<Thread>,
     /// Whether the machine first sews where the patch's fabric goes and holds it, with a stop after each, as for an appliqué.
     pub fabric: bool,
+    /// The least a circle or a rectangle is, across and down with its border, so that the patches of a list are of one size. A circle goes by the larger.
+    pub least: Option<[Mm; 2]>,
+}
+
+impl Patch {
+    /// How large what its border goes round counts as at the least, across and down in millimetres.
+    fn inside(&self) -> [f64; 2] {
+        let taken = 2.0 * (self.gap.get() + self.width.get());
+        self.least.map_or([0.0; 2], |least| least.map(|side| (side.get() - taken).max(0.0)))
+    }
 }
 
 impl PatchShape {
@@ -106,8 +116,8 @@ fn round_all<'t>(
     let away = patch.gap.get() + patch.width.get() / 2.0;
     let Some(ring) = (match patch.shape {
         PatchShape::Outline => outline(sewn, away, patch.width.get(), meter)?,
-        PatchShape::Rectangle => rectangle(sewn, away, patch.width.get(), meter)?,
-        PatchShape::Circle => circle(sewn, away),
+        PatchShape::Rectangle => rectangle(sewn, away, patch.width.get(), patch.inside(), meter)?,
+        PatchShape::Circle => circle(sewn, away, patch.inside()),
     }) else {
         return Ok(None);
     };
@@ -260,9 +270,16 @@ fn sides([x0, y0, x1, y1]: [f64; 4]) -> [f64; 2] {
     [x1 - x0, y1 - y0]
 }
 
-/// A rectangle `away` outside `sewn`, its corners round enough for a border `width` wide to turn in.
-fn rectangle(sewn: &[Polygon], away: f64, width: f64, meter: &mut Meter) -> Result<Option<Subpath>, Exhausted> {
+/// The span from `from` to `to`, made as long as `least` round its middle where it is shorter.
+fn at_least([from, to]: [f64; 2], least: f64) -> [f64; 2] {
+    let more = ((least - (to - from)) / 2.0).max(0.0);
+    [from - more, to + more]
+}
+
+/// A rectangle `away` outside `sewn`, which counts as at least so large, its corners round enough for a border `width` wide to turn in.
+fn rectangle(sewn: &[Polygon], away: f64, width: f64, [across, down]: [f64; 2], meter: &mut Meter) -> Result<Option<Subpath>, Exhausted> {
     let Some([x0, y0, x1, y1]) = box_of(sewn) else { return Ok(None) };
+    let ([x0, x1], [y0, y1]) = (at_least([x0, x1], across), at_least([y0, y1], down));
     // The rectangle of the corners' middles, grown by their radius. A small design has less room between them.
     let radius = away.max(CORNER * width).min(away + (x1 - x0).min(y1 - y0) / 4.0);
     let by = radius - away;
@@ -293,10 +310,10 @@ pub fn factor(design: &Design, patch: &Patch, [across, down]: [f64; 2], budget: 
     Ok(factor.filter(|factor| *factor > 0.0 && factor.is_finite()))
 }
 
-/// The circle round the middle of the box of `sewn`, `away` outside all of it.
-fn circle(sewn: &[Polygon], away: f64) -> Option<Subpath> {
+/// The circle round the middle of the box of `sewn`, `away` outside all of it. What it goes round counts as at least so large.
+fn circle(sewn: &[Polygon], away: f64, [across, down]: [f64; 2]) -> Option<Subpath> {
     let (middle, reach) = round(sewn)?;
-    let (x, y, r) = (middle.x(), middle.y(), reach + away);
+    let (x, y, r) = (middle.x(), middle.y(), reach.max(across.max(down) / 2.0) + away);
     // 4 cubic curves, whose handles are this part of the radius long, lie within 0.03 % of a circle.
     let h = r * 0.552_284_749_8;
     let at = |dx: f64, dy: f64| Point::new(x + dx, y + dy).ok();

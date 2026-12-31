@@ -28,7 +28,7 @@ have been made. The app measures that patch and makes what is inside smaller whe
 
 **More names like this** makes the design that is open for a whole list of names. A person types them under each other and sees all of them sewn. One
 press saves a file for each. `stitch names` makes them, in the letters, the place, the threads and the border of the one that is open, and a name too long for the
-hoop is set smaller. No file on the stick is replaced.
+hoop is set smaller. Circles and squares come out in one size. No file on the stick is replaced.
 
 **Several sizes** does the same for a picture or a drawing: a person presses the sizes, of those the hoop has room for. `stitch plan --sizes` plans each anew. The stitches of a
 finished design don't suit another size, and words change theirs with − and +.

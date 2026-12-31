@@ -10,6 +10,9 @@
 //!
 //! **Smaller until it fits.** `stitch lettering --fit` knows the hoop and not what else is to go in it. With a design or a border the
 //! letters are set a little smaller each time ([`STEP`]) until the hoop holds the whole, or the font sews no smaller.
+//!
+//! **Patches alike.** A circle goes round its own name, so the badges of a team would each have a size of their own. Once all are made, the
+//! smaller ones get their border again, as large as the largest ([`Work::alike`]).
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -36,6 +39,8 @@ const LONGEST: usize = 60;
 const STEP: f64 = 0.95;
 /// How many times they get smaller: to a third of their size.
 const TRIES: usize = 21;
+/// How much smaller than the largest a patch may be, in millimetres: the grid of a machine file, so that none is rounded out of the hoop.
+const ALIKE: f64 = 0.1;
 /// Names Windows keeps for its devices, whatever their extension: a file can't have one.
 const DEVICES: [&str; 4] = ["con", "prn", "aux", "nul"];
 
@@ -89,6 +94,11 @@ pub fn run(args: &NamesArgs) -> Outcome {
     if let Some(refused) = refusal(&report, refused) {
         return refused;
     }
+    let made = match work.alike(made) {
+        Ok(made) => made,
+        Err(Failed::Name(why)) => return report.refuse(String::new(), &why),
+        Err(Failed::All(outcome)) => return outcome,
+    };
     // Without a height asked for, the font's own is that of the names that fitted as they were.
     let usual = args.height.unwrap_or_else(|| made.iter().filter_map(height_of).fold(0.0, f64::max));
     let facts = |one: &One| {
@@ -167,7 +177,7 @@ impl Work<'_> {
             tries += 1;
             let letters = self.lettered(&name, &path, height).map_err(|why| self.advised(why))?;
             let set = letters["height_mm"].as_f64();
-            match self.whole(&name, &path, &letters) {
+            match self.whole(&name, &path, &letters, self.args.patch.as_deref()) {
                 Ok((bytes, plan, whole)) => return Ok(One { name, path, bytes, plan, reports: std::iter::once(letters).chain(whole).collect() }),
                 Err(Failed::Name(why)) => {
                     let too_large = why.iter().any(|d| d.code == Code::OutsideHoop);
@@ -179,6 +189,26 @@ impl Work<'_> {
                 Err(all) => return Err(all),
             }
         }
+    }
+
+    /// `made`, with each circle or rectangle as large as the largest of them, across and down.
+    fn alike(&self, made: Vec<One>) -> Result<Vec<One>, Failed> {
+        let patch = self.args.patch.as_deref().filter(|patch| crate::patch::asked(patch).is_ok_and(|patch| patch.takes_a_least()));
+        let size = |one: &One| sewn_box(&one.plan).map_or([0.0; 2], |sewn| [sewn.width(), sewn.height()]);
+        let [across, down] = made.iter().map(size).fold([0.0_f64; 2], |[across, down], [wide, tall]| [across.max(wide), down.max(tall)]);
+        let least = [across - ALIKE, down - ALIKE].map(|side| side.max(0.0));
+        // Beside a design the border goes round before the whole is turned.
+        let is_on_its_side = self.args.design.is_some() && self.args.turn.is_some_and(|turn| turn.degrees().rem_euclid(180.0) == 90.0);
+        let [first, second] = if is_on_its_side { [least[1], least[0]] } else { least };
+        let one = |one: One| {
+            let [wide, tall] = size(&one);
+            let Some((patch, letters)) = patch.zip(one.reports.first()).filter(|_| wide < least[0] || tall < least[1]) else { return Ok(one) };
+            let patch = format!("{patch},least={first:.1}x{second:.1}");
+            let (bytes, plan, whole) = self.whole(&one.name, &one.path, letters, Some(&patch))?;
+            let reports = std::iter::once(letters.clone()).chain(whole).collect();
+            Ok(One { bytes, plan, reports, ..one })
+        };
+        made.into_iter().map(one).collect()
     }
 
     /// `failed`, with what is left to do for a name that `--fit` made as small as it sews and the hoop still doesn't hold.
@@ -225,14 +255,14 @@ impl Work<'_> {
         (self.design_threads + 1..).zip(threads).filter_map(one).collect()
     }
 
-    /// The letters `set` for `path`, with the design and the border asked for: the machine file, its plan and its report.
-    fn whole(&self, name: &str, path: &Path, set: &Value) -> Result<(Vec<u8>, StitchPlan, Option<Value>), Failed> {
+    /// The letters `set` for `path`, with the design asked for and the border `patch`: the machine file, its plan and its report.
+    fn whole(&self, name: &str, path: &Path, set: &Value, patch: Option<&str>) -> Result<(Vec<u8>, StitchPlan, Option<Value>), Failed> {
         let args = self.args;
         let letters = self.at("letters", path);
-        let patch = args.patch.iter().map(|patch| format!("--patch={patch}"));
+        let bordered = patch.iter().map(|patch| format!("--patch={patch}"));
         let (file, report) = if let Some(design) = &args.design {
             let mut words = vec!["join".to_string()];
-            words.extend(patch);
+            words.extend(bordered);
             // The letters' first: a colour of the design's that is changed isn't to be one of theirs.
             words.extend(self.threads_of(set));
             words.extend(args.design_thread.iter().map(|thread| format!("--thread={thread}")));
@@ -247,9 +277,9 @@ impl Work<'_> {
             let file = self.at("whole", path);
             let report = self.command(name, words, &file, &[design.display().to_string(), letters.display().to_string()])?;
             (file, Some(report))
-        } else if args.patch.is_some() {
+        } else if patch.is_some() {
             let file = self.at("whole", path);
-            let words = std::iter::once("convert".to_string()).chain(patch).chain(self.threads_of(set)).collect();
+            let words = std::iter::once("convert".to_string()).chain(bordered).chain(self.threads_of(set)).collect();
             let report = self.command(name, words, &file, &[letters.display().to_string()])?;
             (file, Some(report))
         } else {

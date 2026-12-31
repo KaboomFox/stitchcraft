@@ -159,6 +159,7 @@ fn req_sat_039_an_applique_too_large_for_the_work_it_may_take_says_so() {
     // A patch's border is no element of the design.
     design = Design::new(vec![border(&[])], DesignSettings::default()).unwrap();
     let before = stopped(&design).iter().filter(|element| element.is_none()).count();
-    design.patch = Some(Patch { shape: PatchShape::Circle, width: Mm::new(4.0).unwrap(), gap: Mm::new(1.5).unwrap(), thread: None, fabric: false });
+    design.patch =
+        Some(Patch { shape: PatchShape::Circle, width: Mm::new(4.0).unwrap(), gap: Mm::new(1.5).unwrap(), thread: None, fabric: false, least: None });
     assert_eq!(stopped(&design).iter().filter(|element| element.is_none()).count(), before + 1);
 }

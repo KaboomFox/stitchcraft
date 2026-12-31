@@ -31,15 +31,17 @@ pub struct Asked {
     gap: Mm,
     fabric: bool,
     thread: Option<Colour>,
+    least: Option<[Mm; 2]>,
 }
 
-/// `--patch` read: a shape, then any of `width=MM`, `gap=MM`, `thread=THREAD` and `fabric`, with commas between.
+/// `--patch` read: a shape, then any of `width=MM`, `gap=MM`, `least=MM` or `least=MMxMM`, `thread=THREAD` and `fabric`, with commas between.
 pub fn asked(text: &str) -> Result<Asked, String> {
     let mut words = text.split(',').map(str::trim);
     let named = words.next().unwrap_or_default();
     let shape = PatchShape::NAMED.iter().find(|(name, _)| name.eq_ignore_ascii_case(named)).map(|(_, shape)| *shape);
     let shape = shape.ok_or_else(|| format!("`{named}` isn't a patch's shape: give outline, circle or rectangle"))?;
     let (mut width, mut gap, mut fabric, mut thread) = (patch::WIDTH, patch::GAP, false, None);
+    let mut least = None;
     let length = |key: &str, value: &str, [least, most]: [f64; 2]| {
         let mm = value.trim().parse::<f64>().ok().filter(|mm| (least..=most).contains(mm));
         mm.ok_or_else(|| format!("`{value}` isn't a {key} for a patch's border: give {least} to {most} mm"))
@@ -49,12 +51,20 @@ pub fn asked(text: &str) -> Result<Asked, String> {
             ("fabric", None) => fabric = true,
             ("width", Some(value)) => width = length("width", value, patch::WIDTHS)?,
             ("gap", Some(value)) => gap = length("gap", value, patch::GAPS)?,
+            ("least", Some(_)) if shape == PatchShape::Outline => {
+                return Err("least is for a circle or a rectangle: an outline is as large as its design".to_string());
+            }
+            ("least", Some(value)) => {
+                let (across, down) = value.split_once('x').unwrap_or((value, value));
+                let side = |side: &str| length("least size", side, [0.0, WORKING_LIMIT_MM]).and_then(|mm| Mm::new(mm).map_err(|why| why.to_string()));
+                least = Some([side(across)?, side(down)?]);
+            }
             ("thread", Some(value)) => thread = Some(colours::colour(value)?),
-            _ => return Err(format!("`{word}` isn't part of a patch: give width=MM, gap=MM, thread=THREAD or fabric")),
+            _ => return Err(format!("`{word}` isn't part of a patch: give width=MM, gap=MM, least=MM, thread=THREAD or fabric")),
         }
     }
     let mm = |value: f64| Mm::new(value).map_err(|why| why.to_string());
-    Ok(Asked { shape, width: mm(width)?, gap: mm(gap)?, fabric, thread })
+    Ok(Asked { shape, width: mm(width)?, gap: mm(gap)?, fabric, thread, least })
 }
 
 /// [`asked`] for the options of a command, which hold it apart: few plans have one.
@@ -68,19 +78,25 @@ pub fn checked(text: &str) -> Result<String, String> {
 }
 
 impl Asked {
+    /// Whether the patch can be larger than its design needs: an outline can't.
+    pub fn takes_a_least(&self) -> bool {
+        self.shape != PatchShape::Outline
+    }
+
     /// The patch, on a machine with the threads of `palette`; or why its thread is none.
     pub fn on(&self, palette: &Palette) -> Result<Patch, String> {
         let thread = self.thread.as_ref().map(|thread| rethread::named(thread, PATCH, palette)).transpose()?;
-        Ok(Patch { shape: self.shape, width: self.width, gap: self.gap, thread, fabric: self.fabric })
+        Ok(Patch { shape: self.shape, width: self.width, gap: self.gap, thread, fabric: self.fabric, least: self.least })
     }
 
     /// The setting that carries it, on a machine with the threads of `palette`; or why its thread is none.
     pub fn rule(&self, palette: &Palette) -> Result<(String, String), String> {
-        let Patch { shape, width, gap, thread, fabric } = self.on(palette)?;
+        let Patch { shape, width, gap, thread, fabric, least } = self.on(palette)?;
         let shape = PatchShape::NAMED.iter().find(|(_, each)| *each == shape).map_or("outline", |(name, _)| name);
         let fabric = if fabric { ",fabric" } else { "" };
+        let least = least.map(|[across, down]| format!(",least={}x{}", across.get(), down.get())).unwrap_or_default();
         let thread = thread.map(|Thread { color, name }| format!(";{color}{}", name.map(|name| format!(" {name}")).unwrap_or_default()));
-        Ok((PATCH.to_string(), format!("{shape},width={},gap={}{fabric}{}", width.get(), gap.get(), thread.unwrap_or_default())))
+        Ok((PATCH.to_string(), format!("{shape},width={},gap={}{least}{fabric}{}", width.get(), gap.get(), thread.unwrap_or_default())))
     }
 }
 
@@ -89,9 +105,9 @@ pub fn read(values: &[&str]) -> Result<Option<Patch>, Diagnostic> {
     let Some(value) = values.last() else { return Ok(None) };
     let unread = || Diagnostic::new(Code::InternalCheckFailed, format!("`{value}` isn't a patch."));
     let (border, thread) = value.split_once(';').map_or((*value, None), |(border, thread)| (border, Some(thread)));
-    let Asked { shape, width, gap, fabric, .. } = asked(border).map_err(|_| unread())?;
+    let Asked { shape, width, gap, fabric, least, .. } = asked(border).map_err(|_| unread())?;
     let thread = thread.map(|thread| rethread::carried(thread).ok_or_else(unread)).transpose()?;
-    Ok(Some(Patch { shape, width, gap, thread, fabric }))
+    Ok(Some(Patch { shape, width, gap, thread, fabric, least }))
 }
 
 /// `plan`, a finished design, with the border of `patch` round it, on a machine that cuts as `profile` says: what `stitch convert` and `stitch join` make a

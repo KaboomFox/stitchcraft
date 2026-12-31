@@ -19,7 +19,7 @@ fit on the command line: `stitch names Biscuit Bo Zoë Olive`, and then the opti
 
 - **`--design`** is a machine file that goes with every name. Without it you get the names alone. The name lies below the design, or where
   `--place`, `--gap` and `--at` put it, as in [`stitch join`](join-designs.md#place-the-second-design).
-- **`--patch circle`** makes [a patch](make-a-patch.md) of each.
+- **`--patch circle`** makes [a patch](make-a-patch.md) of each. The circles are all as large as the largest of them, and so are rectangles.
 - **`--thread 1=Red`** sews the names in another thread, and `--design-thread 1=Red` changes the design's first one.
 - **`--profile`** is [your machine](fit-the-hoop.md).
 
