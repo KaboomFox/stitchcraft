@@ -4811,6 +4811,15 @@ milestone = "M13"
 status = "active"
 
 [[req]]
+id = "REQ-AUTO-289"
+area = "auto"
+level = "L2"
+statement = "An area of the paper's colour in a hole of a letter shows the paper as the other letters of its word do, and is left out with it (REQ-AUTO-265), though the letter is broader than REQ-AUTO-265 allows or is several joined with more than 2 holes. The area fills the hole to 9 tenths of both and has no hole itself, and the letter touches the paper or an area left out so. The letter's holes together cover at most a quarter of what the letter does. No area of a colour other than the letter's and the paper's meets the box round the letter. The letter's word is the parts of automatic areas in its thread that stand together with it, as REQ-AUTO-255 says of a word. It has 3 parts or more, and fewer than half of them have such an area left in a hole."
+rationale = "The holes of a word are open or closed alike, and one white one among open ones reads as a mistake. In 144 logos and patches as JPEG files on white, 6 had a word with some of its holes filled: the N of LION, the O of KINO, the R of a heavy CREW and the joined letters of 2 scripts. Without the bounds on the holes and on other colours 5 others changed as well: the white in an oval emblem went, which an outline encloses (REQ-AUTO-266), and white letters on a patch. In the 6 the holes cover 7 % of the letter at the most, and in the emblem 78 %."
+milestone = "M13"
+status = "active"
+
+[[req]]
 id = "REQ-AUTO-267"
 area = "auto"
 level = "L2"

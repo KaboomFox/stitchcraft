@@ -3248,6 +3248,13 @@ lies:
   under the letter. A patch of its own in each o sewed before, with loose threads from one to the next.
 - On anything else, the hole is a shape of the drawing.
 
+**A word's holes go together** (M13.164, `REQ-AUTO-289`). The hole of a heavy R is narrower than its strokes, and the joined letters of
+a script are one shape with more than 2 holes. By the rule above both sewed white beside letters that showed the cloth. Such a hole
+is now left out when fewer than half of the parts of its word have one that sews. 2 bounds keep this to writing. The
+holes cover at most a quarter of what the letter does, and nothing of a third colour lies in the box round it. An emblem's oval has larger
+holes, and its white sews. Of 144 logos and patches as JPEG files on white, 6 changed, each a word with uneven holes before. Without the 2
+bounds 5 more did, and lost white that is drawn. A script word alone on the paper has no letters to go with, and its holes sew white.
+
 The ground in a frame, a ring round a room of 15 mm or more, stays a shape of its own, as it was when the frames were measured
 ([the ground under frames that touch](#the-ground-under-frames-that-touch)).
 
