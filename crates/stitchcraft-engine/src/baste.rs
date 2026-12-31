@@ -39,6 +39,7 @@ fn sewn(plan: &StitchPlan) -> Option<Rect> {
 /// A plan that sews nothing gets none, and nothing is said of it.
 pub fn basted(mut plan: StitchPlan, profile: &MachineProfile, middle: Point) -> (StitchPlan, Option<Diagnostic>) {
     let Some(around) = sewn(&plan) else { return (plan, None) };
+    reach!("REQ-BASTE-001");
     let [across, down] = [profile.hoop.width, profile.hoop.height].map(|side| side.get() / 2.0);
     let room = [
         around.min().x() - (middle.x() - across),
