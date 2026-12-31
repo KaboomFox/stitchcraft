@@ -29,6 +29,9 @@
 //! (`REQ-VC-035`): VectorCraft admits a filter's new effect record only with the parameters its manifest
 //! takes, and an expanded part carries both.
 //!
+//! **What starts on.** A parameter starts at the registry's default, but for the toggles of [`STARTS_ON`]: a new satin column has the
+//! underlay of its width (`REQ-VC-044`). A design file that doesn't set them sews without them, as Ink/Stitch sews it.
+//!
 //! **How many.** VectorCraft 0.12 and 0.13 take 64 parameters. From 0.14 a manifest holds up to 256, at most
 //! 64 of them outside groups, and every setting here is in its registry group. So a manifest of more than 64
 //! is one that installs from 0.14 anyway, as the fill's does for its text: from M10.10 its dialog holds 65,
@@ -58,6 +61,9 @@
 //! settings, and the machine and its hoop ([`crate::machine`]).
 //! VectorCraft refuses an exporter before 0.14, which is when its kind came.
 //!
+//! **The importer** ([`open`]) lists the extensions of the machine files it reads, has no dialog, and sets `place`, so that File › Place
+//! reads them too. VectorCraft refuses it before 0.25, which is when its kind came.
+//!
 //! **Filters.** The Design Settings filter's dialog holds the design settings and the machine
 //! ([`settings`]), the Test Sheet filter's the sheet to draw ([`testsheet`]), and the Tartan filter's a
 //! sett's code and how the sett is laid ([`tartan`]). Stroke to Satin has no
@@ -78,10 +84,14 @@ use stitchcraft_engine::registry::PARAMETERS;
 use stitchcraft_params::{Empty, Family, Kind, ParamGroup, ParamSpec, StitchType, Value as Parsed, find_for};
 use stitchcraft_plan::FormatId;
 use stitchcraft_vectorcraft::AUTO;
+use stitchcraft_vectorcraft::STARTS_ON;
 use stitchcraft_vectorcraft::settings::SETTINGS_FILTER;
 pub use stitchcraft_vectorcraft::{PREVIEW_LEVEL, plugin_id};
 
 use crate::dialog::{self, Ui, visible_when};
+use crate::export::PLAYBACK;
+use crate::open::OPEN;
+use crate::patch_border::PATCH_BORDER;
 use crate::route_runs::ROUTE_RUNS;
 use crate::route_satins::ROUTE_SATINS;
 use crate::stroke_to_satin::STROKE_TO_SATIN;
@@ -134,7 +144,7 @@ pub struct Manifest {
     pub name: &'static str,
     /// The plug-in crate's version.
     pub version: &'static str,
-    /// `effect`, `filter` or, from VectorCraft 0.14, `exporter`.
+    /// `effect`, `filter`, from VectorCraft 0.14 `exporter`, or from 0.25 `importer`.
     pub kind: &'static str,
     /// Who the plug-in is by.
     pub author: &'static str,
@@ -143,10 +153,13 @@ pub struct Manifest {
     /// The parameters, in the dialog's order.
     #[serde(serialize_with = "in_order")]
     pub params: Vec<(&'static str, Param)>,
-    /// An exporter's file extensions, lower case and without the dot, the one its files get first. Only an
-    /// exporter lists them.
+    /// An exporter's or an importer's file extensions, lower case and without the dot, the one an exporter's files get first. Only
+    /// they list them.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub extensions: Vec<&'static str>,
+    /// Whether File › Place reads an importer's files too, as one group in the open document. Only an importer sets it.
+    #[serde(skip_serializing_if = "core::ops::Not::not")]
+    pub place: bool,
     /// How much one run may compute; a light run's, the default, is left out.
     #[serde(skip_serializing_if = "BudgetClass::is_light")]
     pub budget: BudgetClass,
@@ -254,6 +267,7 @@ pub fn hello() -> Manifest {
         description: "Returns the object's geometry unchanged. Proves the StitchCraft plug-in toolchain and VectorCraft's ABI v1 contract (roadmap step M0.6).",
         params: Vec::new(),
         extensions: Vec::new(),
+        place: false,
         budget: BudgetClass::Light,
     }
 }
@@ -278,6 +292,7 @@ pub fn family(family: Family) -> Manifest {
         description,
         params: params(family).into_iter().chain([(PREVIEW_LEVEL, preview::param(family))]).collect(),
         extensions: Vec::new(),
+        place: false,
         budget: BudgetClass::Light,
     }
 }
@@ -296,6 +311,7 @@ pub fn auto() -> Manifest {
                       stitch, a satin column or a fill. On a group, it digitizes each path inside, and previews each on its own.",
         params: automatic(PARAMETERS).into_iter().chain([(PREVIEW_LEVEL, preview::auto_param())]).collect(),
         extensions: Vec::new(),
+        place: false,
         budget: BudgetClass::Light,
     }
 }
@@ -369,6 +385,7 @@ pub fn settings() -> Manifest {
                       the shortest jump and stitch, the narrowest satin stroke, and the machine and hoop. It changes no object.",
         params: crate::settings::options(),
         extensions: Vec::new(),
+        place: false,
         budget: BudgetClass::Light,
     }
 }
@@ -387,6 +404,7 @@ pub fn stroke_to_satin() -> Manifest {
                       line does with the satin effect: as wide as its stroke. Each line needs a stroke, and StitchCraft Satin must be installed.",
         params: Vec::new(),
         extensions: Vec::new(),
+        place: false,
         budget: BudgetClass::Heavy,
     }
 }
@@ -406,6 +424,7 @@ pub fn route_satins() -> Manifest {
                       StitchCraft Satin and Stroke must be installed.",
         params: crate::route_satins::options(),
         extensions: Vec::new(),
+        place: false,
         budget: BudgetClass::Heavy,
     }
 }
@@ -425,6 +444,25 @@ pub fn route_runs() -> Manifest {
                       StitchCraft Stroke must be installed.",
         params: crate::route_runs::options(),
         extensions: Vec::new(),
+        place: false,
+        budget: BudgetClass::Heavy,
+    }
+}
+
+/// The manifest of the Patch Border filter, which draws a satin border round the selection ([`crate::patch_border`]): a heavy filter, from VectorCraft
+/// 0.17, whose dialog has the border's shape and its measures.
+pub fn patch_border() -> Manifest {
+    Manifest {
+        id: plugin_id(PATCH_BORDER),
+        name: "StitchCraft Patch Border",
+        version: env!("CARGO_PKG_VERSION"),
+        kind: "filter",
+        author: AUTHOR,
+        description: "Draws a satin border round the selected shapes, which makes a patch of them. It follows their outline, or is a circle or a \
+                      rectangle. StitchCraft Satin must be installed.",
+        params: crate::patch_border::options(),
+        extensions: Vec::new(),
+        place: false,
         budget: BudgetClass::Heavy,
     }
 }
@@ -444,6 +482,7 @@ pub fn tartan() -> Manifest {
                       effect gets the fill effect. StitchCraft Fill must be installed.",
         params: crate::tartan::options(),
         extensions: Vec::new(),
+        place: false,
         budget: BudgetClass::Light,
     }
 }
@@ -461,6 +500,7 @@ pub fn lettering() -> Manifest {
                       VectorCraft, and StitchCraft's exporters sew its characters in the font named here. Apply it to point type.",
         params: crate::lettering::options(),
         extensions: Vec::new(),
+        place: false,
         budget: BudgetClass::Light,
     }
 }
@@ -477,6 +517,7 @@ pub fn testsheet() -> Manifest {
                       sheet `stitch testsheet` writes. StitchCraft Stroke, Satin and Fill must be installed.",
         params: crate::testsheet::options(),
         extensions: Vec::new(),
+        place: false,
         budget: BudgetClass::Light,
     }
 }
@@ -497,6 +538,14 @@ pub fn exporter(format: FormatId) -> Manifest {
             "JEF embroidery (StitchCraft)",
             "Writes the document as a Janome JEF file, sewn as its StitchCraft effects say, as `stitch export` writes it.",
         ),
+        FormatId::Exp => (
+            "EXP embroidery (StitchCraft)",
+            "Writes the document as a Melco EXP file, sewn as its StitchCraft effects say, as `stitch export` writes it.",
+        ),
+        FormatId::Vp3 => (
+            "VP3 embroidery (StitchCraft)",
+            "Writes the document as a Husqvarna Viking and PFAFF VP3 file, sewn as its StitchCraft effects say, as `stitch export` writes it.",
+        ),
     };
     Manifest {
         id: plugin_id(format.extension()),
@@ -507,6 +556,44 @@ pub fn exporter(format: FormatId) -> Manifest {
         description,
         params: export::options(),
         extensions: vec![format.extension()],
+        place: false,
+        budget: BudgetClass::Light,
+    }
+}
+
+/// The manifest of the exporter that writes the page which plays the design (`REQ-VC-045`), with the options of the others.
+pub fn playback() -> Manifest {
+    Manifest {
+        id: plugin_id(PLAYBACK),
+        name: "Playback and page to print (StitchCraft)",
+        version: env!("CARGO_PKG_VERSION"),
+        kind: "exporter",
+        author: AUTHOR,
+        description: "Writes a page that plays the design stitch by stitch, in the order the machine sews it, and prints it at its real size with its threads. Open it in a browser.",
+        params: export::options(),
+        extensions: vec!["html"],
+        place: false,
+        budget: BudgetClass::Light,
+    }
+}
+
+/// The manifest of the importer that opens a machine file, whatever its format, as lines that sew as the file has them
+/// (`REQ-VC-043`), and that File › Place reads with too. PEC is the stitches of a PES file on their own.
+pub fn open() -> Manifest {
+    Manifest {
+        id: plugin_id(OPEN),
+        name: "StitchCraft Embroidery Files",
+        version: env!("CARGO_PKG_VERSION"),
+        kind: "importer",
+        author: AUTHOR,
+        description: "Opens a PES, PEC, DST or JEF file, such as a design you bought, with each of its stitches as it is. \
+                      Needs StitchCraft Stroke, whose effect sews them.",
+        params: Vec::new(),
+        extensions: [FormatId::PesV1.extension(), "pec"]
+            .into_iter()
+            .chain([FormatId::Dst, FormatId::Jef, FormatId::Exp, FormatId::Vp3].map(FormatId::extension))
+            .collect(),
+        place: true,
         budget: BudgetClass::Light,
     }
 }
@@ -534,6 +621,7 @@ fn params_rows<'r>(registry: &[&'r ParamGroup], family: Family) -> Vec<Row<'r>> 
         for spec in group.specs.iter().filter(applies) {
             let spec = spec.in_family(family);
             let Some(schema) = schema(&spec, group.specs) else { continue };
+            let schema = if STARTS_ON.contains(&spec.key) { Schema::Bool { default: true } } else { schema };
             // The method comes first, so the rows of some methods only can say which.
             if let Some(visible_when) = visible_when(&spec, Some(family), |key| declared(&rows, key)) {
                 rows.push(Row { spec, group, schema, visible_when });
@@ -650,11 +738,14 @@ pub fn validate(json: &[u8]) -> Result<(), String> {
         }
     }
     let kind = text("kind")?;
-    if !matches!(kind, "filter" | "effect" | "exporter") {
-        return Err("`kind` must be \"filter\", \"effect\" or \"exporter\"".into());
+    if !matches!(kind, "filter" | "effect" | "exporter" | "importer") {
+        return Err("`kind` must be \"filter\", \"effect\", \"exporter\" or \"importer\"".into());
     }
     valid_extensions(kind, manifest.get("extensions"))?;
     valid_budget(kind, manifest.get("budget"))?;
+    if manifest.get("place").is_some_and(|place| kind != "importer" || !place.is_boolean()) {
+        return Err("only an importer declares `place`, true or false".into());
+    }
     let Ordered(params) = serde_json::from_slice::<Declared>(json).map_err(|e| format!("`params` must be an object: {e}"))?.params;
     if params.len() > limits::MAX_PARAMS {
         return Err(format!("{} parameters (limit {})", params.len(), limits::MAX_PARAMS));
@@ -727,11 +818,11 @@ fn valid_extensions(kind: &str, extensions: Option<&Value>) -> Result<(), String
         Some(Value::Array(listed)) => listed.iter().map(|e| e.as_str().ok_or("an extension must be a string")).collect::<Result<_, _>>()?,
         Some(_) => return Err("`extensions` must be a list".into()),
     };
-    if kind != "exporter" {
-        return if listed.is_empty() { Ok(()) } else { Err("only an exporter lists `extensions`".into()) };
+    if !matches!(kind, "exporter" | "importer") {
+        return if listed.is_empty() { Ok(()) } else { Err("only an exporter or an importer lists `extensions`".into()) };
     }
     if listed.is_empty() || listed.len() > limits::MAX_EXTENSIONS {
-        return Err(format!("an exporter lists 1 to {} `extensions`", limits::MAX_EXTENSIONS));
+        return Err(format!("an {kind} lists 1 to {} `extensions`", limits::MAX_EXTENSIONS));
     }
     for (i, extension) in listed.iter().enumerate() {
         let well_formed =

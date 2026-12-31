@@ -19,7 +19,7 @@ fn glyph(label: &str, left: f64) -> String {
 
 /// A font folder in `dir` with the glyphs `H` and `i`, each advancing 4 mm, a space 3 and a line 15, with
 /// `settings` more in its `font.json`. Its glyph file lies in a folder `ltr`.
-fn font_in(dir: &TempDir, settings: &str) -> PathBuf {
+pub(in crate::commands) fn font_in(dir: &TempDir, settings: &str) -> PathBuf {
     let folder = dir.join("testfont");
     std::fs::create_dir_all(folder.join("ltr")).unwrap();
     let px = |mm: f64| mm * 96.0 / 25.4;

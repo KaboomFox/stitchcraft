@@ -1155,6 +1155,72 @@ scale = 6.0
 alt = "An orange cat's face with blue eyes and a white muzzle, on a beige disc with a blue satin ring. Under the ring the name Biscuit is sewn in blue script letters."
 
 [[shot]]
+id = "cat-in-sizes"
+kind = "stitch"
+file = "docs/fixtures/cat-in-sizes.pes"
+style = "realistic"
+scale = 4.0
+alt = "The same orange cat's face on a beige disc in a blue ring, in 3 sizes. The smallest and the middle one are side by side, and the largest is below them."
+
+[[shot]]
+id = "one-for-each-name"
+kind = "stitch"
+file = "docs/fixtures/pets-and-names.pes"
+style = "realistic"
+scale = 6.0
+alt = "The same orange cat's face on a beige disc in a blue ring, 4 times in 2 rows, each with another name under it in blue script letters. The names are Biscuit, Bo, Zoë and Olive."
+
+[[shot]]
+id = "watch-it-sew"
+kind = "stitch"
+file = "docs/fixtures/cat-and-name.pes"
+style = "realistic"
+scale = 4.0
+alt = "A design half sewn, 3 times. First only a beige disc, with a cat's head left bare in it but for lines of underlay. Then the head is orange down to the muzzle, with the rest of its outline sewn. Last the head is whole with blue eyes, a blue satin ring lies round the disc, and the first 3 letters of a name are sewn under it."
+panels = [
+  { caption = "after 4,428 stitches", until = 4428 },
+  { caption = "after 6,200", until = 6200 },
+  { caption = "after 9,000", until = 9000 },
+]
+
+[[shot]]
+id = "patch-shapes"
+kind = "stitch"
+fixture = "docs/fixtures/bird.svg"
+auto = true
+allow = ["SC-I0923", "SC-I0931", "SC-I0901", "SC-I0912", "SC-W0906", "SC-I0908", "SC-I0904", "SC-I0909", "SC-I0504", "SC-I0907", "SC-W0607", "SC-I1119", "SC-W0913"]
+style = "realistic"
+scale = 5.0
+alt = "A green bird with a yellow beak and yellow legs, 3 times. The first dark blue border follows the bird's outline and bridges its bays. The second is a rectangle with round corners. The third is a circle with more cloth inside it."
+panels = [
+  { caption = "outline", patch = "outline" },
+  { caption = "rectangle", patch = "rectangle" },
+  { caption = "circle,width=6,gap=3", patch = "circle,width=6,gap=3" },
+]
+
+[[shot]]
+id = "patch-with-a-name"
+kind = "stitch"
+file = "docs/fixtures/cat-and-name-patch.pes"
+style = "realistic"
+scale = 4.0
+alt = "An orange cat's face on a beige disc in a blue ring, with the name Biscuit in blue script letters under it. One blue border goes round both, wide round the disc and narrower round the name."
+
+[[shot]]
+id = "applique"
+kind = "stitch"
+file = "docs/fixtures/applique-heart.pes"
+style = "realistic"
+scale = 6.0
+alt = "A heart of fabric as it is sewn on, 4 times. First a red line round the heart. The second time it is the same line, sewn twice. Then a gold star is sewn in the middle. Last a red satin border, 4 mm wide, covers the line."
+panels = [
+  { caption = "the line that places the fabric", until = 69 },
+  { caption = "the line that holds it", until = 138 },
+  { caption = "the star on the fabric", until = 434 },
+  { caption = "the border" },
+]
+
+[[shot]]
 id = "other-threads"
 kind = "stitch"
 fixture = "docs/fixtures/traced-badge.svg"
@@ -2328,6 +2394,24 @@ steps = [
   { apply = "satin" },
 ]
 alt = "A gold satin column in VectorCraft's canvas, its stitches across the band between 2 curved rails that make one compound path, as StitchCraft Satin shows them."
+
+[[shot]]
+id = "vectorcraft-bought-design"
+kind = "vectorcraft-render"
+plugins = ["open", "stroke", "satin"]
+scale = 2.0
+# docs/src/user/how-to/open-a-design-you-bought.md: a border a person draws, and the machine file placed in it, which `place` names
+# from the repository's folder. Coordinates are points.
+steps = [
+  { cmd = "file.new", params = { width = 300, height = 390 } },
+  { cmd = "shape.ellipse", params = { x = 8, y = 8, width = 284, height = 374 } },
+  { cmd = "paint.setFill", params = { none = true } },
+  { cmd = "paint.setStroke", params = { color = "#1f7a4c" } },
+  { cmd = "stroke.set", params = { weight = 9 } },
+  { apply = "satin" },
+  { place = "docs/fixtures/cat-and-name.pes" },
+]
+alt = "VectorCraft's canvas with an orange cat's face on a beige disc in a blue ring and the name Biscuit under it, a finished design placed from its machine file, inside an oval green satin border drawn around it."
 
 [[shot]]
 id = "vectorcraft-stroke-to-satin-menu"

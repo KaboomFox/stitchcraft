@@ -39,7 +39,7 @@ pub mod gradient;
 pub mod guided;
 pub mod manual;
 pub mod meander;
-mod next;
+pub(crate) mod next;
 pub mod passes;
 pub mod pull;
 pub mod ripple;
@@ -100,6 +100,9 @@ pub enum Layer {
     /// `REQ-AUTO-028`), whose top rows lie under the design's shapes as its underlay does. Planning names
     /// what a base layer generated so, and no generator is asked for it.
     Base,
+    /// The stitches of a finished design, drawn as a manual stitch that keeps them ([`crate::generate::KEEP_STITCHES`]): nothing after
+    /// the generator leaves one out. Generating names them so, and no generator is asked for them.
+    Kept,
 }
 
 /// An element's neighbours in sewing order (`REQ-GEN-003`).

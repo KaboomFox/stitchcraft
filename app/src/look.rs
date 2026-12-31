@@ -10,6 +10,8 @@ use eframe::egui::{
     StrokeKind, TextStyle, Ui, Vec2, pos2, vec2,
 };
 
+/// The cloth round a design in `stitch`'s picture, in millimetres on each side.
+pub const MARGIN: f32 = 2.0;
 /// The cloth `stitch` draws a design on.
 pub const CLOTH: Color32 = Color32::from_rgb(244, 239, 230);
 /// Words.
@@ -134,6 +136,17 @@ pub fn picture(painter: &Painter, place: Rect, drawn: &egui::TextureHandle, roun
     let at = Rect::from_center_size(place.center(), vec2(width, height) * scale);
     let whole = Rect::from_min_max(Pos2::ZERO, pos2(1.0, 1.0));
     painter.add(egui::epaint::RectShape::filled(at, CornerRadius::same(round), Color32::WHITE).with_texture(drawn.id(), whole));
+}
+
+/// The picture of a sewn design in `place`, turned `turn` degrees to the right, in quarters.
+pub fn picture_turned(painter: &Painter, place: Rect, drawn: &egui::TextureHandle, turn: u16) {
+    let corners = [place.left_top(), place.right_top(), place.right_bottom(), place.left_bottom()];
+    let mut seen = [pos2(0.0, 0.0), pos2(1.0, 0.0), pos2(1.0, 1.0), pos2(0.0, 1.0)];
+    seen.rotate_right(usize::from(turn / 90) % 4);
+    let mut mesh = egui::Mesh::with_texture(drawn.id());
+    mesh.vertices = corners.into_iter().zip(seen).map(|(pos, uv)| egui::epaint::Vertex { pos, uv, color: Color32::WHITE }).collect();
+    mesh.indices = vec![0, 1, 2, 0, 2, 3];
+    painter.add(Shape::mesh(mesh));
 }
 
 /// A line of running stitches round `place`, `moved` along by so many points.

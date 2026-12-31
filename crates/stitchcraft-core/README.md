@@ -15,7 +15,8 @@ Layer **L0**. The foundations every other crate builds on.
 | `text` | Doc comments made into Markdown, and into plain text for a host such as VectorCraft's dialogs: the help that every registry takes from its `///` comments |
 
 The diagnostics registry is one `registry!` block in `src/diag/registry.rs`, with automatic digitizing's
-codes, `SC-x09xx`, in `src/diag/registry/auto.rs` and the pictures', `SC-x12xx`, in `src/diag/registry/pictures.rs`. An entry's doc comment is the
+codes, `SC-x09xx`, in `src/diag/registry/auto.rs`, those of routing and lettering, `SC-x10xx` and
+`SC-x11xx`, in `src/diag/registry/lettering.rs` and the pictures', `SC-x12xx`, in `src/diag/registry/pictures.rs`. An entry's doc comment is the
 explanation users read in `stitch explain` and in the diagnostics index. Tests reject an entry without one.
 
 ## Invariants

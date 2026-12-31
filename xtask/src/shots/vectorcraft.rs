@@ -248,6 +248,19 @@ fn make(root: &Path, shots: &[&Shot], check_only: bool, findings: &mut Findings)
         let mut steps = shot.steps.clone();
         steps.push(Step::exporting(&document));
         steps.push(Step::exporting(if shot.kind == RENDER { &picture } else { CANVAS }));
+        // A machine file a step reads is the repository's, and a run's files are in its folder.
+        let brought = shot.steps.iter().filter_map(Step::machine_file).try_for_each(|file| {
+            let to = dir.join(file);
+            to.parent()
+                .map_or(Ok(()), std::fs::create_dir_all)
+                .and_then(|()| std::fs::copy(root.join(file), &to))
+                .map(drop)
+                .map_err(|e| format!("{file}: {e}"))
+        });
+        if let Err(e) = brought {
+            findings.error(format!("shot `{}`: {e}", shot.id));
+            continue;
+        }
         let run = Run { open, plugins: shot.plugins.clone(), steps, scale: shot.scale.map(f64::from), ..Run::default() };
         if let Err(e) = scenario::draw(&run, &cli, &modules, &dir) {
             findings.error(format!("shot `{}`: {e}", shot.id));
@@ -292,11 +305,28 @@ fn keep_document(root: &Path, kept: &str, drawn: &[u8], check_only: bool, findin
         let what = if committed.is_some() { "sews otherwise than the document VectorCraft draws" } else { "is missing" };
         findings.error(format!("{kept} {what}: run `cargo xtask shots --vectorcraft`, or add the `docs:refresh-shots` label to the pull request"));
     } else {
-        match std::fs::write(&path, drawn) {
+        match drawing_alone(drawn).and_then(|drawing| std::fs::write(&path, drawing).map_err(|e| e.to_string())) {
             Ok(()) => println!("updated {kept}"),
             Err(e) => findings.error(format!("{kept}: {e}")),
         }
     }
+}
+
+/// What VectorCraft keeps in a document beside its drawing: a picture of it, and a PDF file of it behind the JSON, which has whether there is one.
+const COPIES: [&str; 3] = ["pdf", "pdfCompatible", "preview"];
+
+/// The document `drawn` without the copies of its drawing that VectorCraft 0.27 keeps in it ([`COPIES`]). They are several times as large as the drawing,
+/// and binary data in a file that people and checks read as text.
+fn drawing_alone(drawn: &[u8]) -> Result<Vec<u8>, String> {
+    let part = stitchcraft_vectorcraft::read_part(drawn);
+    let mut document: Value = serde_json::from_slice(part).map_err(|e| e.to_string())?;
+    let copies = document.as_object_mut().map_or(0, |fields| COPIES.iter().filter(|copy| fields.remove(**copy).is_some()).count());
+    if copies == 0 && part.len() == drawn.len() {
+        return Ok(drawn.to_vec());
+    }
+    let mut alone = serde_json::to_vec_pretty(&document).map_err(|e| e.to_string())?;
+    alone.push(b'\n');
+    Ok(alone)
 }
 
 /// Keeps the pictures VectorCraft's window took for the UI shots `ui`, each with its job entry.

@@ -37,7 +37,7 @@ pub fn run_with(args: &CutoutArgs, models: &Provider) -> Outcome {
             return Outcome { stdout: String::new(), stderr: format!("stitch: cannot read {}: {e}\n", args.picture.display()), status: Status::Io };
         }
     };
-    let made = match subject::cut(&bytes, &args.marks.marks(), models) {
+    let made = match crate::phone::opened(bytes).map_err(Stopped::Said).and_then(|bytes| subject::cut(&bytes, &args.marks.marks(), models)) {
         Ok(made) => made,
         Err(Stopped::Usage(why)) => return Outcome::usage(why),
         Err(Stopped::Said(said)) => return report.refuse(String::new(), &[said]),

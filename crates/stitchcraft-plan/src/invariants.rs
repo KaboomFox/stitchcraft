@@ -8,9 +8,9 @@
 //! | Requirement | Rule |
 //! |---|---|
 //! | REQ-PLAN-001 | Every position is inside the profile's hoop, centred on the machine origin, within `LENGTH_SLACK` of its edge counting as on it. |
-//! | REQ-PLAN-002 | While sewing, every stitch is between the profile's minimum (locks, into or out of a lock point: 0.2 mm) and maximum length. |
+//! | REQ-PLAN-002 | While sewing, every stitch is between the profile's minimum (locks, into or out of a lock point: 0.2 mm) and maximum length. A stitch kept from a finished design may be shorter. |
 //! | REQ-PLAN-003 | Every block sews at least one stitch; trims and stops happen where the needle is. |
-//! | REQ-PLAN-005 | While sewing, a stitch never lands where the needle already is. |
+//! | REQ-PLAN-005 | While sewing, a stitch never lands where the needle already is, but for one kept from a finished design. |
 //! | REQ-PLAN-006 | Colour changes plus stops fit the profile's format. |
 //! | REQ-PLAN-007 | Every stitch and jump names an element the plan lists; a trim or a stop may name none. |
 //! | REQ-PLAN-009 | Each trim follows a stitch sewn since the thread was last cut. |
@@ -148,6 +148,9 @@ pub fn check(plan: &StitchPlan, profile: &MachineProfile) -> Vec<Violation> {
     for sewn in plan.sewn_stitches() {
         let (length, b, i) = (sewn.length(), sewn.block, Some(sewn.index));
         let min = if sewn.is_lock() { LOCK_MIN_STITCH } else { profile.min_stitch };
+        if sewn.is_kept() && at_least(profile.max_stitch.get(), length) {
+            continue;
+        }
         if length == 0.0 {
             report.add(req::NO_STITCH_IN_PLACE, b, i, "the stitch lands where the needle already is".to_string());
         } else if !at_least(length, min.get()) {
@@ -284,6 +287,14 @@ mod tests {
         join.stitch(p(14.6, 10.0), top());
         assert_eq!(requirements(&join.finish()), vec![req::STITCH_LENGTH], "out of a lock point, 0.2 mm is fine; on from there it is not");
 
+        // A finished design's stitches have no shortest length, and the longest is every stitch's.
+        let mut kept = valid();
+        kept.stitch(p(14.1, 10.0), of_e(Role::Kept));
+        assert_eq!(requirements(&kept.finish()), Vec::<&str>::new());
+        let mut long = valid();
+        long.stitch(p(26.1, 10.0), of_e(Role::Kept));
+        assert_eq!(requirements(&long.finish()), vec![req::STITCH_LENGTH]);
+
         let mut exact = valid();
         exact.stitch(p(26.0, 10.0), top());
         exact.stitch(p(26.3, 10.0), top());
@@ -326,6 +337,9 @@ mod tests {
         let mut b = valid();
         b.stitch(p(14.0, 10.0), top());
         assert_eq!(requirements(&b.finish()), vec![req::NO_STITCH_IN_PLACE]);
+        let mut kept = valid();
+        kept.stitch(p(14.0, 10.0), of_e(Role::Kept));
+        assert_eq!(requirements(&kept.finish()), Vec::<&str>::new(), "a finished design's own stitch");
         let mut after_jump = valid();
         after_jump.jump(p(20.0, 10.0), top());
         after_jump.stitch(p(20.0, 10.0), top());

@@ -25,6 +25,8 @@ pub const fn stitchcraft_core::budget::Meter::stitches_left(&self) -> u32
 pub const fn stitchcraft_core::budget::Meter::work_left(&self) -> u64
 pub mod stitchcraft_core::diag
 #[non_exhaustive] pub enum stitchcraft_core::diag::Code
+pub stitchcraft_core::diag::Code::AppliqueNeedsClosedLine
+pub stitchcraft_core::diag::Code::AppliqueStops
 pub stitchcraft_core::diag::Code::AutoAngles
 pub stitchcraft_core::diag::Code::AutoAreaTooLarge
 pub stitchcraft_core::diag::Code::AutoBackground
@@ -149,6 +151,7 @@ pub stitchcraft_core::diag::Code::ParamRenamed
 pub stitchcraft_core::diag::Code::ParamUnknown
 pub stitchcraft_core::diag::Code::PatchCutOut
 pub stitchcraft_core::diag::Code::PatchLaid
+pub stitchcraft_core::diag::Code::PhonePhotoUnopened
 pub stitchcraft_core::diag::Code::PhotoLaid
 pub stitchcraft_core::diag::Code::PhotoLaidAgain
 pub stitchcraft_core::diag::Code::PhotoLaidCoarser
@@ -216,6 +219,7 @@ pub stitchcraft_core::diag::Code::VcCliNotStarted
 pub stitchcraft_core::diag::Code::VcEffectUnchanged
 pub stitchcraft_core::diag::Code::VcFeatureIgnored
 pub stitchcraft_core::diag::Code::VcGeometryUnusable
+pub stitchcraft_core::diag::Code::VcHolesAlone
 pub stitchcraft_core::diag::Code::VcHoopOfAnotherMachine
 pub stitchcraft_core::diag::Code::VcKeptThreadUntraced
 pub stitchcraft_core::diag::Code::VcNewerFormat
@@ -223,11 +227,12 @@ pub stitchcraft_core::diag::Code::VcNotConverted
 pub stitchcraft_core::diag::Code::VcNotPrinted
 pub stitchcraft_core::diag::Code::VcNotRouted
 pub stitchcraft_core::diag::Code::VcObjectIgnored
+pub stitchcraft_core::diag::Code::VcPatchNotDrawn
 pub stitchcraft_core::diag::Code::VcSeamFillsLeftOut
 pub stitchcraft_core::diag::Code::VcSettNotSet
 pub stitchcraft_core::diag::Code::VcSettingIgnored
 pub stitchcraft_core::diag::Code::VcSheetNotDrawn
-pub stitchcraft_core::diag::Code::VcThreadsOfDst
+pub stitchcraft_core::diag::Code::VcThreadsInOrder
 pub stitchcraft_core::diag::Code::VcTooOld
 pub stitchcraft_core::diag::Code::VcTraceFailed
 pub stitchcraft_core::diag::Code::VcUnreadable
@@ -375,6 +380,8 @@ pub fn stitchcraft_core::units::at_least(f64, f64) -> bool
 pub fn stitchcraft_core::units::to_tenths(f64) -> core::option::Option<i32>
 pub fn stitchcraft_core::units::up_to_tenth(f64) -> f64
 #[non_exhaustive] pub enum stitchcraft_core::Code
+pub stitchcraft_core::Code::AppliqueNeedsClosedLine
+pub stitchcraft_core::Code::AppliqueStops
 pub stitchcraft_core::Code::AutoAngles
 pub stitchcraft_core::Code::AutoAreaTooLarge
 pub stitchcraft_core::Code::AutoBackground
@@ -499,6 +506,7 @@ pub stitchcraft_core::Code::ParamRenamed
 pub stitchcraft_core::Code::ParamUnknown
 pub stitchcraft_core::Code::PatchCutOut
 pub stitchcraft_core::Code::PatchLaid
+pub stitchcraft_core::Code::PhonePhotoUnopened
 pub stitchcraft_core::Code::PhotoLaid
 pub stitchcraft_core::Code::PhotoLaidAgain
 pub stitchcraft_core::Code::PhotoLaidCoarser
@@ -566,6 +574,7 @@ pub stitchcraft_core::Code::VcCliNotStarted
 pub stitchcraft_core::Code::VcEffectUnchanged
 pub stitchcraft_core::Code::VcFeatureIgnored
 pub stitchcraft_core::Code::VcGeometryUnusable
+pub stitchcraft_core::Code::VcHolesAlone
 pub stitchcraft_core::Code::VcHoopOfAnotherMachine
 pub stitchcraft_core::Code::VcKeptThreadUntraced
 pub stitchcraft_core::Code::VcNewerFormat
@@ -573,11 +582,12 @@ pub stitchcraft_core::Code::VcNotConverted
 pub stitchcraft_core::Code::VcNotPrinted
 pub stitchcraft_core::Code::VcNotRouted
 pub stitchcraft_core::Code::VcObjectIgnored
+pub stitchcraft_core::Code::VcPatchNotDrawn
 pub stitchcraft_core::Code::VcSeamFillsLeftOut
 pub stitchcraft_core::Code::VcSettNotSet
 pub stitchcraft_core::Code::VcSettingIgnored
 pub stitchcraft_core::Code::VcSheetNotDrawn
-pub stitchcraft_core::Code::VcThreadsOfDst
+pub stitchcraft_core::Code::VcThreadsInOrder
 pub stitchcraft_core::Code::VcTooOld
 pub stitchcraft_core::Code::VcTraceFailed
 pub stitchcraft_core::Code::VcUnreadable

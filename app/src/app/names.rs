@@ -70,6 +70,7 @@ impl App {
     /// Opens what is typed in the lettering of the font `font`.
     pub fn choose_lettering(&mut self, ctx: &egui::Context, font: &'static str) {
         match self.typed.words() {
+            Some(words) if self.adding => self.put_name(ctx, words, font),
             Some(words) => self.open(ctx, Design::Words(words, font)),
             None => self.typed.focus = true,
         }
@@ -77,7 +78,7 @@ impl App {
 
     /// What shall it say, and in which letters?
     pub(super) fn names(&mut self, ui: &mut Ui) {
-        let heading = ui.heading("What shall it say?");
+        let heading = ui.heading(if self.adding { "What name goes with it?" } else { "What shall it say?" });
         ui.add_space(10.0);
         let typing = egui::TextEdit::multiline(&mut self.typed.text)
             .font(egui::FontId::new(30.0, egui::FontFamily::Proportional))
@@ -87,8 +88,11 @@ impl App {
             .desired_width(f32::INFINITY)
             .margin(vec2(18.0, 14.0));
         let typed = ui.add(typing).labelled_by(heading.id);
-        if std::mem::take(&mut self.typed.focus) {
+        // The click that opened this view may still be going on, and would take the keyboard away again.
+        if self.typed.focus && ui.input(|input| !input.pointer.any_click() && !input.pointer.any_down()) {
+            self.typed.focus = false;
             typed.request_focus();
+            ui.ctx().request_repaint();
         }
         let now = ui.input(|input| input.time);
         if typed.changed() {

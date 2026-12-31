@@ -19,7 +19,9 @@ pub struct stitchcraft_vectorcraft::filter::Object
 pub stitchcraft_vectorcraft::filter::Object::id: u64
 pub stitchcraft_vectorcraft::filter::Object::name: core::option::Option<alloc::string::String>
 impl stitchcraft_vectorcraft::filter::Object
+pub fn stitchcraft_vectorcraft::filter::Object::colors(&self) -> alloc::vec::Vec<stitchcraft_plan::thread::Rgb>
 pub fn stitchcraft_vectorcraft::filter::Object::effects(&self) -> core::option::Option<alloc::vec::Vec<stitchcraft_vectorcraft::filter::Record>>
+pub fn stitchcraft_vectorcraft::filter::Object::is_filled(&self) -> bool
 pub fn stitchcraft_vectorcraft::filter::Object::middle(&self, &mut stitchcraft_core::budget::Meter) -> core::result::Result<core::option::Option<stitchcraft_core::units::Point>, stitchcraft_core::budget::Exhausted>
 pub fn stitchcraft_vectorcraft::filter::Object::path(&self, &mut stitchcraft_core::budget::Meter) -> core::result::Result<core::result::Result<stitchcraft_engine::design::Path, &'static str>, stitchcraft_core::budget::Exhausted>
 pub fn stitchcraft_vectorcraft::filter::Object::quoted_name(&self) -> core::option::Option<alloc::string::String>
@@ -127,6 +129,7 @@ pub const stitchcraft_vectorcraft::PLUGIN_NAMESPACE: &str
 pub const stitchcraft_vectorcraft::PREVIEW_LEVEL: &str
 pub const stitchcraft_vectorcraft::RIBBON_MM: f64
 pub const stitchcraft_vectorcraft::SIDES_PER_UNIT: u64
+pub const stitchcraft_vectorcraft::STARTS_ON: [&str; 1]
 pub fn stitchcraft_vectorcraft::base64(&[u8]) -> alloc::string::String
 pub fn stitchcraft_vectorcraft::effect_drawn(&[alloc::vec::Vec<stitchcraft_core::units::Point>], bool) -> core::option::Option<alloc::vec::Vec<u8>>
 pub fn stitchcraft_vectorcraft::effect_error(&stitchcraft_core::diag::Diagnostic) -> alloc::vec::Vec<u8>
@@ -136,6 +139,7 @@ pub fn stitchcraft_vectorcraft::effect_name(&str) -> core::option::Option<&str>
 pub fn stitchcraft_vectorcraft::effect_output(stitchcraft_params::stitch_type::Family, &[alloc::vec::Vec<stitchcraft_core::units::Point>]) -> core::option::Option<alloc::vec::Vec<u8>>
 pub fn stitchcraft_vectorcraft::effect_ribbons(impl core::iter::traits::collect::IntoIterator<Item = (stitchcraft_core::units::Point, stitchcraft_core::units::Point)>) -> core::option::Option<alloc::vec::Vec<u8>>
 pub fn stitchcraft_vectorcraft::effect_solid(&[&[stitchcraft_core::units::Point]], stitchcraft_engine::design::FillRule, impl core::iter::traits::collect::IntoIterator<Item = (stitchcraft_core::units::Point, stitchcraft_core::units::Point)>, f64, &mut stitchcraft_core::budget::Meter) -> core::result::Result<core::option::Option<alloc::vec::Vec<u8>>, stitchcraft_core::budget::Exhausted>
+pub fn stitchcraft_vectorcraft::left_off(stitchcraft_params::stitch_type::Family, &stitchcraft_params::set::ParamSet) -> impl core::iter::traits::iterator::Iterator<Item = &'static str>
 pub fn stitchcraft_vectorcraft::machine(&[u8], &stitchcraft_core::budget::Budget) -> core::option::Option<&'static stitchcraft_plan::profile::MachineProfile>
 pub fn stitchcraft_vectorcraft::named(&[u8], &alloc::collections::btree::map::BTreeMap<u64, alloc::string::String>, &stitchcraft_core::budget::Budget) -> core::result::Result<alloc::vec::Vec<u8>, stitchcraft_core::diag::Diagnostic>
 pub fn stitchcraft_vectorcraft::param_text(&serde_json::value::Value) -> core::option::Option<alloc::string::String>

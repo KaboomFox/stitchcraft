@@ -58,6 +58,10 @@ mod values;
 mod wire;
 mod writer;
 
+use stitchcraft_engine::generators::satin::UNDERLAY_BY_WIDTH;
+use stitchcraft_engine::registry::PARAMETERS;
+use stitchcraft_params::{Family, ParamSet, find_for};
+
 pub use container::{MAX_BYTES, read_part};
 pub use data::base64;
 pub use document::{RouteMarker, VectorCraft, machine, read, read_in, read_with, route_marker};
@@ -106,6 +110,16 @@ pub fn effect_name(id: &str) -> Option<&str> {
     id.strip_prefix(EFFECT)?.strip_prefix(PLUGIN_NAMESPACE)?.strip_prefix('.')
 }
 
+/// The toggles that a new effect in VectorCraft starts with on, and that are off where a design doesn't set them: a satin's
+/// [`UNDERLAY_BY_WIDTH`], which a person would have to know of. VectorCraft gives a record the effect's own starting value of each
+/// parameter it lacks, so a record that StitchCraft writes for an element that doesn't set one says that it is off.
+pub const STARTS_ON: [&str; 1] = [UNDERLAY_BY_WIDTH];
+
+/// The toggles of [`STARTS_ON`] that `family`'s effect has and `params`, an element's settings, don't set.
+pub fn left_off(family: Family, params: &ParamSet) -> impl Iterator<Item = &'static str> {
+    STARTS_ON.into_iter().filter(move |key| find_for(PARAMETERS, key, family).is_some() && params.get(key).is_none())
+}
+
 /// The parameter of StitchCraft's live effects that picks what their previews show. It is the plug-in's,
 /// not the stitches': a record keeps it, the reader leaves it out of an element's settings, and a live
 /// effect is given it beside its element ([`Effect::preview_level`]).
@@ -127,6 +141,15 @@ mod tests {
     use stitchcraft_params::Family;
 
     use super::*;
+
+    #[test]
+    fn a_toggle_that_starts_on_is_named_for_a_satin_that_does_not_set_it() {
+        let mut set = ParamSet::new();
+        let off = |family, set: &ParamSet| left_off(family, set).collect::<Vec<_>>();
+        assert_eq!((off(Family::Satin, &set), off(Family::Fill, &set)), (vec![UNDERLAY_BY_WIDTH], vec![]));
+        set.set(UNDERLAY_BY_WIDTH, "true");
+        assert_eq!(off(Family::Satin, &set), Vec::<&str>::new());
+    }
 
     #[test]
     fn an_effect_s_id_names_its_plug_in() {

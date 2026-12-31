@@ -26,7 +26,7 @@ stitch expand dog.vectorcraft -o dog-expanded.vectorcraft
 ```
 
 The design is read as `stitch plan --auto` reads it, with the same `--set`, `--style`, `--text`, `--keep`
-and `--guide`. A picture, a PNG or JPEG file, is traced first, as `stitch plan` traces it. To get an SVG
+and `--guide`. A picture, a PNG, JPEG or HEIC file, is traced first, as `stitch plan` traces it. To get an SVG
 file for Inkscape and Ink/Stitch, name the output `.svg`.
 
 Open the document in VectorCraft. At the top of its layer is a new group, Expanded embroidery, with a

@@ -128,7 +128,7 @@ impl Cover {
         let mut cover = Cover { min, columns, rows, later: vec![0; size], top: vec![0; size], colours: Vec::new() };
         for (group, generated) in groups() {
             cover.colours.push(group.thread.color);
-            if !matches!(generated.layer, Layer::Whole | Layer::Top) {
+            if !matches!(generated.layer, Layer::Whole | Layer::Top | Layer::Kept) {
                 continue;
             }
             let place = u32::try_from(cover.colours.len()).unwrap_or(u32::MAX);

@@ -2,12 +2,13 @@
 # Export As exports it. Each writes the PES or DST file `stitch export` writes of the document saved with
 # it, and warns of what `stitch export` says (docs/src/design/compatibility-gate.md). The line is the
 # square's red, and lies far enough below it that a DST machine cuts the thread on the way, which the DST
-# export says. Coordinates are points.
-description = "A design exported to PES and DST by StitchCraft's exporters is what `stitch export` writes of it, with what it says."
-requirements = ["REQ-VC-011"]
+# export says. The Playback exporter writes a page that plays the stitches of the PES file. Coordinates are
+# points.
+description = "A design exported to PES and DST by StitchCraft's exporters is what `stitch export` writes of it, with what it says, and the page of the Playback exporter plays it."
+requirements = ["REQ-VC-011", "REQ-VC-045"]
 
 [[run]]
-plugins = ["stroke", "fill", "pes", "dst"]
+plugins = ["stroke", "fill", "pes", "dst", "playback"]
 steps = [
   { cmd = "shape.rectangle", params = { x = 0, y = 0, width = 72, height = 72 } },
   { cmd = "paint.setFill", params = { color = "#c00000" } },
@@ -19,7 +20,9 @@ steps = [
   { export = "design.png" },
   { export = "design.pes" },
   { export = "design.dst" },
+  { export = "design.html" },
 ]
 
 [expect]
 exported = [["design.vectorcraft", "design.pes"], ["design.vectorcraft", "design.dst"]]
+played = [["design.pes", "design.html"]]

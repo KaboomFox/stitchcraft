@@ -39,7 +39,7 @@ use std::borrow::Cow;
 use stitchcraft_core::{Budget, Code, Diagnostic, Exhausted, Meter, Mm, Point, SplitMix64};
 use stitchcraft_params::kinds::{Choice, Toggle};
 use stitchcraft_params::{
-    ChoiceOption, Family, ParamKind, ParamSet, ParamSpec, StitchType, Validated, find, left_to_others, normalized_angle, params, read_param,
+    ChoiceOption, Family, Origin, ParamKind, ParamSet, ParamSpec, StitchType, Validated, find, left_to_others, normalized_angle, params, read_param,
     unknown_keys,
 };
 use stitchcraft_plan::{MachineProfile, Rgb};
@@ -121,6 +121,9 @@ params! {
     }
 }
 
+/// The key of the setting that has a manual stitch keep every stitch of a finished design (`REQ-RUN-014`).
+pub const KEEP_STITCHES: &str = "keep_stitches";
+
 params! {
     /// How a stroke is sewn.
     pub struct StrokeParams for &[StitchType::RunningStitch, StitchType::RippleStitch, StitchType::ZigzagStitch, StitchType::ManualStitch];
@@ -131,6 +134,10 @@ params! {
         /// the path to its target point, or along it from one rail to the other where it is drawn as a satin
         /// column's rails and rungs.
         stroke_method: Choice = "running_stitch", label "Method", choices STROKE_METHODS;
+
+        /// Sew every stitch as it is drawn, however short, with no other added or left out. For a design that comes from a machine
+        /// file, whose shortest stitches are the knots that hold its thread. Bean stitch and the longest stitch then change nothing.
+        keep_stitches: Toggle = "false", label "Keep every stitch", applies &[StitchType::ManualStitch], origin Origin::StitchCraft;
     }
 }
 
@@ -386,7 +393,13 @@ fn sew(
     let (Some(common), Some(Shared { min_stitch, .. }), Some(stitched)) = (common, sewing.shared, stitched) else { return Ok(None) };
     diagnostics.extend(stitched.warnings);
     let (groups, colours) = (stitched.runs, stitched.colours);
-    Ok(Some(Generated { common, stitch_type: sewing.stitch_type, groups, colours, min_stitch, layer: Layer::Whole, underlay_points }))
+    let layer = if keeps(&sewing, &mut Vec::new()) { Layer::Kept } else { Layer::Whole };
+    Ok(Some(Generated { common, stitch_type: sewing.stitch_type, groups, colours, min_stitch, layer, underlay_points }))
+}
+
+/// Whether an element is a manual stitch that keeps every stitch it is drawn with ([`KEEP_STITCHES`]).
+fn keeps(sewing: &Sewing, diagnostics: &mut Vec<Diagnostic>) -> bool {
+    sewing.stitch_type == StitchType::ManualStitch && setting::<Toggle>(&sewing.set, StrokeParams::SPECS, KEEP_STITCHES, diagnostics).unwrap_or(false)
 }
 
 /// `SC-W0217` in `diagnostics` when `element`, a satin column, is cut to clip paths, which StitchCraft doesn't
@@ -1048,6 +1061,9 @@ fn stroke(
     match sewing.stitch_type {
         StitchType::ManualStitch => {
             let Some(passes) = passes else { return Ok(None) };
+            if keeps(sewing, diagnostics) {
+                return Ok(Some(manual::kept(path, meter)?));
+            }
             Ok(Some(manual_stitch(path, max_stitch, &passes, min_stitch, meter)?))
         }
         StitchType::ZigzagStitch => {

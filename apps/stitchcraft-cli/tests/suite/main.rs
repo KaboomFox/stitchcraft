@@ -15,6 +15,7 @@ mod expand;
 mod inspect_limits;
 mod mcp;
 mod names;
+mod patch;
 mod pictures;
 mod reports;
 mod resize;

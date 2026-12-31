@@ -125,6 +125,30 @@ for the lines it sews as satin columns (`auto_mitred_corners`).
 - **Ink/Stitch:** none; this is StitchCraft's own
 - **Experimental:** designs that use it may stitch differently in a later version
 
+## Appliqué
+
+### `applique`
+
+**Appliqué.** Sew a piece of fabric on under this column, its border. The machine first sews a line that shows where the
+fabric goes, and stops: lay the fabric over the line. It sews the line again through the fabric, and
+stops: cut the fabric close outside the line. Then the column covers the line and the cut edge. The
+column has to be drawn as one closed line, the edge of the fabric. An E-stitch does as well as a satin
+column. Ink/Stitch doesn't read it, and sews the column alone.
+
+- **Accepts:** true or false, in any case, or yes, y, t or 1 for true and no, n, f, 0 or off for false
+- **Default:** `false`
+- **Ink/Stitch:** none; this is StitchCraft's own
+
+### `applique_inset_mm`
+
+**Lines inside by.** How far inside the middle of the column the 2 lines lie. Empty, it is a quarter of the column's width,
+so that the column covers the lines and up to 3 quarters of its width of fabric outside them.
+
+- **Accepts:** a length from 0 to 25 mm, or empty (0 or less counts as empty)
+- **Default:** empty
+- **Shown when** [`applique`](#applique) is `true`
+- **Ink/Stitch:** none; this is StitchCraft's own
+
 ## Rails
 
 ### `reverse_rails`
@@ -336,6 +360,20 @@ diagonals that show less than whole numbers do.
 - **Default:** `4`
 - **Shown when** [`split_method`](#split_method) is `staggered`
 - **Ink/Stitch:** same key, meaning and default
+
+## Underlay
+
+### `underlay_by_width`
+
+**Underlay by width.** Sew the underlay that suits the column's width, when none of the underlays below is on: a centre walk
+under a column narrower than 2 mm, a contour up to 4 mm, and a contour and a zigzag under a wider one.
+Automatic digitizing chooses by the same widths. Turn one on below to choose for yourself. Without an
+underlay a satin sinks into the fabric, and its edges come out ragged.
+
+- **Accepts:** true or false, in any case, or yes, y, t or 1 for true and no, n, f, 0 or off for false
+- **Default:** `false`
+- **Applies to:** Satin column
+- **Ink/Stitch:** none; this is StitchCraft's own
 
 ## Centre walk underlay
 

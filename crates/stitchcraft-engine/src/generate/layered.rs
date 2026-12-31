@@ -29,7 +29,7 @@ use super::{
 };
 use crate::common::{CommonParams, STOP_AFTER, TRIM_AFTER, UNDERLAYS_FIRST};
 use crate::design::{DesignSettings, Element, Hints, Shape};
-use crate::generators::satin::{CENTER_WALK_UNDERLAY, CONTOUR_UNDERLAY, Column, SatinParams, ZIGZAG_UNDERLAY};
+use crate::generators::satin::{CENTER_WALK_UNDERLAY, CONTOUR_UNDERLAY, Column, SatinParams, UNDERLAY_BY_WIDTH, ZIGZAG_UNDERLAY};
 use crate::generators::tatami::sew::underlay_sewn;
 use crate::generators::tatami::{FILL_UNDERLAY, TatamiParams, UNDERLAID};
 use crate::generators::{Approach, Layer, Neighbours, Stitched};
@@ -67,7 +67,7 @@ pub(crate) fn reads(element: &Element, settings: &DesignSettings) -> bool {
 }
 
 /// Whether `element`, in a design with `settings`, has an underlay to sew before its top stitches: a satin
-/// column with one of its underlays on, or a fill sewn with one, whose method has the tatami fill's underlay,
+/// column with one of its underlays on or its width to choose one, or a fill sewn with one, whose method has the tatami fill's underlay,
 /// with `fill_underlay` on. A fill set to Ink/Stitch's legacy fill has none (`REQ-FILL-005`), nor has one set
 /// not to be sewn. Each setting is read alone, as the element reads it.
 pub(crate) fn has_underlay(element: &Element, settings: &DesignSettings) -> bool {
@@ -77,6 +77,7 @@ pub(crate) fn has_underlay(element: &Element, settings: &DesignSettings) -> bool
     match stitch_type_of(element, settings) {
         Some(stitch_type) if stitch_type.family() == Family::Satin => {
             [CENTER_WALK_UNDERLAY, CONTOUR_UNDERLAY, ZIGZAG_UNDERLAY].iter().any(|key| on(SatinParams::SPECS, key))
+                || (stitch_type == StitchType::SatinColumn && on(SatinParams::SPECS, UNDERLAY_BY_WIDTH))
         }
         Some(stitch_type) if UNDERLAID.contains(&stitch_type) => {
             on(FillParams::SPECS, "fill") && !legacy(set) && on(TatamiParams::SPECS, FILL_UNDERLAY)

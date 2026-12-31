@@ -175,8 +175,7 @@ fn req_vc_002_the_dialog_opens_with_the_method_and_ends_with_the_settings_every_
         assert_eq!(digitized, Some(("digitized_as", serde_json::json!("no"), Some("Digitized"), Some("Digitized as"))), "{each:?}");
     }
     let stroke = keys(Family::Stroke);
-    assert_eq!(stroke[..3], ["stroke_method", "repeats", "bean_stitch_repeats"]);
-    assert_eq!(stroke[3], "running_stitch_length_mm");
+    assert_eq!(stroke[..5], ["stroke_method", "keep_stitches", "repeats", "bean_stitch_repeats", "running_stitch_length_mm"]);
     // Another method's settings come after those the family shares, and before those every element
     // shares, as in Ink/Stitch.
     assert!(place(&stroke, "random_stitch_length_jitter_percent") < place(&stroke, "zigzag_spacing_mm"));
@@ -287,7 +286,7 @@ fn req_vc_002_a_record_of_the_defaults_reads_as_no_settings_at_all() {
     // VectorCraft stores every declared parameter, at its default when the user leaves it: each must
     // read as the registry's default, as an element without settings reads it.
     for each in Family::ALL {
-        for (key, schema) in schemas(&family(*each).params).into_iter().filter(|(key, _)| *key != PREVIEW_LEVEL) {
+        for (key, schema) in schemas(&family(*each).params).into_iter().filter(|(key, _)| *key != PREVIEW_LEVEL && !STARTS_ON.contains(key)) {
             let spec = stitchcraft_params::find_for(PARAMETERS, key, *each).unwrap().in_family(*each);
             // VectorCraft stores a number's default clamped into its range.
             let stored = match schema {
@@ -302,6 +301,21 @@ fn req_vc_002_a_record_of_the_defaults_reads_as_no_settings_at_all() {
             let read = |set: &ParamSet| spec.kind.parse(set.get(key).unwrap_or(spec.default)).map(|(value, _)| value);
             assert_eq!(read(&set), read(&ParamSet::new()), "{each:?} {key} = {stored}");
         }
+    }
+}
+
+#[test]
+fn req_vc_044_a_new_satin_starts_with_the_underlay_of_its_width_and_nothing_else_starts_on() {
+    for each in Family::ALL {
+        let on: Vec<&str> = schemas(&family(*each).params)
+            .into_iter()
+            .filter(|(key, schema)| {
+                let own = stitchcraft_params::find_for(PARAMETERS, key, *each).map(|spec| spec.in_family(*each).default);
+                *schema == Schema::Bool { default: true } && own == Some("false")
+            })
+            .map(|(key, _)| key)
+            .collect();
+        assert_eq!(on, if *each == Family::Satin { vec!["underlay_by_width"] } else { Vec::new() }, "{each:?}");
     }
 }
 

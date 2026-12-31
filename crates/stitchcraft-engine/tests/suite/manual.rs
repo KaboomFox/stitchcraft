@@ -1,4 +1,4 @@
-//! Manual stitch's conformance cases (`REQ-RUN-006`, `REQ-RUN-008`), `SC-W0403` and `SC-W0404`, through
+//! Manual stitch's conformance cases (`REQ-RUN-006`, `REQ-RUN-008`, `REQ-RUN-014`, `REQ-FIN-004`), `SC-W0403` and `SC-W0404`, through
 //! the engine's public API.
 
 // Test code may unwrap and index (clippy.toml allows it in tests).
@@ -12,6 +12,8 @@ use stitchcraft_engine::generators::Stitched;
 use stitchcraft_engine::generators::manual::manual_stitch;
 use stitchcraft_engine::generators::passes::RepeatParams;
 use stitchcraft_params::ParamSet;
+use stitchcraft_plan::Role;
+use stitchcraft_testkit::designs::{RED, along, line, messages as said, planned, planned_with, polylines, shape_of};
 
 fn p(x: f64, y: f64) -> Point {
     Point::new(x, y).unwrap()
@@ -110,6 +112,82 @@ fn req_run_008_no_hand_placed_stitch_is_shorter_than_the_shortest_stitch() {
     // (0.1, 0) is too close to the start; (5, 0) too close to the last point, which stays.
     assert_eq!(sewn.runs, [vec![p(0.0, 0.0), p(5.2, 0.0)]]);
     assert_eq!(sewn.warnings.len(), 1);
+}
+
+#[test]
+fn req_run_014_a_finished_design_sews_every_stitch_it_is_drawn_with() {
+    // A knot of 0.2 mm and 0.1 mm stitches, one in place, 3 long ones, and a second part 1 mm on.
+    let knot = [(0.0, 0.0), (0.2, 0.0), (0.0, 0.0), (0.1, 0.0), (0.1, 0.0), (3.0, 0.0), (6.0, 1.0), (9.0, 0.0)];
+    let part = [(10.0, 0.0), (10.1, 0.0), (12.0, 0.0)];
+    let design = |more: &[(&str, &str)]| {
+        let settings = [&[("stroke_method", "manual_stitch"), ("keep_stitches", "true")], more].concat();
+        planned(vec![along("bought", polylines(&[&knot, &part]), &RED, &settings)])
+    };
+    let sewn = design(&[]);
+    assert_eq!(shape_of(&sewn), "J S8 J S3", "{:?}", said(&sewn));
+    assert!(sewn.diagnostics.is_empty(), "{:?}", said(&sewn));
+    let plan = sewn.plan.unwrap();
+    let places: Vec<Point> = plan.stitches().filter(|s| s.origin.role == Role::Kept).map(|s| s.at).collect();
+    let moved = |points: &[(f64, f64)]| points.iter().map(|q| p(q.0 - points[0].0, q.1 - points[0].1)).collect::<Vec<_>>();
+    let from = |points: &[Point]| points.iter().map(|q| p(q.x() - points[0].x(), q.y() - points[0].y())).collect::<Vec<_>>();
+    let near = |a: &[Point], b: &[Point]| a.len() == b.len() && a.iter().zip(b).all(|(a, b)| a.distance(*b) < 1e-9);
+    assert!(near(&from(&places[..8]), &moved(&knot)) && near(&from(&places[8..]), &moved(&part)), "{places:?}");
+    // A bean stitch, a longest stitch and a shortest one change nothing. Lock stitches come only where they are forced.
+    let set = design(&[("bean_stitch_repeats", "1"), ("max_stitch_length_mm", "1"), ("min_stitch_length_mm", "2")]);
+    assert_eq!(set.plan.unwrap(), plan);
+    assert_eq!(shape_of(&design(&[("force_lock_stitches", "true")])), "J L4 S8 L4 J L4 S3 L4");
+    // Without it the short stitches go, and the second part is sewn straight on.
+    let drawn = planned(vec![along("drawn", polylines(&[&knot, &part]), &RED, &[("stroke_method", "manual_stitch")])]);
+    assert_eq!(shape_of(&drawn), "J S6");
+    // Another stitch type has no such setting.
+    let running = planned(vec![line("line", (0.0, 0.0), 10.0, &RED, &[("keep_stitches", "true")])]);
+    assert_eq!(shape_of(&running), "J L4 S5 L4");
+}
+
+#[test]
+fn req_run_014_the_needle_jumps_to_a_finished_design_and_from_it() {
+    let kept = |id: &str, from: f64| {
+        along(id, polylines(&[&[(from, 0.0), (from + 5.0, 0.0)]]), &RED, &[("stroke_method", "manual_stitch"), ("keep_stitches", "true")])
+    };
+    let sewn =
+        planned(vec![line("a", (0.0, 0.0), 10.0, &RED, &[]), kept("bought", 11.0), kept("next", 16.5), line("b", (22.0, 0.0), 10.0, &RED, &[])]);
+    assert_eq!(shape_of(&sewn), "J L4 S5 L4 J S2 J S2 J L4 S5 L4");
+    // One longer than the machine sews is split, and stays the design's.
+    let long = planned(vec![along(
+        "bought",
+        polylines(&[&[(0.0, 0.0), (20.0, 0.0)]]),
+        &RED,
+        &[("stroke_method", "manual_stitch"), ("keep_stitches", "true")],
+    )]);
+    assert_eq!(shape_of(&long), "J S3");
+}
+
+#[test]
+fn req_fin_004_a_finished_design_keeps_its_stitches_to_the_last_tenth_wherever_it_lies() {
+    // 7.1 by 4.3 mm in steps of 0.1 mm: its middle lies halfway between 2 steps both ways.
+    let steps = [(0, 0), (3, 8), (2, 13), (-5, 22), (24, -40), (30, 1), (17, 29), (-8, -30), (8, 0)];
+    let moves = |plan: &stitchcraft_plan::StitchPlan| {
+        let at: Vec<(i32, i32)> = plan.stitches().filter(|s| s.origin.role == Role::Kept).map(|s| s.at.to_tenths().unwrap()).collect();
+        at.windows(2).map(|w| (w[1].0 - w[0].0, w[1].1 - w[0].1)).collect::<Vec<_>>()
+    };
+    let centred = |elements| planned_with(elements, stitchcraft_engine::design::DesignSettings::default());
+    for (x, y) in [(0.0, 0.0), (0.05, 0.05), (12.345, -7.89), (100.0 / 3.0, 25.4 / 72.0)] {
+        let mut at = (0, 0);
+        let points: Vec<(f64, f64)> = steps
+            .iter()
+            .map(|step| {
+                at = (at.0 + step.0, at.1 + step.1);
+                (x + f64::from(at.0) / 10.0, y + f64::from(at.1) / 10.0)
+            })
+            .collect();
+        let bought = along("bought", polylines(&[&points]), &RED, &[("stroke_method", "manual_stitch"), ("keep_stitches", "true")]);
+        let sewn = centred(vec![bought.clone()]).plan.unwrap();
+        assert_eq!(moves(&sewn), steps[1..], "at {x}, {y}");
+        let around = stitchcraft_core::Rect::around(sewn.stitches().map(|s| s.at)).unwrap();
+        assert!(around.center().x().abs() <= 0.0501 && around.center().y().abs() <= 0.0501, "{around:?}");
+        // Beside a line, which moves the middle.
+        assert_eq!(moves(&centred(vec![line("a", (0.0, 40.0), 10.03, &RED, &[]), bought]).plan.unwrap()), steps[1..]);
+    }
 }
 
 #[test]
