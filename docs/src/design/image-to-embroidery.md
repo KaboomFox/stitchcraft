@@ -8683,7 +8683,7 @@ first price, and since M13.158 then in 6 and in 5. A new design is kept only whe
 after. Before M13.112 a photo over 9 was always laid again: of 93 photos 3 twice and 5 three times, and none ended over 9. With `--colours` a photo is laid once.
 
 Measured on 2026-12-30 on 103 photos with no setting: 2 were left over 9, both photos of a patch. The first took 10 changes and takes 9 in 6 colours,
-with nothing lost that shows. The second took 11 and takes 8 in 5 colours. There the light blue behind an eagle becomes the dark blue
+and its gold border gets a few brown patches. The second took 11 and takes 8 in 5 colours. There the light blue behind an eagle becomes the dark blue
 beside it, and the letters lose their ragged second brown. The other 101 sew the same file.
 
 A laying over 9 is planned no further than its order, but for the one that sews in the end. The colours and the look-alikes come from
