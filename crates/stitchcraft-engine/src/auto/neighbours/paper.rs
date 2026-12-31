@@ -1,5 +1,5 @@
 //! The plain paper round a flat picture, left out with `SC-W0906` wherever it lies in the paint order (`REQ-AUTO-264`), the
-//! holes that show it (`REQ-AUTO-265`), the holes that show a ground of their own colour (`REQ-AUTO-266`), and the rims round the drawing (`REQ-AUTO-268`). Design:
+//! holes that show it (`REQ-AUTO-265`, `REQ-AUTO-289`), the holes that show a ground of their own colour (`REQ-AUTO-266`), and the rims round the drawing (`REQ-AUTO-268`). Design:
 //! `docs/src/design/image-to-embroidery.md` › The paper round a picture.
 //!
 //! **Why.** A trace draws the commonest colour first. On a patch that is the patch's own colour, so the paper round it isn't the
@@ -25,6 +25,11 @@
 //!   as a broad shape's is under a detail, the shape would sew before its ground, which would cover its rim.
 //!   A frame ([`ROOM`]) keeps the ground in it apart, as it was when frames were measured (`REQ-AUTO-254`).
 //!
+//! **A word's holes** ([`Areas::written`], `REQ-AUTO-289`). The hole of a heavy `R` is narrower than its strokes, and letters joined
+//! in one part have more than 2 holes, so neither is a window. White in one letter of a word reads as a mistake where the others show
+//! the cloth. So such a hole goes with its word, when most of the word's parts have none that sews. An emblem has large holes and a
+//! drawing more colours ([`Areas::may_write`]), and their white sews.
+//!
 //! **Rims** ([`Areas::rims`]). A JPEG file rings beside an edge. On cream or grey paper that traces as thin white strips between the
 //! paper and the drawing, a shade from the paper, and they go with it (`REQ-AUTO-268`).
 //!
@@ -45,7 +50,7 @@ use super::specks::shared;
 use super::{Failed, TOUCHING, envelope, joined, near, no_area, parts_of};
 use crate::auto::frames::{ROOM, across};
 use crate::auto::narrow::within;
-use crate::auto::openings::mean_width;
+use crate::auto::openings::{mean_width, together};
 use crate::auto::params::{PAPER, PAPER_ANY, PAPER_INSIDE, PAPER_LOWEST};
 use crate::auto::{AutoParams, IGNORE_BACKGROUND, outline};
 use crate::design::{Design, Element, FillRule, Shape};
@@ -58,6 +63,10 @@ use crate::normalize::region::ops;
 const SHARE: f64 = 0.5;
 /// The most holes a letter has: 2, as a `B` does.
 const HOLES: usize = 2;
+/// The most that the holes of a letter too broad for a window, or of several joined, cover, as a share of the letter.
+const OPEN: f64 = 0.25;
+/// The fewest parts of a word.
+const LETTERS: usize = 3;
 /// The least share of a hole that a part fills, and of the part that lies in the hole: a tracer leaves slivers beside it.
 const FILLS: f64 = 0.9;
 /// The widest rim on average, in millimetres ([`Areas::rims`]). In 319 JPEG files the rims are 0.53 wide at the most.
@@ -204,7 +213,9 @@ fn found(design: &Design, rules: &[Option<AutoParams>], background: bool, meter:
     // A picture cut out of its paper has no rims, and only the lowest shape goes.
     let mut rims = if asked == PAPER_LOWEST { Vec::new() } else { areas.rims(&paper, meter)? };
     let sheet = [&paper[..], &rims].concat();
-    let bare = areas.bare(&sheet, &windows, enclosed, meter)?;
+    let mut bare = areas.bare(&sheet, &windows, enclosed, meter)?;
+    let written = areas.written(&[&sheet[..], &bare].concat(), &windows, meter)?;
+    bare.extend(written);
     if asked != PAPER_LOWEST {
         rims.extend(areas.rims(&bare, meter)?);
     }
@@ -408,6 +419,62 @@ impl Areas {
                 return Ok(sheet.split_off(paper.len()));
             }
         }
+    }
+
+    /// The parts in the holes of letters that show the paper as the other letters of their word do, though their own letter is too
+    /// broad for a window, or is several letters joined: those of the paper's colour in shapes on it, beyond the `sheet`, the paper
+    /// and what is bare already. More than half of the parts of the word have none ([`Areas::word`]).
+    fn written(&self, sheet: &[usize], windows: &[Window], meter: &mut Meter) -> Result<Vec<usize>, Failed> {
+        let Some(rgb) = sheet.first().and_then(|at| self.0.get(*at)).map(|area| area.rgb) else { return Ok(Vec::new()) };
+        let mut closed: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+        for window in windows {
+            let (Some(around), Some(part)) = (self.0.get(window.around), self.0.get(window.part)) else { continue };
+            if part.rgb == rgb
+                && around.rgb != rgb
+                && part.part.holes.is_empty()
+                && !sheet.contains(&window.part)
+                && fills(&window.hole, &part.part, meter)?
+            {
+                closed.entry(window.around).or_default().push(window.part);
+            }
+        }
+        let mut written = Vec::new();
+        for (&at, parts) in &closed {
+            if !self.may_write(at, rgb, meter)? {
+                continue;
+            }
+            let word = self.word(at, meter)?;
+            let filled = word.iter().filter(|at| closed.contains_key(at)).count();
+            let Some(letter) = self.0.get(at) else { continue };
+            if word.len() >= LETTERS && 2 * filled < word.len() && touches(&letter.part, &self.parts(sheet), meter)? {
+                written.extend(parts);
+            }
+        }
+        Ok(written)
+    }
+
+    /// Whether the part at `at` may be a letter, or several joined, on paper of the colour `paper`: its holes are small beside it, by
+    /// [`OPEN`], and nothing of another colour lies in the box round it. An emblem's outline has large ones, and a drawing has more colours.
+    fn may_write(&self, at: usize, paper: Rgb, meter: &mut Meter) -> Result<bool, Failed> {
+        let Some(letter) = self.0.get(at) else { return Ok(false) };
+        meter.charge(self.0.len() as u64)?;
+        let open = solid(&letter.part).area() - letter.part.area();
+        let other = |area: &Area| area.rgb != paper && area.rgb != letter.rgb && near(&letter.bounds, 0.0, &area.bounds);
+        Ok(open <= OPEN * letter.part.area() && !self.0.iter().any(other))
+    }
+
+    /// The parts that stand in a word with the one at `at`, itself among them: those of its thread that stand [`together`].
+    fn word(&self, at: usize, meter: &mut Meter) -> Result<Vec<usize>, Failed> {
+        let Some(first) = self.0.get(at) else { return Ok(Vec::new()) };
+        let mut left = self.those(|area| area.rgb == first.rgb);
+        left.retain(|other| *other != at);
+        let (mut word, mut looked) = (vec![at], 0);
+        while let Some(here) = word.get(looked).and_then(|at| self.0.get(*at)) {
+            looked += 1;
+            meter.charge(left.len() as u64)?;
+            word.extend(left.extract_if(.., |other| self.0.get(*other).is_some_and(|other| together(&here.bounds, &other.bounds))));
+        }
+        Ok(word)
     }
 
     /// The `windows` that show a ground of their own colour, but those left out `bare`, each with its ground:

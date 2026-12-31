@@ -33,6 +33,8 @@ What a user can do with this version, before its first release. The entries belo
   page has both, from VectorCraft too, and the simple app shows them beside the design.
 - M16.11: a basting line, a loose line round the design that sews first and holds the cloth (`REQ-BASTE-001`). `--baste` asks for it (`REQ-CLI-083`), the simple app has it as
   **Hold the cloth first**, and in VectorCraft it is a tick in StitchCraft Design Settings.
+- M13.164: the holes in the letters of a word are left open alike, also in heavy letters and joined script (`REQ-AUTO-289`).
+- M13.163: a colon or a dash with a space on each side is no longer lost from a picture's small words (`REQ-AUTO-255`).
 - M13.162: a faint gloss or shade over a whole logo no longer sews as one solid area that hides the logo (`REQ-SVG-028`). `SC-W0802` says
   what is left out.
 - M13.161: a shape of an SVG file sews with `--auto` as its mask shows it, where it sewed whole (`REQ-SVG-027`). 12 of 68 logos with

@@ -1916,3 +1916,9 @@ file = "crates/stitchcraft-svg/src/document/mask.rs"
 mutant = "replace + with * in frame"
 line = "let corners = [(x0 - 1.0, y0 - 1.0), (x1 + 1.0, y0 - 1.0), (x1 + 1.0, y1 + 1.0), (x0 - 1.0, y1 + 1.0)];"
 why = "the frame only has to go round all the mask shows, and without its millimetre more it still does"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/neighbours/fabric.rs"
+mutant = "replace meets -> bool with true"
+line = 'parts.iter().map(|part| Envelope::of(&part.outline)).any(|part| others.iter().any(|other| near(&part, 0.0, &Envelope::of(&other.outline))))'
+why = "the boxes only save work: a shape whose box meets no open area loses nothing to it, and one that loses no area keeps its drawing (`req_auto_284_a_shape_that_only_comes_near_keeps_its_drawing`)"

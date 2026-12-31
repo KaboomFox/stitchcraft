@@ -68,6 +68,24 @@ fn req_vc_047_a_line_drawn_across_a_column_cuts_it_and_goes() {
 }
 
 #[test]
+fn req_vc_047_a_column_is_what_its_first_stitch_effect_that_is_on_makes_it() {
+    let with = |effects: Value| {
+        let mut column = column(1);
+        column["effects"] = effects;
+        ran(&[column, across(2, 10.0)], 0)["error"].is_null()
+    };
+    let satin = json!({"id": "plugin.dev.stitchcraft.satin", "params": {}});
+    let off = |mut effect: Value| {
+        effect["visible"] = json!(false);
+        effect
+    };
+    let shadow = json!({"id": "stylize.dropShadow", "params": {}});
+    let fill = json!({"id": "plugin.dev.stitchcraft.fill", "params": {}});
+    assert!(with(json!([satin])) && with(json!([shadow, satin])) && with(json!([off(fill.clone()), satin])));
+    assert!(!with(json!([off(satin.clone())])) && !with(json!([fill, satin])) && !with(json!([shadow])));
+}
+
+#[test]
 fn req_vc_047_only_a_line_with_a_stroke_and_no_fill_or_satin_cuts() {
     let bare = |mut line: Value| {
         line["strokes"] = json!([]);
@@ -98,6 +116,28 @@ fn req_vc_047_a_narrow_filled_shape_becomes_columns_in_its_colour() {
         assert_eq!(column["effects"][0]["id"], "plugin.dev.stitchcraft.satin");
     }
     assert_eq!(out["objects"][2], json!({"id": 2}), "too wide, it stays as it is");
+    // An outline round the fill isn't what the columns sew.
+    let mut outlined = object(1, &[&[(0.0, 0.0), (30.0, 0.0), (30.0, 3.0), (0.0, 3.0)]], Some(GOLD), None);
+    outlined["strokes"] = json!([{"paint": paint(NAVY), "width": 1.0, "join": "miter", "cap": "butt"}]);
+    assert_eq!(ran(&[outlined], 1)["objects"][0]["strokes"][0]["paint"], paint(GOLD));
+}
+
+#[test]
+fn req_vc_047_the_filled_shapes_share_the_work_there_is() {
+    let bar = |id: u64| object(id, &[&[(0.0, 0.0), (30.0, 0.0), (30.0, 3.0), (0.0, 3.0)]], Some(GOLD), None);
+    let becomes_columns = |bars: u64, spend: u64| {
+        let input = serde_json::to_vec(&json!({"objects": (1..=bars).map(bar).collect::<Vec<_>>()})).unwrap();
+        let params = json!({"_context": {"mode": "filter", "bounds": [0, 0, 100, 100], "artboard": [0, 0, 612, 792], "documentData": null}});
+        let given = filter::read(&input, &serde_json::to_vec(&params).unwrap()).unwrap();
+        changed(&given.objects, Tool::Columns, spend).is_ok()
+    };
+    // The least a bar alone needs, to a hundredth.
+    let (mut short, mut enough) = (0, HEAVY_FUEL);
+    while enough - short > enough / 100 {
+        let middle = u64::midpoint(short, enough);
+        if becomes_columns(1, middle) { enough = middle } else { short = middle }
+    }
+    assert!(!becomes_columns(3, enough * 2) && becomes_columns(3, enough * 3 + 3), "{enough}");
 }
 
 #[test]
