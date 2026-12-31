@@ -1011,6 +1011,10 @@ that the word stands on.
 near each other, or their head where that is nearer by 0.5 mm. A thread of that length is sewn. As a jump it would lie
 there all the same with a knot at each end, and it is too short for anybody to cut.
 
+**On a machine that cuts its threads** the letters are joined all the same (looked at on 2026-12-31). 4 of the 40 machine models with
+a profile cut their jump threads, by their makers' pages, and from 5 mm at the shortest. A gap of 2.5 mm is under that, so the thread
+would lie there uncut with a knot at each end.
+
 **Which words.** Those that [keep their openings](#the-openings-of-small-letters) were joined so before, up to 1.5 mm.
 Now the words that keep their level rows are too, when they lie on one colour or on bare cloth as those do. In them,
 letters nearer than 0.6 mm sew on where they come nearest: their own thread hides the join.
