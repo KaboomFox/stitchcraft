@@ -160,5 +160,16 @@ fn req_sat_043_a_filled_shape_becomes_the_columns_that_sew_it() {
     for wide in [&[(0.0, 0.0), (30.0, 0.0), (30.0, 30.0), (0.0, 30.0)][..], &[(0.0, 0.0), (30.0, 0.0), (30.0, 0.05), (0.0, 0.05)]] {
         assert_eq!(made(&area(&[wide])), Err(Unfit::NotAllColumns));
     }
+    // A stem on a square is no column with the square, though it would be one alone.
+    let sign = [(9.0, 0.0), (11.0, 0.0), (11.0, 20.0), (20.0, 20.0), (20.0, 40.0), (0.0, 40.0), (0.0, 20.0), (9.0, 20.0)];
+    assert_eq!(made(&area(&[&sign])), Err(Unfit::NotAllColumns));
     assert_eq!(made(&self::bar(&[])), Err(Unfit::NoArea));
+}
+
+#[test]
+fn each_reason_ends_the_sentence_it_is_said_in() {
+    let all = [Unfit::NoColumn, Unfit::NoRails, Unfit::NotCrossed, Unfit::ReadOtherwise, Unfit::NoArea, Unfit::NotAllColumns];
+    let said: BTreeSet<String> = all.iter().map(|why| why.to_string()).collect();
+    assert_eq!(said.len(), all.len());
+    assert!(said.iter().all(|why| ["isn't ", "has ", "would "].iter().any(|start| why.starts_with(start)) && !why.ends_with('.')), "{said:?}");
 }

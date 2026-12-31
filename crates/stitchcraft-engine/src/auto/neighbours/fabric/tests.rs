@@ -86,6 +86,23 @@ fn req_auto_284_what_lies_wholly_under_it_is_gone_and_the_background_stays_the_l
 }
 
 #[test]
+fn req_auto_284_a_shape_that_only_comes_near_keeps_its_drawing() {
+    // A quarter disc round the black square's corner: their boxes meet, and they don't.
+    let at = |x: f64, y: f64| Point::new(x, y).unwrap();
+    let curved = Subpath {
+        start: at(20.0, 0.0),
+        segments: vec![Segment::Line(at(20.0, 20.0)), Segment::Line(at(0.0, 20.0)), Segment::Quad(at(20.0, 20.0), at(20.0, 0.0))],
+        closed: true,
+    };
+    let shape = Shape::Fill { path: Path { subpaths: vec![curved] }, rule: FillRule::EvenOdd, gradient: None };
+    let near = Element { shape, ..square("near", RED, 0.0, 1.0) };
+    let settings = DesignSettings { fabric: Some(BLACK), ..DesignSettings::default() };
+    let design = Design::new(vec![near.clone(), square("black", BLACK, 0.0, 9.0)], settings).unwrap();
+    let cleared = bared(&design, &vec![Some(AutoParams::defaults()); 2], false, &Budget::DEFAULT);
+    assert_eq!(cleared.design.unwrap().elements(), [near]);
+}
+
+#[test]
 fn diag_sc_i0938_without_work_for_it_all_of_the_picture_sews_and_that_is_said() {
     let settings = DesignSettings { fabric: Some(BLACK), ..DesignSettings::default() };
     let design = Design::new(vec![square("gold", GOLD, 0.0, 20.0), square("black", BLACK, 5.0, 15.0)], settings).unwrap();
