@@ -102,6 +102,7 @@ fn png(image: &image::RgbaImage) -> Vec<u8> {
 
 /// The tests, by name.
 const TESTS: &[(&str, fn())] = &[
+    ("the_list_of_ignored_tests_names_the_models_cases_alone", the_list_of_ignored_tests_names_the_models_cases_alone),
     (
         "req_cli_045_a_picture_in_more_pieces_than_any_drawing_is_laid_as_a_photo_unless_a_style_says_it_is_a_logo",
         req_cli_045_a_picture_in_more_pieces_than_any_drawing_is_laid_as_a_photo_unless_a_style_says_it_is_a_logo,
@@ -220,7 +221,10 @@ fn main() -> ExitCode {
         return stand_in(&args);
     }
     if args.iter().any(|arg| arg == "--list") {
-        for (name, _) in TESTS.iter().chain(changes::TESTS).chain(patches::TESTS).chain(MODELS) {
+        // With `--ignored` the ignored tests alone, as the standard harness lists them: cargo-nextest asks for both
+        // lists, and skips every test that is on the second.
+        let ordinary = TESTS.iter().chain(changes::TESTS).chain(patches::TESTS).filter(|_| !args.iter().any(|arg| arg == "--ignored"));
+        for (name, _) in ordinary.chain(MODELS) {
             println!("{name}: test");
         }
         return ExitCode::SUCCESS;
@@ -258,6 +262,19 @@ fn main() -> ExitCode {
     let verdict = if failed.is_empty() { "ok" } else { "FAILED" };
     println!("\ntest result: {verdict}. {} passed; {} failed; {ignored} ignored\n", run.len() - failed.len(), failed.len());
     if failed.is_empty() { ExitCode::SUCCESS } else { ExitCode::FAILURE }
+}
+
+/// cargo-nextest asks for the list of all tests and for that of the ignored ones, and skips what the second names.
+/// Both named every test once, so the jobs that run it ran none of these and passed.
+fn the_list_of_ignored_tests_names_the_models_cases_alone() {
+    let listed = |args: &[&str]| -> Vec<String> {
+        let out = Command::new(std::env::current_exe().unwrap()).args(args).output().unwrap();
+        String::from_utf8(out.stdout).unwrap().lines().map(|line| line.strip_suffix(": test").unwrap().to_string()).collect()
+    };
+    let models: Vec<&str> = MODELS.iter().map(|(name, _)| *name).collect();
+    assert_eq!(listed(&["--list", "--format", "terse", "--ignored"]), models);
+    let all = listed(&["--list", "--format", "terse"]);
+    assert_eq!(all.len(), TESTS.len() + changes::TESTS.len() + patches::TESTS.len() + MODELS.len());
 }
 
 /// Whether the standard harness would choose the test `name` given `args`: those whose names hold one of its

@@ -247,7 +247,8 @@ manifests or tooling: the pinned stable release):
 2. **Nested:** `cargo xtask compat join --nested ..`, then build a throwaway VectorCraft crate that depends
    on `stitchcraft-engine` by path.
 3. **Joined:** `cargo xtask compat join ..`, then run `cargo xtask ci` from the folder: StitchCraft's
-   gates, inside VectorCraft's workspace, with its lockfile and lints.
+   gates, inside VectorCraft's workspace, with its lockfile and lints. 2 jobs share the groups of gates and run
+   side by side (M0.20): `lint` and `test` in one, `conformance` and `docs` in the other.
 
 A failure means a change here, or one in VectorCraft, has made the move harder. The scheduled run reports
 it in an issue of its own, labelled `upstream-canary`.
