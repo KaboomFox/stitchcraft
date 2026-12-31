@@ -265,6 +265,18 @@ mod tests {
     }
 
     #[test]
+    fn the_move_into_vectorcraft_runs_every_group_once() {
+        let steps = steps(&util::packages().unwrap());
+        let groups: std::collections::BTreeSet<String> = steps.iter().map(|(_, group, _)| (*group).to_string()).collect();
+        let workflow = util::read(&util::root().join(".github/workflows/compat.yml")).unwrap().replace("\r\n", "\n");
+        let parts = workflow.lines().filter_map(|line| line.trim().strip_prefix("groups: [")).filter_map(|rest| rest.strip_suffix(']'));
+        let run: Vec<String> = parts.flat_map(|parts| parts.split([',', ' '])).filter(|name| !name.is_empty()).map(str::to_string).collect();
+        assert_eq!((run.len(), run.into_iter().collect()), (groups.len(), groups), "compat.yml's parts of the gates");
+        assert_eq!(workflow.matches("GROUPS_HERE: ${{ matrix.groups }}").count(), 1);
+        assert_eq!(workflow.matches("cargo xtask ci --group \"$group\"").count(), 1);
+    }
+
+    #[test]
     fn a_group_to_run_must_be_a_group() {
         let step = |name, group| -> Step { (name, group, Box::new(|| Outcome::Passed)) };
         let steps = [step("fmt", LINT), step("test", TEST)];

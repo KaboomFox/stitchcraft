@@ -2876,6 +2876,8 @@ What a user can do with this version, before its first release. The entries belo
   order, which is kept unless the tour moves less. Drawn as one path crossing the disc, a sun of 8 rays
   travels 379 mm where it travelled 533. The test pictures, sheets and traced dogs sew as before, and no
   golden file changes.
+- M0.20: CI rounds are faster a third time, and every gate still runs on every pull request. The 41 tests of `tests/picture.rs` run on
+  macOS and Windows too, where they were skipped ([guardrails](docs/src/design/guardrails.md#the-gates-in-ci)).
 - M0.19: a pull request's next round of changed-line mutants leaves out those its tests have noticed already, in
   files whose code hasn't changed since ([conformance](docs/src/design/conformance.md#unit-snapshot-and-doc-tests-still-exist)).
   A round that only adds tests then tries the mutants that were missed, where every push tried all of them.
