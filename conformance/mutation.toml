@@ -1904,3 +1904,15 @@ file = "apps/stitchcraft-cli/src/commands/names.rs"
 mutant = "replace < with <= in Work<'_>::made"
 line = "let Some(set) = set.filter(|set| self.args.fit && too_large && *set < smallest) else { break };"
 why = "letters as large as the last ones are too large again, until the tries are over and the same is said"
+
+[[equivalent]]
+file = "crates/stitchcraft-svg/src/document/mask.rs"
+mutant = "replace - with / in frame"
+line = "let corners = [(x0 - 1.0, y0 - 1.0), (x1 + 1.0, y0 - 1.0), (x1 + 1.0, y1 + 1.0), (x0 - 1.0, y1 + 1.0)];"
+why = "the frame only has to go round all the mask shows, and without its millimetre more it still does"
+
+[[equivalent]]
+file = "crates/stitchcraft-svg/src/document/mask.rs"
+mutant = "replace + with * in frame"
+line = "let corners = [(x0 - 1.0, y0 - 1.0), (x1 + 1.0, y0 - 1.0), (x1 + 1.0, y1 + 1.0), (x0 - 1.0, y1 + 1.0)];"
+why = "the frame only has to go round all the mask shows, and without its millimetre more it still does"

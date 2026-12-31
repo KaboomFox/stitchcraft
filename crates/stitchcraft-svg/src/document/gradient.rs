@@ -183,7 +183,7 @@ impl<'a, 'input> Reader<'_, 'a, 'input> {
     }
 
     /// `server` and the gradients it names in turn by their `href`s, as far as they name gradients, each once.
-    fn gradients(&mut self, server: Node<'a, 'input>) -> Result<Vec<Node<'a, 'input>>, Diagnostic> {
+    pub(super) fn gradients(&mut self, server: Node<'a, 'input>) -> Result<Vec<Node<'a, 'input>>, Diagnostic> {
         let mut chain = vec![server];
         let mut current = server;
         for _ in 0..MAX_HOPS {
@@ -201,7 +201,7 @@ impl<'a, 'input> Reader<'_, 'a, 'input> {
 
     /// The stops of the first gradient of `chain` that has any, as the module's docs read them; `None` when none
     /// has, which paints nothing.
-    fn gradient_stops(&mut self, chain: &[Node<'a, 'input>]) -> Result<Option<Vec<GradientStop>>, Diagnostic> {
+    pub(super) fn gradient_stops(&mut self, chain: &[Node<'a, 'input>]) -> Result<Option<Vec<GradientStop>>, Diagnostic> {
         for gradient in chain {
             let mut stops: Vec<GradientStop> = Vec::new();
             for child in gradient.children() {

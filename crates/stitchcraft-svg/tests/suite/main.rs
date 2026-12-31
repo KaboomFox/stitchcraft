@@ -25,6 +25,7 @@ mod lettering;
 mod lettering_along;
 mod lettering_cap;
 mod markers;
+mod masks;
 mod path_data;
 mod read;
 mod relative_path_data;

@@ -48,7 +48,7 @@
 //! writes ([`nested`]) and what a drawing is conditional on ([`conditions`]) are read alike for every shape.
 //!
 //! **Nothing is dropped silently.** `SC-W0802` reports SVG features that StitchCraft does not stitch:
-//! text, images, style sheet rules it does not read, clipping, masks, filters, blend modes, markers,
+//! text, images, style sheet rules it does not read, clipping, masks ([`mask`] reads the plain ones), filters, blend modes, markers,
 //! gradients, patterns, a group's or a clone's Ink/Stitch settings that change nothing, the settings of
 //! Ink/Stitch's early versions (`embroider_` attributes), and a file Ink/Stitch would update or warn about
 //! that is read as it is (one with its settings and no file version, or from a newer Ink/Stitch).
@@ -101,6 +101,7 @@ mod dash;
 mod gradient;
 mod guides;
 mod marker;
+mod mask;
 mod nested;
 pub(crate) mod root;
 mod shown;
@@ -450,7 +451,7 @@ impl<'b, 'a, 'input> Reader<'b, 'a, 'input> {
                         format!("The root `<svg>` element is for viewers of another language than {LANGUAGE}; it is stitched all the same.");
                     self.note(None, message, None);
                 }
-                self.effects(None, &declared);
+                self.effects(None, &declared, false);
                 Context::Shown(Drawing { map, style, clipped: None, viewport: self.viewport })
             }
             None => Context::Hidden,
@@ -682,7 +683,7 @@ impl<'b, 'a, 'input> Reader<'b, 'a, 'input> {
         let own = Drawing { map, style, clipped, viewport };
         match kind {
             Kind::Group | Kind::Switch | Kind::Nested => {
-                self.effects(Some(&label), &declared);
+                self.effects(Some(&label), &declared, self.auto);
                 self.group_settings(node, &label)?;
                 let own = Drawing { clipped: self.clipped(&label, &declared, map, clipped)?, ..own };
                 Ok(match kind {
@@ -692,14 +693,14 @@ impl<'b, 'a, 'input> Reader<'b, 'a, 'input> {
                 })
             }
             Kind::Use => {
-                self.effects(Some(&label), &declared);
+                self.effects(Some(&label), &declared, self.auto);
                 let own = Drawing { clipped: self.clipped(&label, &declared, map, clipped)?, ..own };
                 self.cloned(node, &label, own, &commands)?;
                 Ok(Context::Hidden)
             }
             Kind::Shape(geometry) => {
                 if style.shown() {
-                    self.effects(Some(&label), &declared);
+                    self.effects(Some(&label), &declared, self.auto);
                     let label = self.claim(label, tag, n)?;
                     self.shape(node, geometry, &label, (&own, group), &declared, &commands)?;
                 }
@@ -707,7 +708,7 @@ impl<'b, 'a, 'input> Reader<'b, 'a, 'input> {
             }
             Kind::Text => {
                 if style.shown() && self.auto {
-                    self.effects(Some(&label), &declared);
+                    self.effects(Some(&label), &declared, false);
                     let label = self.claim(label, tag, n)?;
                     let sheer = matches!(style.fill, Paint::Plain(Plain::Sheer(..))) || (style.fill_opacity > 0.0 && style.fill_opacity < 1.0);
                     if style.veil.is_some() || sheer {
@@ -729,8 +730,8 @@ impl<'b, 'a, 'input> Reader<'b, 'a, 'input> {
     }
 
     /// `SC-W0802` for each effect that `label`, or the root without one, declares as `declared` and thread can't
-    /// have.
-    fn effects(&mut self, label: Option<&str>, declared: &Declared<'a, 'input>) {
+    /// have. Its mask isn't named when it is `masked`: read, and named there when it can't be (`mask`).
+    fn effects(&mut self, label: Option<&str>, declared: &Declared<'a, 'input>, masked: bool) {
         let whose = label.map_or("The root `<svg>` element".to_string(), |label| format!("`{label}`"));
         for (property, plain, what) in [
             ("mask", "none", "has a mask; masks are not applied, so all of it is stitched"),
@@ -741,6 +742,9 @@ impl<'b, 'a, 'input> Reader<'b, 'a, 'input> {
                 "is blended with what is beneath it (`mix-blend-mode`), which thread can't be; it is stitched as if it weren't",
             ),
         ] {
+            if property == "mask" && masked {
+                continue;
+            }
             if declared.uses(property) && !declared.get(property).is_some_and(|value| value.eq_ignore_ascii_case(plain)) {
                 self.note(label, format!("{whose} {what}."), None);
             }
@@ -916,7 +920,17 @@ impl<'b, 'a, 'input> Reader<'b, 'a, 'input> {
         }
         // Its own clips, then those round it, nearest first.
         let mut clips = self.clips(label, declared, map, path::bounds(&subs))?;
-        clips.extend(self.chain(clipped)?);
+        if automatic {
+            clips.extend(self.masks(label, declared, map, path::bounds(&subs))?);
+        }
+        let (round, unmasked) = self.chain(clipped, automatic)?;
+        clips.extend(round);
+        // Without automatic digitizing the mask itself is named (`effects`).
+        if self.auto && !automatic && (unmasked || declared.uses("mask")) {
+            let message =
+                format!("`{label}` has Ink/Stitch's settings, so it is stitched whole, as Ink/Stitch stitches it: no mask is applied to it.");
+            self.note(Some(label), message, None);
+        }
         let name = node.attribute((INKSCAPE_NS, "label")).map(str::trim).filter(|s| !s.is_empty()).map(str::to_string);
         // Each of Ink/Stitch's settings of the shape is a parameter of every element it makes, by its own name,
         // but those the reader applies itself (`REQ-SVG-009`). Its trim and stop commands then turn on the same

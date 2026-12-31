@@ -27,7 +27,8 @@ Where that isn't what the drawing shows, a [message](diagnostics.md#sc-w0802) sa
 | A stroke of width 0 | Nothing | A line |
 | Text | Lettering in an [embroidery font](../how-to/set-text-in-a-font.md) | Nothing. Convert it to paths |
 | Patterns | The colour written after the pattern, or nothing | The same |
-| Masks | The whole shape, as if it had no mask | The same |
+| Masks of white and black shapes | The part the mask shows | The whole shape, as if it had no mask |
+| Masks that fade or are see-through | The whole shape | The same |
 | Filters, such as blurs and shadows | The shape without them | The same |
 | Blend modes (`mix-blend-mode`) | The shape as if it weren't blended | The same |
 | Raster images | Nothing. `stitch plan picture.png` sews a picture | The same |

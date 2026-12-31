@@ -42,6 +42,8 @@ use crate::transform::Affine;
 pub(super) struct Link {
     clip: Clip,
     up: Option<usize>,
+    /// Whether a mask makes it, which only a shape digitized automatically is cut to (`mask`).
+    masks: bool,
 }
 
 /// The box of an element in its user units, as [`path::bounds`] gives it: the least x and y, the width and
@@ -50,7 +52,8 @@ pub(super) type Bbox = (f64, f64, f64, f64);
 
 impl<'a, 'input> Reader<'_, 'a, 'input> {
     /// The chain `up` with the clips that the group `label` declares with its `clip-path` added, each a link,
-    /// or `up` itself when it declares none: [`Reader::clips`], in the user space `map` takes to millimetres.
+    /// or `up` itself when it declares none: [`Reader::clips`], in the user space `map` takes to millimetres. So are
+    /// those of its `mask` when shapes are digitized automatically ([`Reader::masks`]).
     pub(super) fn clipped(
         &mut self,
         label: &str,
@@ -62,25 +65,35 @@ impl<'a, 'input> Reader<'_, 'a, 'input> {
         for clip in self.clips(label, declared, map, None)? {
             chain = Some(self.link(clip, chain));
         }
+        if self.auto {
+            for clip in self.masks(label, declared, map, None)? {
+                self.links.push(Link { clip, up: chain, masks: true });
+                chain = Some(self.links.len() - 1);
+            }
+        }
         Ok(chain)
     }
 
     /// The chain `up` with `clip` added.
     pub(super) fn link(&mut self, clip: Clip, up: Option<usize>) -> usize {
-        self.links.push(Link { clip, up });
+        self.links.push(Link { clip, up, masks: false });
         self.links.len() - 1
     }
 
-    /// Every clip along the chain from `link`, nearest first: what an element drawn in it is cut to. One unit
-    /// of work for each.
-    pub(super) fn chain(&mut self, mut link: Option<usize>) -> Result<Vec<Clip>, Diagnostic> {
-        let mut clips = Vec::new();
-        while let Some(Link { clip, up }) = link.and_then(|at| self.links.get(at)) {
-            clips.push(clip.clone());
+    /// Every clip along the chain from `link`, nearest first: what an element drawn in it is cut to, those of masks
+    /// for an `automatic` one alone, and whether a mask was passed over. One unit of work for each.
+    pub(super) fn chain(&mut self, mut link: Option<usize>, automatic: bool) -> Result<(Vec<Clip>, bool), Diagnostic> {
+        let (mut clips, mut unmasked) = (Vec::new(), false);
+        while let Some(Link { clip, up, masks }) = link.and_then(|at| self.links.get(at)) {
+            if automatic || !masks {
+                clips.push(clip.clone());
+            } else {
+                unmasked = true;
+            }
             link = *up;
             self.charge(1)?;
         }
-        Ok(clips)
+        Ok((clips, unmasked))
     }
 
     /// The clips that the `clip-path` property of `label`, as `declared`, cuts it to: the clip path it names,
