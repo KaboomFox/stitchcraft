@@ -25,12 +25,14 @@ pub fn speed(machine: Option<&MachineProfile>) -> usize {
 
 /// About how many minutes `stitches` stitches sew on `machine` at its full speed, without the time to change threads.
 pub fn minutes(stitches: usize, machine: Option<&MachineProfile>) -> usize {
+    reach!("REQ-PLAN-011");
     stitches.div_ceil(speed(machine))
 }
 
 /// About how many metres of thread each of the plan's [`StitchPlan::color_entries`] takes from its spool, in their order. The thread on the
 /// bobbin isn't in it. A thread that sews nothing takes none.
 pub fn metres(plan: &StitchPlan) -> Vec<f64> {
+    reach!("REQ-PLAN-011");
     let mut entries = Vec::new();
     for block in &plan.blocks {
         // Where the thread last went through the cloth, unless it was cut since.
