@@ -176,7 +176,7 @@ pub fn columns(element: &Element, settings: &DesignSettings, budget: &Budget) ->
     let Ok(design) = Design::new(vec![asked], *settings) else { return Ok(Err(Unfit::NoArea)) };
     let (made, _) = auto::digitized(&design, budget);
     let sews = |element: &Element| stitch_type_of(element, settings).map(|sewn| sewn.family());
-    if made.is_empty() || made.iter().any(|part| sews(part) == Some(Family::Fill)) || !made.iter().any(|part| sews(part) == Some(Family::Satin)) {
+    if made.iter().any(|part| sews(part) == Some(Family::Fill)) || !made.iter().any(|part| sews(part) == Some(Family::Satin)) {
         return Ok(Err(Unfit::NotAllColumns));
     }
     // A run between columns is the thread's way, which sewing them finds again.

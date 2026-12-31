@@ -1313,11 +1313,14 @@ more one way than the other, and draws it wider one way, is named too.
 Thread covers what is under it, and a shape sews in one thread. With `--auto` a shape painted with a
 gradient sews in the colour the gradient shows on average, and one a viewer sees through in the colour
 it shows over what is beneath it: the message names the colour, and the thread of another shape where that
-is nearly the same and sews it. A shape with Ink/Stitch's settings, or
+is nearly the same and sews it. A faint gloss or shade over shapes of several colours is left out, since one
+thread over them would hide what it only tints. A shape with Ink/Stitch's settings, or
 any shape without `--auto`, sews as Ink/Stitch sews it, in its full colour and with its line whole, and
 the message says what the drawing shows otherwise: an opacity, dashes, markers or a stroke of no width.
-Dashes whose gaps are narrower than a thread sew as a solid line. Masks, filters and blend modes
-(`mix-blend-mode`) are never applied. The reference page on SVG features lists what sews.
+Dashes whose gaps are narrower than a thread sew as a solid line. Filters and blend modes
+(`mix-blend-mode`) are never applied. With `--auto` a mask of white and black shapes is applied, and one that
+fades or is see-through, or holds more than shapes, is named: the shape sews whole. To cut it, replace
+the mask by a clip path. The reference page on SVG features lists what sews.
 
 So is what StitchCraft does not apply of an Ink/Stitch file: the settings of a group, which Ink/Stitch
 doesn't read either, those of its early versions (`embroider_` attributes), a turn on export

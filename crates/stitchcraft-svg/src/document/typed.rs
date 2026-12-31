@@ -192,7 +192,7 @@ impl<'b, 'a, 'input> Reader<'b, 'a, 'input> {
         if self.declared(node)?.uses("clip-path") {
             self.note(Some(label), format!("The clip path of `{label}` itself is not applied to its lettering."), None);
         }
-        let clips = self.chain(clipped)?;
+        let (clips, _) = self.chain(clipped, true)?;
         let name = node.attribute((INKSCAPE_NS, "label")).map(str::trim).filter(|s| !s.is_empty()).map(str::to_string);
         let typeface = typeface.map(|family| family.trim().to_string()).filter(|family| !family.is_empty());
         let text = TextObject { label: format!("svg:{label}"), name, typeface, bold, lines, turn, clips };

@@ -33,6 +33,10 @@ What a user can do with this version, before its first release. The entries belo
   page has both, from VectorCraft too, and the simple app shows them beside the design.
 - M16.11: a basting line, a loose line round the design that sews first and holds the cloth (`REQ-BASTE-001`). `--baste` asks for it (`REQ-CLI-083`), the simple app has it as
   **Hold the cloth first**, and in VectorCraft it is a tick in StitchCraft Design Settings.
+- M13.162: a faint gloss or shade over a whole logo no longer sews as one solid area that hides the logo (`REQ-SVG-028`). `SC-W0802` says
+  what is left out.
+- M13.161: a shape of an SVG file sews with `--auto` as its mask shows it, where it sewed whole (`REQ-SVG-027`). 12 of 68 logos with
+  masks sew that were larger than the hoop. A mask that fades is still not applied, and `SC-W0802` says so.
 - M13.160: the thin outlines of an SVG file sew with `--auto`, where those of uneven width went into the areas beside them (`REQ-CLI-041`).
   `--set auto_fill_uneven=true` merges them as before.
 - M13.159: a photo no longer comes to 9 thread changes by sewing a large area in a wrong colour, such as the white of a seal in black

@@ -20,6 +20,11 @@
 //! colour worked out within [`ALIKE`] of the thread of another element takes that thread, the nearest of them,
 //! unless the thread sews something whose box meets the element's: 2 shades side by side stay 2.
 //!
+//! **A sheen is left out** (`REQ-SVG-028`). A gloss or a shade over a whole logo is faint, and sewn in one thread it hides
+//! all the shapes it only tints. So the reader weighs 2 mistakes at the points it looked at: how far the one thread is
+//! from what the drawing shows, and how far what lies beneath is without the element. When the second is the smaller the
+//! element isn't sewn, and `SC-W0802` says so. Over one colour the thread is exact, so there it always sews.
+//!
 //! **What costs.** A unit for each pair of an element looked through and one under it, for each point and shape
 //! tested there, and for each segment of the shape. The search has half of the budget to itself, and when that is
 //! spent the elements left are laid over white, which `SC-W0802` says.
@@ -46,6 +51,9 @@ pub(super) const GRADED: Spread = Spread { points: 997, rows: 32 };
 /// How far apart, by CIEDE2000, 2 colours are that one thread sews: about 1 is the least an eye sees, and the threads
 /// of a palette are 5 to 20 apart ([`ciede2000`]), so no 2 threads are as near.
 const ALIKE: f64 = 3.0;
+
+/// The most of an element, as a share, that may lie on bare fabric for it to be left out as a sheen over the shapes beneath.
+const BARE: f64 = 0.1;
 
 /// How little of what is beneath may still show, as a share: less than half a step of a colour's channel.
 const HIDDEN: f64 = 1.0 / 512.0;
@@ -83,6 +91,16 @@ pub(super) struct Shown {
     pub veil: Option<usize>,
     /// The warning that says the colour its gradient shows on average, by its place in the reader's list.
     pub graded: Option<usize>,
+}
+
+/// What looking through an element found.
+struct Looked {
+    /// Its place in the reader's list.
+    at: usize,
+    /// The colour it shows.
+    colour: Rgb,
+    /// Whether it is left out, as the module's docs say.
+    faint: bool,
 }
 
 /// The box round something: its left, top, right and bottom, in millimetres.
@@ -330,7 +348,7 @@ impl Reader<'_, '_, '_> {
             return;
         }
         let mut meter = Budget { max_work: self.budget.max_work / 2, ..*self.budget }.meter();
-        let mut found: Vec<(usize, Rgb)> = Vec::new();
+        let mut found: Vec<Looked> = Vec::new();
         let spent = self.look(&looked, &mut meter, &mut found).is_err();
         if spent {
             let message = format!(
@@ -341,16 +359,19 @@ impl Reader<'_, '_, '_> {
             self.note(None, message, None);
             for &at in looked.iter().skip(found.len()) {
                 let alone = [at].into_iter().filter_map(|at| self.elements.get(at).zip(self.shown.get(at)));
-                found.push((at, self.composed(alone)));
+                found.push(Looked { at, colour: self.composed(alone), faint: false });
             }
         }
-        for &(at, colour) in &found {
-            if let Some(element) = self.elements.get_mut(at) {
-                element.thread = Thread::new(colour);
+        for looked in &found {
+            if let Some(element) = self.elements.get_mut(looked.at) {
+                element.thread = Thread::new(looked.colour);
             }
         }
+        let faint: BTreeSet<usize> = found.iter().filter(|looked| looked.faint).map(|looked| looked.at).collect();
+        self.leave_out(&faint);
+        let worked_out: BTreeSet<usize> = worked_out.difference(&faint).copied().collect();
         // Without the work left to look for them, each element keeps the thread of its own colour.
-        let shared = self.shared(&worked_out, &mut meter).unwrap_or_default();
+        let shared = self.shared(&worked_out, &faint, &mut meter).unwrap_or_default();
         for at in worked_out {
             let Some((element, shown)) = self.elements.get_mut(at).zip(self.shown.get(at).copied()) else { continue };
             let own = element.thread.color;
@@ -362,7 +383,7 @@ impl Reader<'_, '_, '_> {
             let id = element.id.as_str().to_string();
             let (label, part) = id.strip_prefix("svg:").and_then(|id| id.rsplit_once(':')).unwrap_or_default();
             let instead = thread.map_or(String::new(), |thread| format!(" Another shape's thread, {thread}, is nearly that colour and sews it."));
-            if found.iter().any(|(seen, _)| *seen == at) {
+            if found.iter().any(|looked| looked.at == at) {
                 let message =
                     format!("The {part} of `{label}` is see-through; it is stitched in the colour it shows over what is beneath it, {own}.{instead}");
                 self.note(Some(label), message, None);
@@ -370,15 +391,43 @@ impl Reader<'_, '_, '_> {
                 note.message.push_str(&instead);
             }
         }
+        self.without(&faint);
+    }
+
+    /// Says of each element of `faint` that it is left out.
+    fn leave_out(&mut self, faint: &BTreeSet<usize>) {
+        for at in faint {
+            let Some(element) = self.elements.get(*at) else { continue };
+            let id = element.id.as_str().to_string();
+            let (label, part) = id.strip_prefix("svg:").and_then(|id| id.rsplit_once(':')).unwrap_or_default();
+            let message = format!(
+                "The {part} of `{label}` is so faint that the shapes beneath it look more like the drawing without it than under one thread; it \
+                 is left out."
+            );
+            self.note(Some(label), message, None);
+        }
+    }
+
+    /// Takes the elements of `faint`, by their places, out of the design, and moves each text to its place among those left.
+    /// How each element shows isn't read after this.
+    fn without(&mut self, faint: &BTreeSet<usize>) {
+        if faint.is_empty() {
+            return;
+        }
+        for text in &mut self.texts {
+            text.after -= faint.range(..text.after).count();
+        }
+        let mut at = 0..;
+        self.elements.retain(|_| at.next().is_none_or(|at| !faint.contains(&at)));
     }
 
     /// The thread of another element for each element of `worked_out` that one is nearly alike for, as the module's
     /// docs say, in paint order: each may take the thread of any element the drawing colours itself, or of one
-    /// before it. A unit of `meter`'s work for each pair looked at.
-    fn shared(&self, worked_out: &BTreeSet<usize>, meter: &mut Meter) -> Result<BTreeMap<usize, Rgb>, Exhausted> {
+    /// before it, but none of `faint`, which aren't sewn. A unit of `meter`'s work for each pair looked at.
+    fn shared(&self, worked_out: &BTreeSet<usize>, faint: &BTreeSet<usize>, meter: &mut Meter) -> Result<BTreeMap<usize, Rgb>, Exhausted> {
         // The boxes of the elements each thread sews.
         let mut threads: BTreeMap<Rgb, Vec<Around>> = BTreeMap::new();
-        for (_, element) in self.elements.iter().enumerate().filter(|(at, _)| !worked_out.contains(at)) {
+        for (_, element) in self.elements.iter().enumerate().filter(|(at, _)| !worked_out.contains(at) && !faint.contains(at)) {
             meter.charge(1)?;
             threads.entry(element.thread.color).or_default().extend(around(&element.shape));
         }
@@ -401,28 +450,35 @@ impl Reader<'_, '_, '_> {
     }
 
     /// The colour each element of `looked` shows, in their order, as far as `meter` lasts, into `found`.
-    fn look(&self, looked: &[usize], meter: &mut Meter, found: &mut Vec<(usize, Rgb)>) -> Result<(), Exhausted> {
+    fn look(&self, looked: &[usize], meter: &mut Meter, found: &mut Vec<Looked>) -> Result<(), Exhausted> {
         let mut flat = Vec::new();
         for (element, shown) in self.elements.iter().zip(&self.shown) {
             // An element without points covers nothing.
             flat.push((Flat::new(element, around(&element.shape).unwrap_or_default(), meter)?, shown));
         }
+        // The thread that `element` at `place` sews in, as far as it is `found`, which is in paint order; `None` of one left out.
+        let sews = |place: usize, element: &Element, found: &[Looked]| match found.binary_search_by_key(&place, |looked| looked.at) {
+            Ok(looked) => found.get(looked).filter(|looked| !looked.faint).map(|looked| looked.colour),
+            Err(_) => Some(element.thread.color),
+        };
         for &at in looked {
             let Some(((own, shown), below)) = flat.get(..=at).and_then(<[_]>::split_last) else { continue };
             // The element, and what may lie beneath it, from the top down. A mark is no part of the drawing.
-            let mut stack = vec![(own, *shown)];
-            for (other, shown) in below.iter().rev() {
+            let mut stack = vec![(at, own, *shown)];
+            for (place, (other, shown)) in below.iter().enumerate().rev() {
                 meter.charge(1)?;
                 if meet(&own.around, &other.around) && !other.element.name.as_deref().is_some_and(marks) {
-                    stack.push((other, *shown));
+                    stack.push((place, other, *shown));
                 }
             }
             let mut colours: BTreeMap<Rgb, u32> = BTreeMap::new();
+            // At each point, what the drawing shows, and the thread that sews beneath the element there, if any does.
+            let mut seen: Vec<(Rgb, Option<Rgb>)> = Vec::new();
             for point in points(&own.element.shape, BENEATH, meter)? {
                 // How much of what is beneath still shows, at most. The shapes in one veil count once, as together
                 // they cover at least as much as one of them.
-                let (mut left, mut veils, mut here) = (1.0, Vec::new(), Vec::new());
-                for (other, shown) in &stack {
+                let (mut left, mut veils, mut here, mut beneath) = (1.0, Vec::new(), Vec::new(), None);
+                for (place, other, shown) in &stack {
                     if left < HIDDEN {
                         break;
                     }
@@ -432,6 +488,9 @@ impl Reader<'_, '_, '_> {
                             left *= 1.0 - covers;
                             veils.push(outermost);
                         }
+                        if *place != at {
+                            beneath = beneath.or_else(|| sews(*place, other.element, found));
+                        }
                         here.push((other.element, *shown));
                     } else if here.is_empty() {
                         // A part of the element that a clip cuts off doesn't show.
@@ -439,13 +498,18 @@ impl Reader<'_, '_, '_> {
                     }
                 }
                 if !here.is_empty() {
-                    *colours.entry(self.composed(here.into_iter().rev())).or_default() += 1;
+                    let shows = self.composed(here.into_iter().rev());
+                    *colours.entry(shows).or_default() += 1;
+                    seen.push((shows, beneath));
                 }
             }
             let light = |colour: Rgb| [colour.r, colour.g, colour.b].into_iter().map(u32::from).sum::<u32>();
             let most = colours.into_iter().max_by_key(|(colour, count)| (*count, light(*colour), Reverse(*colour)));
             // None of its points shows when its clips leave nothing of it: it isn't sewn then.
-            found.push((at, most.map_or_else(|| self.composed([(own.element, *shown)].into_iter()), |(colour, _)| colour)));
+            let colour = most.map_or_else(|| self.composed([(own.element, *shown)].into_iter()), |(colour, _)| colour);
+            // A command tied to it, such as a trim, needs it.
+            let faint = own.element.params.iter().next().is_none() && fainter(colour, &seen, meter)?;
+            found.push(Looked { at, colour, faint });
         }
         Ok(())
     }
@@ -501,6 +565,23 @@ impl Reader<'_, '_, '_> {
     }
 }
 
+/// Whether what sews beneath an element looks more like the drawing without it than sewn over in `colour`: at the points
+/// `seen`, each with what the drawing shows and the thread beneath, the threads beneath are nearer by CIEDE2000 in all. Never
+/// where more than [`BARE`] of the points have no thread beneath and show it: it is a part of its own there. A unit of `meter`'s
+/// work for each point.
+fn fainter(colour: Rgb, seen: &[(Rgb, Option<Rgb>)], meter: &mut Meter) -> Result<bool, Exhausted> {
+    meter.charge(seen.len() as u64)?;
+    let apart = |a: Rgb, b: Rgb| ciede2000(Lab::from_rgb(a), Lab::from_rgb(b));
+    // White over the empty page shows nothing there.
+    let bare = seen.iter().filter(|(shows, beneath)| beneath.is_none() && !alike(apart(*shows, WHITE))).count();
+    if bare as f64 > BARE * seen.len() as f64 {
+        return Ok(false);
+    }
+    let sewn: f64 = seen.iter().map(|(shows, _)| apart(*shows, colour)).sum();
+    let left_out: f64 = seen.iter().map(|(shows, beneath)| apart(*shows, beneath.unwrap_or(WHITE))).sum();
+    Ok(left_out < sewn)
+}
+
 /// Whether an element named `name` is a mark or a guide, which the design leaves out.
 fn marks(name: &str) -> bool {
     [mark::KEEP, mark::GUIDE].into_iter().any(|marker| mark::note(name, marker).is_some())
@@ -534,6 +615,18 @@ mod tests {
         for (a, (x, y)) in found.iter().zip(expected) {
             assert!((a.x() - x).abs() < 1e-9 && (a.y() - y).abs() < 1e-9, "{a:?} is not ({x}, {y})");
         }
+    }
+
+    #[test]
+    fn req_svg_028_a_tenth_on_bare_fabric_is_an_edge_and_more_is_a_part() {
+        let grey = Rgb::new(200, 200, 200);
+        // Of 10 or 9 points one lies on bare fabric. Beneath the others is what the drawing shows.
+        let faint = |points: usize| {
+            let mut seen = vec![(grey, Some(grey)); points - 1];
+            seen.push((grey, None));
+            fainter(Rgb::new(0, 0, 0), &seen, &mut Budget::DEFAULT.meter()).unwrap()
+        };
+        assert!(faint(10) && !faint(9));
     }
 
     #[test]
