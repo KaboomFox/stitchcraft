@@ -141,6 +141,20 @@ fn req_cli_080_with_fit_a_name_too_long_is_smaller_and_the_others_keep_their_siz
 }
 
 #[test]
+fn req_cli_080_a_name_that_fits_alone_and_not_with_its_border_is_made_smaller_only_when_asked() {
+    let (_dir, [font, out, _]) = place("border");
+    // 126 mm of letters in a hoop 130 mm wide, and then a border round them.
+    let name = "H".repeat(32);
+    let words = ["names", &name, "--font", &font, "--folder", &out];
+    let border = ["--patch", "rectangle"];
+    let refused = stitch(&[&words[..], &border].concat());
+    assert!(refused.status == Status::DesignErrors && !Path::new(&out).exists(), "{}", refused.stdout);
+    for more in [&[][..], &["--patch", "rectangle", "--fit"]] {
+        assert_eq!(stitch(&[&words[..], more].concat()).status, Status::Done, "{more:?}");
+    }
+}
+
+#[test]
 fn req_cli_080_a_name_whose_letters_get_no_smaller_is_told_what_to_do() {
     let (_dir, [font, out, _]) = place("smallest");
     let long = "H".repeat(80);
