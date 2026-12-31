@@ -3,6 +3,7 @@
 //! cases in `tests/suite/auto_neighbours.rs` sew whole words.
 
 use stitchcraft_core::{Budget, Diagnostic};
+use stitchcraft_plan::{Rgb, Thread};
 
 use super::super::tests::{filled, least_work, square};
 use super::super::{AutoParams, Sewn, Shapes};
@@ -115,6 +116,101 @@ fn diag_sc_i0905_a_piece_whose_measures_need_more_work_than_its_budget_allows_is
     assert_eq!(said, [format!("Finding where to merge this speck needed more than the work budget of {} units, so it is left out.", least - 1)]);
     assert_eq!(elements.len(), 1);
     let (_, said) = placed(sewn(), &Budget { max_work: least, ..Budget::DEFAULT });
+    assert_eq!(said, [kept("0.64")]);
+}
+
+const WHITE: Rgb = Rgb::new(255, 255, 255);
+const ORANGE: Rgb = Rgb::new(196, 108, 57);
+const BROWN: Rgb = Rgb::new(111, 73, 48);
+
+/// An automatic area `id` of `parts` in `color`.
+fn painted(id: &str, parts: &[Polygon], color: Rgb) -> Sewn {
+    let mut sewn = part_of(id, parts, 0);
+    sewn.element.thread = Thread::new(color);
+    sewn
+}
+
+/// What is said of a brown speck `wide` mm wide and 0.5 mm high, whose left side lies along the white letter `i`, on the ground of
+/// `ground` that is drawn first.
+fn beside_a_letter(ground: &[Polygon], color: Rgb, wide: f64) -> Vec<String> {
+    let letter = painted("i", &[square((4.0, 2.0), (5.0, 8.0))], WHITE);
+    let speck = painted("speck", &[square((5.0, 4.0), (5.0 + wide, 4.5))], BROWN);
+    placed(vec![painted("ground", ground, color), letter, speck], &Budget::DEFAULT).1
+}
+
+/// The message said of a speck of `area` mm² that goes into the letter.
+fn in_the_letter(area: &str) -> [String; 1] {
+    [format!("This area of {area} mm² is too small to sew, so it is merged into `i`, which it shares the longest edge with.")]
+}
+
+#[test]
+fn req_auto_287_a_speck_beside_a_letter_shows_the_ground_nearer_its_colour() {
+    let ground = [square((0.0, 0.0), (20.0, 10.0))];
+    let shows = "This area of 0.75 mm² is too small to sew, so it is left out, and `ground` under it shows: that is nearer its colour than `i`, \
+                 which it shares the longest edge with.";
+    assert_eq!(beside_a_letter(&ground, ORANGE, 1.5), [shows]);
+    // Over a ground no nearer its colour than the letter, and over none, it goes into the letter.
+    assert_eq!(beside_a_letter(&ground, WHITE, 1.5), in_the_letter("0.75"));
+    assert_eq!(beside_a_letter(&[square((0.0, 0.0), (4.0, 10.0))], ORANGE, 1.5), in_the_letter("0.75"));
+}
+
+#[test]
+fn req_auto_287_the_letter_and_the_ground_keep_their_areas() {
+    let whole = square((0.0, 0.0), (20.0, 10.0));
+    let letter = square((4.0, 2.0), (5.0, 8.0));
+    let speck = square((5.0, 4.0), (6.5, 4.5));
+    let sewn = vec![
+        painted("ground", std::slice::from_ref(&whole), ORANGE),
+        painted("i", std::slice::from_ref(&letter), WHITE),
+        painted("speck", &[speck], BROWN),
+    ];
+    let mut shapes = Shapes::new(sewn, &DesignSettings::default(), &Budget::DEFAULT);
+    merged(&mut shapes, &Marks::default(), &Budget::DEFAULT);
+    let area = |index: usize| ops::area_of(shapes.region(index).unwrap_or_default());
+    assert!((area(0) - 200.0).abs() < 1e-9 && (area(1) - 6.0).abs() < 1e-9 && area(2) == 0.0);
+}
+
+#[test]
+fn req_auto_287_an_area_along_half_of_a_specks_edge_takes_it() {
+    assert_eq!(BESIDE, 0.5);
+    // The letter goes round the speck on 2 sides: 0.5 mm and `along` of the 4 mm round it.
+    let said = |along: f64| {
+        let letter = painted("i", &[square((4.0, 2.0), (5.0, 8.0)), square((5.0, 4.5), (5.0 + along, 5.5))], WHITE);
+        let speck = painted("speck", &[square((5.0, 4.0), (6.5, 4.5))], BROWN);
+        placed(vec![painted("ground", &[square((0.0, 0.0), (20.0, 10.0))], ORANGE), letter, speck], &Budget::DEFAULT).1
+    };
+    assert_eq!(said(1.5).first(), in_the_letter("0.75").first());
+    assert!(said(1.2).first().unwrap().contains("`ground` under it shows"));
+}
+
+#[test]
+fn req_auto_287_the_last_area_that_covers_a_speck_is_the_one_that_shows() {
+    assert_eq!(COVERED, 0.9);
+    let under = |second: Polygon| {
+        let sewn = vec![
+            painted("ground", &[square((0.0, 0.0), (20.0, 10.0))], ORANGE),
+            painted("second", &[second, square((15.0, 0.0), (20.0, 5.0))], BROWN),
+            painted("speck", &[square((5.0, 4.0), (6.0, 4.5))], BROWN),
+            painted("over", &[square((0.0, 0.0), (20.0, 10.0))], WHITE),
+        ];
+        let shapes = Shapes::new(sewn, &DesignSettings::default(), &Budget::DEFAULT);
+        let speck = Speck { index: 2, speck: square((5.0, 4.0), (6.0, 4.5)), whole: true, smallest: 1.0 };
+        super::under(&shapes, &speck, &mut Budget::DEFAULT.meter()).unwrap()
+    };
+    assert_eq!(under(square((3.0, 3.0), (8.0, 6.0))), Some(1));
+    // It covers 0.92 of the speck, 0.88 of it, and none.
+    assert_eq!(under(square((3.0, 3.0), (5.92, 6.0))), Some(1));
+    assert_eq!(under(square((3.0, 3.0), (5.88, 6.0))), Some(0));
+    assert_eq!(under(square((3.0, 7.0), (8.0, 9.0))), Some(0));
+}
+
+#[test]
+fn req_auto_287_a_dot_on_a_ground_that_shares_no_edge_isnt_the_grounds() {
+    let sewn = vec![
+        painted("ground", &[square((0.0, 0.0), (20.0, 10.0))], ORANGE),
+        painted("i", &[square((4.0, 4.0), (5.0, 8.0)), square((4.1, 2.7), (4.9, 3.5))], BROWN),
+    ];
+    let (_, said) = placed(sewn, &Budget::DEFAULT);
     assert_eq!(said, [kept("0.64")]);
 }
 

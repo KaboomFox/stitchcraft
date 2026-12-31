@@ -1781,6 +1781,10 @@ which may be the rest of its own area, and no hole shows where it was. A speck t
 with an automatic area sews as it is drawn when it is a letter's piece, such as the dot of an i: at
 least 0.3 mm wide on average and within 1 mm of a part of its shape that sews. Any other is left out.
 
+A speck is also left out where the area under it is nearer its own colour than the neighbour is, and
+that neighbour lies along less than half of its edge. The area under it then shows. So a bit of brown hatching
+beside a white letter doesn't sew white.
+
 The message gives the speck's area and says where it went: into a neighbour, back to the rest of its
 area, into its stitches as it is drawn, or nowhere, as when finding its neighbours needs more work than the budget allows it. To sew it
 as it is, give it settings: in VectorCraft, apply StitchCraft's Fill, Stroke or Satin effect to it. A

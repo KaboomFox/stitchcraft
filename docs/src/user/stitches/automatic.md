@@ -452,7 +452,8 @@ in 6 steps:
    Keeping lines changes the order the shapes sew in. The cap on thread (`auto_thick_cap_fills`) works
    in any order.
 4. **Specks.** A shape or a part of one smaller than 1 mm² would sew a knot. It is merged into the shape
-   it shares the longest edge with (`SC-I0905`, `auto_min_area_mm2`). One that doesn't touch another shape is
+   it shares the longest edge with (`SC-I0905`, `auto_min_area_mm2`). Where the shape under it is nearer its
+   colour, that one shows instead. One that doesn't touch another shape is
    left out, unless it is a letter's piece, such as the dot of an i or a full stop: then it sews as drawn.
    A thin letter of a small word, and a dot on a coloured ground, are kept too (`auto_keep_letters`).
    Words up to 3.4 mm high sew as lines of thread, not as fills (`auto_line_letters_mm`, `SC-I0935`).
