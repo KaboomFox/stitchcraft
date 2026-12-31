@@ -138,7 +138,7 @@ mod tests {
     /// The system's own program reads a PNG file as it reads a photo, by its bytes, and what it writes is that picture.
     #[cfg(any(target_os = "macos", windows))]
     #[test]
-    fn req_cli_078_the_system_writes_a_picture_that_stitch_reads() {
+    fn the_system_writes_a_picture_that_stitch_reads() {
         let icon = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../../app/icon.png")).unwrap();
         let made = written_by(system, &icon).unwrap();
         assert_ne!(made, icon);
@@ -148,7 +148,7 @@ mod tests {
     /// A photo in the iPhone's format, made here by the system from a picture of ours.
     #[cfg(target_os = "macos")]
     #[test]
-    fn req_cli_078_a_heic_photo_opens() {
+    fn a_heic_photo_opens() {
         let folder = stitchcraft_testkit::temp::TempDir::new("heic");
         let (from, to) = (folder.join("icon.png"), folder.join("photo.heic"));
         let icon = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../../app/icon.png")).unwrap();
