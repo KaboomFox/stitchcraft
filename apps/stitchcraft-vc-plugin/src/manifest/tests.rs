@@ -211,10 +211,10 @@ fn req_vc_021_the_fill_dialog_holds_a_tartan_s_sett_as_text_after_its_method() {
     assert_eq!(sett.ui.visible_when, [("fill_method", vec![Value::from("tartan_fill")])]);
     assert!(keys.iter().position(|key| *key == "fill_method").is_some_and(|method| method < at));
     assert_eq!(sett.ui.label, Some("Sett"));
-    // No other text: the custom locks' and the other texts keep their defaults.
+    // The satin dialog has one too, the inset of the zigzag underlay (M17.10). The custom locks' and the other texts keep their defaults.
     let texts = |manifest: &Manifest| manifest.params.iter().filter(|(_, param)| matches!(param.schema, Schema::Text { .. })).count();
     assert_eq!(texts(&fill), 1);
-    assert_eq!((texts(&family(Family::Stroke)), texts(&family(Family::Satin))), (0, 0));
+    assert_eq!((texts(&family(Family::Stroke)), texts(&family(Family::Satin))), (0, 1));
     // From M10.10 the dialog holds 65, the guided fill's strategy among them: more than the 64 that VectorCraft
     // 0.12 and 0.13 take, which refuse the fill effect for its text anyway. From 0.14 a manifest holds 256, at
     // most 64 outside groups, and every one of these is in a group. From M13.26 it holds M13.16's
@@ -226,10 +226,8 @@ fn req_vc_021_the_fill_dialog_holds_a_tartan_s_sett_as_text_after_its_method() {
     assert!(keys.contains(&"turn_stitches") && keys.contains(&"digitized_as") && keys.contains(&"clear_row_ends") && keys.contains(&"rows_order"));
     assert!(keys.contains(&"edge_run"));
     validate(&serde_json::to_vec(&fill).unwrap()).unwrap();
-    // The other families' effects install in 0.12 and 0.13 too, and stay within their 64.
-    for each in [Family::Stroke, Family::Satin] {
-        assert!(family(each).params.len() <= limits::MAX_PARAMS_BEFORE_0_14, "{each:?}");
-    }
+    // The stroke effect installs in 0.12 and 0.13 too, and stays within their 64.
+    assert!(family(Family::Stroke).params.len() <= limits::MAX_PARAMS_BEFORE_0_14);
 }
 
 #[test]
@@ -294,7 +292,7 @@ fn req_vc_002_a_record_of_the_defaults_reads_as_no_settings_at_all() {
                 Schema::Int { min, max, default } => default.clamp(min, max).to_string(),
                 Schema::Bool { default } => default.to_string(),
                 Schema::Choice { default, .. } => default.to_string(),
-                Schema::Text { default, .. } => default.to_string(),
+                Schema::Text { default, .. } | Schema::Color { default } => default.to_string(),
             };
             let mut set = ParamSet::new();
             set.set(key, stored.as_str());

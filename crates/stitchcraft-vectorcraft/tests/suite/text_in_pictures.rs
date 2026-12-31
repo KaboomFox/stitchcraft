@@ -26,7 +26,7 @@ const SETTINGS: &[u8] = br#"{"name": "Test Font", "size": 10, "min_scale": 0.5, 
 const GLYPHS: &[u8] = br##"<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" width="100mm" height="100mm" viewBox="0 0 100 100"><sodipodi:namedview id="base"><sodipodi:guide position="0,30" orientation="0,1" inkscape:label="baseline"/></sodipodi:namedview><g inkscape:groupmode="layer" inkscape:label="GlyphLayer-a"><path id="pa" d="M 0,60 L 4,70" style="fill:none;stroke:#000000;stroke-width:0.4"/></g></svg>"##;
 const FILES: [(&str, &[u8]); 2] = [("font.json", SETTINGS), ("ltr.svg", GLYPHS)];
 /// The plug-ins' default font's folder, holding the test font.
-const FOLDERS: [Folder; 1] = [Folder { name: "small_font", files: &FILES }];
+const FOLDERS: [Folder; 1] = [Folder::whole("small_font", &FILES)];
 
 /// The closed path `id` round the box from (`x0`, `y0`) to (`x1`, `y1`), in millimetres, with `appearance`
 /// and, if any, `name`.
@@ -105,7 +105,7 @@ fn req_vc_028_without_the_font_the_traced_shapes_sew_and_the_marker_never_does()
 fn req_vc_030_a_marker_without_a_font_sews_in_the_font_held_that_is_nearest_in_weight() {
     // The bold font's folder holds the test font, and the default font's holds nothing that reads: a
     // document that letters in one font never reads the other.
-    const HELD: [Folder; 2] = [Folder { name: "small_font", files: &[("font.json", b"{")] }, Folder { name: "barstitch_bold", files: &FILES }];
+    const HELD: [Folder; 2] = [Folder::whole("small_font", &[("font.json", b"{")]), Folder::whole("barstitch_bold", &FILES)];
     // The letter is 8 mm wide and 20 tall: bolder than either font, and taller than the default font sews.
     let read = read_in(&marked("stitch:text a"), &Budget::DEFAULT, Reading::default(), &mut BuiltIn::new(&HELD)).unwrap();
     assert_eq!(ids(&read), ["vc:2:fill", "vc:4:stroke:0-svg:pa:stroke"]);
@@ -156,7 +156,7 @@ fn req_vc_028_a_host_asks_its_fonts_for_a_markers_font() {
     let mut fonts = BuiltIn::new(&FOLDERS);
     assert!(matches!(found(&mut fonts, "", &Budget::DEFAULT), Found::Font(font) if font.folder == "small_font"));
     assert!(matches!(found(&mut fonts, "other", &Budget::DEFAULT), Found::Missing(names) if names == ["Test Font (`small_font`)"]));
-    const BARE: [Folder; 1] = [Folder { name: "bare", files: &[] }];
+    const BARE: [Folder; 1] = [Folder::whole("bare", &[])];
     let mut bare = BuiltIn::new(&BARE);
     assert!(matches!(found(&mut bare, "bare", &Budget::DEFAULT), Found::Unread(unread) if unread.code == Code::FontUnreadable));
     assert_eq!(bare.names(), ["`bare`"]);

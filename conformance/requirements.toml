@@ -1227,6 +1227,24 @@ milestone = "M16"
 status = "active"
 
 [[req]]
+id = "REQ-FONT-074"
+area = "fonts"
+level = "L1"
+statement = "A text set in an embroidery font with `bend` more than 0 is set along an arc whose ends stand that many degrees apart, its middle highest, and along the arc turned over for less than 0. The arc is as long as the text's longest line set straight, and its middle lies where that line's middle did. Each line is centred on it. 0 sets the text as if it weren't given. More than 360 either way is refused with SC-E1108."
+rationale = "Names on patches and round logos are bent, and drawing a path for one is work a person needn't do."
+milestone = "M17"
+status = "active"
+
+[[req]]
+id = "REQ-FONT-075"
+area = "fonts"
+level = "L1"
+statement = "A font packed for a program that holds it as bytes reads as its folder does, whole or for a text: the same settings, glyphs, warnings and kerning, but the pairs of glyphs the text doesn't need. A glyph file is packed only when each of its glyphs comes back from the packed form unchanged and reading it said nothing. Any other is kept whole."
+rationale = "A plug-in reads its fonts on every run, within the instructions VectorCraft gives it, and a name needs 5 glyphs of a file of 200."
+milestone = "M17"
+status = "active"
+
+[[req]]
 id = "REQ-FONT-073"
 area = "fonts"
 level = "L2"
@@ -3677,6 +3695,15 @@ area = "vectorcraft"
 level = "L2"
 statement = "The dialog of StitchCraft Lettering takes the font as a choice, `listed_font`, and as text, `font`. The choice offers the fonts apps/stitchcraft-vc-plugin/built-in-fonts.txt lists, by the names their font.json gives them and in that order, the default font first, in every build alike. A text sews in the font `font` names, or, when that is empty, in the one `listed_font` names, or else in the default font. A record without `listed_font`, as one made before M17.10 is, sews as it did."
 rationale = "A person had to know a font's name and type it. VectorCraft checks a record's choice against the plug-in installed, so a list that differed between builds would refuse another build's documents."
+milestone = "M17"
+status = "active"
+
+[[req]]
+id = "REQ-VC-049"
+area = "vectorcraft"
+level = "L2"
+statement = "The Letters generator (`<ns>.letters`, VectorCraft 0.25) draws up to 3 lines of words typed in its dialog in an embroidery font built in, as the elements lettering sets with the same settings, each an object with its stitch family's effect, in the thread chosen unless the font has several colours. The letters' left edge is 10 mm in from the page's, however their lines are aligned, and the first line's baseline 40 mm down, or lower where their top would come nearer than 10 mm to the page's. `bend` bends the text (REQ-FONT-074). A setting of a glyph past its row's range is the number the planner takes it for, and one the effects have no row for is left out. A character the font lacks, a size typed that the font doesn't sew at, no text and a font that isn't there draw nothing and say why. At the size the dialog opens at, a font sewn only smaller or larger is drawn at the nearest size it sews at."
+rationale = "A person chooses letters by looking at them. A live effect gets no text, and a generator is given its own dialog alone."
 milestone = "M17"
 status = "active"
 

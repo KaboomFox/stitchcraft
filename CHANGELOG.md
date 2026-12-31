@@ -20,6 +20,8 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M17.10: StitchCraft Letters, a new generator in VectorCraft. It draws words as they sew while they are typed. A thread, 12 fonts and a bend are in its dialog (`REQ-VC-049`).
+  `stitch lettering --bend 90` bends a text along an arc (`REQ-FONT-074`). The plug-ins hold their fonts packed, which makes them smaller (`REQ-FONT-075`).
 - M17.7: a hoop that isn't listed, by its size. `--profile brother-pe800-5x7@120x200` names one, StitchCraft Design Settings in VectorCraft has `my own size`
   among the hoops, and the simple app has **My hoop isn't here** (`REQ-PRF-006`, `REQ-VC-048`).
 - M17.8: a new filter in VectorCraft, StitchCraft Satin Tools. It cuts satin columns where a line crosses them, and turns filled shapes into columns and columns into lines

@@ -2,7 +2,7 @@
 
 A text object of a VectorCraft document sews in an embroidery font: a font whose letters were digitized
 one by one for the needle. You type the text in VectorCraft, give it StitchCraft's Lettering effect, and
-export. [Set text in an embroidery font](set-text-in-a-font.md) describes the fonts and lettering's
+export. To see the letters as they sew while you type, use [StitchCraft Letters](draw-a-name-in-vectorcraft.md) instead. [Set text in an embroidery font](set-text-in-a-font.md) describes the fonts and lettering's
 settings, which the command line shares.
 
 ## Letter a text

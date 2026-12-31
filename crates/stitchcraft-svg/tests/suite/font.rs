@@ -120,18 +120,18 @@ fn req_font_002_an_older_font_names_its_files_by_arrows() {
 fn req_font_002_the_licence_is_the_one_the_licence_file_names_first() {
     let licence = |name: &str, text: &str| read(&[("font.json", "{}"), ("ltr.svg", &one()), (name, text)]).licence;
     let ofl = licence("LICENSE", "Copyright 2017. This Font Software is licensed under the SIL Open Font License, Version 1.1.").unwrap();
-    assert_eq!((ofl.path.as_str(), ofl.licence), ("LICENSE", Licence::Ofl));
+    assert_eq!((ofl.path.as_str(), ofl.licence()), ("LICENSE", Licence::Ofl));
     assert!(ofl.text.starts_with("Copyright 2017."));
-    assert_eq!(licence("licence.md", "Licensed CC BY-NC-SA 4.0").map(|l| l.licence), Some(Licence::NonCommercial));
+    assert_eq!(licence("licence.md", "Licensed CC BY-NC-SA 4.0").map(|l| l.licence()), Some(Licence::NonCommercial));
     assert_eq!(licence("README.md", "SIL Open Font License"), None);
     // The first by its path, in any case, and only in the folder itself.
     let font = read(&[("font.json", "{}"), ("ltr.svg", &one()), ("LICENSE", "CC0"), ("License.txt", "GPL"), ("ltr/LICENSE", "OFL")]);
-    assert_eq!(font.licence.map(|l| (l.path, l.licence)), Some(("LICENSE".to_string(), Licence::PublicDomain)));
+    assert_eq!(font.licence.map(|l| (l.path.clone(), l.licence())), Some(("LICENSE".to_string(), Licence::PublicDomain)));
     // Bytes that are no UTF-8 are replaced.
     let glyphs = one();
     let files: [(&str, &[u8]); 3] = [("font.json", b"{}"), ("ltr.svg", glyphs.as_bytes()), ("LICENSE", b"CC BY \xff")];
     let font = font::read("test", &files, &Budget::DEFAULT).unwrap();
-    assert_eq!(font.licence.map(|l| (l.licence, l.text)), Some((Licence::CcBy, "CC BY \u{fffd}".to_string())));
+    assert_eq!(font.licence.map(|l| (l.licence(), l.text)), Some((Licence::CcBy, "CC BY \u{fffd}".to_string())));
 }
 
 #[test]

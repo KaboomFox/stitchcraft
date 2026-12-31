@@ -63,7 +63,7 @@ fn kept<T>(values: Vec<T>) -> &'static [T] {
 fn folder(name: &'static str, json: &str, ltr: Option<String>) -> Folder {
     let mut files: Vec<(&'static str, &'static [u8])> = vec![("font.json", kept(json.as_bytes().to_vec()))];
     files.extend(ltr.map(|glyphs| ("ltr.svg", kept(glyphs.into_bytes()))));
-    Folder { name, files: kept(files) }
+    Folder::whole(name, kept(files))
 }
 
 /// The test font, black; a font of 2 colours, one of whose settings doesn't read and another isn't one; and a

@@ -82,7 +82,7 @@ mod tests {
     #[test]
     fn a_font_asked_for_whole_is_the_host_s_own_answer() {
         // The folder holds no font, which the host's reader says. A name it doesn't have is none.
-        const FOLDERS: [Folder; 1] = [Folder { name: "bare", files: &[] }];
+        const FOLDERS: [Folder; 1] = [Folder::whole("bare", &[])];
         let mut host = BuiltIn::new(&FOLDERS);
         let mut written = Written::of(&mut host, &[], &mut Budget::DEFAULT.meter()).unwrap();
         let unread = written.font("bare", &Budget::DEFAULT).unwrap().unwrap_err();

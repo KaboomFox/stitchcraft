@@ -2522,6 +2522,42 @@ fabric = "#000000"
 alt = "The badge on black fabric. Only the gold disc and the red sun are sewn. The pine tree and the round edge are the bare black fabric."
 
 [[shot]]
+id = "letters-greeting"
+kind = "vectorcraft-render"
+plugins = ["satin", "stroke", "fill", "letters"]
+scale = 2.0
+steps = [
+  { cmd = "file.new", params = { width = 430, height = 130 } },
+  { cmd = "plugin.generate", params = { id = "dev.stitchcraft.letters", params = { text = "Happy Birthday", scale = 160, color = "#1a4e9c" } } },
+  { cmd = "artboard.fitToArt" },
+]
+alt = "The words Happy Birthday in VectorCraft, drawn in blue satin stitches."
+
+[[shot]]
+id = "letters-bent"
+kind = "vectorcraft-render"
+plugins = ["satin", "stroke", "fill", "letters"]
+scale = 2.0
+steps = [
+  { cmd = "file.new", params = { width = 430, height = 250 } },
+  { cmd = "plugin.generate", params = { id = "dev.stitchcraft.letters", params = { text = "Rose", listed_font = "Pacificlo", bend = 100, color = "#c02020" } } },
+  { cmd = "artboard.fitToArt" },
+]
+alt = "The name Rose in a joined script, in red satin stitches, bent like an arch."
+
+[[shot]]
+id = "letters-lines"
+kind = "vectorcraft-render"
+plugins = ["satin", "stroke", "fill", "letters"]
+scale = 2.0
+steps = [
+  { cmd = "file.new", params = { width = 260, height = 230 } },
+  { cmd = "plugin.generate", params = { id = "dev.stitchcraft.letters", params = { text = "Lou", line_2 = "2027", listed_font = "Barstitch Bold", text_align = "center", scale = 60, color = "#1d6b43" } } },
+  { cmd = "artboard.fitToArt" },
+]
+alt = "The name Lou in bold green letters with the number 2027 below its middle."
+
+[[shot]]
 id = "satin-tools-before-cut"
 kind = "vectorcraft-render"
 plugins = ["satin", "stroke-to-satin", "satin-tools"]

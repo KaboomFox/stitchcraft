@@ -50,8 +50,8 @@ use stitchcraft_engine::route::{Options, Route, Tool, route};
 use stitchcraft_params::{Value, toggle};
 
 use crate::font::{Direction, Font, Glyph};
-pub use along::{Along, TextPosition, VerticalPosition};
-use along::{Boxed, Seat, Track};
+pub use along::{Along, MOST_BENT, TextPosition, VerticalPosition};
+use along::{Boxed, Seat, Track, arc};
 use layout::{Laid, Spot};
 use order::Sewn;
 pub use order::{ColourSort, Trim};
@@ -253,6 +253,15 @@ pub const VERTICAL_TEXT_POSITION: Setting = Setting {
 /// as wide as drawn.
 pub const WIDEST: f64 = 50.0;
 
+/// How far a text is bent ([`set_bent`]), StitchCraft's own.
+pub const BEND: Setting = Setting {
+    name: "bend",
+    takes: "DEGREES",
+    default: "0",
+    does: "Bends the text along an arc that turns this many degrees from its first letter to its last: 90 arches it up, -90 hangs it down, \
+           and 360 sets it all round a circle",
+};
+
 /// `widen_percent`, StitchCraft's own (`REQ-FONT-024`).
 pub const WIDEN_PERCENT: Setting = Setting {
     name: "widen_percent",
@@ -316,18 +325,51 @@ pub struct Set {
 /// `text` set in `font` as `how` says, within `budget`. Refused with `SC-E1108` when no glyph is set, or when
 /// the text can't be placed, and with `SC-E0004` when setting it needs more work than `budget` allows.
 pub fn set(font: &Font, text: &str, how: &Lettering, budget: &Budget) -> Result<Set, Diagnostic> {
-    set_on(font, text, how, None, budget)
+    set_on(font, text, how, Line::Straight, budget)
 }
 
 /// `text` set in `font` as `how` says along the path of `along`, within `budget`: each glyph sits on the
 /// path and is turned the way the path runs under it, and the text lies in the path's millimetres. Refused
 /// as [`set`] refuses, and with `SC-E1108` when the path has no length.
 pub fn set_along(font: &Font, text: &str, how: &Lettering, along: &Along, budget: &Budget) -> Result<Set, Diagnostic> {
-    set_on(font, text, how, Some(along), budget)
+    set_on(font, text, how, Line::Along(along), budget)
 }
 
-/// [`set`], or [`set_along`] with a path.
-fn set_on(font: &Font, text: &str, how: &Lettering, along: Option<&Along>, budget: &Budget) -> Result<Set, Diagnostic> {
+/// `text` set in `font` as `how` says, and bent along an arc that turns `degrees` over the length of its longest line (`REQ-FONT-074`): up above
+/// 0, so that the text arches, and down below. The arc's middle lies where the middle of that line did, and the other lines run round the same centre.
+/// Each line is centred on the arc, whatever `how` aligns. 0 degrees sets the text straight, as [`set`] does. Refused as [`set_along`] refuses.
+pub fn set_bent(font: &Font, text: &str, how: &Lettering, degrees: f64, budget: &Budget) -> Result<Set, Diagnostic> {
+    set_on(font, text, how, if degrees == 0.0 { Line::Straight } else { Line::Bent(degrees) }, budget)
+}
+
+/// The line a text is set on.
+#[derive(Clone, Copy)]
+enum Line<'a> {
+    /// A straight one, as [`set`] sets it.
+    Straight,
+    /// A path, as [`set_along`] does.
+    Along(&'a Along),
+    /// An arc of so many degrees, as [`set_bent`] does.
+    Bent(f64),
+}
+
+/// The arc of `degrees` that `laid`, set at the scale `factor`, is bent along.
+fn bent(laid: &Laid, factor: f64, degrees: f64) -> Result<Along, Diagnostic> {
+    let mut lines: BTreeMap<usize, (f64, f64)> = BTreeMap::new();
+    for spot in &laid.spots {
+        let (left, right) = (spot.left * factor, (spot.left + spot.glyph.width) * factor);
+        let line = lines.entry(spot.line).or_insert((left, right));
+        *line = (line.0.min(left), line.1.max(right));
+    }
+    let (left, right) = lines.into_values().max_by(|a, b| (a.1 - a.0).total_cmp(&(b.1 - b.0))).unwrap_or_default();
+    let middle = Point::new((left + right) / 2.0, 0.0).ok();
+    let path = middle.and_then(|middle| arc(right - left, degrees, middle));
+    let path = path.ok_or_else(|| unset(format!("The text can't be bent by {degrees}°: it bends up to {MOST_BENT}° either way.")))?;
+    Ok(Along { path, position: TextPosition::Centre, vertical: VerticalPosition::Baseline })
+}
+
+/// `text` set on `line`.
+fn set_on(font: &Font, text: &str, how: &Lettering, line: Line<'_>, budget: &Budget) -> Result<Set, Diagnostic> {
     let mut meter = budget.meter();
     let Some(variant) = font.default_variant() else {
         return Err(unset(format!("The font `{}` has no glyphs.", font.folder)));
@@ -356,6 +398,11 @@ fn set_on(font: &Font, text: &str, how: &Lettering, along: Option<&Along>, budge
     warnings.extend(used.values().flat_map(|glyph| glyph.warnings.iter().cloned()));
     warnings.extend(drawn_unlike(font, used.values().map(|glyph| glyph.unlike).sum()));
     let factor = scale / 100.0;
+    let arc = match line {
+        Line::Bent(degrees) => Some(bent(&laid, factor, degrees)?),
+        _ => None,
+    };
+    let along = if let Line::Along(along) = line { Some(along) } else { arc.as_ref() };
     let seated =
         along.map(|along| seated(along, &laid, factor, &mut meter, &mut warnings)).transpose().map_err(|e| e.unwrap_or_else(|| exhausted(budget)))?;
     let seat = |index: usize| seated.as_ref().and_then(|(seats, lift)| Some((seats.get(index)?, *lift)));
@@ -376,8 +423,8 @@ fn set_on(font: &Font, text: &str, how: &Lettering, along: Option<&Along>, budge
         .collect();
     // An rtl direction's glyphs are drawn to sew from the right, so a line in them sews from its end.
     let mut order: Vec<usize> = Vec::new();
-    for (line, direction) in &laid.lines {
-        if *direction == Direction::RightToLeft { order.extend(line.clone().rev()) } else { order.extend(line.clone()) }
+    for (spots, direction) in &laid.lines {
+        if *direction == Direction::RightToLeft { order.extend(spots.clone().rev()) } else { order.extend(spots.clone()) }
     }
     let mut elements = Vec::new();
     for (at, index) in order.into_iter().enumerate() {

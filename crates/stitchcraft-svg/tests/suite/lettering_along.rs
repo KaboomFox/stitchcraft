@@ -638,3 +638,51 @@ proptest! {
         }
     }
 }
+
+/// `text` set bent by `degrees`.
+fn bent(font: &Font, text: &str, degrees: f64) -> Set {
+    lettering::set_bent(font, text, &Lettering::default(), degrees, &Budget::DEFAULT).unwrap()
+}
+
+#[test]
+fn req_font_074_a_text_bends_up_or_down_round_the_middle_of_its_longest_line() {
+    let font = one_way("");
+    // `ab` is a line of 11 mm, so a quarter of a circle under it has a radius of 7 mm and its middle at 5.5 mm.
+    let radius = 11.0 / std::f64::consts::FRAC_PI_2;
+    let ends = radius * stitchcraft_core::math::sin(std::f64::consts::FRAC_PI_4);
+    let sag = radius * (1.0 - stitchcraft_core::math::cos(std::f64::consts::FRAC_PI_4));
+    let (up, down) = (bent(&font, "ab", 90.0), bent(&font, "ab", -90.0));
+    let first = |set: &Set| [set.glyphs[0].left, set.glyphs[0].baseline];
+    let close = |a: [f64; 2], b: [f64; 2]| a.iter().zip(b).all(|(a, b)| (a - b).abs() < 0.02);
+    assert!(close(first(&up), [5.5 - ends, sag]), "{:?}", first(&up));
+    assert!(close(first(&down), [5.5 - ends, -sag]), "{:?}", first(&down));
+    // The first letter leans back and the last one forward when it arches, and the other way when it hangs.
+    assert!(up.glyphs[0].angle < 0.0 && up.glyphs[1].angle > 0.0 && down.glyphs[0].angle > 0.0 && down.glyphs[1].angle < 0.0);
+    assert!(up.warnings.is_empty(), "{:?}", said(&up));
+}
+
+#[test]
+fn req_font_074_without_a_bend_the_text_is_set_straight_and_past_a_circle_it_is_refused() {
+    let font = one_way("");
+    assert_eq!(bent(&font, "ab", 0.0), set(&font, "ab", &Lettering::default()));
+    let refused = |degrees: f64| lettering::set_bent(&font, "ab", &Lettering::default(), degrees, &Budget::DEFAULT).unwrap_err();
+    assert!(refused(361.0).message.contains("can't be bent by 361°: it bends up to 360° either way"), "{}", refused(361.0).message);
+    assert_eq!(refused(f64::NAN).code, stitchcraft_core::Code::LetteringUnset);
+    // All round a circle the first letter and the last meet at the bottom.
+    let round = bent(&font, "abababab", 360.0);
+    let (first, last) = (round.glyphs.first().unwrap(), round.glyphs.last().unwrap());
+    assert!((first.angle.abs() - 180.0).abs() < 60.0 && (last.angle.abs() - 180.0).abs() < 60.0, "{} and {}", first.angle, last.angle);
+}
+
+#[test]
+fn req_font_074_the_other_lines_run_round_the_same_centre() {
+    let font = one_way("");
+    let set = bent(&font, "ababab\nab", 120.0);
+    let length = set.glyphs.iter().filter(|glyph| glyph.line == 0).map(|glyph| glyph.width).sum::<f64>();
+    assert!(length > 0.0);
+    // Its baseline lies inside the first line's arc, and it is centred on it.
+    let second: Vec<_> = set.glyphs.iter().filter(|glyph| glyph.line == 1).collect();
+    assert!(second.len() == 2 && second[0].angle < 0.0 && second[1].angle > 0.0, "{second:?}");
+    let top = set.glyphs.iter().filter(|glyph| glyph.line == 0).map(|glyph| glyph.baseline).fold(f64::INFINITY, f64::min);
+    assert!(second.iter().all(|glyph| glyph.baseline > top));
+}

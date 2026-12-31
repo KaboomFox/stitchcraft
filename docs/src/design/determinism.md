@@ -27,6 +27,9 @@ safe, and means the docs images regenerated in CI match the ones on a contributo
 | Rasterization (SIMD code paths, platform trigonometry in curve flattening) | tiny-skia without its `simd` feature; previews draw only lines and circles; grid positions convert to `f32` exactly; pure-Rust PNG encoding without timestamps ([rendering](rendering.md)) | golden PNG files compared on all three operating systems (`REQ-RND-002`); `f32` transcendental methods are disallowed like the `f64` ones |
 | Dependency upgrades | `Cargo.lock` committed; golden files re-blessed only in a PR that explains why | CI + review |
 
+`math::hypot`, the distance between 2 points, works its usual range out itself with `f64::sqrt`, which IEEE 754 rounds the same way everywhere. A test compares
+it with `libm` to the last bit. `libm` has no square root instruction to call in WebAssembly, and a fifth of a plug-in's run went into working roots out in steps.
+
 ## Exact orientation
 
 Whether a point lies left of a line, right of it or on it is the sign of a cross product. Rounded, that

@@ -35,6 +35,7 @@
     - [Set text in an embroidery font](user/how-to/set-text-in-a-font.md)
     - [Set text in a font file](user/how-to/letter-in-a-font-file.md)
     - [Sew a font's sample](user/how-to/sample-a-font.md)
+    - [Draw a name in VectorCraft as it sews](user/how-to/draw-a-name-in-vectorcraft.md)
     - [Letter in VectorCraft](user/how-to/letter-in-vectorcraft.md)
     - [Sew a photo in a few threads](user/how-to/sew-a-photo.md)
     - [Cut a photo's subject out](user/how-to/cut-out-a-photos-subject.md)

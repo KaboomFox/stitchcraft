@@ -20,8 +20,8 @@ workspace = true
 # Settings from VectorCraft 0.16, Stroke to Satin, a heavy filter, from 0.17, Test Sheet, Auto-Route Satin
 # Columns, Auto-Route Running Stitch and Patch Border, heavy filters, and Tartan from 0.15), or without any, the M0.6 *hello*
 # effect the contract tests measure. Given more than one, the module is the first of fill, satin, stroke, auto,
-# pes, dst, jef, exp, vp3, settings, stroke-to-satin, testsheet, route-satins, route-runs, patch-border, satin-tools, tartan, lettering, open and playback. Lettering is
-# the live effect that keeps a text object's embroidery font (M14.4), open the importer of machine files
+# pes, dst, jef, exp, vp3, settings, stroke-to-satin, testsheet, route-satins, route-runs, patch-border, satin-tools, tartan, lettering, letters, open and playback. Lettering is
+# the live effect that keeps a text object's embroidery font (M14.4), letters the generator that draws words (M17.10, VectorCraft 0.25), open the importer of machine files
 # (M17.6), and playback the exporter of the page that plays a design (M2.12).
 stroke = []
 satin = []
@@ -41,6 +41,7 @@ patch-border = []
 satin-tools = []
 tartan = []
 lettering = []
+letters = []
 open = []
 playback = []
 
@@ -56,4 +57,9 @@ stitchcraft-render = { workspace = true }
 stitchcraft-vectorcraft = { workspace = true }
 # The font reader and lettering's settings: the Lettering effect's dialog is made from them, and the fonts
 # built in are read with it (`src/lettering.rs`, `src/fonts.rs`).
+stitchcraft-svg = { workspace = true }
+
+# The build script packs the fonts with their reader (`build.rs`).
+[build-dependencies]
+stitchcraft-core = { workspace = true }
 stitchcraft-svg = { workspace = true }

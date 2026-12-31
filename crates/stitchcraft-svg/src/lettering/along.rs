@@ -15,7 +15,7 @@
 
 use stitchcraft_core::units::Point;
 use stitchcraft_core::{Exhausted, Meter, math};
-use stitchcraft_engine::design::Path;
+use stitchcraft_engine::design::{Path, Segment, Subpath};
 use stitchcraft_engine::normalize::stroke::flatten;
 
 /// How close the polyline keeps to the path, in millimetres.
@@ -99,6 +99,34 @@ pub struct Along {
     pub position: TextPosition,
     /// `vertical-text-position`: which part of the text lies on the path.
     pub vertical: VerticalPosition,
+}
+
+/// The most a line is bent, in degrees either way: all round a circle.
+pub const MOST_BENT: f64 = 360.0;
+
+/// The most a cubic curve of an arc turns, in degrees: one this short keeps to its circle within a hundred-thousandth of its radius.
+const TURN: f64 = 45.0;
+
+/// An arc `length` long that turns `degrees` from end to end, whose middle lies at `middle` and runs to the right there. It arches up
+/// for a turn above 0 and hangs down for one below. `None` for no length, no turn or one past [`MOST_BENT`], and for a point no number places.
+pub fn arc(length: f64, degrees: f64, middle: Point) -> Option<Path> {
+    if !(length > 0.0 && degrees.abs() > 0.0 && degrees.abs() <= MOST_BENT) {
+        return None;
+    }
+    let turn = math::to_radians(degrees);
+    let radius = length / turn;
+    // Where the arc is, and which way it runs, at `angle` from its middle.
+    let at = |angle: f64, along: f64| {
+        let (sin, cos) = math::sin_cos(angle);
+        Point::new(middle.x() + radius * sin + along * cos, middle.y() + radius * (1.0 - cos) + along * sin).ok()
+    };
+    let pieces = (degrees.abs() / TURN).ceil();
+    let step = turn / pieces;
+    let handle = 4.0 / 3.0 * math::tan(step / 4.0) * radius;
+    let starts = (0..8).map(f64::from).take_while(|piece| *piece < pieces).map(|piece| piece * step - turn / 2.0);
+    let segments = starts.map(|from| Some(Segment::Cubic(at(from, handle)?, at(from + step, -handle)?, at(from + step, 0.0)?)));
+    let segments = segments.collect::<Option<Vec<Segment>>>()?;
+    Some(Path { subpaths: vec![Subpath { start: at(-turn / 2.0, 0.0)?, segments, closed: false }] })
 }
 
 /// A path as a polyline, with how far along it each point lies.

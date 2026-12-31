@@ -18,6 +18,25 @@ pub fn stitchcraft_svg::font::licence::Licence::name(self) -> &'static str
 pub fn stitchcraft_svg::font::licence::Licence::of(&str) -> stitchcraft_svg::font::licence::Licence
 pub fn stitchcraft_svg::font::licence::Licence::taken(self) -> bool
 pub fn stitchcraft_svg::font::licence::is_licence_file(&str) -> bool
+pub mod stitchcraft_svg::font::packed
+pub struct stitchcraft_svg::font::packed::Apart
+pub stitchcraft_svg::font::packed::Apart::json: alloc::string::String
+pub stitchcraft_svg::font::packed::Apart::labels: alloc::vec::Vec<alloc::string::String>
+pub stitchcraft_svg::font::packed::Apart::pairs: alloc::vec::Vec<u8>
+pub struct stitchcraft_svg::font::packed::GlyphFile
+pub stitchcraft_svg::font::packed::GlyphFile::glyphs: &'static [u8]
+pub stitchcraft_svg::font::packed::GlyphFile::labels: &'static [(stitchcraft_svg::font::packed::Label, usize, usize)]
+pub stitchcraft_svg::font::packed::GlyphFile::path: &'static str
+pub struct stitchcraft_svg::font::packed::Packed
+pub stitchcraft_svg::font::packed::Packed::files: &'static [(&'static str, &'static [u8])]
+pub stitchcraft_svg::font::packed::Packed::glyph_files: &'static [stitchcraft_svg::font::packed::GlyphFile]
+pub stitchcraft_svg::font::packed::Packed::labels: &'static [stitchcraft_svg::font::packed::Label]
+pub stitchcraft_svg::font::packed::Packed::pairs: &'static [u8]
+pub fn stitchcraft_svg::font::packed::glyphs(&str, &str, &[u8], &stitchcraft_core::budget::Budget) -> core::option::Option<alloc::vec::Vec<(alloc::string::String, alloc::vec::Vec<u8>)>>
+pub fn stitchcraft_svg::font::packed::name_of(&str) -> alloc::string::String
+pub fn stitchcraft_svg::font::packed::read(&str, &stitchcraft_svg::font::packed::Packed, core::option::Option<&str>, &stitchcraft_core::budget::Budget) -> core::result::Result<stitchcraft_svg::font::Font, stitchcraft_core::diag::Diagnostic>
+pub fn stitchcraft_svg::font::packed::settings(&[u8]) -> core::option::Option<stitchcraft_svg::font::packed::Apart>
+pub type stitchcraft_svg::font::packed::Label = (&'static str, &'static str)
 pub enum stitchcraft_svg::font::Direction
 pub stitchcraft_svg::font::Direction::BottomToTop
 pub stitchcraft_svg::font::Direction::LeftToRight
@@ -82,9 +101,10 @@ pub stitchcraft_svg::font::Key::name: &'static str
 pub stitchcraft_svg::font::Key::takes: &'static str
 pub stitchcraft_svg::font::Key::value: fn(&stitchcraft_svg::font::Settings) -> serde_json::value::Value
 pub struct stitchcraft_svg::font::LicenceFile
-pub stitchcraft_svg::font::LicenceFile::licence: stitchcraft_svg::font::licence::Licence
 pub stitchcraft_svg::font::LicenceFile::path: alloc::string::String
 pub stitchcraft_svg::font::LicenceFile::text: alloc::string::String
+impl stitchcraft_svg::font::LicenceFile
+pub fn stitchcraft_svg::font::LicenceFile::licence(&self) -> stitchcraft_svg::font::licence::Licence
 pub struct stitchcraft_svg::font::Settings
 pub stitchcraft_svg::font::Settings::auto_satin: bool
 pub stitchcraft_svg::font::Settings::combine_at_sort_indices: alloc::vec::Vec<i64>
@@ -374,9 +394,11 @@ pub stitchcraft_svg::lettering::Setting::does: &'static str
 pub stitchcraft_svg::lettering::Setting::name: &'static str
 pub stitchcraft_svg::lettering::Setting::takes: &'static str
 pub const stitchcraft_svg::lettering::BACK_AND_FORTH: stitchcraft_svg::lettering::Setting
+pub const stitchcraft_svg::lettering::BEND: stitchcraft_svg::lettering::Setting
 pub const stitchcraft_svg::lettering::COLOR_SORT: stitchcraft_svg::lettering::Setting
 pub const stitchcraft_svg::lettering::LETTER_SPACING: stitchcraft_svg::lettering::Setting
 pub const stitchcraft_svg::lettering::LINE_HEIGHT: stitchcraft_svg::lettering::Setting
+pub const stitchcraft_svg::lettering::MOST_BENT: f64
 pub const stitchcraft_svg::lettering::SCALE: stitchcraft_svg::lettering::Setting
 pub const stitchcraft_svg::lettering::SETTINGS: [stitchcraft_svg::lettering::Setting; 11]
 pub const stitchcraft_svg::lettering::TEXT_ALIGN: stitchcraft_svg::lettering::Setting
@@ -389,6 +411,7 @@ pub const stitchcraft_svg::lettering::WORD_SPACING: stitchcraft_svg::lettering::
 pub fn stitchcraft_svg::lettering::moved<E>(&stitchcraft_engine::design::Element, impl core::ops::function::Fn(stitchcraft_core::units::Point) -> core::result::Result<stitchcraft_core::units::Point, E>) -> core::result::Result<stitchcraft_engine::design::Element, E>
 pub fn stitchcraft_svg::lettering::set(&stitchcraft_svg::font::Font, &str, &stitchcraft_svg::lettering::Lettering, &stitchcraft_core::budget::Budget) -> core::result::Result<stitchcraft_svg::lettering::Set, stitchcraft_core::diag::Diagnostic>
 pub fn stitchcraft_svg::lettering::set_along(&stitchcraft_svg::font::Font, &str, &stitchcraft_svg::lettering::Lettering, &stitchcraft_svg::lettering::Along, &stitchcraft_core::budget::Budget) -> core::result::Result<stitchcraft_svg::lettering::Set, stitchcraft_core::diag::Diagnostic>
+pub fn stitchcraft_svg::lettering::set_bent(&stitchcraft_svg::font::Font, &str, &stitchcraft_svg::lettering::Lettering, f64, &stitchcraft_core::budget::Budget) -> core::result::Result<stitchcraft_svg::lettering::Set, stitchcraft_core::diag::Diagnostic>
 pub mod stitchcraft_svg::version
 pub const stitchcraft_svg::version::APPLIED: [(&str, &str); 8]
 pub const stitchcraft_svg::version::CURRENT: i64

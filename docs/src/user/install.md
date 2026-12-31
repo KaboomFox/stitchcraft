@@ -71,6 +71,7 @@ hand too: VectorCraft stops the export of a design as large as a traced photo, a
 | `stitchcraft-fill.wasm`, `stitchcraft-stroke.wasm`, `stitchcraft-satin.wasm` | StitchCraft Fill, Stroke and Satin, one effect for each kind of stitch | Effect › Plug-ins |
 | `stitchcraft-auto.wasm` | StitchCraft Auto, which chooses each shape's stitches from its shape | Effect › Plug-ins |
 | `stitchcraft-lettering.wasm` | StitchCraft Lettering, which sews a text in an embroidery font | Effect › Plug-ins |
+| `stitchcraft-letters.wasm` | StitchCraft Letters, which [draws a name as it sews](how-to/draw-a-name-in-vectorcraft.md) | Object › Plug-ins |
 | `stitchcraft-pes.wasm`, `stitchcraft-dst.wasm`, `stitchcraft-jef.wasm`, `stitchcraft-exp.wasm`, `stitchcraft-vp3.wasm` | PES embroidery, DST embroidery, JEF embroidery, EXP embroidery and VP3 embroidery (StitchCraft) | File › Export › Export As |
 | `stitchcraft-open.wasm` | StitchCraft Embroidery Files, which opens a [design you bought](how-to/open-a-design-you-bought.md) | File › Open and File › Place |
 | `stitchcraft-playback.wasm` | Playback and page to print, which exports a page to [watch the design sew](how-to/watch-a-design-sew.md) and print it at its real size | File › Export › Export As |
@@ -82,8 +83,8 @@ hand too: VectorCraft stops the export of a design as large as a traced photo, a
 | `stitchcraft-satin-tools.wasm` | StitchCraft Satin Tools, which [cuts satin columns, makes them of filled shapes and makes lines of them](how-to/change-satin-columns.md) | Object › Plug-ins |
 | `stitchcraft-route-satins.wasm`, `stitchcraft-route-runs.wasm` | StitchCraft Auto-Route Satin Columns and Auto-Route Running Stitch | Object › Plug-ins |
 
-The exporters and the Fill and Lettering effects need VectorCraft 0.14 or later, Tartan 0.15, Design Settings and Test
-Sheet 0.16, Stroke to Satin, Patch Border, Satin Tools and the 2 Auto-Route filters 0.17, and Embroidery Files 0.25. [VectorCraft
+The exporters and the Fill, Satin and Lettering effects need VectorCraft 0.14 or later, Tartan 0.15, Design Settings and Test
+Sheet 0.16, Stroke to Satin, Patch Border, Satin Tools and the 2 Auto-Route filters 0.17, and Letters and Embroidery Files 0.25. [VectorCraft
 compatibility](reference/compatibility.md) lists the releases they are tested with.
 
 ### Allow the 5 filters
@@ -104,7 +105,7 @@ first. [VectorCraft compatibility](reference/compatibility.md) says which releas
 
 ### Build them yourself
 
-With the source from [Build it](#build-it), one command builds the 20 modules with their embroidery fonts and writes the
+With the source from [Build it](#build-it), one command builds the 21 modules with their embroidery fonts and writes the
 folder, here `StitchCraft`:
 
 ```sh

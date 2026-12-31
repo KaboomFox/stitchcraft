@@ -421,6 +421,11 @@ Options:
           
           [default: 0]
 
+      --bend <DEGREES>
+          Bends the text along an arc that turns this many degrees from its first letter to its last: 90 arches it up, -90 hangs it down, and 360 sets it all round a circle
+          
+          [default: 0]
+
       --path <FILE>
           Set the text along a path of this SVG file, in the file's place on its page: the path labelled `batch lettering`, as Ink/Stitch's batch lettering takes it, or else the file's first path that paints. The text follows the path's first subpath
 

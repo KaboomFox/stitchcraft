@@ -136,7 +136,7 @@ the tests before a release.
 **Modules.** The plug-in crate builds one module for each family, chosen by a Cargo feature named after the
 family: `stroke`, `satin` or `fill`, one for each machine format, by its extension: `pes`, `dst`, `jef`, `exp` or `vp3`, and one
 for each filter: `settings`, `stroke-to-satin`, `testsheet`, `route-satins`, `route-runs`, `patch-border`, `satin-tools` and `tartan`.
-The feature `lettering` builds the Lettering effect, and `open` the importer.
+The feature `lettering` builds the Lettering effect, `letters` the Letters generator, and `open` the importer.
 Without one it builds M0.6's *hello* effect. The modules contain the same code, which the native tests run
 whichever it is, and the feature only picks the manifest and the run that `vc_manifest` and `vc_run` serve.
 `cargo xtask compat contract` builds every module, notes their sizes and loads them into VectorCraft's host.
@@ -850,6 +850,52 @@ fill, and without that effect, are the lines that cut. VectorCraft gives a path 
 object's first StitchCraft effect was, as Stroke to Satin writes it.
 
 When the chosen tool fits none of the objects, `SC-E0830` gives the reason for the first of them. When it fits some, the others stay as they are.
+
+### Letters on the canvas
+
+From M17.10 there is a generator, StitchCraft Letters (`<ns>.letters`). It draws words as the columns, lines and fills that sew (`REQ-VC-049`). VectorCraft has generators from 0.25.
+
+**Why a generator.** VectorCraft gives a live effect an object's outlines and no text, so the Lettering effect can't show the letters it exports. A generator has
+only its own dialog, and the words are typed there. VectorCraft draws the art again as the dialog changes. It keeps the dialog's answers with the art, and **Edit Generated Art** opens
+them again. The Lettering effect stays: it takes any text object, in the place and with the words it has.
+
+**What it draws.** The elements that [lettering](fonts.md#lettering) sets, routed, each with its family's effect, 10 mm in from the page's left edge, as [Test Sheet](#tools-stroke-to-satin-and-test-sheet) draws a sheet's. An
+effect's record holds what its dialog has a row for:
+
+- A setting past its row's range is written as the number the planner takes it for.
+- 2 settings of the fonts built in have no row. Venezia's own lock stitches sew as the usual ones. One column of Allegria 55 is widened on both sides where the
+  font widens one. A test names each such setting of these fonts, so that another can't join them unseen.
+
+**What it refuses.** A generator can't say anything beside its art. Letters left out would be found on the cloth. So one character that the
+font lacks stops them all, and the dialog names it.
+
+**How long a text.** A generator has the 50 million instructions of a [live effect](#live-effect-previews-within-v1-budgets). At first they paid for `Anna` in Small Font and no more.
+Measured on 2026-12-31 with VectorCraft 0.27.0, on "Anna Maria and Benjamin love …" cut to more and more letters at 100 percent:
+
+| Font | Letters drawn at most, spaces counted |
+|---|---|
+| Ink/Stitch Small Font | 19 |
+| Barstitch Bold | 37 |
+| Glacial Tiny | 25 |
+| Barstitch Regular | 44 |
+| Pacificlo | 38 |
+| Allegria 55 | 32 |
+| Auberge Small | 17 |
+| Excalibur KOR | 17 |
+| Roaring Twenties KOR | 12 |
+| Venezia | 31 |
+
+Larger letters cost a little more, since a column is routed in pieces of 1 mm. `Happy Birthday` in Small Font is drawn up to 160 percent, and not at 200.
+
+What made the room, each found by stopping the module at 400 places of a run and noting where it was:
+
+- The fonts are [packed](fonts.md#fonts-packed-for-the-plug-ins) when the plug-in is built.
+- The columns of a letter share their settings instead of each having a copy, and settings read once aren't read again for the next column (`ParamSet`, `route::read`).
+- The module's memory is never given back during a run (`src/memory.rs`), since VectorCraft throws the whole instance away after it.
+- Distances use the processor's square root (`stitchcraft_core::math::hypot`). WebAssembly has the instruction, and `libm` worked each root out in steps, for a fifth of the run.
+
+The shared settings and the distances help every plug-in. A longer text is drawn as 2 pieces, or with VectorCraft's preference **Plug-in Instruction Budget** at **Large**, which gives 5 times as much. The plug-in can't see that
+preference, so it leaves it to VectorCraft to say when the budget is used up.
 
 ### Tools: Patch Border
 

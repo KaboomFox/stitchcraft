@@ -1,0 +1,31 @@
+# Level B: words drawn by the generator StitchCraft Letters in fonts built into it, within the instructions VectorCraft gives a generator: a
+# greeting in the usual font, then a name bent in a second one and in a thread of its own. Each exports as `stitch export` sews the document
+# (docs/src/design/vectorcraft-integration.md, docs/src/design/compatibility-gate.md).
+description = "Words typed in the Letters generator are drawn as satin columns, straight or bent, and export as `stitch export` sews them."
+requirements = ["REQ-VC-049", "REQ-FONT-074"]
+
+[[run]]
+plugins = ["letters", "satin", "stroke", "fill", "pes"]
+steps = [
+  { cmd = "plugin.generate", params = { id = "dev.stitchcraft.letters", params = { text = "Happy Birthday" } } },
+  { export = "greeting.vectorcraft" },
+  { export = "greeting.png" },
+  { export = "greeting.pes" },
+]
+
+[[run]]
+plugins = ["letters", "satin", "stroke", "fill", "pes"]
+steps = [
+  { cmd = "plugin.generate", params = { id = "dev.stitchcraft.letters", params = { text = "Anna", listed_font = "Pacificlo", bend = 90, color = "#c02020" } } },
+  { export = "bent.vectorcraft" },
+  { export = "bent.png" },
+  { export = "bent.pes" },
+]
+
+[expect]
+elements = [
+  { file = "greeting.vectorcraft", element = "satin", count = 42, thread = "#000000" },
+  { file = "bent.vectorcraft", element = "satin", count = 10, thread = "#c02020" },
+]
+exported = [["greeting.vectorcraft", "greeting.pes"], ["bent.vectorcraft", "bent.pes"]]
+differ = [["greeting.pes", "bent.pes"]]

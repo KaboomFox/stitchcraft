@@ -89,7 +89,7 @@ pub fn run(args: &LetteringArgs) -> Outcome {
             lettering::set_along(&font, &text, &how, &along, &Budget::DEFAULT)
         }
         None => fitted(args, profile, scale, |scale| {
-            let set = lettering::set(&font, &text, &Lettering { scale, ..how }, &Budget::DEFAULT)?;
+            let set = lettering::set_bent(&font, &text, &Lettering { scale, ..how }, args.bend, &Budget::DEFAULT)?;
             Ok((set.scale, set))
         })
         .map(|(_, set)| set),
@@ -317,6 +317,7 @@ fn embroidery_only(args: &LetteringArgs) -> Option<&'static str> {
         ("--back-and-forth", !args.back_and_forth),
         ("--widen-percent", args.widen_percent != 0.0),
         ("--path", args.path.is_some()),
+        ("--bend", args.bend != 0.0),
     ]
     .into_iter()
     .find_map(|(option, given)| given.then_some(option))

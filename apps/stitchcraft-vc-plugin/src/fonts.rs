@@ -10,6 +10,7 @@
 //! whoever publishes the modules publishes it beside them, as the browser demo's build does. A font adds its glyph files' size to each
 //! exporter: the linker leaves the fonts out of the modules that don't sew a document.
 
+use stitchcraft_svg::font::packed::{GlyphFile, Packed};
 use stitchcraft_vectorcraft::lettering::{BuiltIn, Folder};
 
 include!(concat!(env!("OUT_DIR"), "/fonts.rs"));
@@ -22,10 +23,47 @@ pub fn built_in() -> BuiltIn {
 #[cfg(test)]
 mod tests {
     use stitchcraft_core::Budget;
+    use stitchcraft_svg::font::packed;
     use stitchcraft_svg::font::{self, Licence};
     use stitchcraft_vectorcraft::lettering::Fonts;
 
     use super::*;
+
+    /// The font of `folder`, with all of its glyphs.
+    fn whole(folder: &Folder) -> font::Font {
+        packed::read(folder.name, &folder.font, None, &Budget::DEFAULT).unwrap()
+    }
+
+    /// Each font built in is packed, and reads as its folder does: all of it, and as far as a name needs it.
+    #[test]
+    // A test reads the folder that the build script packed.
+    #[allow(clippy::disallowed_methods)]
+    fn req_font_075_a_font_built_in_reads_as_the_folder_it_is_from() {
+        let Some(fonts) = option_env!("STITCHCRAFT_FONTS_DIR").filter(|folder| !folder.is_empty()) else {
+            eprintln!("skipped: no font is built in (STITCHCRAFT_FONTS_DIR is not set)");
+            return;
+        };
+        for folder in FONTS {
+            let from =
+                |path: &std::path::Path| std::fs::read(path).ok().map(|bytes| (path.file_name().unwrap().to_str().unwrap().to_string(), bytes));
+            let files: Vec<(String, Vec<u8>)> =
+                std::fs::read_dir(std::path::Path::new(fonts).join(folder.name)).unwrap().filter_map(|entry| from(&entry.unwrap().path())).collect();
+            let files: Vec<(&str, &[u8])> = files
+                .iter()
+                .map(|(path, bytes)| (path.as_str(), bytes.as_slice()))
+                .filter(|(path, _)| path.ends_with(".svg") || *path == font::SETTINGS || font::licence::is_licence_file(path))
+                .collect();
+            assert!(!folder.font.glyph_files.is_empty(), "{} isn't packed", folder.name);
+            assert!(font::read(folder.name, &files, &Budget::DEFAULT).unwrap() == whole(folder), "{} reads otherwise", folder.name);
+            let name = "Anna-Zoë 7.";
+            let mut here = packed::read(folder.name, &folder.font, Some(name), &Budget::DEFAULT).unwrap();
+            let mut there = font::read_for(folder.name, &files, name, &Budget::DEFAULT).unwrap();
+            // The pairs of other glyphs aren't there to read.
+            assert!(here.settings.kerning_pairs.iter().all(|(pair, value)| there.settings.kerning_pairs.get(pair) == Some(value)));
+            (here.settings.kerning_pairs, there.settings.kerning_pairs) = Default::default();
+            assert!(here == there, "{} reads otherwise for a name", folder.name);
+        }
+    }
 
     #[test]
     fn req_font_021_each_font_built_in_reads_and_may_be_shared_with_its_licence_beside_it() {
@@ -39,10 +77,10 @@ mod tests {
             include_str!("../built-in-fonts.txt").lines().map(str::trim).filter(|line| !line.is_empty() && !line.starts_with('#')).collect();
         assert_eq!(FONTS.iter().map(|folder| folder.name).collect::<Vec<_>>(), listed);
         for folder in FONTS {
-            let font = font::read(folder.name, folder.files, &Budget::DEFAULT).unwrap();
-            let licence = font.licence.as_ref().map(|file| file.licence);
+            let font = whole(folder);
+            let licence = font.licence.as_ref().map(|file| file.licence());
             assert!(matches!(licence, Some(Licence::Ofl | Licence::PublicDomain)), "{}: {licence:?}", folder.name);
-            assert!(folder.files.iter().all(|(path, _)| path.ends_with(".svg") || *path == font::SETTINGS || font::licence::is_licence_file(path)));
+            assert!(folder.font.files.iter().all(|(path, _)| *path == font::SETTINGS || font::licence::is_licence_file(path)), "{}", folder.name);
         }
         // The first is the default font, which a Lettering effect without a font sews in.
         assert!(built_in().font("", &Budget::DEFAULT).is_some_and(|font| font.is_ok()));
@@ -66,7 +104,7 @@ mod tests {
         }
         assert_eq!(built_in().choices().iter().map(|choice| choice.font.as_str()).collect::<Vec<_>>(), held);
         for (folder, held) in FONTS.iter().zip(HELD) {
-            let font = font::read(folder.name, folder.files, &Budget::DEFAULT).unwrap();
+            let font = whole(folder);
             let measured = weight::of_font(&font, &Budget::DEFAULT).unwrap().unwrap();
             let (least, most) = (measured.height * font.settings.min_scale, measured.height * font.settings.max_scale);
             // The table writes the weight and the heights to 2 places.
