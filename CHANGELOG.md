@@ -44,6 +44,9 @@ What a user can do with this version, before its first release. The entries belo
   - A manual stitch can keep every stitch of a finished design, however short (`keep_stitches`, `REQ-RUN-014`). Its knots are its shortest
     stitches, and they were left out before. The design also keeps the 0.1 mm grid of machine files (`REQ-FIN-004`).
   - The threads of a DST file come in 8 made-up colours (`REQ-FMT-018`). They were all black, in pictures and in a PES file made from one.
+- M13.155: thin lines between 2 areas show. The outlines, rings and stripes of a badge, 0.15 to 0.8 mm wide, were almost covered when the areas beside them sewed
+  later. Now those areas keep back from them (`REQ-AUTO-283`). A thin line in a JPEG file is no longer painted over because of a false one
+  beside it (`REQ-CLI-042`). The golden files of the pear and the 4 dogs change, since they hold thin strokes too.
 - M13.81: a line drawn with round ends sews round ends, where it sewed square ones. A satin column has the setting `round_ends`
   for it, which a person can also set on a column of their own (`REQ-SAT-038`, `REQ-AUTO-282`). Traced pictures sew as before.
   Golden file: `testsheets/TS-13C.pes`, whose face is drawn in lines, in 9,633 stitches for 9,638.
