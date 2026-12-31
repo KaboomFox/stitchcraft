@@ -356,6 +356,154 @@ fn a_place_is_under_a_later_one_that_lies_on_it_along_the_line() {
     assert_eq!(first.under(&Spot { cap: true, ..spot(0.0, (-1.0, 0.0)) }, 9.0), Some(Look::Folded));
 }
 
+/// The black line `id` from `from` to `to`, `WIDE` millimetres wide.
+fn between(id: &str, from: (f64, f64), to: (f64, f64)) -> Element {
+    line(id, vec![through(&[from, to], false)])
+}
+
+#[test]
+fn req_auto_288_a_line_drawn_twice_sews_once() {
+    let first = || between("first", (0.0, 0.0), (40.0, 0.0));
+    let again = |by: f64| between("again", (0.0, by), (40.0, by));
+    let by = BESIDE * WIDE;
+    // The later one sews whole, to either side, and drawn the other way.
+    for later in [again(by - 0.01), again(0.01 - by), between("again", (40.0, 0.5), (0.0, 0.5))] {
+        assert_eq!(pieces_of("first", vec![first(), later.clone()]), []);
+        assert_eq!(pieces_of("again", vec![first(), later])[0].cut, [false; 2]);
+    }
+    // Farther apart they are 2 lines.
+    assert_eq!(pieces_of("first", vec![first(), again(by + 0.01)])[0].cut, [false; 2]);
+    // Nor does a line of another colour hide it, or one that is much slimmer.
+    assert_eq!(pieces_of("first", vec![first(), coloured(again(0.5), RED)])[0].length, 40.0);
+    assert_eq!(pieces_of("first", vec![first(), wide(again(0.5), AS_WIDE * WIDE - 0.01)])[0].length, 40.0);
+    assert_eq!(pieces_of("first", vec![first(), wide(again(0.5), AS_WIDE * WIDE)]), []);
+}
+
+#[test]
+fn req_auto_288_a_line_sews_where_the_other_leaves_it() {
+    // The other one runs beside its first 20 mm.
+    let half = || between("half", (0.0, 0.5), (20.0, 0.5));
+    let whole = || between("whole", (0.0, 0.0), (40.0, 0.0));
+    let found = pieces_of("whole", vec![whole(), half()]);
+    let [rest] = found.as_slice() else { panic!("{found:?}") };
+    assert!((rest.from.0 - (20.0 - KEEP)).abs() < STEP && rest.to == (40.0, 0.0) && rest.cut == [true, false], "{rest:?}");
+    // Drawn before it, the other one sews nothing.
+    assert_eq!(pieces_of("half", vec![half(), whole()]), []);
+    // What a shape hides of a line drawn before hides nothing.
+    let patch = cover("patch", (-5.0, -5.0), (45.0, 5.0));
+    assert_eq!(pieces_of("whole", vec![half(), patch, whole()])[0].cut, [false; 2]);
+}
+
+#[test]
+fn req_auto_288_a_line_that_ends_at_another_or_crosses_it_sews_up_to_it() {
+    // 2 lines end to end at an angle, one that goes on from the other a little to its side, and a cross.
+    let first = || between("first", (-20.0, 0.0), (0.0, 0.0));
+    for next in [between("next", (0.0, 0.0), (20.0, 5.0)), between("next", (0.0, 0.5), (20.0, 0.5))] {
+        let found = pieces_of("next", vec![first(), next.clone()]);
+        assert!(found.len() == 1 && found[0].length > 20.0 - WIDE, "{found:?}");
+        let found = pieces_of("first", vec![first(), next]);
+        assert!(found.len() == 1 && found[0].length > 20.0 - WIDE, "{found:?}");
+    }
+    let cross = between("cross", (-10.0, -10.0), (-10.0, 10.0));
+    assert_eq!(pieces_of("cross", vec![cross.clone(), first()])[0].length, 20.0);
+    assert_eq!(pieces_of("first", vec![first(), cross])[0].length, 20.0);
+}
+
+#[test]
+fn req_auto_288_2_lines_that_end_beside_each_other_leave_no_gap() {
+    // A cheek and a beard start side by side where the brow ends, which goes the other way, and bend apart.
+    let bent = |id: &str, start: (f64, f64), [first, second, to]: [(f64, f64); 3]| {
+        line(id, vec![Subpath { start: p(start), segments: vec![Segment::Cubic(p(first), p(second), p(to))], closed: false }])
+    };
+    let brow = || capped("brow", vec![through(&[(0.16, -0.03), (0.16, -1.28), (13.0, -10.04)], false)], Cap::Butt);
+    let cheek = || bent("cheek", (0.04, 0.1), [(-0.21, 4.0), (-0.33, 8.39), (1.54, 11.79)]);
+    let beard = || bent("beard", (2.16, 5.0), [(1.19, 3.51), (0.52, 1.85), (0.17, 0.1)]);
+    let lines = || vec![brow(), cheek(), beard()];
+    // The cheek gives way to the beard. The beard then sews to its end, though the brow hides its cap and the cheek a place before.
+    assert_eq!(pieces_of("cheek", lines())[0].cut, [true, false]);
+    assert_eq!(pieces_of("beard", lines())[0].cut, [false; 2]);
+}
+
+#[test]
+fn req_auto_288_a_short_stretch_that_the_other_line_goes_round_is_left_out() {
+    // The second line turns off square, comes back `wide` farther on, and hides the first on both sides.
+    let round = |wide: f64| {
+        let (from, to) = (20.0 - wide / 2.0, 20.0 + wide / 2.0);
+        line("round", vec![through(&[(0.0, 0.5), (from, 0.5), (from, 4.0), (to, 4.0), (to, 0.5), (40.0, 0.5)], false)])
+    };
+    // Shorter than the line's 2.5 mm it isn't sewn, and longer it is.
+    let first = |wide: f64| pieces_of("first", vec![between("first", (0.0, 0.0), (40.0, 0.0)), round(wide)]).len();
+    assert_eq!([first(2.4), first(3.1)], [0, 1]);
+}
+
+#[test]
+fn req_auto_288_what_a_cut_line_sews_on_under_another_hides_nothing() {
+    // The places looked at along a line of 10 mm, with the ends in `cut` cut.
+    let places = |cut: Vec<[bool; 2]>| {
+        let element = between("line", (0.0, 0.0), (10.0, 0.0));
+        let (path, style) = super::line(&element).unwrap();
+        let cover = || covering(&path.subpaths[0], style, &mut Budget::DEFAULT.meter()).ok().flatten().unwrap();
+        let covers: Covers = [0, 1].map(|index| (index, cover())).into();
+        let mut lines: BTreeMap<usize, Drawn> = [0, 1].map(|index| (index, Drawn::of(&element).unwrap())).into();
+        lines.get_mut(&1).unwrap().ends = cut;
+        let found = beside(&lines, 0, &covers, &mut Budget::DEFAULT.meter()).ok().unwrap();
+        let along: Vec<f64> = found.lines.concat().iter().map(|spot| spot.here.x()).collect();
+        (along[0], along[along.len() - 1])
+    };
+    let near = |(from, to): (f64, f64), (start, end): (f64, f64)| (from - start).abs() < 1e-9 && (to - end).abs() < 1e-9;
+    assert!(near(places(vec![]), (0.1, 9.9)) && near(places(vec![[false; 2]]), (0.1, 9.9)));
+    assert!(near(places(vec![[true, false]]), (0.7, 9.9)) && near(places(vec![[false, true]]), (0.1, 9.3)));
+}
+
+#[test]
+fn a_place_runs_with_another_square_to_its_way() {
+    let spot = |x: f64, y: f64, way: (f64, f64)| Spot { at: 0.0, here: p((x, y)), way, cap: false };
+    let first = spot(0.0, 0.0, (0.6, 0.8));
+    let with = |x: f64, y: f64, way: (f64, f64)| first.runs_with(&spot(x, y, way), 1.0);
+    // Square to it at (-0.8, 0.6), the same way and back.
+    assert!(with(-0.4, 0.3, (0.6, 0.8)) && with(0.4, -0.3, (-0.6, -0.8)) && with(-0.79, 0.59, (0.6, 0.8)));
+    assert!(!with(-0.8, 0.6, (0.6, 0.8)) && !with(-0.4, 0.3, (0.8, -0.6)));
+    // On from it by up to a step.
+    assert!(with(0.11, 0.15, (0.6, 0.8)) && !with(0.13, 0.17, (0.6, 0.8)) && !with(-0.13, -0.17, (0.6, 0.8)));
+    let level = spot(0.0, 0.0, (1.0, 0.0));
+    let slant = |sine: f64| spot(0.0, 0.0, ((1.0 - sine * sine).sqrt(), sine));
+    assert!(level.runs_with(&slant(ALONG_ITSELF), 1.0) && level.runs_with(&slant(-ALONG_ITSELF), 1.0));
+    assert!(!level.runs_with(&slant(ALONG_ITSELF + 0.01), 1.0) && !level.runs_with(&slant(-ALONG_ITSELF - 0.01), 1.0));
+}
+
+#[test]
+fn what_shows_for_less_than_a_width_between_2_places_that_a_line_hides_is_closed_up() {
+    use Look::{Folded, Hidden, Shows};
+    // `looks` closed up, where lines hide the places `twice`.
+    let by = |looks: &[Look], twice: &[(usize, &[usize])], sizes: (f64, f64, bool)| {
+        let mut looks = looks.to_vec();
+        closed_up(&mut looks, &twice.iter().map(|&(at, lines)| (at, lines.to_vec())).collect::<Vec<_>>(), sizes);
+        looks
+    };
+    let up = |looks: &[Look], twice: &[usize], short: f64, closed: bool| {
+        by(looks, &twice.iter().map(|&at| (at, [7].as_slice())).collect::<Vec<_>>(), (short, 0.0, closed))
+    };
+    let looks = [Hidden, Shows, Shows, Hidden, Shows, Hidden];
+    assert_eq!(up(&looks, &[0, 3, 5], 2.1, false), [Hidden; 6]);
+    assert_eq!(up(&looks, &[0, 3, 5], 2.0, false), [Hidden, Shows, Shows, Hidden, Hidden, Hidden]);
+    // Not between 2 lines, but where one of them hides both places.
+    assert_eq!(by(&looks, &[(0, &[1]), (3, &[2, 3]), (5, &[4, 3])], (9.0, 0.0, false)), [Hidden, Shows, Shows, Hidden, Hidden, Hidden]);
+    // The cap at either end, and a place more that a step apart leaves, of an open line.
+    let middle = [Shows, Shows, Hidden, Shows, Shows, Shows];
+    let ends = |twice: &[(usize, &[usize])], cap: f64, closed: bool| by(&middle, twice, (0.0, cap, closed));
+    assert_eq!(ends(&[(2, &[1])], 1.0, false), [Hidden, Hidden, Hidden, Shows, Shows, Shows]);
+    assert_eq!(ends(&[(2, &[1])], 2.0, false), [Hidden; 6]);
+    assert_eq!([ends(&[(2, &[1])], 0.9, false), ends(&[], 9.0, false), ends(&[(2, &[1])], 9.0, true)], [middle, middle, middle]);
+    // A fold stays.
+    assert_eq!(up(&[Hidden, Folded, Shows, Hidden], &[0, 3], 9.0, false), [Hidden, Folded, Hidden, Hidden]);
+    // Round the start of a closed line, which has no end.
+    let ring = [Shows, Hidden, Shows, Shows, Shows, Hidden, Shows];
+    assert_eq!(up(&ring, &[1, 5], 3.0, true), [Hidden, Hidden, Shows, Shows, Shows, Hidden, Hidden]);
+    assert_eq!(up(&ring, &[1, 5], 2.0, true), ring);
+    assert_eq!(up(&ring, &[], 9.0, true), ring);
+    assert_eq!(by(&ring, &[(1, &[1]), (5, &[2])], (9.0, 0.0, true)), ring);
+}
+
 #[test]
 fn a_stretch_over_the_start_of_a_ring_is_taken_in_2() {
     assert_eq!(round_start(2.0, 10.0, 10.0), [(2.0, 10.0)]);

@@ -20,6 +20,7 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M13.168: an outline drawn twice in a drawing sews once, with a smooth edge (`REQ-AUTO-288`).
 - M13.167: bits of hatching beside a letter no longer sew in the letter's colour, which hung white shreds on the words of a sign (`REQ-AUTO-287`).
   The ground under them shows.
 - M13.165: on a machine that cuts its jump threads by itself, the letters of a picture's words have no thread between them (`REQ-AUTO-286`). Each letter

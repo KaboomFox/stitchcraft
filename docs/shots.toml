@@ -1770,6 +1770,20 @@ panels = [
 ]
 
 [[shot]]
+id = "auto-line-twice"
+kind = "stitch"
+fixture = "docs/fixtures/line-twice.svg"
+auto = true
+scale = 8.0
+style = "realistic"
+allow = ["SC-I0901", "SC-I0912", "SC-I0908", "SC-I0904", "SC-I0909", "SC-I0923", "SC-I0504", "SC-I0931", "SC-I1119"]
+alt = "A computer screen with a thick black frame that is drawn twice, half a millimetre apart, sewn 2 ways. With every line whole, 2 columns lie on each other and the left edge of the frame is torn. With clean lines the frame is one smooth column."
+panels = [
+  { caption = "both lines sewn", params = { auto_clean_lines = "false" } },
+  { caption = "one line, the default" },
+]
+
+[[shot]]
 id = "auto-join-letters"
 kind = "stitch"
 fixture = "docs/fixtures/joined-letters.svg"

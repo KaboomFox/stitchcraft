@@ -1844,8 +1844,9 @@ narrow columns between the details. An area that sews as satin columns, such as 
 outline, keeps its holes, and the shapes in them sew beside it.
 
 A line sews only what shows of it too, unless it sets `auto_clean_lines` off: not where shapes drawn after it or
-lines of its own colour hide it, and once where it goes back over itself. A stroke in a fill's own colour along
-the fill's edge becomes part of the fill.
+lines of its own colour hide it, and once where it goes back over itself.
+Of 2 lines of one colour drawn side by side, less than a quarter of their width apart, the later sews. A stroke in a
+fill's own colour along the fill's edge becomes part of the fill.
 
 The message counts the areas and the lines that sew only what shows of them, and the areas digitized whole under
 their details. It also names an area whose layers need more work to find than the budget allows: one whose

@@ -1,4 +1,4 @@
-//! What shows of each drawn line, found with the layers (`REQ-AUTO-258`, `REQ-AUTO-259`).
+//! What shows of each drawn line, found with the layers (`REQ-AUTO-258`, `REQ-AUTO-259`, `REQ-AUTO-288`).
 //! Design: `docs/src/design/image-to-embroidery.md` › Clean lines.
 //!
 //! People draw what other shapes hide. A line runs on under the shape beside it, 2 rooms' outlines share a wall, a path
@@ -14,6 +14,13 @@
 //! 3. **What sews of it** ([`pieces`]). Each stretch that shows sews [`KEEP`] farther at both ends, so that no cloth opens
 //!    beside what hides it, and an end that was cut has no cap. A gap too short to be worth a cut is sewn through, so a
 //!    line that only crosses another stays whole.
+//!
+//! **A line drawn twice** (M13.168, `REQ-AUTO-288`). An artist often draws the same edge again for the shape beside it, and not quite
+//! on the first: half a millimetre off, on lines 3 mm wide. Both showed, by more than [`SLIP`], and 2 columns sewed on each other
+//! until planning tore the edge of one. So a line is hidden too where a line of its colour runs beside it, their middles less than
+//! [`BESIDE`] of its width apart ([`Beside`]). That asks for 2 middles side by side and not for a covered width: a line that ends
+//! at another or crosses it is as near, and has to sew up to it. What shows of a line for less than its own width between 2
+//! places that the same line hides so, as at a corner, isn't sewn either, nor is the cap of an end that is hidden so ([`closed_up`]).
 //!
 //! A line that stays whole keeps its path as drawn, curves and all. One that needs more work than the budget allows is sewn
 //! as it is drawn, and that is said (`SC-I0908`).
@@ -61,6 +68,13 @@ const ALONG_ITSELF: f64 = 0.3;
 /// How much narrower than 2 of this, in millimetres, a strip of a border that shows is no part of its fill: a sliver
 /// that the outline over it leaves.
 const SLIVER: f64 = 0.15;
+
+/// The share of a line's width that the middle of another of its colour may lie from its own and hide it, running beside it. At 0.2
+/// of it a second frame round a screen left a step in the frame, and at 0.3 a moon drawn as 2 arcs lost its shape.
+const BESIDE: f64 = 0.25;
+
+/// The share of a line's width that another has to be wide to hide it so.
+const AS_WIDE: f64 = 0.9;
 
 /// How many places in a row are looked past together where none lies near.
 const TOGETHER: usize = 16;
@@ -147,6 +161,7 @@ pub(super) fn shown<'d>(
         covers.extend(Cover::of(parts).map(|cover| (index, cover)));
     }
     joined_borders(&mut sewing, elements, rules, &covers, (work, said));
+    let mut sewn: BTreeMap<usize, Drawn> = sewing.iter().filter_map(|(index, element)| Some((*index, Drawn::of(element)?))).collect();
     let mut found = Shown { elements: Vec::with_capacity(sewing.len()), ends: Ends::new(), cut: 0 };
     let mut lines = Vec::new();
     for (index, element) in sewing {
@@ -155,7 +170,10 @@ pub(super) fn shown<'d>(
             continue;
         };
         let colour = element.thread.color;
-        let cut = work.step(|meter| cut((path, style, bands), index, &covers, &in_its_colour(&lines, colour), rules.auto_min_area_mm2, meter));
+        let cut = work.step(|meter| {
+            let beside = beside(&sewn, index, &covers, meter)?;
+            cut((path, style, bands), index, &covers, (&in_its_colour(&lines, colour), &beside), rules.auto_min_area_mm2, meter)
+        });
         lines.push((index, colour));
         let cut = cut.unwrap_or_else(|failed| {
             said.extend(unfound(&failed, index));
@@ -167,6 +185,9 @@ pub(super) fn shown<'d>(
         };
         covers.remove(&index);
         covers.extend(Cover::of(parts).map(|cover| (index, cover)));
+        if let Some(line) = sewn.get_mut(&index) {
+            (line.path, line.ends) = (path.clone(), ends.clone());
+        }
         if path.subpaths.is_empty() {
             said.push(covered(element.id.clone(), "This line lies under other shapes and lines, so it sews nothing."));
             said.extend(trim_or_stop_left_out(&element).map(|left| left.with_element(element.id.clone())));
@@ -261,13 +282,13 @@ struct Cut {
 
 /// The line along a path drawn with a style, whose subpaths cover `bands`, at the place `index` in the design, cut to what
 /// shows of it among `covers`;
-/// `None` when it is sewn as drawn. The `lines` before it sew in its colour, and a part of it under `smallest` square
+/// `None` when it is sewn as drawn. The `lines` before it sew in its colour, those that may run `beside` it hide it there, and a part of it under `smallest` square
 /// millimetres doesn't show.
 fn cut(
     (path, style, bands): (&Path, Style, &[Option<Cover>]),
     index: usize,
     covers: &Covers,
-    lines: &[usize],
+    (lines, beside): (&[usize], &Beside),
     smallest: f64,
     meter: &mut Meter,
 ) -> Result<Option<Cut>, Failed> {
@@ -281,7 +302,7 @@ fn cut(
             for &line in lines {
                 hiding.extend(still(covers, line, index, &own.bounds, meter)?);
             }
-            pieces(subpath, style, (own, &hiding, smallest), meter)?
+            pieces(subpath, style, (own, &hiding, smallest), beside, meter)?
         } else {
             None
         };
@@ -362,11 +383,12 @@ struct Run {
 }
 
 /// The pieces of `subpath`, drawn with `style`, that sew, each with which of its ends were cut; `None` when it sews as drawn.
-/// It covers `own`, `hiding` lies over it, and a part of it under `smallest` square millimetres doesn't show.
+/// It covers `own`, `hiding` lies over it, other lines run `beside` it, and a part of it under `smallest` square millimetres doesn't show.
 fn pieces(
     subpath: &Subpath,
     style: Style,
     (own, hiding, smallest): (&Cover, &[Polygon], f64),
+    beside: &Beside,
     meter: &mut Meter,
 ) -> Result<Option<Vec<Piece>>, Failed> {
     // Only what lies near the subpath can hide it.
@@ -389,10 +411,8 @@ fn pieces(
     points.extend(points.last().and_then(|&last| along(last, end, cap)));
     let mut line = Along::new(&points, meter)?;
     let long = line.length();
-    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // A length in steps, from 1 on.
-    let count = (long / STEP).ceil().max(1.0) as usize;
-    let step = long / count as f64;
-    let mut looks = looks(&line, (count, step), (subpath.closed, cap), (&shows, &doubtful, half), meter)?;
+    let (count, step) = steps(long);
+    let mut looks = looks(&line, (count, step), (subpath.closed, cap), (&shows, &doubtful, half), beside, meter)?;
     // How far before the subpath's start the line starts.
     let mut offset = cap;
     let turned;
@@ -484,6 +504,76 @@ impl Spot {
             (apart > SAVES && !later.cap).then_some(Look::Hidden)
         }
     }
+
+    /// Whether the place `other` of another line lies beside this one, less than `by` away and going the same way or back: square to
+    /// this line's way, so that a line that ends here isn't beside it past its end.
+    fn runs_with(&self, other: &Spot, by: f64) -> bool {
+        let ((x, y), (u, v)) = (self.way, other.way);
+        let (dx, dy) = (other.here.x() - self.here.x(), other.here.y() - self.here.y());
+        self.here.distance(other.here) < by && (x * v - y * u).abs() <= ALONG_ITSELF && (dx * x + dy * y).abs() <= STEP
+    }
+}
+
+/// A line of a design: as it is drawn, and once it was cut, as it sews.
+struct Drawn {
+    colour: Rgb,
+    width: f64,
+    path: Path,
+    /// Which ends of its subpaths were cut; none for a line that sews as drawn.
+    ends: Vec<[bool; 2]>,
+}
+
+impl Drawn {
+    /// `element` when it is a line that automatic digitizing sews.
+    fn of(element: &Element) -> Option<Drawn> {
+        line(element).map(|(path, style)| Drawn { colour: element.thread.color, width: style.width.get(), path: path.clone(), ends: Vec::new() })
+    }
+}
+
+/// The places along the other lines in a line's colour that hide it where it runs `by` millimetres or less beside them.
+#[derive(Default)]
+struct Beside {
+    /// Those of each line, one for each of its subpaths.
+    lines: Vec<Vec<Spot>>,
+    by: f64,
+}
+
+/// The places of the other `lines` that may run beside the one at the place `index`: of those in its colour, about as wide as it
+/// or wider, and near it. A line drawn before it counts where it sews and still shows, by `covers`: where that gave way to this one,
+/// this one has to sew. A unit of `meter` for each place.
+fn beside(lines: &BTreeMap<usize, Drawn>, index: usize, covers: &Covers, meter: &mut Meter) -> Result<Beside, Failed> {
+    let (Some(own), Some(cover)) = (lines.get(&index), covers.get(&index)) else { return Ok(Beside::default()) };
+    let mut found = Beside { lines: Vec::new(), by: BESIDE * own.width };
+    for (&at, other) in lines {
+        meter.charge(1)?;
+        let alike = at != index && other.colour == own.colour && other.width >= AS_WIDE * own.width;
+        if !alike || !covers.get(&at).is_some_and(|other| near(&cover.bounds, 0.0, &other.bounds)) {
+            continue;
+        }
+        let shows = if at < index { Some(still(covers, at, index, &cover.bounds, meter)?) } else { None };
+        for (nth, subpath) in other.path.subpaths.iter().enumerate() {
+            // What it sews on past a cut lies under the line it gave way to, and hides nothing of that.
+            let under = other.ends.get(nth).map_or([0.0; 2], |cut| cut.map(|cut| if cut { KEEP } else { 0.0 }));
+            let points = flattened(subpath, meter)?;
+            let line = Along::new(&points, meter)?;
+            let (count, step) = steps(line.length());
+            let mut spots = Vec::new();
+            for nth in 0..count {
+                meter.charge(1)?;
+                let at = (nth as f64 + 0.5) * step;
+                let here = line.point(at);
+                if at < under[0] || at > line.length() - under[1] || !near(&cover.bounds, 0.0, &Envelope::of(&[here])) {
+                    continue;
+                }
+                meter.charge(shows.as_ref().map_or(0, Vec::len) as u64)?;
+                if shows.as_ref().is_none_or(|shows| shows.iter().any(|part| part.covers(here))) {
+                    spots.push(Spot { at, here, way: line.way(at).unwrap_or_default(), cap: false });
+                }
+            }
+            found.lines.push(spots);
+        }
+    }
+    Ok(found)
 }
 
 /// Whether the place `at` along a line lies on the `cap` that it ends with, `long` with that.
@@ -500,12 +590,13 @@ fn apart(from: f64, to: f64, closed: Option<f64>) -> f64 {
 
 /// How each of the `count` places along `line`, whose ends paint a `cap`, looks, each in the middle of a stretch `step` long,
 /// with only `shows` of the line, which reaches `half` its width to each side, outside what hides it. Away from the
-/// `doubtful` boxes all of it shows.
+/// `doubtful` boxes and the lines `beside` it all of it shows.
 fn looks(
     line: &Along<'_>,
     (count, step): (usize, f64),
     (closed, cap): (bool, f64),
     (shows, doubtful, half): (&[Polygon], &[Envelope], f64),
+    beside: &Beside,
     meter: &mut Meter,
 ) -> Result<Vec<Look>, Failed> {
     let long = line.length();
@@ -515,10 +606,9 @@ fn looks(
     };
     meter.charge(count as u64)?;
     let spots: Vec<Spot> = (0..count).map(spot).collect();
-    // The places a few in a row, with the box round them.
-    let rows: Vec<(&[Spot], Envelope)> =
-        spots.chunks(TOGETHER).map(|row| (row, Envelope::of(&row.iter().map(|spot| spot.here).collect::<Vec<_>>()))).collect();
-    let mut looks = Vec::with_capacity(count);
+    let rows = rows(&spots);
+    let others: Vec<_> = beside.lines.iter().map(|spots| self::rows(spots)).collect();
+    let (mut looks, mut twice) = (Vec::with_capacity(count), Vec::new());
     for (nth, spot) in spots.iter().enumerate() {
         let side = (-spot.way.1, spot.way.0);
         let across: Vec<Point> = [-half, half].iter().filter_map(|&by| along(spot.here, side, by)).collect();
@@ -537,9 +627,60 @@ fn looks(
                 look = if look == Look::Folded { look } else { under.unwrap_or(look) };
             }
         }
+        let mut by = Vec::new();
+        for (line, rows) in others.iter().enumerate() {
+            for (row, bounds) in rows {
+                meter.charge(1)?;
+                if near(&here, beside.by, bounds) {
+                    meter.charge(row.len() as u64)?;
+                    if row.iter().any(|other| spot.runs_with(other, beside.by)) {
+                        by.push(line);
+                        break;
+                    }
+                }
+            }
+        }
+        if !by.is_empty() {
+            look = Look::Hidden;
+            twice.push((nth, by));
+        }
         looks.push(look);
     }
+    closed_up(&mut looks, &twice, (2.0 * half / step, cap / step, closed));
     Ok(looks)
+}
+
+/// Hides what shows for fewer than `short` places in a row, less than the line is wide, between 2 of the places `twice` that one line
+/// beside hides both of: that line's width covers the way between. Each place comes with the lines that hide it. On a `closed` line
+/// the first place comes after the last. On an open one the `cap` at an end, that many places, is hidden where the end itself is, for
+/// alone it would sew as a knob. Any more that shows there sews: the corner that the line ends at may need it.
+fn closed_up(looks: &mut [Look], twice: &[(usize, Vec<usize>)], (short, cap, closed): (f64, f64, bool)) {
+    let count = looks.len();
+    let (Some((first, before)), Some((last, after))) = (twice.first(), twice.last()) else { return };
+    let share = |one: &[usize], other: &[usize]| one.iter().any(|line| other.contains(line));
+    let between = twice.iter().zip(twice.iter().skip(1)).filter(|((_, one), (_, other))| share(one, other));
+    let between = between.map(|((from, _), (to, _))| from + 1..*to);
+    let round = (closed && share(before, after)).then_some(last + 1..first + count);
+    let ends = [0..*first, last + 1..count].into_iter().filter(|end| !closed && end.len() as f64 <= cap + 1.0);
+    for gap in between.chain(round).filter(|gap| (gap.len() as f64) < short).chain(ends) {
+        for at in gap {
+            if let Some(look) = looks.get_mut(at % count).filter(|look| **look == Look::Shows) {
+                *look = Look::Hidden;
+            }
+        }
+    }
+}
+
+/// How many places are looked at along a line `long` millimetres, and how far apart they lie.
+fn steps(long: f64) -> (usize, f64) {
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // A length in steps, from 1 on.
+    let count = (long / STEP).ceil().max(1.0) as usize;
+    (count, long / count as f64)
+}
+
+/// `spots` a few in a row, each with the box round them.
+fn rows(spots: &[Spot]) -> Vec<(&[Spot], Envelope)> {
+    spots.chunks(TOGETHER).map(|row| (row, Envelope::of(&row.iter().map(|spot| spot.here).collect::<Vec<_>>()))).collect()
 }
 
 /// The longest gap of a closed line's `looks`, the first of equal ones: how many places long it is, and which place its
