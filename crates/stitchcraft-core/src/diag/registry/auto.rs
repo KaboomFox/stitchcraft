@@ -242,8 +242,9 @@ macro_rules! auto_codes {
         /// says too.
         ///
         /// The message gives the line's area and says where it went. To sew such lines as running stitches,
-        /// turn `auto_fill_uneven` off, as the `logo` style does, or give the shape settings. To merge more of
-        /// the lines that are parts of their own, lower `auto_min_likeness`.
+        /// turn `auto_fill_uneven` off, as the `logo` style does, or give the shape settings. `stitch` turns it
+        /// off itself for an SVG file and for a picture of a flat drawing. To merge more of the lines that are
+        /// parts of their own, lower `auto_min_likeness`.
         AutoLineMerged = "SC-I0915", Info, "Thin line merged into a neighbour";
 
         /// A mark, a shape named `stitch:keep` or an area that `stitch plan --keep` gives, holds parts of the

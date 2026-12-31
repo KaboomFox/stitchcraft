@@ -3,7 +3,7 @@
 This file says where the project stands. Every step, with what it does and when it is done, is in
 [docs/src/plan/roadmap.md](docs/src/plan/roadmap.md). The pull request that completes a step updates both.
 
-## Where we are (2026-12-29)
+## Where we are (2026-12-30)
 
 You build everything from source, or try StitchCraft in the
 [browser demo](https://kaboomfox.github.io/stitchcraft/dev/browser-demo.html). The plug-ins for VectorCraft, the simple app and

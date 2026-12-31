@@ -31,6 +31,10 @@ What a user can do with this version, before its first release. The entries belo
   page has both, from VectorCraft too, and the simple app shows them beside the design.
 - M16.11: a basting line, a loose line round the design that sews first and holds the cloth (`REQ-BASTE-001`). `--baste` asks for it (`REQ-CLI-083`), the simple app has it as
   **Hold the cloth first**, and in VectorCraft it is a tick in StitchCraft Design Settings.
+- M13.160: the thin outlines of an SVG file sew with `--auto`, where those of uneven width went into the areas beside them (`REQ-CLI-041`).
+  `--set auto_fill_uneven=true` merges them as before.
+- M13.159: a photo no longer comes to 9 thread changes by sewing a large area in a wrong colour, such as the white of a seal in black
+  (`REQ-CLI-036`). It is laid in fewer colours, and each time a few small areas may still take a neighbour's thread.
 - M13.158: a photo that still takes more than 9 thread changes in 7 colours is laid in 6 and then in 5 (`REQ-CLI-034`). All 103 photos of the test set
   sew within 9.
 - M13.157: a photo of very many colours sews, where `stitch plan` ended with `SC-E0004`. The search for its colours takes the best it found when the work

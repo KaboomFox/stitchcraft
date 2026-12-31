@@ -1183,7 +1183,7 @@ What gets worse:
 ### Choosing a style
 
 The style stays the person's choice (`REQ-AUTO-150`, M13.42), but for a picture that `stitch` traces and
-[recognizes as a photo](#a-photo-recognized-without-a-style). An `auto` style would choose `logo` or `photo`
+[recognizes as a photo](#a-photo-recognized-without-a-style). A drawing's [thin parts](#a-drawing-in-its-own-colours) are kept without a style. An `auto` style would choose `logo` or `photo`
 from the picture's own measures, and no measure tried chooses well on a varied set. This section keeps
 the evidence, measured on 2026-11-20 on `main` at `6c565e4c`.
 
@@ -8351,7 +8351,8 @@ to within 5 to 10.
 strands of fur, and thin lines of it merge into the patch they lie in ([neighbours](#neighbours)). A small letter
 of a logo is such a line too, a few letters at a time went into the ground, and words read "CASTE" for "CASTLE". A
 flat drawing has no shading, so what is thin in it is a letter or a line. `stitch plan` and `stitch expand` set `auto_fill_uneven`
-to false on a picture told to be a drawing, unless a style or the setting itself is given:
+to false on a picture told to be a drawing, unless a style or the setting itself is given. Since M13.160 they do so for
+an SVG file too:
 
 <!-- shot: logo-small-word -->
 **thin lines merged, as a photo's are and a logo's were**
@@ -8365,6 +8366,27 @@ to false on a picture told to be a drawing, unless a style or the setting itself
 
 The document that `--traced` writes doesn't hold the setting. Digitized again by itself it needs `--set auto_fill_uneven=false`, or
 the logo style, which sets it too.
+
+**An SVG file's outlines sew** (M13.160). A thin line whose width varies by 5 % merged into the area beside it in an
+SVG file as well, and a drawing lost its ink: a badger's black outlines went into its white head and the blue behind it.
+That rule is for the strands of a traced photo, and most SVG files were drawn, not traced. So with `--auto` its lines are kept.
+`ReadingArgs::rules_of` sets it for every command that digitizes one.
+
+Measured on 2026-12-30 on 459 random drawings, 341 logos and 118 cartoons, 27 had lost lines. On the last 399 of them:
+
+| | Lines merged | Lines kept |
+|---|---|---|
+| Drawings that sew the same | | 330 |
+| Stitches | 2,828,377 | 2,835,770 |
+| Thread changes | 723 | 725 |
+| Jumps | 3,505 | 3,513 |
+| Drawings over 4 fills somewhere | 6 | 5 |
+
+An SVG file can be a trace of a photo too. 18 photos traced by VectorCraft into SVG files, 100 mm wide, sewed with 335,593
+stitches, 147 thread changes and 11 of them over 4 fills. With their lines kept it is 352,887, 134 and 7, and they show more: a car's
+wheels, the fence behind a dog. `--style photo` sews such a file thinner still, all 18 under 4 fills, and
+`SC-I0923` names it. A VectorCraft document keeps the default, since Image Trace is how most of them are made and
+its plug-in shows the setting.
 
 **The rims of soft edges are painted over first** (`photo/own/rims.rs`, `REQ-CLI-042`). A soft edge from a dark
 ground to a pale letter passes the colours between them. Where a third colour of the drawing lies there, the trace
@@ -8670,6 +8692,8 @@ all its colours stay:
 - **The row is looked for.** Of the photo's own row each way to leave turns out is tried. From each of the 20 cheapest the
   search goes to the cheapest row that swaps 2 turns or changes one, again and again until none is cheaper. A row of more
   than 14 turns isn't looked at.
+- **All of them together cost no more than 5 for each mm² of the photo** (M13.159). Dearer than that they are what the photo shows, and it is
+  laid again.
 
 The new threads are written into the traced document (`stitchcraft_vectorcraft::recoloured`), which is planned again.
 It is kept when it sews in 9 changes or fewer, and `SC-I1212` says how many areas changed. A design that sews too thick can
@@ -8704,12 +8728,27 @@ eye. It held back 20 to 50 % of a photo's areas, and 2 of the 17 no longer came 
 **Laid again over 9 thread changes** (`REQ-CLI-034`). Where no small areas bring a photo to 9 thread changes,
 `stitch plan` lays the photo again at twice each patch's price. What stands out keeps its first price, since
 dearer for all alike the photo lost an eye. If the design still has more than 9, the photo is laid in 7 colours at the
-first price, and since M13.158 then in 6 and in 5. A new design is kept only when it sews with fewer changes, and `SC-I1210` gives the count before and
+first price, and since M13.158 then in 6 and in 5. Since M13.159 the areas of each such design may take a neighbour's thread too. A new design is kept only when it sews with fewer changes, and `SC-I1210` gives the count before and
 after. Before M13.112 a photo over 9 was always laid again: of 93 photos 3 twice and 5 three times, and none ended over 9. With `--colours` a photo is laid once.
 
 Measured on 2026-12-30 on 103 photos with no setting: 2 were left over 9, both photos of a patch. The first took 10 changes and takes 9 in 6 colours,
 and its gold border gets a few brown patches. The second took 11 and takes 8 in 5 colours. There the light blue behind an eagle becomes the dark blue
 beside it, and the letters lose their ragged second brown. The other 101 sew the same file.
+
+**No large area in a wrong colour** (M13.159). The cheapest areas could be dear ones. In a city's seal, a drawing with too many shades to pass for one,
+the white inside the ring sewed black: 4,710 mm². Measured on 2026-12-30 on 138 pictures laid as photos, against M13.158. In 4 the areas came to 8.5 to 101 for each
+mm², and in the dearest of the others to 4.0. With the limit of 5, and the areas looked at after each laying, 6 pictures sew otherwise:
+
+| Picture | Before | Now |
+|---|---|---|
+| a city's seal | its white ground black | white, in 6 colours. The small star in its middle takes the olive round it |
+| a brigade's patch | its red ring and its red number black | red, in 7 colours |
+| a space mission's patch | half of a white planet grey | white, in 7 colours |
+| a fire department's patch | light blue rims and a ribbon white | light blue, in 6 colours. The green leaves are dark grey |
+| a patch with an eagle | 5 colours, its light blue gone | 8 colours, the light blue there |
+| a police patch | its letters in broken outlines | whole letters, in 6 colours |
+
+All 138 sew in 9 thread changes or fewer.
 
 A laying over 9 is planned no further than its order, but for the one that sews in the end. The colours and the look-alikes come from
 the photo alone. The next laying takes them from the one before.

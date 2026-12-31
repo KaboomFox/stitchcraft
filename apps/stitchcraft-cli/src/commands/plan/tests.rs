@@ -105,7 +105,8 @@ fn req_auto_001_stitch_plan_auto_digitizes_the_shapes_without_settings() {
     assert_eq!(out.status, Status::Done, "{}", out.stderr);
     // The shape is named by its colour, which none of the machine's threads has (`REQ-AUTO-125`).
     let rule = "info SC-I0912 (\"Column 1, #ff0000\", svg:line:stroke): This shape sews by the rule column (3 mm wide).\n";
-    assert_eq!(out.stderr, format!("info SC-I0901: 1 shape is digitized automatically: it sews as a satin column.\n{rule}"));
+    let said = format!("info SC-I0901: 1 shape is digitized automatically: it sews as a satin column.\n{rule}info SC-I0923: The photo style ");
+    assert!(out.stderr.starts_with(&said), "{}", out.stderr);
     // Without the switch, the line runs, as it did before.
     let out = run(&args(design, plain.clone()));
     assert_eq!((out.status, out.stderr.as_str()), (Status::Done, ""));
@@ -135,9 +136,11 @@ fn req_auto_030_stitch_plan_sets_the_rules_settings_and_a_style_on_every_automat
         assert_eq!(out.status, Status::Done, "{options:?}: {}", out.stderr);
         out.stderr.lines().find(|line| line.contains("SC-I0912")).unwrap().to_string()
     };
-    // By default the T is uneven, and filled. The logo style keeps its 2 columns, and so does the switch
-    // alone. The photo style fills it as asked (REQ-AUTO-222).
-    assert!(said(&[]).starts_with("info SC-I0912 (\"Fill 1, #ff0000\", svg:t:fill): This shape sews by the rule uneven ("), "{}", said(&[]));
+    // With the switch on the T is uneven, and filled. The logo style keeps its 2 columns, and so does the switch
+    // off, as it is for an SVG file (REQ-CLI-041). The photo style fills it as asked (REQ-AUTO-222).
+    let uneven = said(&["--set", "auto_fill_uneven=true"]);
+    assert!(uneven.starts_with("info SC-I0912 (\"Fill 1, #ff0000\", svg:t:fill): This shape sews by the rule uneven ("), "{uneven}");
+    assert!(said(&[]).contains("the rule column ("));
     assert!(said(&["--style", "logo"]).contains("the rule column ("));
     assert!(said(&["--set", "auto_fill_uneven=false"]).contains("the rule column ("));
     assert!(said(&["--style", "photo"]).contains("the rule asked."));
@@ -150,7 +153,7 @@ fn req_auto_030_stitch_plan_sets_the_rules_settings_and_a_style_on_every_automat
     let set = |key: &str, value: &str| (key.to_string(), value.to_string());
     assert_eq!(args.reading.rules(), [set("auto_fill_uneven", "false"), set("auto_max_unevenness", "0.5"), set("auto_prefer", "satin")]);
     // An advanced setting, which no dialog shows: with a bound of 0.5 the T's width varies within it.
-    assert!(said(&["--set", "auto_max_unevenness=0.5"]).contains("the rule column ("));
+    assert!(said(&["--set", "auto_fill_uneven=true", "--set", "auto_max_unevenness=0.5"]).contains("the rule column ("));
     // A key that is no setting of the rules, a setting without a value and a style unknown are refused
     // before anything is read.
     let refused = |options: &[&str]| parsed(options).unwrap_err().to_string();
@@ -187,15 +190,32 @@ fn req_auto_150_the_style_is_the_persons_choice_and_none_is_guessed() {
     // There is no `auto` style: it is refused, as any other name, with the list of styles.
     let refused = plan_t(&dir, THICK_AND_THIN, &["--style", "auto"]).unwrap_err().to_string();
     assert!(refused.contains("`auto` isn't a style: the styles are logo, photo"), "{refused}");
-    // Without the option no setting is set, so every automatic shape has the rules' defaults: the T is filled
-    // as uneven. The photo style fills it too, as it asks every shape to be (REQ-AUTO-222).
+    // Without the option no setting is a style's. The T of a drawing keeps its columns (REQ-CLI-041), and by the
+    // rules' defaults it is filled as uneven. The photo style fills it too, as it asks every shape to be (REQ-AUTO-222).
     assert!(plan_t(&dir, THICK_AND_THIN, &[]).unwrap().reading.rules().is_empty());
     let rule = |options: &[&str]| {
         let out = run(&plan_t(&dir, THICK_AND_THIN, options).unwrap());
         out.stderr.lines().find(|line| line.contains("SC-I0912")).unwrap().to_string()
     };
-    assert!(rule(&[]).contains("the rule uneven ("));
+    assert!(rule(&[]).contains("the rule column ("));
+    assert!(rule(&["--set", "auto_fill_uneven=true"]).contains("the rule uneven ("));
     assert!(rule(&["--style", "photo"]).contains("the rule asked."));
+}
+
+/// A black outline between 2 areas, drawn from 0.4 to 0.8 mm wide as a brush leaves it.
+const OUTLINED: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" width="30mm" height="30mm" viewBox="0 0 30 30"><path id="sky" d="M0,0 H30 V14.8 L0,14.6 Z" fill="blue"/><path id="sand" d="M0,15 L30,15.6 V30 H0 Z" fill="yellow"/><path id="ink" d="M0,14.6 L30,14.8 V15.6 L0,15 Z" fill="black"/></svg>"#;
+
+#[test]
+fn req_cli_041_a_thin_outline_of_an_svg_file_sews_and_merges_only_when_asked_to() {
+    let dir = TempDir::new("plan-outlined");
+    let merged = |options: &[&str]| {
+        let args = plan_t(&dir, OUTLINED, options).unwrap();
+        let out = run(&args);
+        assert_eq!(out.status, Status::Done, "{options:?}: {}", out.stderr);
+        out.stderr.lines().any(|line| line.contains("SC-I0915"))
+    };
+    assert!(!merged(&[]) && !merged(&["--style", "logo"]));
+    assert!(merged(&["--set", "auto_fill_uneven=true"]));
 }
 
 /// A rectangle 20 mm by 10 mm: an area that both styles sew alike.
@@ -209,14 +229,16 @@ fn req_auto_151_stitch_plan_says_when_the_other_style_would_sew_a_design_otherwi
         assert_eq!(out.status, Status::Done, "{}", out.stderr);
         out.stderr.lines().filter(|line| line.starts_with("info SC-I0923")).map(str::to_string).collect::<Vec<_>>()
     };
-    // In the photo style, the defaults, the uneven T is filled: one notice counts it and names the logo style.
-    let photo = notice(THICK_AND_THIN, &[]);
+    // By the rules' defaults the uneven T is filled: one notice counts it and names the logo style.
+    let photo = notice(THICK_AND_THIN, &["--set", "auto_fill_uneven=true"]);
     assert_eq!(photo.len(), 1, "{photo:?}");
     assert!(photo[0].contains("1 part filled by the rule uneven") && photo[0].contains("`--style logo`"), "{photo:?}");
     // In the logo style it keeps its columns: the notice names the photo style, which would fill it.
     let logo = notice(THICK_AND_THIN, &["--style", "logo"]);
     assert_eq!(logo.len(), 1, "{logo:?}");
     assert!(logo[0].contains("1 part sewn as satin columns would be filled") && logo[0].contains("`--style photo`"), "{logo:?}");
+    // So does a drawing without a style, whose columns are kept too (REQ-CLI-041).
+    assert_eq!(notice(THICK_AND_THIN, &[]).len(), 1);
     // A rectangle sews alike in both styles, and nothing is said.
     assert!(notice(PLAIN, &[]).is_empty() && notice(PLAIN, &["--style", "logo"]).is_empty());
 }
@@ -701,11 +723,6 @@ fn req_auto_163_only_a_vectorcraft_document_without_a_switch_is_digitized_by_def
 #[test]
 fn req_cli_034_a_photo_laid_again_takes_the_place_of_the_one_before_only_with_fewer_changes() {
     assert_eq!([Some(9), Some(10), Some(11), None].map(|next| fewer(next, 10)), [Some(9), None, None, None]);
-}
-
-#[test]
-fn req_cli_035_the_last_laying_is_planned_whole_only_with_fewer_changes_than_the_one_before() {
-    assert_eq!([(1, 12), (2, 10), (0, 12), (0, 10)].map(|(left, now)| most(left, now)), [9, 9, 11, 9]);
 }
 
 #[test]

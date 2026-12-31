@@ -1999,8 +1999,9 @@ the picture keeps the likeness `auto_min_likeness` sets, and the others sew as l
 says too.
 
 The message gives the line's area and says where it went. To sew such lines as running stitches,
-turn `auto_fill_uneven` off, as the `logo` style does, or give the shape settings. To merge more of
-the lines that are parts of their own, lower `auto_min_likeness`.
+turn `auto_fill_uneven` off, as the `logo` style does, or give the shape settings. `stitch` turns it
+off itself for an SVG file and for a picture of a flat drawing. To merge more of the lines that are
+parts of their own, lower `auto_min_likeness`.
 
 ## SC-I0916
 
@@ -2953,7 +2954,8 @@ other thread is, and the more the photo stands out there.
 
 The message gives the thread changes at first and now, how many areas changed and how much they cover.
 `--traced` writes the document with their new threads. Where no such areas bring the photo to 9, it is laid
-again more simply (SC-I1210). Give `--colours 8` to keep every area's own thread.
+again more simply (SC-I1210), and so it is where they would change what the photo shows. Give `--colours 8`
+to keep every area's own thread.
 
 ## SC-I1213
 

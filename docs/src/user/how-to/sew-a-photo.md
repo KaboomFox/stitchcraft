@@ -86,7 +86,7 @@ info SC-I1212: The photo took 11 thread changes, more than 9, so 4 areas took th
 ```
 
 Look at those areas in the preview. An area that stands out in the photo changes only to a thread that is about as near.
-Some photos still have more than 9. `stitch plan` lays those again with fewer small patches, and then in 7, 6 and 5 colours until one has no more than 9.
+Some photos still have more than 9, or would come to 9 only by changing a large area. `stitch plan` lays those again with fewer small patches, and then in 7, 6 and 5 colours until one has no more than 9.
 `SC-I1210` says so:
 
 ```text
