@@ -132,7 +132,8 @@ pub fn beside_each_other(plans: Vec<StitchPlan>) -> StitchPlan {
     let mut blocks = Vec::new();
     for plan in plans {
         let Some(sewn) = sewn_box(&plan) else { continue };
-        if x > 0.0 && x + sewn.width() > widest {
+        // The first of a row always fits: a row is as wide as the widest of them, and what lies between 2.
+        if x + sewn.width() > widest {
             (x, y, tall) = (0.0, y + tall + APART, 0.0);
         }
         blocks.extend(moved(plan, [x - sewn.min().x(), y - sewn.min().y()]).blocks);
