@@ -138,8 +138,8 @@ const TESTS: &[(&str, fn())] = &[
     ),
     ("diag_sc_i1210_a_photo_laid_again_says_its_thread_changes_then_and_now", diag_sc_i1210_a_photo_laid_again_says_its_thread_changes_then_and_now),
     (
-        "req_cli_034_a_photo_over_9_thread_changes_is_laid_again_twice_at_the_most",
-        req_cli_034_a_photo_over_9_thread_changes_is_laid_again_twice_at_the_most,
+        "req_cli_034_a_photo_over_9_thread_changes_is_laid_again_4_times_at_the_most",
+        req_cli_034_a_photo_over_9_thread_changes_is_laid_again_4_times_at_the_most,
     ),
     ("diag_sc_i1208_a_photo_says_each_colour_picked_for_it", diag_sc_i1208_a_photo_says_each_colour_picked_for_it),
     (
@@ -974,7 +974,7 @@ fn req_cli_036_a_photo_over_9_thread_changes_keeps_its_colours_and_a_small_area_
     assert_eq!((fills.len(), traced, said), (10, 1, [false, false]));
 }
 
-fn req_cli_034_a_photo_over_9_thread_changes_is_laid_again_twice_at_the_most() {
+fn req_cli_034_a_photo_over_9_thread_changes_is_laid_again_4_times_at_the_most() {
     if cfg!(not(feature = "cutout")) {
         return;
     }
@@ -989,9 +989,11 @@ fn req_cli_034_a_photo_over_9_thread_changes_is_laid_again_twice_at_the_most() {
         ("fur.png", "10", &[][..], 1, 10, None),
         ("fur.png", "12 10", &[], 2, 10, again("now takes 9")),
         ("fur.png", "12 11 9 9", &[], 3, 9, again("now takes 8")),
-        ("fur.png", "12 11 12 9", &[], 3, 11, again("still takes 10")),
+        ("fur.png", "12 11 12 9", &[], 4, 9, again("now takes 8")),
+        ("fur.png", "12 11 12 11 10 9", &[], 5, 10, again("now takes 9")),
+        ("fur.png", "12 11 12 11 12 9", &[], 5, 11, again("still takes 10")),
         ("fur.png", "12 13 10", &[], 3, 10, again("now takes 9")),
-        ("fur.png", "12 13 13 9", &[], 3, 12, again("still takes 11")),
+        ("fur.png", "12 13 13 13 13 9", &[], 5, 12, again("still takes 11")),
         ("fur.png", "12 10", &["--colours", "8"], 1, 12, None),
         ("square.png", "12 10", &[], 1, 12, None),
     ] {
@@ -1002,11 +1004,9 @@ fn req_cli_034_a_photo_over_9_thread_changes_is_laid_again_twice_at_the_most() {
         assert_eq!(text(&out.stderr).lines().find(|line| line.contains("SC-I1210")).map(ToString::to_string), said, "{colours}");
         let shapes = std::fs::read_to_string(dir.join("out.vectorcraft")).unwrap().matches("\"anchors\"").count();
         assert_eq!(shapes, written, "{colours}");
-        if calls == 3 {
-            // Each is laid in another way.
-            let [first, second, third] = [0, 1, 2].map(|call| given(&traced[call]).1);
-            assert!(first != second && second != third && third != first);
-        }
+        // Each is laid in another way.
+        let laid: Vec<_> = traced.iter().map(|call| given(call).1).collect();
+        assert!(laid.iter().enumerate().all(|(at, one)| !laid[..at].contains(one)), "{colours}");
     }
 }
 
