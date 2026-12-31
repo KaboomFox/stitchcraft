@@ -105,6 +105,13 @@ fn req_sat_041_what_no_line_crosses_or_is_no_column_is_left_as_it_is() {
 }
 
 #[test]
+fn req_sat_041_a_column_whose_pieces_would_pair_other_points_is_not_cut() {
+    // A hairpin without a rung: its rails are paired by their whole lengths, which a piece of it can't know.
+    let hairpin = satin(&[&[(0.0, 0.0), (10.0, 0.0), (0.0, 5.0)], &[(0.0, -3.0), (13.0, 0.0), (0.0, 8.0)]], &[]);
+    assert_eq!(cut_at(&hairpin, &[6.0]), Err(Unfit::ReadOtherwise));
+}
+
+#[test]
 fn req_sat_042_a_column_becomes_the_line_along_its_middle_as_wide_as_it() {
     let made = |element: &Element| line(element, &DesignSettings::default(), &mut Budget::DEFAULT.meter()).unwrap();
     let bar = bar(&[("zigzag_spacing_mm", "0.5")]);
@@ -125,6 +132,8 @@ fn req_sat_042_a_column_becomes_the_line_along_its_middle_as_wide_as_it() {
         *width = Mm::new(3.0).unwrap();
     }
     assert_eq!(made(&dot), Err(Unfit::NoRails));
+    // Shorter than a middle strays, a column is no line.
+    assert_eq!(made(&satin(&[&[(0.0, 0.0), (0.05, 0.0)], &[(0.0, 3.0), (0.05, 3.0)]], &[])), Err(Unfit::NoRails));
     // Rails that lie on each other have a middle, but no width to give the line.
     let shut = satin(&[&[(0.0, 0.0), (30.0, 0.0)], &[(0.0, 0.0), (30.0, 0.0)]], &[]);
     assert_eq!(made(&shut), Err(Unfit::NoRails));

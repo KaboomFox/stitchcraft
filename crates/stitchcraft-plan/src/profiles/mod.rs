@@ -173,6 +173,13 @@ mod tests {
         p.listed_id = "Brother PE800";
         p.comfort = Some(stitchcraft_core::Size::new(stitchcraft_core::Mm::from_tenths(2500), p.hoop.height));
         assert_eq!(p.problems().len(), 3);
+        // Each of these is a problem by itself.
+        let alone = |change: fn(&mut MachineProfile)| {
+            let mut p = BROTHER_PE800_5X7;
+            change(&mut p);
+            p.problems().len()
+        };
+        assert_eq!((alone(|p| p.min_stitch = Mm::ZERO), alone(|p| p.evidence = ""), alone(|p| p.listed_name = "")), (1, 1, 1));
     }
 
     #[test]

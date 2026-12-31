@@ -187,6 +187,9 @@ mod tests {
         let own = |machine: &str| Asked::read(Some(machine), Some(USUAL)).unwrap().with_own(size).profile(None).map(|profile| profile.id());
         assert_eq!(own("BERNINA B 590").as_deref(), Ok("bernina-b-590-midi-158@150x240"));
         assert_eq!(own("Brother PE800").as_deref(), Ok("brother-pe800-5x7@150x240"));
+        // It takes the place of a listed hoop, which another machine might not have.
+        let small = Asked::read(Some("BERNINA B 590"), Some("small")).unwrap().with_own(size).profile(None);
+        assert_eq!(small.map(|profile| profile.id()).as_deref(), Ok("bernina-b-590-midi-158@150x240"));
         // An exporter takes it from the document, and its own menu has no such hoop.
         let kept = REFERENCE.with_hoop(size);
         assert_eq!(picked(DOCUMENT, USUAL, kept).as_deref(), Ok("brother-pe800-5x7@150x240"));
