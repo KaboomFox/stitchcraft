@@ -195,7 +195,7 @@ fn a_design_made_larger_keeps_its_middle() {
 fn req_cli_079_designs_shown_together_lie_in_rows_apart_from_each_other() {
     // Squares of these sizes, each somewhere else.
     let square = |size: f64| {
-        let corners = [(0.0, 0.0), (size, 0.0), (size, size)].map(|(x, y)| entry(StitchKind::Normal, x - size, y + 7.0));
+        let corners = [(0.0, 0.0), (size, 0.0), (size, size)].map(|(x, y)| entry(StitchKind::Normal, x - size, y + 2.0 * size));
         StitchPlan { blocks: vec![ColorBlock { thread: Thread::new(RED), stitches: corners.to_vec() }], elements: Vec::new() }
     };
     let plans: Vec<StitchPlan> = [30.0, 10.0, 20.0, 10.0].map(square).to_vec();
@@ -207,6 +207,9 @@ fn req_cli_079_designs_shown_together_lie_in_rows_apart_from_each_other() {
         assert!(boxes.iter().skip(place + 1).all(|other| !touch(*one, *other)), "{boxes:?}");
     }
     let all = sewn_box(&rows).unwrap();
+    // Each row starts at the left, and what is in one starts at one height: 30 and 10 mm, and then 20 and 10.
+    let corners: Vec<(f64, f64)> = boxes.iter().map(|sewn| (sewn.min().x(), sewn.min().y())).collect();
+    assert_eq!(corners, [(0.0, 0.0), (38.0, 0.0), (0.0, 38.0), (28.0, 38.0)]);
     assert!(boxes[0].min().y() < boxes[3].min().y() && all.width() < 60.0, "{boxes:?}");
     assert_eq!(beside_each_other(Vec::new()), StitchPlan { blocks: Vec::new(), elements: Vec::new() });
 }
