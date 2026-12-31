@@ -174,3 +174,26 @@ impl All<'_> {
         stitchcraft_render::preview(&all, self.profile.trims, settings, &mut Budget::DEFAULT.meter()).map_err(|error| error.diagnostic())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn req_cli_079_what_is_said_twice_of_one_file_names_it_once() {
+        let said = json!({ "diagnostics": [
+            { "code": "SC-W1107", "severity": "warning", "message": "The font has no x." },
+            { "code": "SC-W1107", "severity": "warning", "message": "The font has no y." },
+        ] });
+        let one = |name: &str| One {
+            name: name.to_string(),
+            path: PathBuf::new(),
+            bytes: Vec::new(),
+            plan: StitchPlan { blocks: Vec::new(), elements: Vec::new() },
+            reports: vec![said.clone()],
+        };
+        let told = |made: &[One]| folded(made).into_iter().map(|d| d.message).collect::<Vec<_>>();
+        assert_eq!(told(&[one("xy")]), ["“xy”: The font has no x."]);
+        assert_eq!(told(&[one("xy"), one("yx")]), ["“xy”: The font has no x. It is said of yx too."]);
+    }
+}
