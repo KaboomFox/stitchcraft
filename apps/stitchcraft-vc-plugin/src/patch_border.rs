@@ -88,6 +88,7 @@ fn asked(named: &Value) -> Patch {
         gap: mm(GAP, patch::GAPS, patch::GAP),
         thread: None,
         fabric: named.get(FABRIC).and_then(Value::as_bool).unwrap_or_default(),
+        least: None,
     }
 }
 
