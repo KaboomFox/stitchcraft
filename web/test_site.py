@@ -74,7 +74,7 @@ class BuildTest(unittest.TestCase):
         light, heavy = build.modules()
         features = list(tomllib.loads((WEB.parent / 'apps/stitchcraft-vc-plugin/Cargo.toml').read_text())['features'])
         self.assertEqual(sorted(light + heavy), sorted(features))
-        self.assertEqual(heavy, ['stroke-to-satin', 'route-satins', 'route-runs', 'patch-border'])
+        self.assertEqual(heavy, ['stroke-to-satin', 'route-satins', 'route-runs', 'patch-border', 'satin-tools'])
         self.assertIn('auto', light)
 
     def test_the_demo_s_release_is_recorded_beside_the_gate_s_and_is_older_only_with_a_reason(self):
