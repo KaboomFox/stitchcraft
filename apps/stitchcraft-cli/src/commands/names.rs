@@ -9,7 +9,7 @@
 //! that name be smaller with `--fit`. So nothing is written until every name fits, and every name that doesn't is told at once.
 //!
 //! **Smaller until it fits.** `stitch lettering --fit` knows the hoop and not what else is to go in it. With a design or a border the
-//! letters are set a little smaller each time ([`STEP`]) until the hoop holds the whole, or the font sews no smaller.
+//! letters are set a little smaller each time (`STEP`) until the hoop holds the whole, or the font sews no smaller.
 
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
