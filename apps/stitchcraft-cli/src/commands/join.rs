@@ -16,9 +16,10 @@ use stitchcraft_plan::profiles::REFERENCE;
 use super::convert::{Made, written};
 use super::inspect::quality::{Judge, Quality};
 use super::report::{self, Report};
-use super::{Outcome, asked_profile, distinct, output_format, reader_warnings, unknown_colors};
+use super::{Outcome, asked_profile, distinct, output_format, reader_warnings};
 use crate::cli::JoinArgs;
 use crate::join::{Place, centred, joined, numbered_on, placed, sewn_box, touch, turned};
+use crate::patch;
 use crate::rethread;
 
 /// Runs `stitch join`.
@@ -29,6 +30,10 @@ pub fn run(args: &JoinArgs) -> Outcome {
     };
     let changes = match rethread::on(&args.thread, profile.palette.palette()) {
         Ok(changes) => changes,
+        Err(why) => return Outcome::usage(why),
+    };
+    let patch = match args.patch.as_ref().map(|patch| patch.on(profile.palette.palette())).transpose() {
+        Ok(patch) => patch,
         Err(why) => return Outcome::usage(why),
     };
     let format = match output_format(args.format, &args.output) {
@@ -50,8 +55,8 @@ pub fn run(args: &JoinArgs) -> Outcome {
     report.say("warnings", json!([&first.warnings, &added.warnings]));
     let warnings = reader_warnings(&first) + &reader_warnings(&added);
     let mut diagnostics: Vec<Diagnostic> = Vec::new();
-    if format.palette().is_some() {
-        diagnostics.extend([&first, &added].into_iter().find_map(unknown_colors));
+    if format.stores_colors() {
+        diagnostics.extend([&first, &added].into_iter().find_map(|file| file.unknown_colors()));
     }
     let names = [&first.name, &added.name].map(String::as_str).into_iter().filter(|name| !name.is_empty()).collect::<Vec<_>>().join(" ");
 
@@ -67,7 +72,13 @@ pub fn run(args: &JoinArgs) -> Outcome {
     let (mut both, unsewn) = rethread::changed(both, &changes);
     diagnostics.extend(unsewn);
     let added = StitchPlan { blocks: both.blocks.split_off(parts), elements: Vec::new() };
-    let plan = joined(both, added, apart, profile.trims);
+    let mut plan = joined(both, added, apart, profile.trims);
+    if let Some(patch) = &patch {
+        plan = match patch::round(plan, patch, profile) {
+            Ok(plan) => plan,
+            Err(refused) => return report.refuse(warnings, &[refused]),
+        };
+    }
     let plan = centred(args.turn.map_or(plan.clone(), |turn| turned(plan, turn)));
 
     if let Some(unfit) = sewn_box(&plan).and_then(|sewn| profile.check_fit(sewn)) {
@@ -87,7 +98,7 @@ pub fn run(args: &JoinArgs) -> Outcome {
 
 /// The plan of `added`, whose threads, when its file names none, are numbered on after `count` others.
 fn numbered(added: Decoded, count: usize) -> StitchPlan {
-    if added.palette.is_none() { numbered_on(added.plan, count) } else { added.plan }
+    if !added.colors { numbered_on(added.plan, count) } else { added.plan }
 }
 
 /// Where `args` put the added design.

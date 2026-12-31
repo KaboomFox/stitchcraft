@@ -260,7 +260,7 @@ pub enum StitchKind { Normal, Jump, Trim, Stop }
 
 pub struct Provenance {
     pub element: Option<ElementRef>,   // index into `elements`; None for plan-level entries
-    pub role: Role,                    // Top, Underlay, Travel, Lock, Command
+    pub role: Role,                    // Top, Underlay, Travel, Lock, Kept, Command
 }
 ```
 

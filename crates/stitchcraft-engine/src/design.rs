@@ -17,6 +17,8 @@ use stitchcraft_core::{Code, Diagnostic, ElementId, Mm, Point, Rect};
 use stitchcraft_params::ParamSet;
 use stitchcraft_plan::{Rgb, Thread};
 
+use crate::patch::Patch;
+
 use crate::auto::Held;
 
 pub mod mark;
@@ -694,6 +696,8 @@ pub struct Design {
     /// are never sewn, in paint order. [`Design::new`] leaves them empty, and a reader gives the ones it takes
     /// out of its elements ([`mark::taken_out`]).
     pub guides: Vec<Mark>,
+    /// The border that makes it a patch (`REQ-PATCH-001`). [`Design::new`] leaves it out, and a host sets it as a person asks.
+    pub patch: Option<Patch>,
 }
 
 impl Design {
@@ -741,7 +745,7 @@ impl Design {
             let message = "The design's collapse length, shortest stitch or narrowest satin stroke is negative.";
             return Err(Diagnostic::new(Code::InternalCheckFailed, message));
         }
-        Ok(Design { elements, settings, sort_colours: false, marks: Vec::new(), guides: Vec::new() })
+        Ok(Design { elements, settings, sort_colours: false, marks: Vec::new(), guides: Vec::new(), patch: None })
     }
 
     /// The design, its elements sewing in the order `reading` asks for: the design as it is, with
@@ -769,7 +773,7 @@ impl Design {
     /// settings, its sorting of colours, its marks and its guides: what a pass that replaces shapes gives back.
     pub fn with_elements(&self, elements: Vec<Element>) -> Result<Design, Diagnostic> {
         let (marks, guides) = (self.marks.clone(), self.guides.clone());
-        Ok(Design { sort_colours: self.sort_colours, marks, guides, ..Design::new(elements, self.settings)? })
+        Ok(Design { sort_colours: self.sort_colours, marks, guides, patch: self.patch.clone(), ..Design::new(elements, self.settings)? })
     }
 
     /// The elements, in the host's paint order.
@@ -801,7 +805,13 @@ impl Design {
             stop_position: self.settings.stop_position.map(point).transpose()?,
             ..self.settings
         };
-        Ok(Design { sort_colours: self.sort_colours, marks, guides, ..Design::new(elements.collect::<Result<_, Diagnostic>>()?, settings)? })
+        Ok(Design {
+            sort_colours: self.sort_colours,
+            marks,
+            guides,
+            patch: self.patch.clone(),
+            ..Design::new(elements.collect::<Result<_, Diagnostic>>()?, settings)?
+        })
     }
 }
 
@@ -811,6 +821,7 @@ mod tests {
     use stitchcraft_plan::Rgb;
 
     use super::*;
+    use crate::patch::PatchShape;
 
     fn p(x: f64, y: f64) -> Point {
         Point::new(x, y).unwrap()
@@ -923,6 +934,11 @@ mod tests {
         let moved = design.moved([3.0, -2.0]).unwrap();
         assert_eq!(moved.marks, [Mark { id: ElementId::new("m").unwrap(), shape: Shape::stroke(line(p(4.0, -1.0), p(5.0, 0.0))) }]);
         assert_eq!(moved.guides, [Mark { id: ElementId::new("g").unwrap(), shape: Shape::stroke(line(p(4.0, 0.0), p(5.0, -1.0))) }]);
+        // A patch goes round the design wherever it is.
+        let border = Patch { shape: PatchShape::Circle, width: Mm::new(4.0).unwrap(), gap: Mm::new(1.0).unwrap(), thread: None, fabric: true };
+        let patched = Design { patch: Some(border.clone()), ..design.clone() };
+        assert_eq!(patched.moved([3.0, -2.0]).unwrap().patch, Some(border.clone()));
+        assert_eq!(patched.with_elements(Vec::new()).unwrap().patch, Some(border));
         // Given other elements, a design keeps its marks, its settings and its sorting of colours.
         let sorted = Design { sort_colours: true, ..design.clone() };
         let other = sorted.with_elements(vec![element("x", line(p(0.0, 0.0), p(1.0, 0.0)))]).unwrap();

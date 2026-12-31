@@ -1,4 +1,5 @@
-//! `stitch preview FILE -o FILE.png`: a picture of what a machine file will sew.
+//! `stitch preview FILE -o FILE.png`: a picture of what a machine file will sew, and with `-o FILE.html` a page that plays it stitch by
+//! stitch (`REQ-CLI-073`).
 //!
 //! Reads any PES, PEC or DST file the way `stitch inspect` does and draws it with `stitchcraft-render`
 //! (`docs/src/design/rendering.md`). The realistic style shows the finished embroidery, including jump
@@ -9,14 +10,17 @@
 //! trim-flagged jumps are drawn as the jump threads it leaves.
 
 use std::fmt::Write as _;
+use std::path::Path;
 
 use serde_json::json;
-use stitchcraft_core::Budget;
-use stitchcraft_plan::profiles;
-use stitchcraft_render::Settings;
+use stitchcraft_core::{Budget, Diagnostic};
+use stitchcraft_formats::Decoded;
+use stitchcraft_plan::{MachineProfile, profiles};
+use stitchcraft_render::playback::sewn_until;
+use stitchcraft_render::{Playback, Settings};
 
 use super::report::{self, Report};
-use super::{Outcome, Status, asked_profile, distinct, reader_warnings, render_diagnostics, unknown_colors};
+use super::{Outcome, Status, asked_profile, distinct, reader_warnings, render_diagnostics};
 use crate::cli::{PreviewArgs, PreviewStyle};
 
 /// How a picture in `style` at `scale` pixels a millimetre is drawn, or why it can't be.
@@ -35,6 +39,13 @@ pub fn run(args: &PreviewArgs) -> Outcome {
         Ok(asked) => asked.unwrap_or(profiles::REFERENCE),
         Err(outcome) => return outcome,
     };
+    let page = is_page(&args.output);
+    if page && (args.until.is_some() || args.style != PreviewStyle::Realistic || args.scale.to_bits() != Settings::DEFAULT_SCALE.to_bits()) {
+        return Outcome::usage("a page plays the whole design in a look of its own: --until, --style and --scale are for a picture");
+    }
+    if !page && args.title.is_some() {
+        return Outcome::usage("a picture has no title: --title is for a page (`-o FILE.html`)");
+    }
     let mut report = Report::new(args.report.report.as_deref());
     if let Err(outcome) = distinct(&[&args.file], &report.among(&[&args.output])) {
         return outcome;
@@ -47,8 +58,17 @@ pub fn run(args: &PreviewArgs) -> Outcome {
     report.say("warnings", json!(decoded.warnings));
     report.say("profile", json!(profile.id));
     let warnings = reader_warnings(&decoded);
-    let diagnostics: Vec<_> = unknown_colors(&decoded).into_iter().collect();
-    let image = match stitchcraft_render::preview(&decoded.plan, profile.trims, settings, &mut Budget::DEFAULT.meter()) {
+    let diagnostics: Vec<_> = decoded.unknown_colors().into_iter().collect();
+    if page {
+        let said = warnings + &render_diagnostics(&diagnostics);
+        return played(args, &decoded, profile, report, &diagnostics, said);
+    }
+    let until = args.until.map(|last| usize::try_from(last).unwrap_or(usize::MAX));
+    let plan = until.map_or_else(|| decoded.plan.clone(), |last| sewn_until(&decoded.plan, last));
+    if let Some(last) = until {
+        report.say("until", json!(last.min(decoded.plan.stats().stitches)));
+    }
+    let image = match stitchcraft_render::preview(&plan, profile.trims, settings, &mut Budget::DEFAULT.meter()) {
         Ok(image) => image,
         Err(e) => return report.refuse(warnings + &render_diagnostics(&diagnostics), &[e.diagnostic()]),
     };
@@ -75,6 +95,49 @@ pub fn run(args: &PreviewArgs) -> Outcome {
     Outcome { stdout: out, stderr: said, status: Status::Done }
 }
 
+/// Whether `output` names a file that plays the design, and no picture.
+pub fn is_page(output: &Path) -> bool {
+    is_a(output, "html") || is_a(output, "json")
+}
+
+/// Whether the name of `output` ends in `extension`.
+fn is_a(output: &Path, extension: &str) -> bool {
+    output.extension().is_some_and(|own| own.eq_ignore_ascii_case(extension))
+}
+
+/// `stitch preview FILE -o FILE.html`: the page that plays `decoded`, on the machine `profile`, with what is `said` of the file.
+fn played(
+    args: &PreviewArgs,
+    decoded: &Decoded,
+    profile: &'static MachineProfile,
+    mut report: Report,
+    diagnostics: &[Diagnostic],
+    said: String,
+) -> Outcome {
+    let playback = match Playback::of(&decoded.plan, profile.trims, &mut Budget::DEFAULT.meter()) {
+        Ok(playback) => playback,
+        Err(e) => return report.refuse(said, &[e.diagnostic()]),
+    };
+    let named = || args.file.file_stem().map(|stem| stem.to_string_lossy().into_owned()).unwrap_or_default();
+    let own = args.title.clone().filter(|title| !title.trim().is_empty());
+    let name = own.unwrap_or_else(|| if decoded.name.trim().is_empty() { named() } else { decoded.name.clone() });
+    // The page is for a person. The numbers in it are for a program that plays the design itself, as the simple app does.
+    let json = is_a(&args.output, "json");
+    let page = if json { playback.json() } else { playback.page(&name) };
+    report.say("page", json!({ "path": report::text(&args.output), "stitches": playback.steps.len(), "threads": playback.threads.len(), "minutes": playback.minutes() }));
+    if let Err(unwritten) = report.write(&[(&args.output, page.as_bytes())], diagnostics, &said) {
+        return unwritten;
+    }
+    let mut out = String::new();
+    let _ = writeln!(out, "{} · plays {} stitches, {} threads", args.output.display(), playback.steps.len(), playback.threads.len());
+    let _ = writeln!(out, "  from      {} · {} · \"{name}\"", args.file.display(), decoded.format);
+    if !json {
+        let _ = writeln!(out, "  open it   in a browser, which plays it and prints it at its real size. It works without a network");
+    }
+    let _ = writeln!(out, "  profile   {} ({})", profile.id, profile.name);
+    Outcome { stdout: out, stderr: said, status: Status::Done }
+}
+
 #[cfg(test)]
 mod tests {
     use std::path::PathBuf;
@@ -89,7 +152,7 @@ mod tests {
     }
 
     fn preview(file: PathBuf, output: PathBuf, style: PreviewStyle, scale: f32) -> Outcome {
-        run(&PreviewArgs { file, output, style, scale, profile: None, report: ReportArgs::default() })
+        run(&PreviewArgs { file, output, until: None, title: None, style, scale, profile: None, report: ReportArgs::default() })
     }
 
     #[test]
@@ -120,6 +183,8 @@ mod tests {
         assert_eq!(std::fs::read(&output).unwrap(), drawn(profiles::REFERENCE.trims));
         assert_ne!(drawn(profiles::REFERENCE.trims), drawn(stitchcraft_plan::TrimSupport::Command));
         let out = run(&PreviewArgs {
+            until: None,
+            title: None,
             file: dir.join("TS-02.png"),
             output: dir.join("x.png"),
             style: PreviewStyle::Simple,
@@ -130,8 +195,83 @@ mod tests {
         assert_eq!(out.status, Status::Usage, "{}", out.stderr);
     }
 
+    fn asked(file: &str, output: PathBuf, until: Option<u32>) -> PreviewArgs {
+        PreviewArgs {
+            file: golden(file),
+            output,
+            until,
+            title: None,
+            style: PreviewStyle::Realistic,
+            scale: 8.0,
+            profile: None,
+            report: ReportArgs::default(),
+        }
+    }
+
     #[test]
-    fn dst_files_get_placeholder_colours_and_say_so() {
+    fn req_cli_073_an_output_that_ends_in_html_plays_the_design() {
+        let dir = TempDir::new("preview");
+        let output = dir.join("watch.HTML");
+        let report = dir.join("watch.json");
+        let out = run(&PreviewArgs { report: ReportArgs { report: Some(report.clone()) }, ..asked("testsheets/TS-02.pes", output.clone(), None) });
+        assert_eq!(out.status, Status::Done, "{}", out.stderr);
+        let decoded = stitchcraft_formats::decode(&std::fs::read(golden("testsheets/TS-02.pes")).unwrap()).unwrap();
+        let playback = Playback::of(&decoded.plan, profiles::REFERENCE.trims, &mut Budget::DEFAULT.meter()).unwrap();
+        let page = std::fs::read_to_string(&output).unwrap();
+        assert_eq!(page, playback.page(&decoded.name));
+        assert!(page.contains(&format!("<h1>{}</h1>", decoded.name)) && !decoded.name.is_empty());
+        let told = format!("plays {} stitches, {} threads\n", playback.steps.len(), playback.threads.len());
+        assert!(out.stdout.contains(&told) && out.stdout.contains("works without a network"), "{}", out.stdout);
+        let report: serde_json::Value = serde_json::from_slice(&std::fs::read(report).unwrap()).unwrap();
+        assert_eq!((&report["page"]["stitches"], &report["page"]["threads"]), (&json!(playback.steps.len()), &json!(playback.threads.len())));
+        assert_eq!(report["page"]["minutes"], json!(playback.minutes()));
+        let named = |title: &str| PreviewArgs { title: Some(title.to_string()), ..asked("testsheets/TS-02.pes", dir.join("named.html"), None) };
+        assert_eq!(run(&named("For the quilt")).status, Status::Done);
+        assert_eq!(std::fs::read_to_string(dir.join("named.html")).unwrap(), playback.page("For the quilt"));
+        assert_eq!(run(&PreviewArgs { output: dir.join("named.png"), ..named("x") }).status, Status::Usage);
+        // The numbers alone, for a program.
+        let numbers = dir.join("watch.json.json");
+        let out = run(&asked("testsheets/TS-02.pes", numbers.clone(), None));
+        assert!(out.status == Status::Done && !out.stdout.contains("browser"), "{}", out.stdout);
+        assert_eq!(std::fs::read_to_string(numbers).unwrap(), playback.json());
+        // What is for a picture is refused, and nothing is written.
+        let refused = dir.join("no.html");
+        for args in [
+            asked("testsheets/TS-02.pes", refused.clone(), Some(3)),
+            PreviewArgs { style: PreviewStyle::Simple, ..asked("testsheets/TS-02.pes", refused.clone(), None) },
+            PreviewArgs { scale: 4.0, ..asked("testsheets/TS-02.pes", refused.clone(), None) },
+        ] {
+            let out = run(&args);
+            assert!(out.status == Status::Usage && out.stderr.contains("are for a picture"), "{}", out.stderr);
+        }
+        assert!(!refused.exists());
+        // A file with no colours says so of its page as it does of its picture.
+        let out = run(&asked("testsheets/TS-01.dst", dir.join("dst.html"), None));
+        assert!(out.status == Status::Done && out.stderr.starts_with("warning SC-W0604"), "{}", out.stderr);
+    }
+
+    #[test]
+    fn req_cli_073_until_draws_the_first_stitches() {
+        let dir = TempDir::new("preview");
+        let decoded = stitchcraft_formats::decode(&std::fs::read(golden("testsheets/TS-02.pes")).unwrap()).unwrap();
+        let settings = Settings::new(stitchcraft_render::Style::Realistic, 8.0).unwrap();
+        let drawn = |plan: &stitchcraft_plan::StitchPlan| {
+            stitchcraft_render::preview(plan, profiles::REFERENCE.trims, settings, &mut Budget::DEFAULT.meter()).unwrap().png
+        };
+        let until = |last: u32| {
+            let output = dir.join("part.png");
+            let out = run(&asked("testsheets/TS-02.pes", output.clone(), Some(last)));
+            assert_eq!(out.status, Status::Done, "{}", out.stderr);
+            std::fs::read(output).unwrap()
+        };
+        assert_eq!(until(40), drawn(&sewn_until(&decoded.plan, 40)));
+        assert_ne!(until(40), until(41));
+        // More than it has is all of it.
+        assert_eq!(until(u32::MAX), drawn(&decoded.plan));
+    }
+
+    #[test]
+    fn dst_files_get_made_up_colours_and_say_so() {
         let dir = TempDir::new("preview");
         let out = preview(golden("testsheets/TS-01.dst"), dir.join("TS-01.png"), PreviewStyle::Realistic, 2.0);
         assert_eq!(out.status, Status::Done);

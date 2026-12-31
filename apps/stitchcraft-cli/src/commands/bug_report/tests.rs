@@ -243,6 +243,7 @@ fn req_cli_002_a_bug_found_while_planning_writes_a_bundle() {
     assert_eq!(json(&bundle)["result"]["diagnostics"][0], "error SC-E0009: A stitch of 0.1 mm.");
     // A panic in `stitch plan`: caught, said, and bundled with the design.
     let plan = PlanArgs {
+        sizes: Vec::new(),
         design: conformance("fixtures/svg/strokes.svg"),
         output: dir.join("panicked.pes"),
         profile: None,
@@ -252,6 +253,7 @@ fn req_cli_002_a_bug_found_while_planning_writes_a_bundle() {
         reading: ReadingArgs::default(),
         turn: None,
         thread: Vec::new(),
+        patch: None,
         tracing: TracingArgs::default(),
         subject: crate::cli::SubjectArgs::default(),
     };
@@ -514,7 +516,7 @@ fn diag_sc_e0012_a_file_that_is_not_a_bundle_is_not_replayed() {
         ("newer.json", |v| v["stitchcraft_bug_report"] = Value::from(2), "is a bundle of format 2, and this StitchCraft replays format 1."),
         ("embroider.json", |v| v["command"] = Value::from("embroider"), "records `stitch embroider`, which this StitchCraft does not replay."),
         ("singer.json", |v| v["profile"] = Value::from("singer"), "names the profile `singer`, which this StitchCraft does not have."),
-        ("vp3.json", |v| v["format"] = Value::from("vp3"), "names the format `vp3`, which this StitchCraft does not write."),
+        ("xxx.json", |v| v["format"] = Value::from("xxx"), "names the format `xxx`, which this StitchCraft does not write."),
         (
             "twice.json",
             |v| v["design"]["svg_hex"] = Value::from("00"),
@@ -547,6 +549,7 @@ fn req_cli_013_a_picture_is_bundled_as_the_document_vectorcraft_traces() {
     assert!(!picture.with_extension("bug-report.json").exists());
     // A panic before a picture is traced leaves no design to bundle, so it is reported without one.
     let plan = PlanArgs {
+        sizes: Vec::new(),
         design: picture,
         output: dir.join("badge.pes"),
         profile: None,
@@ -556,6 +559,7 @@ fn req_cli_013_a_picture_is_bundled_as_the_document_vectorcraft_traces() {
         reading: ReadingArgs::default(),
         turn: None,
         thread: Vec::new(),
+        patch: None,
         tracing: TracingArgs::default(),
         subject: crate::cli::SubjectArgs::default(),
     };
@@ -594,6 +598,21 @@ fn req_cli_068_a_bundle_records_the_threads_picked_and_replays_them() {
     let bundle = dir.join("strokes.bug-report.json");
     write(&bundle, &super::bundle(&run, borrowed(&guarded_sew(&run, Phase::Plan)))).unwrap();
     assert!(json(&bundle)["rules"][0][1].as_str().unwrap().ends_with(" Prussian Blue"));
+    assert!(replayed(&bundle).stdout.ends_with("\nreproduced\n"), "{}", replayed(&bundle).stdout);
+    let without = changed(&bundle, "other.json", |v| drop(v["rules"].as_array_mut().unwrap().remove(0)));
+    assert!(!replayed(&without).stdout.ends_with("\nreproduced\n"));
+}
+
+#[test]
+fn req_cli_074_a_bundle_records_a_patch_and_replays_it() {
+    let dir = TempDir::new("bug-report-patch");
+    let design = strokes();
+    let asked = crate::patch::asked("rectangle,fabric,gap=2.5,thread=Prussian Blue").unwrap();
+    let rules = [asked.rule(REFERENCE.palette.palette()).unwrap()];
+    let run = Run { rules: &rules, ..pes(Path::new("strokes.svg"), "strokes", &design) };
+    let bundle = dir.join("strokes.bug-report.json");
+    write(&bundle, &super::bundle(&run, borrowed(&guarded_sew(&run, Phase::Plan)))).unwrap();
+    assert_eq!(json(&bundle)["rules"], serde_json::json!([["--patch", "rectangle,width=4,gap=2.5,fabric;#0e1f7c Prussian Blue"]]));
     assert!(replayed(&bundle).stdout.ends_with("\nreproduced\n"), "{}", replayed(&bundle).stdout);
     let without = changed(&bundle, "other.json", |v| drop(v["rules"].as_array_mut().unwrap().remove(0)));
     assert!(!replayed(&without).stdout.ends_with("\nreproduced\n"));

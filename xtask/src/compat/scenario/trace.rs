@@ -58,9 +58,12 @@ fn data(name: &str) -> Result<Value, String> {
 /// The photo a scenario traces: the owner's dog, cut out of its background.
 const PHOTO: &str = "dog-on-turf-cutout.png";
 
+/// The design a person bought in a scenario, in each format it may come in: the conformance patch, whose stitches include its knots.
+const BOUGHT: [(&str, &str); 2] = [("bought.pes", "conformance/golden/plans/patch.pes"), ("bought.dst", "conformance/golden/plans/patch.dst")];
+
 /// The file StitchCraft makes of `name`, or why it makes none: `palette`, the reference machine's threads as
 /// `stitch palette` writes them, `badge.png`, the badge drawn flat, and `dog-on-turf-cutout.png`, the photo
-/// of that name among the repository's fixtures (`docs/fixtures/README.md`).
+/// of that name among the repository's fixtures (`docs/fixtures/README.md`), and the machine files of [`BOUGHT`].
 pub(super) fn made(name: &str) -> Result<Vec<u8>, String> {
     match name {
         "palette" => Ok(palette::gpl(REFERENCE).into_bytes()),
@@ -72,7 +75,12 @@ pub(super) fn made(name: &str) -> Result<Vec<u8>, String> {
             let path = crate::util::root().join("docs/fixtures").join(PHOTO);
             std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))
         }
-        other => Err(format!("StitchCraft makes no data called `{other}`: it makes `palette`, `badge.png` and `{PHOTO}`")),
+        other => match BOUGHT.iter().find(|(name, _)| *name == other) {
+            Some((_, path)) => crate::util::read_bytes(&crate::util::root().join(path)),
+            None => {
+                Err(format!("StitchCraft makes no data called `{other}`: it makes `palette`, `badge.png`, `{PHOTO}` and the machine files `bought`"))
+            }
+        },
     }
 }
 

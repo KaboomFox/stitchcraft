@@ -187,7 +187,7 @@ as well as the code:
    for the versions of `stitch` that fetch from it.
 6. **Correcting a cut-out.** `--subject-box X0,Y0,X1,Y1` gives the box instead of U²-Net-p.
    `--subject-point X,Y` marks a point of the subject and `--not-subject X,Y` a point that isn't, as often
-   as needed. Each is in the picture's pixels, as its file stores them. Points go to the decoder with the
+   as needed. Each is in the picture's pixels, as it is seen upright. Points go to the decoder with the
    box, U²-Net-p's when the user gives none. Without `--subject`, each of these options is a usage error.
 7. **Determinism and replay.** The models run in `stitch`, never in a library crate, and their results may
    differ in their last bits from one processor to another. So a plan is reproducible from the traced

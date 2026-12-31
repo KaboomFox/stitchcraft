@@ -7,6 +7,9 @@ shapes. You need VectorCraft's command line ([install](../install.md#vectorcraft
 stitch plan photo.jpg --style photo --size 90 -o photo.pes --preview photo-sewn.png
 ```
 
+A photo from an iPhone is a HEIC file, and `stitch` takes it as it comes. Your Mac opens it, and so does a Windows computer that has Microsoft's HEIC
+extensions. If `SC-E0828` says that yours can't, mail the photo to yourself from the phone, which sends a JPEG file.
+
 `--style photo` sews the whole picture, its background too
 ([styles](../stitches/automatic.md#a-photo-traced-in-layers)). Without it `stitch`
 [tells by the pixels](#without-the-photo-style) whether the picture is a photo, and gives a photo the same style. Below on the left is a photo. On the right it

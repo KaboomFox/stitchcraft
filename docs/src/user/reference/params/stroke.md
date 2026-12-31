@@ -22,3 +22,13 @@ column's rails and rungs.
 - **Accepts:** one of `running_stitch` (Running stitch), `ripple_stitch` (Ripple stitch), `zigzag_stitch` (Zigzag stitch), `manual_stitch` (Manual stitch)
 - **Default:** `running_stitch`
 - **Ink/Stitch:** same key, meaning and default
+
+### `keep_stitches`
+
+**Keep every stitch.** Sew every stitch as it is drawn, however short, with no other added or left out. For a design that comes from a machine
+file, whose shortest stitches are the knots that hold its thread. Bean stitch and the longest stitch then change nothing.
+
+- **Accepts:** true or false, in any case, or yes, y, t or 1 for true and no, n, f, 0 or off for false
+- **Default:** `false`
+- **Applies to:** Manual stitch
+- **Ink/Stitch:** none; this is StitchCraft's own

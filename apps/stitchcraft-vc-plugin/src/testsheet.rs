@@ -51,7 +51,7 @@ use stitchcraft_engine::testsheets::{SHEETS, TestSheet};
 use stitchcraft_params::{ParamSet, ParamSpec, StitchType, find_for};
 use stitchcraft_plan::Rgb;
 use stitchcraft_vectorcraft::filter::{self, Given, Json, Out, Record, gradient, solid, stroke};
-use stitchcraft_vectorcraft::{effect_error, param_text};
+use stitchcraft_vectorcraft::{effect_error, left_off, param_text};
 
 use crate::Module;
 use crate::dialog::own;
@@ -219,9 +219,12 @@ fn object(sheet: &TestSheet, element: &Element, design: &Design, made: &mut Made
 /// declares, `schemas`; or which one a record can't hold. VectorCraft drops a setting the manifest doesn't
 /// declare, refuses a value of another kind and clamps a number into its row's range, so each must be one
 /// the row takes, and read back as the setting it was. A family's `satin_column` is left out: the effect
-/// sets it ([`SATIN_COLUMN`]).
+/// sets it ([`SATIN_COLUMN`]). A toggle that a new effect starts with on, and that `params` don't set, is off ([`left_off`]).
 pub(crate) fn record_params(effect: Module, params: &ParamSet, schemas: &[(&'static str, Schema)]) -> Result<Map<String, Value>, String> {
     let mut record = Map::new();
+    if let Module::Family(family) = effect {
+        record.extend(left_off(family, params).map(|key| (key.to_string(), Value::Bool(false))));
+    }
     for (key, text) in params.iter().filter(|(key, _)| *key != SATIN_COLUMN) {
         let held = |why: &str| format!("its setting `{key} = {text}` {why} its {} effect's record", effect.name());
         let schema = schemas.iter().find(|(declared, _)| *declared == key).map(|(_, schema)| schema).ok_or_else(|| held("is no setting of"))?;

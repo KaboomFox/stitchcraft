@@ -17,17 +17,17 @@ the extension for an agent are each packed by a workflow. None of them is public
   covers the fabric under the shapes and limits how thick the thread lies. Letters and narrow parts sew as rows of fill.
 - Lettering sews text in embroidery fonts of Ink/Stitch's format, and in TrueType and OpenType font files.
 - In VectorCraft, plug-ins preview the stitches and export the machine file. The browser demo has them too.
-- `stitch` also inspects, draws and converts PES, PEC, DST and JEF files that other programs wrote.
+- `stitch` also inspects, draws and converts PES, PEC, DST, JEF, EXP and VP3 files that other programs wrote.
 - Through `stitch mcp` an agent plans a design and looks at each object. It changes objects in VectorCraft and compares the
   design with the one before.
-- A simple app for macOS and Windows sews a picture, a drawing or a name. A person can change its size and its threads.
+- A simple app for macOS and Windows sews a picture, a drawing, a name or a design a person bought, and puts a name with each. A person can change its size and its threads.
 - 41 machines of 6 makers have a profile. The Brother PE800 alone has sewn StitchCraft's files.
 
 **What is being worked on**
 
 - How well automatic digitizing sews, now for drawings with grain and for small words (M13). The angle of a fill's rows is
   being tried too.
-- A picture and a name in one design in the simple app (M16.6). A design a person bought comes after it (M16.7).
+- Appliqué and patch borders in one step (M17.9).
 
 **What comes next**
 
@@ -37,7 +37,7 @@ the extension for an agent are each packed by a workflow. None of them is public
 
 **What isn't there yet**
 
-- Machine files other than PES, DST and JEF. EXP, VP3, XXX and U01 are planned (M11).
+- Machine files other than PES, DST, JEF, EXP and VP3. XXX and U01 are planned (M11).
 - A machine of your own. You pick one of the 41, and can't describe another.
 - The thread lists of the brands. Threads are matched to the lists in Brother's and Janome's machines.
 - JEF files for a hoop larger than 200 × 200 mm.
@@ -65,9 +65,9 @@ The order is the order of work. MC is a machine checkpoint, a set of test sheets
 | M10 | Cross stitch, tartan, guided and gradient fills, ripples, routing tools, underlays first | 🟡 | Every step | MC-12's report | MC-12, ready to sew |
 | M14 | Lettering in embroidery fonts, and text in pictures | 🟡 | Text in a line, along a path, in VectorCraft and in place of traced letters | Text in pictures found without a marker (M14.6), bold letters under 12.5 mm (M14.9), the sheet TS-14 | MC-9 |
 | M15 | Lettering from TrueType and OpenType fonts | 🟡 | Text in a font file, sample sheets, small letters as rows, moves routed inside a letter | Dots, script fonts, text on a path, the heights a font sews at, use in VectorCraft (M15.5, M15.9 to M15.14) | MC-10 |
-| M16 | A simple app for people who don't get on well with computers | 🟡 | The app with pictures, names, sizes, other threads and 41 machines, and an installer for macOS and one for Windows | A picture and a name together, bought designs, the fabric, a page to print (M16.6 to M16.17). Certificates for the installers, 3 people trying the app | none |
-| M17 | By hand and by agent in VectorCraft, next to what other programs offer | 🟡 | The plug-ins packed for download, not public yet; one server for an agent, which sees a design object by object and compares it with an earlier one; 11 fonts in a list; the machine's threads as swatches | Letters on the canvas, bought designs, satin tools, appliqué, a hoop of any size (M17.5 to M17.12) | none |
-| M11 | EXP, JEF, VP3, XXX and U01 files, thread catalogues | 🟡 | JEF for hoops up to 200 × 200 mm | A sew-out on a Janome, the other formats, the thread catalogues | none |
+| M16 | A simple app for people who don't get on well with computers | 🟡 | The app with pictures, names, both together, sizes, other threads and 41 machines, and an installer for macOS and one for Windows | The fabric, a page to print, the newer-version notice (M16.10 to M16.18). Certificates for the installers, 3 people trying the app | none |
+| M17 | By hand and by agent in VectorCraft, next to what other programs offer | 🟡 | The plug-ins packed for download, not public yet; one server for an agent, which sees a design object by object and compares it with an earlier one; 11 fonts in a list; the machine's threads as swatches; a design a person bought, opened with every stitch; a satin that starts with the underlay of its width | Letters on the canvas, satin tools, appliqué, a hoop of any size (M17.5 to M17.12) | none |
+| M11 | EXP, JEF, VP3, XXX and U01 files, thread catalogues | 🟡 | JEF for hoops up to 200 × 200 mm, EXP and VP3 | A sew-out on a Janome, the other formats, the thread catalogues | none |
 | M12 | Release 1.0: performance, docs audit, translations, packages | ⚪ | Nothing yet | All of it | MC-7 |
 | M9 | Plug-in features proposed to VectorCraft | ⚪ | Nothing yet | Comes last, after 1.0 | none |
 

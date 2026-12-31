@@ -9,8 +9,8 @@
 //! `stitch inspect` shows what is in the file, not a cleaned-up version of it.
 
 use stitchcraft_core::units::MACHINE_LIMIT;
-use stitchcraft_core::{Budget, Point};
-use stitchcraft_plan::{PaletteId, PlanBuilder, Provenance, Role, StitchPlan, Thread};
+use stitchcraft_core::{Budget, Code, Diagnostic, Point};
+use stitchcraft_plan::{PaletteId, PlanBuilder, Provenance, Rgb, Role, StitchPlan, Thread};
 
 use crate::error::DecodeError;
 use crate::quantize::{Delta, Units};
@@ -21,11 +21,12 @@ pub const MAX_RECORDS: usize = Budget::DEFAULT.max_stitches as usize;
 /// A machine file, read.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Decoded {
-    /// The format and version, as people say it: `PES (#PES0001)`, `PEC`, `DST`.
+    /// The format and version, as people say it: `PES (#PES0001)`, `PEC`, `DST`, `EXP`.
     pub format: String,
-    /// The palette the file's thread colours are indices into; `None` when the format stores no colours
-    /// (DST), so the plan's threads are placeholders.
+    /// The palette the file's thread colours are indices into; `None` when the format has none.
     pub palette: Option<PaletteId>,
+    /// Whether the file says its threads' colours. DST and EXP don't, and the plan's threads are placeholders.
+    pub colors: bool,
     /// The design name stored in the file.
     pub name: String,
     /// The stitches, one plan entry per record.
@@ -33,6 +34,15 @@ pub struct Decoded {
     /// Things in the file that are unusual but readable (an unknown thread index, a bad thumbnail
     /// offset), in the order they were found.
     pub warnings: Vec<String>,
+}
+
+impl Decoded {
+    /// `SC-W0604` when the format stores no thread colours, so that the plan's are made up.
+    pub fn unknown_colors(&self) -> Option<Diagnostic> {
+        (!self.colors).then(|| {
+            Diagnostic::new(Code::ThreadColorsUnknown, format!("{} stores no thread colours, so the colours shown are made up.", self.format))
+        })
+    }
 }
 
 /// Builds a plan from machine events, enforcing the limits every reader needs.
@@ -118,4 +128,49 @@ impl Recorder {
 /// The design name in a 16-byte label field: printable ASCII, trailing spaces removed.
 pub(crate) fn label_text(field: &[u8]) -> String {
     field.iter().map(|&b| if (0x20..0x7F).contains(&b) { char::from(b) } else { '?' }).collect::<String>().trim_end().to_string()
+}
+
+/// The colours the blocks are shown in, one after the other: plain ones that are easy to tell apart on a light and on a dark page.
+const SHOWN: [Rgb; 8] = [
+    Rgb::new(200, 40, 40),
+    Rgb::new(30, 80, 160),
+    Rgb::new(235, 180, 40),
+    Rgb::new(40, 130, 70),
+    Rgb::new(130, 70, 150),
+    Rgb::new(230, 120, 40),
+    Rgb::new(60, 170, 180),
+    Rgb::new(120, 80, 50),
+];
+
+/// The placeholder thread of block `n`, counted from 1 (DST and EXP store no colours).
+pub(crate) fn placeholder(n: usize) -> Thread {
+    let shown = SHOWN.get(n.saturating_sub(1) % SHOWN.len()).copied().unwrap_or(Rgb::new(0, 0, 0));
+    Thread::named(shown, format!("thread {n}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_file_without_thread_colours_says_that_they_are_made_up() {
+        let read = |colors: bool| Decoded {
+            format: "EXP".to_string(),
+            palette: None,
+            colors,
+            name: String::new(),
+            plan: StitchPlan::default(),
+            warnings: Vec::new(),
+        };
+        assert_eq!(read(false).unknown_colors().map(|said| said.code), Some(Code::ThreadColorsUnknown));
+        assert_eq!(read(true).unknown_colors(), None);
+    }
+
+    #[test]
+    fn req_fmt_018_neighbouring_threads_are_shown_in_colours_that_differ() {
+        let shown: Vec<Thread> = (1..=20).map(placeholder).collect();
+        assert!(shown.windows(8).all(|next| (1..8).all(|i| next[i..].iter().all(|thread| thread.color != next[i - 1].color))), "{shown:?}");
+        assert!(shown.iter().all(|thread| thread.color != Rgb::new(0, 0, 0) && thread.color != Rgb::new(255, 255, 255)));
+        assert_eq!((shown[8].color, shown[8].name.as_deref()), (shown[0].color, Some("thread 9")));
+    }
 }

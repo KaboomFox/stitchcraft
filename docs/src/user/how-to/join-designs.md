@@ -46,5 +46,5 @@ the second.
 A name sewn over a filled picture lies on the picture's thread. Where that comes out too thick, `SC-W0913` says so. Look for a spot without
 stitches, or choose light lettering.
 
-An agent has the same command as the tool `join` of [`stitch mcp`](use-stitch-from-a-program.md). In VectorCraft you put a picture and a
+The simple app does this with **Add a name**. An agent has the same command as the tool `join` of [`stitch mcp`](use-stitch-from-a-program.md). In VectorCraft you put a picture and a
 [text](letter-in-vectorcraft.md) in one document, and it exports as one file.

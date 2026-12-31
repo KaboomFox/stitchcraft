@@ -38,6 +38,8 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-W0213`](#sc-w0213) | Warning | Parts of a satin column drawn as one path left out |
 | [`SC-E0214`](#sc-e0214) | Error | Satin column drawn as one path could not be made into rails |
 | [`SC-W0219`](#sc-w0219) | Warning | Sharp corners of a satin line not mitred |
+| [`SC-W0220`](#sc-w0220) | Warning | Appliqué's border is no closed line; sewn without its lines |
+| [`SC-I0221`](#sc-i0221) | Info | Appliqué: what to do at its 2 stops |
 | [`SC-W0215`](#sc-w0215) | Warning | Satin column too small for the shortest stitch; left out |
 | [`SC-E0216`](#sc-e0216) | Error | Satin column has no section to sew |
 | [`SC-W0217`](#sc-w0217) | Warning | Satin column is clipped; sewn whole |
@@ -104,6 +106,8 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-I0818`](#sc-i0818) | Info | Ink/Stitch file from an older version, read as Ink/Stitch updates it |
 | [`SC-E0819`](#sc-e0819) | Error | More than one origin or stop position |
 | [`SC-E0820`](#sc-e0820) | Error | VectorCraft selection not routed |
+| [`SC-E0827`](#sc-e0827) | Error | VectorCraft patch border not drawn |
+| [`SC-E0828`](#sc-e0828) | Error | HEIC photo not opened on this computer |
 | [`SC-E0821`](#sc-e0821) | Error | VectorCraft tartan's sett not set |
 | [`SC-E0824`](#sc-e0824) | Error | Hoop of another machine |
 | [`SC-W0804`](#sc-w0804) | Warning | Element geometry invalid or out of range |
@@ -115,7 +119,8 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-I0810`](#sc-i0810) | Info | VectorCraft live effect leaves the object as it is |
 | [`SC-I0811`](#sc-i0811) | Info | VectorCraft object left out, as its name asks |
 | [`SC-I0823`](#sc-i0823) | Info | VectorCraft trace's seam fills left out |
-| [`SC-I0825`](#sc-i0825) | Info | Threads of a DST file, in their order |
+| [`SC-I0825`](#sc-i0825) | Info | Threads of a file without colours, in their order |
+| [`SC-I0826`](#sc-i0826) | Info | Needle holes without thread left out |
 | [`SC-W0812`](#sc-w0812) | Warning | VectorCraft design setting ignored |
 | [`SC-E0813`](#sc-e0813) | Error | VectorCraft too old for the filter |
 | [`SC-E0814`](#sc-e0814) | Error | VectorCraft line not made into a satin column |
@@ -521,6 +526,28 @@ on itself, or it turns too tightly beside the corner for its width. Its corners 
 setting off, the stitches turning round each in a fan, or a column to each side of it.
 
 The message says why. Draw the line narrower, or its short sides longer, or leave it as it is.
+
+## SC-W0220
+
+**Warning** — Appliqué's border is no closed line; sewn without its lines
+
+`applique` is on for a satin column that isn't one closed line, or that is too small for a line inside it. An appliqué's border runs round its
+piece of fabric, so an open column has no such piece, and of a column drawn as 2 rails StitchCraft doesn't tell on which side it
+lies. The column was sewn as if `applique` were off: no line shows where the fabric goes, and the machine doesn't stop for it.
+
+Draw the edge of the fabric as one closed line with a stroke as wide as the border, 3 to 5 mm, and give it StitchCraft Satin with Appliqué on.
+
+## SC-I0221
+
+**Info** — Appliqué: what to do at its 2 stops
+
+A satin column with `applique` on sews in 3 steps, and the machine stops twice between them. First it sews a line on the cloth in the hoop. Lay
+the fabric over that line, larger than it on every side, and start the machine again. It sews the line once more, through the fabric.
+Cut the fabric close outside the line without taking the hoop off, and start the machine again. The column covers the line and the
+cut edge.
+
+The thread stays on at both stops. Nothing needs to change in the design. `applique_inset_mm` says how far inside the column's middle
+the lines lie.
 
 ## SC-W0215
 
@@ -1141,24 +1168,21 @@ Check the design's size and remove stray objects.
 
 **Error** — Machine file could not be read
 
-The machine file could not be read: it is not in the format its name or first bytes suggest, it
-ends early, or a record in it makes no sense. StitchCraft reads every file as if it could be
-damaged or hostile, so a bad file is reported, never half-read in silence.
+The machine file could not be read: it is not in the format its name or first bytes suggest, it ends early, or a record in it makes no
+sense. StitchCraft reads every file as if it could be damaged or hostile, so a bad file is reported, never half-read in silence.
 
-The message says where reading stopped. If the machine sews the file, it may be a format variant
-StitchCraft does not know yet: please report it with the file.
+The message says where reading stopped. If the machine sews the file, it may be a format variant StitchCraft does not know yet: please
+report it with the file.
 
 ## SC-W0604
 
 **Warning** — Thread colours unknown
 
-The file stores no thread colours (DST files never do: they only say where the machine pauses for
-the next thread), so every thread has a black placeholder colour in previews. A PES file converted
-from this one names each thread by the Brother colour nearest black that is still free (Black, Dark
-Gray, Dark Brown and so on), which says nothing of the threads the design needs.
+The file stores no thread colours (DST and EXP files never do: they only say where the machine pauses for the next thread), so StitchCraft shows
+each thread in a colour made up for it, red first and then blue. A PES file converted from this one names each thread by the Brother
+colour nearest that. The colours say which stitches sew in one thread, and nothing of the threads the design needs.
 
-The stitches are not affected. Load the threads the design needs, in the order the design's
-author gives; StitchCraft cannot know them.
+The stitches are not affected. Load the threads the design needs, in the order the design's author gives; StitchCraft cannot know them.
 
 ## SC-I0605
 
@@ -1360,20 +1384,37 @@ The message says which. Select the satin columns or the running stitches to rout
 StitchCraft's Satin or Stroke effect on the paths themselves rather than on their group. Keep one start
 marker and one end marker in the selection.
 
+## SC-E0827
+
+**Error** — VectorCraft patch border not drawn
+
+StitchCraft Patch Border, a filter in VectorCraft, draws a satin border round the selected shapes. It drew nothing: no shape was selected
+that it can go round. VectorCraft gives a filter the selected paths, and no text and no picture.
+
+Select the shapes that make the patch. Make text into paths with Type › Create Outlines and a picture with Image Trace first.
+
+## SC-E0828
+
+**Error** — HEIC photo not opened on this computer
+
+An iPhone saves its photos as HEIC files. `stitch plan`, `stitch expand` and `stitch cutout` have the computer open one: macOS can, and Windows can
+where its HEIC extensions are installed. This computer couldn't. Nothing was written but the report.
+
+The message ends with why. Mail the photo to yourself from the phone, which sends a JPEG file. For the photos to come, choose Settings, Camera,
+Formats, Most Compatible on the phone.
+
 ## SC-E0821
 
 **Error** — VectorCraft tartan's sett not set
 
-StitchCraft Tartan, a filter in VectorCraft, sets the sett of the selected paths' tartan fills from a
-code: a palette code, a threadcount of colour letters, or the threadcount the Scottish Register of
-Tartans' search gives. A path takes the sett when its own first StitchCraft effect is the fill effect,
-or when it has none, and the filter then gives it the fill effect. It changed nothing: nothing was
-selected, no selected path takes a sett, or the code can't be read, names letters the register uses
-for no colour, which the fill would leave unsewn, gives no stripe, or makes a setting longer than the
-fill's Sett holds.
+StitchCraft Tartan, a filter in VectorCraft, sets the sett of the selected paths' tartan fills from a code: a palette code, a
+threadcount of colour letters, or the threadcount the Scottish Register of Tartans' search gives. A path takes the sett when its own
+first StitchCraft effect is the fill effect, or when it has none, and the filter then gives it the fill effect. It changed nothing:
+nothing was selected, no selected path takes a sett, or the code can't be read, names letters the register uses for no colour, which the
+fill would leave unsewn, gives no stripe, or makes a setting longer than the fill's Sett holds.
 
-The message says which. Select the paths to sew as a tartan, and write each stripe as a colour in
-brackets and its width, or as the register's colour letters and a count of threads.
+The message says which. Select the paths to sew as a tartan, and write each stripe as a colour in brackets and its width, or as the
+register's colour letters and a count of threads.
 
 ## SC-E0824
 
@@ -1521,36 +1562,44 @@ The message names what was left out. To stitch it, rename it in VectorCraft's La
 
 **Info** — VectorCraft trace's seam fills left out
 
-A picture traced in VectorCraft by Image Trace's Abutting method, with fills, holds a clip group named
-`Seam Fills` under its shapes, from the VectorCraft that follows 0.24.1. Its strokes run along the
-edges the shapes share, in the colour of the lower shape, and cover the light hairline a screen shows
-there. Stitches are not anti-aliased, so the group is left out with everything in it.
-Sewn, each stroke would be a running stitch along every edge, and the picture's background, which
-automatic digitizing leaves out (`SC-W0906`), would no longer be its lowest shape.
+A picture traced in VectorCraft by Image Trace's Abutting method, with fills, holds a clip group named `Seam Fills` under its shapes,
+from the VectorCraft that follows 0.24.1. Its strokes run along the edges the shapes share, in the colour of the lower shape, and cover
+the light hairline a screen shows there. Stitches are not anti-aliased, so the group is left out with everything in it. Sewn, each
+stroke would be a running stitch along every edge, and the picture's background, which automatic digitizing leaves out (`SC-W0906`),
+would no longer be its lowest shape.
 
 The message names the group. To sew its strokes, rename it in VectorCraft's Layers panel.
 
 ## SC-I0825
 
-**Info** — Threads of a DST file, in their order
+**Info** — Threads of a file without colours, in their order
 
-A DST file doesn't store thread colours, and the machine stops for each thread. The DST exporter in VectorCraft names the
-threads in that order. The design is as it was, and `stitch export` lists them with every file it writes.
+DST and EXP files don't store thread colours. The machine stops for each thread, and shows colours of its own or none. The exporter in
+VectorCraft names the threads in the order the machine stops for them. The design is as it was, and `stitch export` lists them with
+every file it writes.
 
 Put them on in that order. "The same again" is a stop in one thread: leave it on, and start the machine again.
+
+## SC-I0826
+
+**Info** — Needle holes without thread left out
+
+A machine file opened in VectorCraft has a needle hole alone between 2 jumps, where the needle goes down once and lays no thread.
+VectorCraft draws no line of one point, so the hole is left out.
+
+The message counts them. Nothing is missing from what the design sews.
 
 ## SC-W0812
 
 **Warning** — VectorCraft design setting ignored
 
-A design setting that StitchCraft's Design Settings filter keeps with a VectorCraft document does not
-read: a length that is not a number of 0 or more, or a machine this StitchCraft doesn't have, as a
-document from a newer one may name. The setting keeps its default, and the design is planned for
-the machine `--profile` or the export names, or else for the reference machine, the Brother PE800's
-5 × 7 in hoop.
+A design setting that StitchCraft's Design Settings filter keeps with a VectorCraft document does not read: a length that is not a
+number of 0 or more, or a machine this StitchCraft doesn't have, as a document from a newer one may name. The setting keeps its default,
+and the design is planned for the machine `--profile` or the export names, or else for the reference machine, the Brother PE800's 5 × 7
+in hoop.
 
-The message names the setting and what it holds. To set it again, choose Object › Plug-ins ›
-StitchCraft Design Settings in VectorCraft, which keeps every setting anew.
+The message names the setting and what it holds. To set it again, choose Object › Plug-ins › StitchCraft Design Settings in VectorCraft,
+which keeps every setting anew.
 
 ## SC-E0813
 

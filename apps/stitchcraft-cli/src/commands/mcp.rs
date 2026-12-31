@@ -62,7 +62,7 @@ const INVALID_PARAMS: i64 = -32602;
 /// What an agent is told of the server when it connects.
 const INSTRUCTIONS: &str = "StitchCraft plans machine embroidery. Plan a design with the plan tool: its answer has the machine file's size, \
      stitches and threads, everything said about the design, and a picture of how it sews. Look at the picture before you say the \
-     design is good. To put a problem right, the objects tool shows which object it is of, and draws an object or an area close up. The folders tool lists the files there are and where you may write. The describe tool lists the embroidery parameters and the machines, and explain says what a diagnostic code means. \
+     design is good. To put a problem right, the objects tool shows which object it is of, and draws an object or an area close up. To let the person watch a design sew stitch by stitch, give the preview tool an output that ends in .html, and tell them to open that page in a browser. It also prints the design at its real size, to lay on the cloth. The folders tool lists the files there are and where you may write. The describe tool lists the embroidery parameters and the machines, and explain says what a diagnostic code means. \
      Give paths in full.";
 
 /// What it is told of machines, before the name of the one a plan is for when none is given (REQ-CLI-052).
@@ -273,13 +273,14 @@ fn called(tool: &Tool, arguments: &Value, reach: &Reach) -> Value {
         Err(Refused(why)) => return refused(&why),
     };
     let outcome = super::bug_report::guarded(&call.command, || super::run(&call.command));
+    let report: Option<Value> = call.report().and_then(|bytes| serde_json::from_slice(&bytes).ok());
     if outcome.status == Status::Done {
         reach.keep(&call.written);
+        reach.keep(&named_files(report.as_ref()));
     }
     // The line that names the report is of a file that goes with the call.
     let printed = outcome.stdout.split_inclusive('\n').filter(|line| !line.starts_with("  report    ")).collect::<String>();
     let mut content = vec![text(&(printed + &outcome.stderr))];
-    let report: Option<Value> = call.report().and_then(|bytes| serde_json::from_slice(&bytes).ok());
     if outcome.status == Status::Done
         && let Some(png) = call.picture.as_deref().and_then(|file| drawn(file, report.as_ref()))
     {
@@ -290,6 +291,12 @@ fn called(tool: &Tool, arguments: &Value, reach: &Reach) -> Value {
         result["structuredContent"] = report;
     }
     result
+}
+
+/// The files that a command which writes one for each name or size says in its `report` that it wrote.
+fn named_files(report: Option<&Value>) -> Vec<PathBuf> {
+    let listed = ["names", "sizes"].iter().filter_map(|key| report?[*key].as_array());
+    listed.flatten().filter_map(|name| name["file"]["path"].as_str()).map(PathBuf::from).collect()
 }
 
 /// The picture of `file`: the PNG itself, or how a machine file sews on the machine its `report` names.

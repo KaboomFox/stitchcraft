@@ -153,6 +153,7 @@ fn req_cli_015_marks_that_dont_fit_the_picture_and_a_picture_that_doesnt_read_ar
 
 fn plan_args(dir: &TempDir, subject: SubjectArgs) -> PlanArgs {
     PlanArgs {
+        sizes: Vec::new(),
         design: dir.join("picture.png"),
         output: dir.join("picture.pes"),
         profile: None,
@@ -162,6 +163,7 @@ fn plan_args(dir: &TempDir, subject: SubjectArgs) -> PlanArgs {
         reading: ReadingArgs::default(),
         turn: None,
         thread: Vec::new(),
+        patch: None,
         // No VectorCraft here: tracing the cut-out fails, after it is made.
         tracing: TracingArgs { vectorcraft_cli: Some(dir.join("no-vectorcraft-cli")), ..TracingArgs::default() },
         subject,
@@ -212,7 +214,7 @@ fn req_cli_015_the_cut_outs_options_are_for_a_picture_and_take_subject() {
     let not_picture =
         PlanArgs { design: svg, tracing: TracingArgs::default(), ..plan_args(&dir, SubjectArgs { subject: true, ..SubjectArgs::default() }) };
     let out = plan::run_with(&not_picture, &stand_ins);
-    assert_eq!((out.status, out.stderr.as_str()), (Status::Usage, "stitch: --subject and its options are for a picture, a PNG or JPEG file\n"));
+    assert_eq!((out.status, out.stderr.as_str()), (Status::Usage, "stitch: --subject and its options are for a picture, a PNG, JPEG or HEIC file\n"));
     let marks_alone = [
         SubjectArgs { marks: subject_point(), ..SubjectArgs::default() },
         SubjectArgs {

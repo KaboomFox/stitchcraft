@@ -4,7 +4,7 @@
 //! check. Generators are pure, deterministic and budgeted; the engine never sees a host document or a file.
 //!
 //! [`plan`] is the entry point every host calls. It holds the engine's input model ([`design`]); the
-//! pipeline stages: [`auto`], which chooses the stitches of the shapes without settings, [`normalize`],
+//! pipeline stages: `applique`, which makes a border that holds a piece of fabric into the lines that place it and the border, [`auto`], which chooses the stitches of the shapes without settings, [`normalize`],
 //! [`generate`], which sends each element to its generator in
 //! [`generators`], [`assemble`], with the [`locks`] it sews, and [`finalize`], which fits the plan to the
 //! machine and checks it, and `check`, which checks the plan that is returned once nothing takes stitches out
@@ -26,6 +26,7 @@ macro_rules! reach {
     };
 }
 
+mod applique;
 pub mod assemble;
 pub mod auto;
 mod check;
@@ -40,6 +41,7 @@ mod loose;
 mod moves;
 pub mod names;
 pub mod normalize;
+pub mod patch;
 mod pipeline;
 pub mod registry;
 pub mod route;

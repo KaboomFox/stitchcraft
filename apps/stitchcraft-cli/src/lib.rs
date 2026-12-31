@@ -21,6 +21,8 @@ pub mod guide;
 pub mod join;
 pub mod keep;
 pub mod param_schema;
+pub mod patch;
+pub mod phone;
 pub mod photo;
 pub mod resize;
 pub mod rethread;

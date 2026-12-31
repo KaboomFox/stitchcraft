@@ -16,20 +16,21 @@ stitch: the StitchCraft command-line tool
 Usage: stitch <COMMAND>
 
 Commands:
-  plan        Plan a design, an SVG file or a VectorCraft document, for a machine and write the machine file, with a picture and a report if asked. A picture, a PNG or JPEG file, is traced with VectorCraft's command line first [alias: export]
+  plan        Plan a design, an SVG file or a VectorCraft document, for a machine and write the machine file, with a picture and a report if asked. A picture, a PNG, JPEG or HEIC file, is traced with VectorCraft's command line first [alias: export]
   objects     Show a design object by object: each one's stitches, jumps, thread, settings, place and problems, and whose thread lies on the thickest spot. With --output it draws the stitches as they sew: the whole design, the objects you name alone, or an area close up. It writes no machine file
   expand      Expand an automatic design: write it as the ordinary shapes automatic digitizing makes of it, each with its own StitchCraft effect, to edit one by one. A VectorCraft document keeps its traced shapes, hidden and locked, under a new group of the parts. An SVG file has the parts alone. The expanded design sews as the automatic one did, and no longer changes with the picture or the Auto effect
   lettering   Set a text in an embroidery font, a folder in Ink/Stitch's font format, plan it for a machine and write the machine file, with a picture if asked
   font        Tools for fonts: a font's sample sheets
   testsheet   Write a machine-checkpoint test sheet (docs/src/plan/machine-testing.md)
-  inspect     Read a machine file (PES, PEC, DST or JEF) and describe it: size, stitches, threads, stitch lengths
+  inspect     Read a machine file (PES, PEC, DST, JEF, EXP or VP3) and describe it: size, stitches, threads, stitch lengths
   compare     Compare a design with an earlier one, or 2 machine files: what sews better now, what sews worse, and the problems that are new or gone. With --output it draws both side by side
-  preview     Draw a machine file (PES, PEC, DST or JEF) as a picture of what it will sew (PNG)
-  convert     Write a machine file (PES, PEC, DST or JEF) in another format
-  join        Join 2 machine files (PES, PEC, DST or JEF) into one, such as a picture and a name, or a design you bought and a date. The second lies below the first, on another side of it or where you say. No stitch of either changes
+  preview     Draw a machine file (PES, PEC, DST, JEF, EXP or VP3) as a picture of what it will sew (PNG)
+  convert     Write a machine file (PES, PEC, DST, JEF, EXP or VP3) in another format
+  join        Join 2 machine files (PES, PEC, DST, JEF, EXP or VP3) into one, such as a picture and a name, or a design you bought and a date. The second lies below the first, on another side of it or where you say. No stitch of either changes
+  names       Make one machine file for each name of a list, such as the shirts of a team: the name alone, with a design you have, or as a patch. Each is what `stitch lettering` and `stitch join` make. Nothing is written until every name fits the hoop
   profiles    List the built-in machine profiles
   palette     Write a machine's threads as a GIMP palette (.gpl), which VectorCraft loads as a swatch library, so that Image Trace traces a picture in them
-  cutout      Cut a picture's subject out, a PNG or JPEG file, as `stitch plan --subject` does before VectorCraft traces it, and write the cut-out alone (PNG): to place in VectorCraft instead of the picture
+  cutout      Cut a picture's subject out, a PNG, JPEG or HEIC file, as `stitch plan --subject` does before VectorCraft traces it, and write the cut-out alone (PNG): to place in VectorCraft instead of the picture
   describe    Describe what `stitch` can do, as JSON on standard output, for a program or an agent that drives it: its commands, exit statuses, embroidery parameters, diagnostics and machine profiles
   mcp         Serve these commands to an AI agent as tools, over MCP (the Model Context Protocol) on standard input and output. The agent reads and writes files only in the folders you name
   explain     Explain a diagnostic code, such as SC-W0702
@@ -54,7 +55,7 @@ Exit status:
 ## stitch plan
 
 ```text
-Plan a design, an SVG file or a VectorCraft document, for a machine and write the machine file, with a picture and a report if asked. A picture, a PNG or JPEG file, is traced with VectorCraft's command line first
+Plan a design, an SVG file or a VectorCraft document, for a machine and write the machine file, with a picture and a report if asked. A picture, a PNG, JPEG or HEIC file, is traced with VectorCraft's command line first
 
 Usage: stitch plan [OPTIONS] --output <OUTPUT> <DESIGN>
 
@@ -76,6 +77,8 @@ Options:
           - pes: Brother PES, version 1
           - dst: Tajima DST
           - jef: Janome JEF
+          - exp: Melco EXP, for BERNINA's machines too
+          - vp3: Husqvarna Viking and PFAFF VP3
 
       --preview <PREVIEW>
           Also draw a picture of what the file will sew (PNG)
@@ -113,6 +116,9 @@ Options:
       --thread <FROM=TO>
           Sew another thread in the place of one the design sews: #rrggbb=THREAD, the colour as the thread list gives it, and a thread's name (`stitch palette` lists them) or another #rrggbb. Or N=THREAD, the thread's place in that list. No stitch moves. Given more than once, each changes what the one before left
 
+      --patch <SHAPE>
+          Make the design a patch, with a satin border round it: `outline` follows the design, `circle` and `rectangle` go round it. Its measures may follow, with commas between: width=MM (4), gap=MM between the design and the border (1.5), thread=THREAD (the darkest of the design), and `fabric`, which has the machine first show where the patch's fabric goes and hold it, with a stop after each. `--size` is then the size of the whole patch
+
       --vectorcraft-cli <PROGRAM>
           VectorCraft's command line, which traces a picture; by default `vectorcraft-cli` on the PATH
 
@@ -148,6 +154,9 @@ Options:
 
       --cutout <FILE>
           Also write the cut-out (PNG), with the other files, to see what was kept
+
+      --sizes <MM,MM>
+          Write a file for each of these sizes, given as --size takes one and with commas between: with -o cat.pes, 60,80 writes `cat 60 mm.pes` and `cat 80 mm.pes`. Nothing is written until each of them fits the hoop. --preview then draws all of them
 
   -h, --help
           Print help (see a summary with '-h')
@@ -325,6 +334,8 @@ Options:
           - pes: Brother PES, version 1
           - dst: Tajima DST
           - jef: Janome JEF
+          - exp: Melco EXP, for BERNINA's machines too
+          - vp3: Husqvarna Viking and PFAFF VP3
 
       --preview <PREVIEW>
           Also draw a picture of what the file will sew (PNG)
@@ -462,6 +473,8 @@ Options:
           - pes: Brother PES, version 1
           - dst: Tajima DST
           - jef: Janome JEF
+          - exp: Melco EXP, for BERNINA's machines too
+          - vp3: Husqvarna Viking and PFAFF VP3
 
       --preview <PREVIEW>
           Also draw a picture of each sheet (PNG), numbered as the sheets are
@@ -526,6 +539,8 @@ Options:
           - pes: Brother PES, version 1
           - dst: Tajima DST
           - jef: Janome JEF
+          - exp: Melco EXP, for BERNINA's machines too
+          - vp3: Husqvarna Viking and PFAFF VP3
 
       --report <OUT.json>
           Also write what the command found, and what was said about it, as JSON. When the design or the file has errors, the report says why, and nothing else is written
@@ -537,7 +552,7 @@ Options:
 ## stitch inspect
 
 ```text
-Read a machine file (PES, PEC, DST or JEF) and describe it: size, stitches, threads, stitch lengths
+Read a machine file (PES, PEC, DST, JEF, EXP or VP3) and describe it: size, stitches, threads, stitch lengths
 
 Usage: stitch inspect [OPTIONS] <FILE>
 
@@ -565,7 +580,7 @@ Usage: stitch compare [OPTIONS] <BEFORE> <AFTER>
 
 Arguments:
   <BEFORE>
-          The earlier design, an SVG file or a VectorCraft document (.vectorcraft), or machine file (PES, PEC, DST or JEF)
+          The earlier design, an SVG file or a VectorCraft document (.vectorcraft), or machine file (PES, PEC, DST, JEF, EXP or VP3)
 
   <AFTER>
           The changed one
@@ -611,7 +626,7 @@ Options:
 ## stitch preview
 
 ```text
-Draw a machine file (PES, PEC, DST or JEF) as a picture of what it will sew (PNG)
+Draw a machine file (PES, PEC, DST, JEF, EXP or VP3) as a picture of what it will sew (PNG)
 
 Usage: stitch preview [OPTIONS] --output <OUTPUT> <FILE>
 
@@ -621,7 +636,13 @@ Arguments:
 
 Options:
   -o, --output <OUTPUT>
-          The picture to write (PNG)
+          The picture to write (PNG), or with a name that ends in `.html` a page that plays the design stitch by stitch, in the order it sews, and prints it at its real size with its threads. The page opens in any browser, also without a network. With `.json` it is the threads and steps that the page plays, for a program that draws them itself
+
+      --title <NAME>
+          The name on a page. Without it the page has the name in the file, or the file's own
+
+      --until <N>
+          Draw only the first N stitches: what is on the fabric by then. A page plays the design to its end
 
       --style <STYLE>
           How the picture looks
@@ -651,7 +672,7 @@ Options:
 ## stitch convert
 
 ```text
-Write a machine file (PES, PEC, DST or JEF) in another format
+Write a machine file (PES, PEC, DST, JEF, EXP or VP3) in another format
 
 Usage: stitch convert [OPTIONS] --output <OUTPUT> <FILE>
 
@@ -670,9 +691,20 @@ Options:
           - pes: Brother PES, version 1
           - dst: Tajima DST
           - jef: Janome JEF
+          - exp: Melco EXP, for BERNINA's machines too
+          - vp3: Husqvarna Viking and PFAFF VP3
 
       --thread <FROM=TO>
           Sew another thread in the place of one of the file's: #rrggbb=THREAD, the colour as `stitch inspect` lists it, and a thread's name (`stitch palette` lists them) or another #rrggbb. Or N=THREAD, the thread's place in that list. No stitch moves. Given more than once, each changes what the one before left
+
+      --scale <PERCENT>
+          Sew it so many percent as large, from 90 to 110. The stitches stay the same ones, nearer together or farther apart, so a design that needs more is to be planned again from its drawing
+
+      --turn <DEGREES>
+          Turn it in the hoop: 90 to the right, -90 to the left, 180, or 0 for none
+
+      --patch <SHAPE>
+          Make it a patch, with a satin border round its stitches, as `stitch plan --patch` takes it. The border goes round the design as it is, which gets that much larger
 
   -p, --profile <PROFILE>
           The machine that sews the file (see `stitch profiles`), whose threads --thread names and whose cuts --preview shows; by default the reference machine, which `stitch profiles` lists first
@@ -690,7 +722,7 @@ Options:
 ## stitch join
 
 ```text
-Join 2 machine files (PES, PEC, DST or JEF) into one, such as a picture and a name, or a design you bought and a date. The second lies below the first, on another side of it or where you say. No stitch of either changes
+Join 2 machine files (PES, PEC, DST, JEF, EXP or VP3) into one, such as a picture and a name, or a design you bought and a date. The second lies below the first, on another side of it or where you say. No stitch of either changes
 
 Usage: stitch join [OPTIONS] --output <OUTPUT> <FIRST> <ADDED>
 
@@ -738,15 +770,105 @@ Options:
           - pes: Brother PES, version 1
           - dst: Tajima DST
           - jef: Janome JEF
+          - exp: Melco EXP, for BERNINA's machines too
+          - vp3: Husqvarna Viking and PFAFF VP3
 
       --thread <FROM=TO>
           Sew another thread in the place of one of the files', as `stitch convert --thread` does. N=THREAD counts the threads of the first file and then those of the added one
+
+      --patch <SHAPE>
+          Make it a patch, with a satin border round its stitches, as `stitch plan --patch` takes it. The border goes round the design as it is, which gets that much larger
 
   -p, --profile <PROFILE>
           The machine that sews the file (see `stitch profiles`), whose hoop has to hold it; by default the reference machine, which `stitch profiles` lists first
 
       --preview <PREVIEW>
           Also draw a picture of what the file will sew (PNG)
+
+      --report <OUT.json>
+          Also write what the command found, and what was said about it, as JSON. When the design or the file has errors, the report says why, and nothing else is written
+
+  -h, --help
+          Print help (see a summary with '-h')
+```
+
+## stitch names
+
+```text
+Make one machine file for each name of a list, such as the shirts of a team: the name alone, with a design you have, or as a patch. Each is what `stitch lettering` and `stitch join` make. Nothing is written until every name fits the hoop
+
+Usage: stitch names [OPTIONS] --font <FONT> --folder <DIR> [NAME]...
+
+Arguments:
+  [NAME]...
+          The names. A backslash and n (`\n`) in one ends a line. A name given twice is made once
+
+Options:
+      --list <FILE>
+          A text file with more names, one on each line
+
+      --font <FONT>
+          The font, as `stitch lettering --font` takes it
+
+      --folder <DIR>
+          The folder the files go in, each called what its name is. It is made when there is none
+
+      --height <MM>
+          The capitals' height in millimetres, as `stitch lettering --height` takes it
+
+      --fit
+          Set a name smaller that the hoop doesn't hold, with the design and the border that go with it. The others keep their size, and the report says which are smaller
+
+      --design <FILE>
+          A design that goes with every name: a machine file, as `stitch join` takes its first
+
+      --place <PLACE>
+          The side of the design that the name lies on, as `stitch join --place` takes it
+
+          Possible values:
+          - below: Below it
+          - above: Above it
+          - left:  To the left of it
+          - right: To the right of it
+          - on:    On it, middle on middle
+          
+          [default: below]
+
+      --gap <MM>
+          How far the name lies from the design, in millimetres
+          
+          [default: 5]
+
+      --at <X,Y>
+          Where the name lies, in place of --place and --gap, as `stitch join --at` takes it
+
+      --turn <DEGREES>
+          Turn each design in the hoop, for a machine that doesn't: 90 to the right, -90 to the left, 180, or 0 for none
+
+      --thread <FROM=TO>
+          Sew the names in another thread, as `stitch lettering --thread` takes it: 1=Red sews them in red
+
+      --design-thread <FROM=TO>
+          Sew the design in another thread, as `stitch join --thread` does: N=THREAD, the thread's place in the design's own list
+
+      --patch <SHAPE>
+          Make each a patch, with a satin border, as `stitch plan --patch` takes it
+
+  -p, --profile <PROFILE>
+          The machine that sews them (see `stitch profiles`), whose hoop has to hold each; by default the reference machine, which `stitch profiles` lists first
+
+      --format <FORMAT>
+          The file format; by default the one the machine reads
+
+          Possible values:
+          - pes: Brother PES, version 1
+          - dst: Tajima DST
+          - jef: Janome JEF
+          - exp: Melco EXP, for BERNINA's machines too
+          - vp3: Husqvarna Viking and PFAFF VP3
+
+      --preview <PREVIEW>
+          Also draw one picture of all of them, beside each other (PNG)
 
       --report <OUT.json>
           Also write what the command found, and what was said about it, as JSON. When the design or the file has errors, the report says why, and nothing else is written
@@ -794,13 +916,13 @@ Options:
 ## stitch cutout
 
 ```text
-Cut a picture's subject out, a PNG or JPEG file, as `stitch plan --subject` does before VectorCraft traces it, and write the cut-out alone (PNG): to place in VectorCraft instead of the picture
+Cut a picture's subject out, a PNG, JPEG or HEIC file, as `stitch plan --subject` does before VectorCraft traces it, and write the cut-out alone (PNG): to place in VectorCraft instead of the picture
 
 Usage: stitch cutout [OPTIONS] --output <OUTPUT> <PICTURE>
 
 Arguments:
   <PICTURE>
-          The picture: a PNG or JPEG file
+          The picture: a PNG, JPEG or HEIC file
 
 Options:
   -o, --output <OUTPUT>
@@ -922,6 +1044,8 @@ Options:
           - pes: Brother PES, version 1
           - dst: Tajima DST
           - jef: Janome JEF
+          - exp: Melco EXP, for BERNINA's machines too
+          - vp3: Husqvarna Viking and PFAFF VP3
 
       --says <SAYS>
           What goes wrong, in your words; it goes into the bundle

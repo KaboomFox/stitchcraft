@@ -163,7 +163,10 @@ jobs:
         run: cargo nextest run --workspace --locked --no-run
       # cargo-nextest runs every test `cargo test` runs but the doc tests, which the step after it runs. Most
       # of this job's time was the tests' run, one test binary after another.
-      - run: cargo nextest run --workspace --locked --no-fail-fast
+      # The run's page then names the test that failed, without its log.
+      - name: The tests
+        shell: bash
+        run: .github/scripts/annotated.sh "The tests on ${{ matrix.os }}" cargo nextest run --workspace --locked --no-fail-fast
       - name: The doc tests
         run: cargo test --workspace --locked --doc
       - name: Keep new previews when one differs from its golden file

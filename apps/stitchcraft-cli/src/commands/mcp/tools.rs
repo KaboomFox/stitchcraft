@@ -21,7 +21,7 @@ const NO_TOOLS: [&str; 2] = ["mcp", "bug-report"];
 const KEPT_BACK: [&str; 2] = ["report", "vectorcraft_cli"];
 /// The arguments that name a file or folder the command reads. Every other path is one it writes, so that a path nobody
 /// thought of here is held to the stricter folders.
-const READ: [&str; 9] = ["design", "file", "picture", "font", "path", "before", "after", "first", "added"];
+const READ: [&str; 10] = ["design", "list", "file", "picture", "font", "path", "before", "after", "first", "added"];
 
 /// Why a call isn't made.
 #[derive(Debug)]
@@ -134,8 +134,14 @@ impl Tool {
                     let write = !READ.contains(&name);
                     within(name, Path::new(&value), write, reach)?;
                     written.extend(write.then(|| PathBuf::from(&value)));
-                    // A command names the file it reads before the one it writes, whose picture is then the one shown.
-                    if name == "output" || name == "file" {
+                    // A command names the file it reads before the one it writes, whose picture is then the one shown. A page has
+                    // none, and the file it plays is shown. A command that writes many files shows the picture of them all.
+                    let shown = match name {
+                        "output" => !given.contains_key("sizes") && !crate::commands::preview::is_page(Path::new(&value)),
+                        "preview" => picture.is_none(),
+                        name => name == "file",
+                    };
+                    if shown {
                         picture = Some(PathBuf::from(&value));
                     }
                 }

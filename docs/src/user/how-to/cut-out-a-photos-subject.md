@@ -29,7 +29,7 @@ network. Your picture never leaves your computer. A cut-out takes some 5 seconds
 
 ## Correcting a cut-out
 
-Open the file `--cutout` wrote. Every option below takes pixels of the picture as its file stores it,
+Open the file `--cutout` wrote. Every option below takes pixels of the picture as you see it,
 counted from the left and from the top, and an image viewer shows them under the pointer.
 
 - **Something else was kept with the subject**, such as a tyre behind the dog. Mark a point on it with

@@ -99,6 +99,10 @@ fn req_cli_052_an_agent_plans_a_drawing_and_sees_it() {
     let drawn = call(&dir, "preview", &json!({ "file": "in/sheet.pes", "output": "out/sheet.png", "scale": 2, "style": "simple" }));
     let png = std::fs::read(dir.join("out").join("sheet.png")).unwrap();
     assert_eq!(picture(&drawn).unwrap().len(), png.len().div_ceil(3) * 4, "the picture asked for, and no other");
+    // The page a person watches the design sew in comes with the picture of the file it plays.
+    let played = call(&dir, "preview", &json!({ "file": "in/sheet.pes", "output": "out/sheet.html" }));
+    assert!(picture(&played).unwrap().starts_with(PNG) && played["structuredContent"]["page"]["stitches"].as_u64() > Some(0), "{played}");
+    assert!(std::fs::read_to_string(dir.join("out").join("sheet.html")).unwrap().starts_with("<!DOCTYPE html>"));
     let described = call(&dir, "describe", &json!({ "parts": ["profiles", "exit-statuses"] }));
     let described: Value = serde_json::from_str(said(&described)).unwrap();
     assert_eq!(described["profiles"][0]["id"], "brother-pe800-5x7");
@@ -145,6 +149,7 @@ fn req_cli_053_each_command_is_a_tool_with_its_own_arguments() {
             "preview",
             "convert",
             "join",
+            "names",
             "profiles",
             "palette",
             "cutout",
@@ -160,7 +165,7 @@ fn req_cli_053_each_command_is_a_tool_with_its_own_arguments() {
     let plan = &listed[1];
     assert_eq!(plan["inputSchema"]["required"], json!(["design", "output"]));
     let of = |name: &str| &plan["inputSchema"]["properties"][name];
-    assert_eq!((&of("auto")["type"], &of("format")["enum"]), (&json!("boolean"), &json!(["pes", "dst", "jef"])));
+    assert_eq!((&of("auto")["type"], &of("format")["enum"]), (&json!("boolean"), &json!(["pes", "dst", "jef", "exp", "vp3"])));
     assert_eq!((&of("set")["type"], &of("design")["type"], &of("size")["type"]), (&json!("array"), &json!("string"), &json!(["string", "number"])));
     assert!(of("design")["description"].is_string() && listed[9]["inputSchema"]["properties"]["scale"]["default"].is_string());
     let read_only: Vec<&str> = (listed.as_array().unwrap().iter())
@@ -182,6 +187,45 @@ fn req_cli_069_an_agent_joins_a_design_it_may_only_read_with_one_it_made() {
     let (one, both) = (report("in/sheet.pes"), &joined["structuredContent"]);
     assert_eq!(both["stitches"].as_u64(), one["stitches"].as_u64().map(|stitches| 2 * stitches));
     assert!(picture(&joined).is_some_and(|image| image.starts_with(PNG)), "the agent sees what comes out");
+}
+
+/// A font of one letter, an `a` that is a line, as a folder of Ink/Stitch's font format.
+const LETTER: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" width="100mm" height="100mm" viewBox="0 0 100 100"><sodipodi:namedview id="base"><sodipodi:guide position="0,30" orientation="0,1" inkscape:label="baseline"/></sodipodi:namedview><g inkscape:groupmode="layer" inkscape:label="GlyphLayer-a"><path id="pa" d="M 0,60 L 4,70" style="fill:none;stroke:#000000;stroke-width:0.4"/></g></svg>"##;
+
+#[test]
+fn req_cli_079_an_agent_makes_a_file_for_each_name_sees_them_all_and_reads_each_back() {
+    let dir = folders("names");
+    std::fs::create_dir(dir.join("in/font")).unwrap();
+    std::fs::write(dir.join("in/font/font.json"), r#"{"name": "Test", "size": 10, "min_scale": 0.5, "max_scale": 4}"#).unwrap();
+    std::fs::write(dir.join("in/font/ltr.svg"), LETTER).unwrap();
+    std::fs::write(dir.join("in/team.txt"), "aa\naaa\n").unwrap();
+    let asked = json!({ "names": ["a"], "list": "in/team.txt", "font": "in/font", "folder": "out/team", "preview": "out/team.png" });
+    let one = ("tools/call", json!({ "name": "inspect", "arguments": { "file": "out/team/aaa.pes" } }));
+    let answers = ask(&dir, &[("tools/call", json!({ "name": "names", "arguments": asked })), one]);
+    let [made, read] = [0, 1].map(|place| answers[place]["result"].clone());
+    assert_eq!((&made["isError"], &read["isError"]), (&json!(false), &json!(false)), "{made} {read}");
+    assert_eq!(made["structuredContent"]["names"].as_array().unwrap().len(), 3);
+    assert!(picture(&made).is_some_and(|image| image.starts_with(PNG)), "the agent sees them all");
+    // A list is read where files are read, and the folder lies where they are written.
+    std::fs::write(dir.join("private.txt"), "a").unwrap();
+    for (key, path) in [("list", "private.txt"), ("folder", "in/team")] {
+        let mut asked = json!({ "names": ["a"], "font": "in/font", "folder": "out/team" });
+        asked[key] = json!(path);
+        let refused = call(&dir, "names", &asked);
+        assert!(refused["isError"] == true && said(&refused).contains(&format!("`{key}`: this server may")), "{refused}");
+    }
+}
+
+#[test]
+fn req_cli_081_an_agent_makes_a_design_in_several_sizes_and_sees_them_all() {
+    let dir = folders("sizes");
+    let asked = json!({ "design": "in/strokes.svg", "auto": true, "output": "out/s.pes", "sizes": ["30", "50"], "preview": "out/all.png" });
+    let one = ("tools/call", json!({ "name": "inspect", "arguments": { "file": "out/s 50 mm.pes" } }));
+    let answers = ask(&dir, &[("tools/call", json!({ "name": "plan", "arguments": asked })), one]);
+    let [made, read] = [0, 1].map(|place| answers[place]["result"].clone());
+    assert_eq!((&made["isError"], &read["isError"]), (&json!(false), &json!(false)), "{made} {read}");
+    assert_eq!(made["structuredContent"]["sizes"].as_array().unwrap().len(), 2);
+    assert!(picture(&made).is_some_and(|image| image.starts_with(PNG)), "the agent sees them all");
 }
 
 #[test]

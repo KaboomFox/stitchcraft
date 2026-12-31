@@ -154,3 +154,13 @@ fn what_can_t_be_joined_is_said() {
     let (_, report, _) = join(&dir, "both.pes", &[&sheet, &sheet, "--place", "right", "--thread", "#123456=#654321"]);
     assert!(codes(&report).contains(&"SC-W0507"));
 }
+
+#[test]
+fn only_threads_that_a_file_does_not_name_are_numbered_on() {
+    let mut read = stitchcraft_formats::decode(&std::fs::read(golden("plans/patch.pes")).unwrap()).unwrap();
+    let threads = |plan: StitchPlan| plan.blocks.into_iter().map(|block| block.thread).collect::<Vec<_>>();
+    assert!(read.colors);
+    assert_eq!(threads(numbered(read.clone(), 3)), threads(read.plan.clone()));
+    read.colors = false;
+    assert_eq!(threads(numbered(read, 3))[0].name.as_deref(), Some("thread 4"));
+}

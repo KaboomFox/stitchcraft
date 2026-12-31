@@ -10,8 +10,9 @@
 //! Both travel with the settings of the rules under keys of their own, as the marks of `--keep` do ([`crate::keep`]), so that a
 //! bug-report bundle records them and its replay sews the same.
 
-use stitchcraft_core::{Code, Diagnostic, Mm};
+use stitchcraft_core::{Budget, Code, Diagnostic, Mm};
 use stitchcraft_engine::design::{Design, Turn};
+use stitchcraft_engine::patch;
 use stitchcraft_plan::MachineProfile;
 
 use crate::trace::HOOP_MARGIN;
@@ -67,6 +68,18 @@ pub fn turn(text: &str) -> Result<Turn, String> {
     turn.ok_or_else(|| format!("`{text}` isn't a turn: give 90 to the right, -90 to the left, 180, or 0 for none"))
 }
 
+/// The least and the greatest percent a finished machine file is sewn at. Its stitches are those it has, so a smaller design has them
+/// nearer together and a larger one farther apart. Fills are planned about 0.4 mm apart, and at 10 % more or less they still cover
+/// and don't pile up. It is what the makers of machine files advise too.
+pub const FINISHED: [f64; 2] = [90.0, 110.0];
+
+/// How large a finished file is sewn, as `stitch convert --scale` takes it, in percent.
+pub fn percent(text: &str) -> Result<f64, String> {
+    let [least, greatest] = FINISHED;
+    let percent = text.trim().trim_end_matches('%').trim_end().parse::<f64>().ok().filter(|percent| (least..=greatest).contains(percent));
+    percent.ok_or_else(|| format!("`{text}` isn't a size for a finished file: give {least} to {greatest} percent"))
+}
+
 /// The setting that carries `turn`.
 pub fn turn_rule(turn: Turn) -> (String, String) {
     (TURN.to_string(), turn.degrees().to_string())
@@ -86,7 +99,7 @@ pub fn turned_back(profile: &MachineProfile, turn: Turn) -> MachineProfile {
     profile
 }
 
-/// `design` as large and turned as the settings `sizes` and `turns`, the last of each, ask. A design with nothing drawn in it has no
+/// `design` as large and turned as the settings `sizes` and `turns`, the last of each, ask, with the border of a patch in that size. A design with nothing drawn in it has no
 /// size, and stays as it is.
 pub fn resized(design: Design, sizes: &[&str], turns: &[&str]) -> Result<Design, Diagnostic> {
     let unread = |text: &str| Diagnostic::new(Code::InternalCheckFailed, format!("`{text}` isn't a size or a turn."));
@@ -100,7 +113,13 @@ pub fn resized(design: Design, sizes: &[&str], turns: &[&str]) -> Result<Design,
         // The room is the hoop's, in which the design lies turned.
         let (across, down) = if is_on_its_side(design.settings.rotate_on_export) { (down, across) } else { (across, down) };
         // A side of no length fits at any size, and a design of one point has only such sides.
-        if let Some(factor) = factor(&design, [across, down]) {
+        let factor = match &design.patch {
+            Some(patch) => {
+                patch::factor(&design, patch, [across, down], &Budget::DEFAULT).map_err(|exhausted| exhausted.diagnostic(&Budget::DEFAULT, None))?
+            }
+            None => factor(&design, [across, down]),
+        };
+        if let Some(factor) = factor {
             design = design.scaled(factor)?;
         }
     }
@@ -162,6 +181,14 @@ mod tests {
         }
         let empty = Design::new(Vec::new(), bar().settings).unwrap();
         assert_eq!(resized(empty.clone(), &["80x80"], &[]).unwrap(), empty, "nothing to scale");
+    }
+
+    #[test]
+    fn req_cli_072_a_finished_file_changes_its_size_by_a_tenth_and_no_more() {
+        assert_eq!([percent("90"), percent(" 110 % "), percent("97.5%")].map(Result::ok), [Some(90.0), Some(110.0), Some(97.5)]);
+        for refused in ["89.9", "110.1", "0", "-100", "NaN", "inf", "", "large"] {
+            assert!(percent(refused).is_err(), "{refused}");
+        }
     }
 
     #[test]

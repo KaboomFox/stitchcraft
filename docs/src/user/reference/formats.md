@@ -13,3 +13,5 @@ The machine-file formats StitchCraft writes. How each is encoded, and why, is in
 | PES v1 | `.pes` | at most 255 | indices into the Brother PEC palette (nearest colour, CIEDE2000) |
 | DST | `.dst` | at most 999 | nothing: the machine pauses and the operator loads the next thread |
 | JEF | `.jef` | at most 99 | indices into the Janome palette (nearest colour, CIEDE2000) |
+| EXP | `.exp` | at most 999 | nothing: the machine pauses and the operator loads the next thread |
+| VP3 | `.vp3` | at most 254 | each thread's own colour and name |

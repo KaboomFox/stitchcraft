@@ -1,0 +1,29 @@
+# Level B: a disc and a bar beside it, with a border drawn round both by StitchCraft's Patch Border, a heavy filter VectorCraft 0.17 installs
+# once the user allows it (docs/src/design/vectorcraft-integration.md). The border is one satin column above them. Coordinates are points: the
+# disc is 25 mm across, and the bar 6 by 25 mm, 4 mm beside it.
+description = "A disc and a bar with a border round both, drawn by the Patch Border filter: one satin column in the darker colour, which exports as `stitch export` sews it."
+requirements = ["REQ-VC-046"]
+
+[[run]]
+plugins = ["satin", "patch-border", "pes"]
+steps = [
+  { cmd = "shape.ellipse", params = { x = 100, y = 100, width = 70.866, height = 70.866 } },
+  { cmd = "paint.setFill", params = { color = "#e8a900" } },
+  { cmd = "paint.setStroke", params = { none = true } },
+  { cmd = "shape.rectangle", params = { x = 182.205, y = 100, width = 17.008, height = 70.866 } },
+  { cmd = "paint.setFill", params = { color = "#1f3a5f" } },
+  { cmd = "paint.setStroke", params = { none = true } },
+  { cmd = "select.all" },
+  { export = "shapes.pes" },
+  { cmd = "plugin.run", params = { id = "dev.stitchcraft.patch-border", params = { shape = "outline" } } },
+  { export = "patch.vectorcraft" },
+  { export = "patch.png" },
+  { export = "patch.pes" },
+]
+
+[expect]
+elements = [
+  { file = "patch.vectorcraft", element = "satin", count = 1, thread = "#1f3a5f" },
+]
+exported = [["patch.vectorcraft", "patch.pes"]]
+differ = [["shapes.pes", "patch.pes"]]

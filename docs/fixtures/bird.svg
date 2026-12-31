@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A bird with a tail, a beak and 2 legs: an outline with bays and points, for the border of a patch. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="60mm" height="50mm" viewBox="0 0 60 50">
+  <path id="tail" d="M17 14 L3 5 L22 9 Z" fill="#2e7d5b"/>
+  <circle id="body" cx="30" cy="22" r="16" fill="#2e7d5b"/>
+  <circle id="eye" cx="38" cy="16" r="2.6" fill="#ffffff"/>
+  <circle id="pupil" cx="38.3" cy="16" r="1.2" fill="#1b2a41"/>
+  <path id="beak" d="M45 19 L56 22 L45 25 Z" fill="#e8a900"/>
+  <path id="legs" d="M25 37 h2 v9 h-2 Z M33 37 h2 v9 h-2 Z" fill="#e8a900"/>
+</svg>

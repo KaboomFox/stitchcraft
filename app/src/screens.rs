@@ -1,6 +1,6 @@
 //! Pictures of every step, for the docs and for whoever judges the app: with `STITCHCRAFT_SCREENS=FOLDER` the app walks through its own
-//! steps, writes a PNG of each to FOLDER and closes. It types a name and saves it, and then opens the design `STITCHCRAFT_DESIGN` names,
-//! or one of ours, and saves that.
+//! steps, writes a PNG of each to FOLDER and closes. It types a name and saves it. Then it opens the design `STITCHCRAFT_DESIGN` names,
+//! or one of ours, puts a name with it and saves that.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -13,6 +13,11 @@ use crate::stitch::{Programs, letterings};
 
 /// What it types.
 const NAME: &str = "Grandma Rose";
+/// The name it puts with the picture.
+const BESIDE: &str = "Biscuit";
+
+/// The names it makes the same for.
+const OTHERS: &str = "Biscuit\nBo\nZoë\nOlive\n";
 
 /// The app, and which of its steps are still to be pictured.
 struct Walk {
@@ -24,6 +29,8 @@ struct Walk {
     still: u32,
     /// The picture asked for.
     asked: Option<Receiver<Arc<egui::ColorImage>>>,
+    /// The folder that what it makes is kept in, which goes with it.
+    _made: tempfile::TempDir,
 }
 
 /// Runs the app through its steps.
@@ -36,10 +43,36 @@ pub fn take(options: eframe::NativeOptions, folder: PathBuf) -> eframe::Result {
             let ask = Ask {
                 open: Box::new(|| std::env::var_os("STITCHCRAFT_DESIGN").map(PathBuf::from)),
                 save: Box::new(move |name| Some(saved.join(name))),
+                folder: Box::new(|| None),
+                show: Box::new(|_| Ok(())),
             };
-            let left =
-                vec!["10-saved", "9-in-the-hoop", "8-other-thread", "7-spools", "6-look", "5-name-sewn", "4-name", "3-start", "2-machine", "1-maker"];
-            Ok(Box::new(Walk { app: App::new(&cc.egui_ctx, Programs::find(), ask, None), folder, left, still: 0, asked: None }))
+            let left = vec![
+                "19-made-before",
+                "18-on-fabric-saved",
+                "17-patch-on-fabric",
+                "21-several-sizes",
+                "15-patch",
+                "12-saved",
+                "20-more-names",
+                "16-both-in-a-patch",
+                "11-both",
+                "10-add-a-name",
+                "14-half-sewn",
+                "13-watch",
+                "9-in-the-hoop",
+                "8-other-thread",
+                "7-spools",
+                "6-look",
+                "5-name-sewn",
+                "4-name",
+                "3-start",
+                "2-machine",
+                "1-maker",
+            ];
+            let mut app = App::new(&cc.egui_ctx, Programs::find(), ask, None);
+            let made = tempfile::tempdir()?;
+            app.keep_works_in(made.path().to_path_buf());
+            Ok(Box::new(Walk { app, folder, left, still: 0, asked: None, _made: made }))
         }),
     )
 }
@@ -93,7 +126,8 @@ impl App {
     fn press_on(&mut self, ctx: &egui::Context, taken: &str) {
         match self.view() {
             View::Hoop => self.choose_first(ctx),
-            View::Start => self.write(ctx, NAME),
+            View::Saved if taken == "18-on-fabric-saved" => self.back(ctx),
+            View::Start | View::Made => self.write(ctx, NAME),
             View::Names => {
                 if let Some((font, _)) = letterings().next() {
                     self.choose_lettering(ctx, font);
@@ -101,14 +135,39 @@ impl App {
             }
             View::Look if taken == "5-name-sewn" => {
                 self.save();
-                self.back();
+                self.back(ctx);
                 self.open_asked(ctx);
             }
             View::Look if taken == "6-look" => self.change_last(),
             View::Look if taken == "7-spools" => self.pick_middle(ctx),
             View::Look if taken == "8-other-thread" => self.show_in_hoop(),
+            View::Look if taken == "9-in-the-hoop" || taken == "13-watch" => self.watch_until(0.7),
+            View::Look if taken == "14-half-sewn" => {
+                self.add_name(ctx);
+                self.write(ctx, BESIDE);
+            }
+            View::Look if taken == "11-both" => self.make_a_patch(ctx),
+            View::Look if taken == "16-both-in-a-patch" => {
+                self.start_list(ctx);
+                self.write_list(ctx, OTHERS);
+            }
+            View::List if taken == "21-several-sizes" => {
+                self.back(ctx);
+                self.lay_fabric(ctx);
+            }
+            View::List => {
+                self.back(ctx);
+                self.save();
+            }
+            View::Look if taken == "15-patch" => {
+                self.start_sizes();
+                self.choose_sizes(ctx, &[2.0, 3.0, 4.0]);
+            }
             View::Look => self.save(),
-            View::Saved => {}
+            View::Saved => {
+                self.open_asked(ctx);
+                self.make_a_patch(ctx);
+            }
         }
     }
 }

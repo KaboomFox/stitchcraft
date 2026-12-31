@@ -12,15 +12,14 @@
 //!   frame nowhere, so it is not kept as jumps. Only small ones: a long jump and the long move after it are
 //!   both split into pieces of about 12 mm, and two such pieces can cancel exactly — the round-trip
 //!   property test found that case — but they are real moves.
-//! - **Threads.** Each block gets a placeholder thread named "thread 1", "thread 2", …; a colour change and
+//! - **Threads.** Each block gets a thread named "thread 1", "thread 2", … in a colour made up for it, the same for its place in every file ([`placeholder`]), so that
+//!   a picture shows which stitches sew in one thread. They were all black before, and a design was a black shape. A colour change and
 //!   a stop look the same in DST, so both start a new block.
 //!
 //! Every record is checked; the record count is capped like every reader's.
 
-use stitchcraft_plan::{Rgb, Thread};
-
 use super::{HEADER_LEN, JUMPS_FOR_TRIM, displacement};
-use crate::decode::{Decoded, MAX_RECORDS, Recorder, label_text};
+use crate::decode::{Decoded, MAX_RECORDS, Recorder, label_text, placeholder};
 use crate::error::DecodeError;
 use crate::quantize::Delta;
 
@@ -88,7 +87,7 @@ pub(crate) fn decode_up_to(bytes: &[u8], max: usize) -> Result<Decoded, DecodeEr
         return Err(if records.len() % 3 == 0 { DecodeError::MissingEnd } else { DecodeError::Truncated { part: "DST records" } });
     }
     flush(&mut jumps, &mut sewn, &mut recorder)?;
-    Ok(Decoded { format: FORMAT.to_string(), palette: None, name, plan: recorder.finish(), warnings: Vec::new() })
+    Ok(Decoded { format: FORMAT.to_string(), palette: None, colors: false, name, plan: recorder.finish(), warnings: Vec::new() })
 }
 
 /// Records the run of `jumps` that just ended: a trim first when it is [`JUMPS_FOR_TRIM`] or more long
@@ -119,11 +118,6 @@ fn spelled_trim(jumps: &[Delta]) -> usize {
         first.clone().map(|d| i64::from(d.dx)).sum::<i64>() == 0 && first.map(|d| i64::from(d.dy)).sum::<i64>() == 0
     };
     (2..=small).find(|&n| back(n)).unwrap_or(0)
-}
-
-/// The placeholder thread of block `n` (DST stores no colours).
-fn placeholder(n: usize) -> Thread {
-    Thread::named(Rgb::new(0, 0, 0), format!("thread {n}"))
 }
 
 #[cfg(test)]

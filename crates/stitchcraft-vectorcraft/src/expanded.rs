@@ -35,6 +35,7 @@ use stitchcraft_plan::MachineProfile;
 
 use crate::filter::{gradient, path_data, solid};
 use crate::geometry::in_points;
+use crate::left_off;
 use crate::settings::{SETTINGS_FILTER, kept_data};
 use crate::{container, effect_id, plugin_id};
 
@@ -171,6 +172,7 @@ fn part(element: &Element, design: &Design, next: &mut u64) -> Value {
     );
     let params: Map<String, Value> =
         element.params.iter().filter(|(key, _)| *key != SATIN_COLUMN).map(|(key, value)| (key.to_string(), valued(value))).collect();
+    let params: Map<String, Value> = left_off(family, &element.params).map(|key| (key.to_string(), json!(false))).chain(params).collect();
     let effect = json!({"id": effect_id(family.id()), "params": params, "visible": true});
     let (items, rule) = match &element.shape {
         Shape::Fill { rule, gradient: painted, .. } => {

@@ -139,6 +139,7 @@ fn formats() -> String {
     for f in FormatId::ALL {
         let colours = match f.palette() {
             Some(id) => format!("indices into the {} palette (nearest colour, CIEDE2000)", id.palette().name),
+            None if f.stores_colors() => "each thread's own colour and name".to_string(),
             None => "nothing: the machine pauses and the operator loads the next thread".to_string(),
         };
         let _ = writeln!(out, "| {} | `.{}` | at most {} | {colours} |", f.name(), f.extension(), f.max_color_changes());

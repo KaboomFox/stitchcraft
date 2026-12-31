@@ -1,6 +1,6 @@
 # VectorCraft integration
 
-<!-- implements: apps/stitchcraft-vc-plugin/src/**, crates/stitchcraft-vectorcraft/src/** -->
+<!-- implements: apps/stitchcraft-vc-plugin/src/patch_border.rs, apps/stitchcraft-vc-plugin/src/**, crates/stitchcraft-vectorcraft/src/** -->
 
 How StitchCraft lives inside [VectorCraft](https://github.com/storytold/vectorcraft): what VectorCraft
 offers today, how we use it without changing VectorCraft (phase 1), what we propose upstream
@@ -106,12 +106,14 @@ parameters, which every VectorCraft release takes, and the fill's declares more 
 | `<ns>.satin` | live effect | satin (P1), E (M7.3), S (M7.4), zigzag (M7.5) | rails and rungs from the object's compound path |
 | `<ns>.fill` | live effect | tatami (P1); contour, meander, circular (P2) | `fill_method` choice |
 | `<ns>.auto` | live effect | the stitches automatic digitizing chooses by its rules (M13.7, M13.21) | on a group, previews each path inside ([image to embroidery](image-to-embroidery.md)) |
-| `<ns>.pes`, `<ns>.dst`, `<ns>.jef` | exporter (VectorCraft 0.14) | every family | File › Export › Export As writes the same machine file as `stitch export` (M6.9, [below](#exporters-file--export-writes-pes-and-dst)) |
+| `<ns>.pes`, `<ns>.dst`, `<ns>.jef`, `<ns>.exp`, `<ns>.vp3` | exporter (VectorCraft 0.14) | every family | File › Export › Export As writes the same machine file as `stitch export` (M6.9, [below](#exporters-file--export-writes-pes-and-dst)) |
+| `<ns>.open` | importer (VectorCraft 0.25) | manual | opens a machine file, or places it, as lines that sew as the file has them (M17.6, [below](#a-bought-design)) |
 | `<ns>.settings` | filter (VectorCraft 0.16) | none | keeps the design settings and the machine with the document (M6.11, [below](#design-settings-and-machine-kept-with-the-document)) |
 | `<ns>.stroke-to-satin` | heavy filter (VectorCraft 0.17) | satin | makes each selected line into a satin column drawn with its rails and rungs (M6.12, [below](#tools-stroke-to-satin-and-test-sheet)) |
 | `<ns>.testsheet` | filter (VectorCraft 0.16) | every family | draws a test sheet into the document, each object with its effect (M6.12, [below](#tools-stroke-to-satin-and-test-sheet)) |
 | `<ns>.route-satins` | heavy filter (VectorCraft 0.17) | satin, stroke | routes the selected satin columns, as Ink/Stitch's Auto-Route Satin Columns does (M10.4, [below](#tools-the-routing-filters)) |
 | `<ns>.route-runs` | heavy filter (VectorCraft 0.17) | stroke | routes the selected strokes, as Ink/Stitch's Auto-Route Running Stitch does (M10.13, [below](#tools-the-routing-filters)) |
+| `<ns>.patch-border` | heavy filter (VectorCraft 0.17) | satin | draws a satin border round the selection, which makes a patch of it (M17.9, [below](#tools-patch-border)) |
 | `<ns>.tartan` | filter (VectorCraft 0.15) | fill | sets the sett of the selected paths' tartan fills from a code of its stripes (M10.7, [below](#a-tartans-sett)) |
 | `<ns>.lettering` | live effect (VectorCraft 0.14) | a font's own | keeps the embroidery font a text object sews in, and returns its geometry unchanged (M14.4, [below](#lettering)) |
 
@@ -131,9 +133,9 @@ and from 0.14 the keys that say how the dialog shows a parameter), so a manifest
 the tests before a release.
 
 **Modules.** The plug-in crate builds one module for each family, chosen by a Cargo feature named after the
-family: `stroke`, `satin` or `fill`, one for each machine format, by its extension: `pes`, `dst` or `jef`, and one
-for each filter: `settings`, `stroke-to-satin`, `testsheet`, `route-satins`, `route-runs` and `tartan`.
-The feature `lettering` builds the Lettering effect.
+family: `stroke`, `satin` or `fill`, one for each machine format, by its extension: `pes`, `dst`, `jef`, `exp` or `vp3`, and one
+for each filter: `settings`, `stroke-to-satin`, `testsheet`, `route-satins`, `route-runs`, `patch-border` and `tartan`.
+The feature `lettering` builds the Lettering effect, and `open` the importer.
 Without one it builds M0.6's *hello* effect. The modules contain the same code, which the native tests run
 whichever it is, and the feature only picks the manifest and the run that `vc_manifest` and `vc_run` serve.
 `cargo xtask compat contract` builds every module, notes their sizes and loads them into VectorCraft's host.
@@ -832,6 +834,23 @@ another its network of lines with the stroke effect, and each prints what the ro
 VectorCraft's command line, a Level B case of each filter routes 2 or 3 lines and checks that the route
 exports as `stitch export` sews it.
 
+### Tools: Patch Border
+
+From M17.9 a filter, StitchCraft Patch Border (`<ns>.patch-border`), draws the border of a patch round the selection (`REQ-VC-046`), with the engine function
+that `stitch plan --patch` uses ([patches](algorithms/satin.md#patches)).
+
+**The border is a line.** It is an ordinary path with the satin effect, above the selection, which a person sees on the canvas and
+edits there. The other way was a setting in Design Settings. That border would follow a change to the design, but nobody could edit it. After a change
+the line is deleted, and the filter run again.
+
+**What it goes round.** The paths VectorCraft gives a filter, each by its fills and its topmost stroke. Text and pictures aren't given, so a border round them
+needs outlines first, and the refusal says so (`SC-E0827`). The border has the darkest colour of the selection's fills and strokes.
+
+**Its fabric.** The dialog's last row turns on the effect's `applique`. The border lies above the design, and the engine lays the fabric before what is
+drawn on it ([appliqué](algorithms/satin.md#appliqué)).
+
+**Budget.** It is a heavy filter, priced as Stroke to Satin is, since a traced picture has hundreds of areas to join.
+
 ### Live-effect previews within v1 budgets
 
 A live effect gets 50 million instructions, plus 4,000 for each byte of its input, and 5 seconds. Spike
@@ -1276,6 +1295,55 @@ sews as the sheet's design (`apps/stitchcraft-vc-plugin/src/testsheet/tests.rs`)
 the first colour, which would sew the fade of `SC-W0329`. A gradient without its `geom` was rejected too:
 VectorCraft would fit it to the object's bounds at its angle, not where the sheet puts it. The filter draws
 TS-17B, which holds gradients from M10.12, and its draw-every-sheet case sews them as the sheet does.
+
+### Starting settings
+
+The registry's defaults are Ink/Stitch's, and an effect starts with them. For a satin column that means no underlay: it sinks into the fabric, which a
+person sees only once it has sewn. So StitchCraft Satin starts with `underlay_by_width` on (`REQ-VC-044`), for a person in the dialog and for an
+agent that applies the effect. The simple app digitizes automatically, which chooses the underlay by the same widths.
+
+The toggles that start on are one list, `STARTS_ON` in `stitchcraft-vectorcraft`. It affects 3 other places:
+
+- **Documents.** VectorCraft stores every parameter with the effect. A record without this one is from before, and sews without it.
+- **Records StitchCraft writes.** VectorCraft gives a record the effect's start for each parameter it lacks. So the filters and Expand say that the toggle
+  is off where an element doesn't set it.
+- **The preview.** The auto level leaves this underlay out. It lies under the satin, and with it a satin longer than 16 cm would show only its
+  outline, where one of 34 cm shows its stitches without. The exact level shows it.
+
+### A bought design
+
+StitchCraft Embroidery Files (`<ns>.open`) is an importer, a kind VectorCraft has from 0.25 (`REQ-VC-043`). Its manifest lists `pes`, `pec`,
+`dst`, `jef`, `exp` and `vp3`, and sets `place`. File › Open and File › Place hand it the file's bytes. It returns objects, and VectorCraft makes a
+document or a group of them.
+
+**What a design becomes.** `stitchcraft_formats::decode` reads the file. Each stretch of stitches between 2 cuts of the thread is an object: a line
+with an anchor for each needle point, and a subpath for each run between 2 jumps. It has StitchCraft Stroke's record with Manual stitch
+and `keep_stitches`, which sews [every stitch of a finished design](algorithms/strokes.md#the-stitches-of-a-finished-design), its knots
+among them. The cut is the record's `trim_after` and a stop its `stop_after`.
+
+**A change to a thread of the same colour.** An exporter takes both for one thread, and the machine would no longer stop between them, as it has to
+for an appliqué. The object before the change so gets `stop_after`.
+
+**Decided against:**
+
+- *Making fills and satins of the stitches.* The file doesn't say which shape a stitch came from. A guess would sew otherwise than the design a
+  person paid for. It is a step of its own on the [roadmap](../plan/roadmap.md), to be scoped.
+- *One object for the whole design.* A person couldn't change one thread or leave out one part.
+- *A text or a picture that stands for the file.* A person couldn't see its stitches in VectorCraft, and each program would need the file beside it.
+
+**What it costs.** A PES file of 120,000 stitches in one object opened, drew and exported in 3.7 seconds with the command line of VectorCraft
+0.25.2, within the budgets of an import, a live effect and an export.
+
+The scenario `compat/scenarios/open.toml` opens a PES and a DST file in each VectorCraft release and places one beside a drawing. It compares every
+stitch of what is exported ([compatibility gate](compatibility-gate.md)).
+
+### The playback
+
+`<ns>.playback` is an exporter for `html` (`REQ-VC-045`). It plans the document as the machine file exporters do, for the document's machine
+and in the format that machine reads. The file is written and read back, and [the page](rendering.md#the-playback) plays what was read.
+A plug-in has no window of its own in VectorCraft to play a design in. The page opens in a browser. The page names every thread, so the list of
+threads that a DST export adds to its warnings is left out.
+
 
 ### Lettering
 

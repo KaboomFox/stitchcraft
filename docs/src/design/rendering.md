@@ -109,6 +109,36 @@ plus one per pixel of its length, so `SC-E0004` stops a pathological request ins
 keeps every hole. The canvas cuts a stitch that crosses the edge. The picture shows the same there as the whole
 design's. `stitch objects --region` uses it, and a docs shot with `region`.
 
+## The playback
+
+A finished picture doesn't show the order. `Playback::of` lists the scene's holes in the order they sew, each with its arrival
+(`REQ-RND-008`). It also lists the threads the machine is given and the hole each starts at. A thread that sews nothing is left out. So the
+playback shows what the picture shows, with the same cuts and loose threads for the same machine.
+
+`Playback::page` writes it as one HTML file, with the design as numbers and a script that draws them on a canvas. The page doesn't load
+other files, and its content security policy blocks every connection. A design's name and its threads' names come from files that others made, so they
+are escaped for the place they stand in. `Playback::json` gives the same numbers without the page.
+
+| Who asks | How |
+|---|---|
+| A person at a command line | `stitch preview FILE -o OUT.html` (`REQ-CLI-073`) |
+| An agent | the tool `preview`, which is that command. The answer has the picture of the file |
+| A person in the simple app | **Watch it sew**, which draws the numbers of `stitch preview -o FILE.json` in the app's window |
+| A person in VectorCraft | the exporter `<ns>.playback` (`REQ-VC-045`) |
+
+**On paper** the page is a worksheet (`REQ-RND-010`). The browser makes it when the page is printed, from the same numbers. The design is drawn at its
+real size with lines through the hoop's centre, where the machine starts. Those lines reach out of the design, since a person marks the cloth beside
+the paper. A browser can shrink a page to its margins, and a page can't ask whether it does. So it has a line of 5 cm to measure. Sheets hold what
+A4 and US letter both have room for. The stitches are printed flat, because fine rows of edges come out as dark bands.
+
+`Playback::minutes` counts 600 stitches a minute. No profile has a machine's speed yet, and the page says "about".
+
+`playback::sewn_until` cuts a design after one of its stitches (`REQ-RND-009`), for `--until` and for the docs, where nothing plays. A stop
+or a trim after the last of them is still to come, and is left out.
+
+**Decided against:** a video or an animated picture. It is far larger than the numbers, can't stop at a stitch and needs an encoder. A PDF for the print, which would be a second
+file and a second writer. A browser saves the page as a PDF.
+
 ## Determinism
 
 | Risk | Answer |
