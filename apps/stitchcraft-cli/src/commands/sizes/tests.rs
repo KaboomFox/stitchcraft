@@ -64,6 +64,8 @@ fn req_cli_081_what_is_wrong_for_every_size_ends_the_command() {
     let same = dir.join("out/square 30 mm.pes").display().to_string();
     for (more, why) in [
         (&["--sizes", &many.join(",")][..], "21 sizes are too many"),
+        // 20 are not: what is wrong then is something else.
+        (&["--sizes", &many[1..].join(","), "--profile", "none"], "there is no profile"),
         (&["--sizes", "30", "--profile", "none"], "there is no profile"),
         (&["--sizes", "30", "--preview", &same], "are the same file"),
     ] {
