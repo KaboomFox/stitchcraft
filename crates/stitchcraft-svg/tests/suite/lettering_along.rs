@@ -680,6 +680,8 @@ fn req_font_074_a_text_bends_alike_at_every_size_and_however_it_is_aligned() {
         let twice = places(&set(text, &Lettering { scale: 200.0, ..Lettering::default() }));
         assert!(alike(&twice, 2.0) && (twice[0][0] - 2.0 * usual[0][0]).abs() < 0.05, "{text:?}: {twice:?} and {usual:?}");
     }
+    let large = |align: lettering::Align| places(&set("ab", &Lettering { align, scale: 200.0, ..Lettering::default() }))[0][0];
+    assert!((large(lettering::Align::Right) - large(lettering::Align::Left) + 22.0).abs() < 0.05, "as far left as it is long");
     // A right-aligned line ends where the text starts, so its middle lies left of that.
     let right = places(&set("ab", &Lettering { align: lettering::Align::Right, ..Lettering::default() }));
     assert!((right[0][0] - places(&set("ab", &Lettering::default()))[0][0] + 11.0).abs() < 0.05, "{right:?}");
