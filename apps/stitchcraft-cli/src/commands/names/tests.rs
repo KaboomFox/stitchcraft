@@ -182,7 +182,13 @@ fn req_cli_082_the_circles_and_the_rectangles_of_a_list_are_as_large_as_the_larg
         };
         said["names"].as_array().unwrap().iter().map(one).collect()
     };
-    for more in [&["--patch", "circle"][..], &["--patch", "rectangle"], &["--patch", "rectangle", "--design", &design, "--turn", "90"]] {
+    for more in [
+        &["--patch", "circle"][..],
+        &["--patch", "rectangle"],
+        &["--patch", "rectangle", "--turn", "90"],
+        &["--patch", "rectangle", "--design", &design],
+        &["--patch", "rectangle", "--design", &design, "--turn", "90"],
+    ] {
         let sizes = sizes(more);
         let near = |a: [f64; 2], b: [f64; 2]| (a[0] - b[0]).abs() < 0.35 && (a[1] - b[1]).abs() < 0.35;
         assert!(near(sizes[0], sizes[1]) && near(sizes[2], sizes[1]), "{more:?}: {sizes:?}");
