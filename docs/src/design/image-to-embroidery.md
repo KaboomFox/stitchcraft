@@ -1183,7 +1183,7 @@ What gets worse:
 ### Choosing a style
 
 The style stays the person's choice (`REQ-AUTO-150`, M13.42), but for a picture that `stitch` traces and
-[recognizes as a photo](#a-photo-recognized-without-a-style). An `auto` style would choose `logo` or `photo`
+[recognizes as a photo](#a-photo-recognized-without-a-style). A drawing's [thin parts](#a-drawing-in-its-own-colours) are kept without a style. An `auto` style would choose `logo` or `photo`
 from the picture's own measures, and no measure tried chooses well on a varied set. This section keeps
 the evidence, measured on 2026-11-20 on `main` at `6c565e4c`.
 
@@ -8336,7 +8336,8 @@ to within 5 to 10.
 strands of fur, and thin lines of it merge into the patch they lie in ([neighbours](#neighbours)). A small letter
 of a logo is such a line too, a few letters at a time went into the ground, and words read "CASTE" for "CASTLE". A
 flat drawing has no shading, so what is thin in it is a letter or a line. `stitch plan` and `stitch expand` set `auto_fill_uneven`
-to false on a picture told to be a drawing, unless a style or the setting itself is given:
+to false on a picture told to be a drawing, unless a style or the setting itself is given. Since M13.160 they do so for
+an SVG file too:
 
 <!-- shot: logo-small-word -->
 **thin lines merged, as a photo's are and a logo's were**
@@ -8350,6 +8351,27 @@ to false on a picture told to be a drawing, unless a style or the setting itself
 
 The document that `--traced` writes doesn't hold the setting. Digitized again by itself it needs `--set auto_fill_uneven=false`, or
 the logo style, which sets it too.
+
+**An SVG file's outlines sew** (M13.160). A thin line whose width varies by 5 % merged into the area beside it in an
+SVG file as well, and a drawing lost its ink: a badger's black outlines went into its white head and the blue behind it.
+That rule is for the strands of a traced photo, and most SVG files were drawn, not traced. So with `--auto` its lines are kept.
+`ReadingArgs::rules_of` sets it for every command that digitizes one.
+
+Measured on 2026-12-30 on 459 random drawings, 341 logos and 118 cartoons, 27 had lost lines. On the last 399 of them:
+
+| | Lines merged | Lines kept |
+|---|---|---|
+| Drawings that sew the same | | 330 |
+| Stitches | 2,828,377 | 2,835,770 |
+| Thread changes | 723 | 725 |
+| Jumps | 3,505 | 3,513 |
+| Drawings over 4 fills somewhere | 6 | 5 |
+
+An SVG file can be a trace of a photo too. 18 photos traced by VectorCraft into SVG files, 100 mm wide, sewed with 335,593
+stitches, 147 thread changes and 11 of them over 4 fills. With their lines kept it is 352,887, 134 and 7, and they show more: a car's
+wheels, the fence behind a dog. `--style photo` sews such a file thinner still, all 18 under 4 fills, and
+`SC-I0923` names it. A VectorCraft document keeps the default, since Image Trace is how most of them are made and
+its plug-in shows the setting.
 
 **The rims of soft edges are painted over first** (`photo/own/rims.rs`, `REQ-CLI-042`). A soft edge from a dark
 ground to a pale letter passes the colours between them. Where a third colour of the drawing lies there, the trace

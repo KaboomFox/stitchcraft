@@ -439,6 +439,7 @@ in 6 steps:
    narrower than a satin column can be, whose width varies along it, sews as part of the fill of the shape
    it shares the longest edge with (`SC-I0915`). A line of even width, as a pen draws it, sews as a
    line. Turn **Fill uneven parts** off (`auto_fill_uneven`) to keep every line, as the `logo` style does.
+   `stitch plan` turns it off itself for an SVG file and for a picture that is a flat drawing.
    The `photo` style fills every shape, a thin line too, so in it no line merges and none sews as a line
    ([the photo style](#the-photo-style-fills-every-shape)).
    A line that doesn't touch another piece of its colour, such as a twig or the pale rim of a petal, is a detail

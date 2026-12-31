@@ -447,7 +447,7 @@ pub fn run_with(args: &PlanArgs, models: &Provider) -> Outcome {
     let profile = machine_for(asked, source, &design);
     // The picture traced: the subject cut out of it, or itself.
     let placed = cut.as_ref().map_or(bytes.as_slice(), |cut| cut.png.as_slice());
-    let mut rules = args.reading.rules_of(&traced_said, tracing.is_some() && trace::is_cut_out(placed));
+    let mut rules = args.reading.rules_of((source, reading.auto), &traced_said, tracing.is_some() && trace::is_cut_out(placed));
     // A picture is traced at its size, a drawing scaled to it. A patch of either is as large as asked, or fits the hoop.
     let size =
         if args.patch.is_some() { args.tracing.size.or(picture.then_some(resize::Size::Hoop)) } else { args.tracing.size.filter(|_| !picture) };

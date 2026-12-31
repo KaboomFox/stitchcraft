@@ -705,17 +705,18 @@ impl ReadingArgs {
         rules
     }
 
-    /// The rules' settings for a design that a picture was traced into with `traced` said of it, none of any other
-    /// design: [`Self::rules`], and for a picture told a flat drawing its thin parts sew as they are drawn
-    /// (`REQ-CLI-041`), unless the settings given or a style, each of which says so itself, ask otherwise. A flat drawing has no
-    /// soft shading, so what is thin in it is a letter or a line, and no strand of a photo. No paper is looked for round a
+    /// The rules' settings for a design read from `source`, its shapes digitized automatically or not (`auto`), that a picture was
+    /// traced into with `traced` said of it, none of any other design: [`Self::rules`], and in a picture told a flat drawing, and
+    /// in an SVG file digitized automatically, the thin parts sew as they are drawn (`REQ-CLI-041`), unless the settings given or a
+    /// style, each of which says so itself, ask otherwise. A drawing has no soft shading, so what is thin in it is a letter or a
+    /// line, and no strand of a photo. No paper is looked for round a
     /// picture that is `cut_out` of it already (`REQ-CLI-049`), unless the settings given ask for it.
-    pub fn rules_of(&self, traced: &[Diagnostic], cut_out: bool) -> Vec<(String, String)> {
+    pub fn rules_of(&self, (source, auto): (Source, bool), traced: &[Diagnostic], cut_out: bool) -> Vec<(String, String)> {
         let said = |code: Code| traced.iter().any(|said| said.code == code);
         let photo = said(Code::PhotoStyled) || said(Code::PhotoOnPaper);
         let taken = PRESETS.iter().find(|preset| photo && preset.name == PHOTO);
         let mut rules = self.rules_in(self.style.or(taken));
-        let drawing = said(Code::DrawingColours);
+        let drawing = said(Code::DrawingColours) || (auto && source == Source::Svg);
         if drawing && rules.iter().all(|(key, _)| key != FILL_UNEVEN) {
             rules.insert(0, (FILL_UNEVEN.to_string(), "false".to_string()));
         }
@@ -1133,6 +1134,24 @@ mod tests {
 
     use super::*;
 
+    /// A picture: the document that it is traced into, digitized automatically.
+    const TRACED: (Source, bool) = (Source::VectorCraft, true);
+
+    #[test]
+    fn req_cli_041_the_thin_parts_of_an_svg_file_digitized_automatically_sew_as_drawn_and_a_document_s_by_default() {
+        let set = |key: &str, value: &str| (key.to_string(), value.to_string());
+        let rules = |args: &ReadingArgs, design| args.rules_of(design, &[], false);
+        let plain = ReadingArgs::default();
+        assert_eq!(rules(&plain, (Source::Svg, true)), [set(FILL_UNEVEN, "false")]);
+        // As it is drawn, no shape of it is automatic, and a document may hold a traced photo.
+        assert_eq!([rules(&plain, (Source::Svg, false)), rules(&plain, TRACED)], [vec![], vec![]]);
+        // The setting given stays, and so does a style's.
+        let given = ReadingArgs { set: vec![set(FILL_UNEVEN, "true")], ..ReadingArgs::default() };
+        assert_eq!(rules(&given, (Source::Svg, true)), given.rules());
+        let photo = ReadingArgs { style: Some(style("photo").unwrap()), ..ReadingArgs::default() };
+        assert_eq!(rules(&photo, (Source::Svg, true)), photo.rules());
+    }
+
     #[test]
     fn req_cli_046_a_picture_told_a_photo_gets_the_settings_of_the_photo_style_after_those_given() {
         let set = |key: &str, value: &str| (key.to_string(), value.to_string());
@@ -1140,26 +1159,26 @@ mod tests {
         let style = |name: &str| style(name).unwrap();
         let photo = ReadingArgs { style: Some(style("photo")), ..ReadingArgs::default() }.rules();
         for code in [Code::PhotoStyled, Code::PhotoOnPaper] {
-            assert_eq!(ReadingArgs::default().rules_of(&told(code), false), photo);
+            assert_eq!(ReadingArgs::default().rules_of(TRACED, &told(code), false), photo);
             // A setting given goes first, and in place of the style's.
-            let given = ReadingArgs { set: vec![set(IGNORE_BACKGROUND, "true")], ..ReadingArgs::default() }.rules_of(&told(code), false);
+            let given = ReadingArgs { set: vec![set(IGNORE_BACKGROUND, "true")], ..ReadingArgs::default() }.rules_of(TRACED, &told(code), false);
             assert_eq!((given.len(), &given[0]), (photo.len(), &set(IGNORE_BACKGROUND, "true")));
             // So does a style.
             let logo = ReadingArgs { style: Some(style("logo")), ..ReadingArgs::default() };
-            assert_eq!(logo.rules_of(&told(code), false), logo.rules());
+            assert_eq!(logo.rules_of(TRACED, &told(code), false), logo.rules());
         }
         // Any other design gets none, nor a picture told a drawing but for its thin parts.
-        assert!(ReadingArgs::default().rules_of(&told(Code::PhotoSubjectFavoured), false).is_empty());
-        assert_eq!(ReadingArgs::default().rules_of(&told(Code::DrawingColours), false), [set(FILL_UNEVEN, "false")]);
+        assert!(ReadingArgs::default().rules_of(TRACED, &told(Code::PhotoSubjectFavoured), false).is_empty());
+        assert_eq!(ReadingArgs::default().rules_of(TRACED, &told(Code::DrawingColours), false), [set(FILL_UNEVEN, "false")]);
     }
 
     #[test]
     fn req_cli_049_of_a_picture_cut_out_of_its_paper_only_the_lowest_shape_is_left_out_unless_a_setting_asks_for_more() {
         let set = |key: &str, value: &str| (key.to_string(), value.to_string());
         let said = [Diagnostic::new(Code::DrawingColours, "told")];
-        assert_eq!(ReadingArgs::default().rules_of(&said, true), [set(PAPER, PAPER_LOWEST), set(FILL_UNEVEN, "false")]);
+        assert_eq!(ReadingArgs::default().rules_of(TRACED, &said, true), [set(PAPER, PAPER_LOWEST), set(FILL_UNEVEN, "false")]);
         let given = ReadingArgs { set: vec![set(PAPER, "inside")], ..ReadingArgs::default() };
-        assert_eq!(given.rules_of(&[], true), [set(PAPER, "inside")]);
+        assert_eq!(given.rules_of(TRACED, &[], true), [set(PAPER, "inside")]);
     }
 
     #[test]
@@ -1167,8 +1186,8 @@ mod tests {
         let set = |key: &str, value: &str| (key.to_string(), value.to_string());
         let patch = ReadingArgs { style: Some(style("patch").unwrap()), ..ReadingArgs::default() };
         let said = |codes: &[Code]| codes.iter().map(|code| Diagnostic::new(*code, "told")).collect::<Vec<_>>();
-        assert_eq!(patch.rules_of(&said(&[Code::PatchLaid]), false), patch.rules());
-        let cut = patch.rules_of(&said(&[Code::PatchLaid, Code::PatchCutOut]), false);
+        assert_eq!(patch.rules_of(TRACED, &said(&[Code::PatchLaid]), false), patch.rules());
+        let cut = patch.rules_of(TRACED, &said(&[Code::PatchLaid, Code::PatchCutOut]), false);
         assert_eq!((cut.len(), &cut[0]), (patch.rules().len() + 1, &set(PAPER, PAPER_LOWEST)));
         assert_eq!([patch.told(), ReadingArgs::default().told()], [Some(Told::Patch), None]);
     }

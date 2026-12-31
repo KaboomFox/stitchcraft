@@ -140,12 +140,13 @@ pub fn run(args: &ObjectsArgs) -> Outcome {
     };
     let source = Source::of(&args.design);
     let profile = machine_for(asked, source, &bytes);
-    let mut rules = args.reading.rules_of(&[], false);
+    let reading = args.reading.reading(source);
+    let mut rules = args.reading.rules_of((source, reading.auto), &[], false);
     rules.extend(args.size.map(|size| size.rule(profile)));
     rules.extend(args.turn.map(resize::turn_rule));
     report.say("design", json!(report::text(&args.design)));
     report.say("profile", json!(profile.id));
-    let (design, said) = match read_design(source, &bytes, (args.reading.reading(source), &rules)) {
+    let (design, said) = match read_design(source, &bytes, (reading, &rules)) {
         Ok(read) => read,
         Err(unread) => return report.refuse(String::new(), &[unread]),
     };

@@ -116,10 +116,11 @@ pub fn run_with(args: &ExpandArgs, models: &Provider) -> Outcome {
     let profile = plan::machine_for(asked, source, &document);
     report.say("profile", json!(profile.id));
     let reading = Reading { auto: true, ..args.reading.reading(source) };
-    let (design, mut said) = match plan::read_design(source, &document, (reading, &args.reading.rules_of(&traced_said, cut_out))) {
-        Ok((design, said)) => (design, traced_said.into_iter().chain(said).collect::<Vec<_>>()),
-        Err(unreadable) => return report.refuse(String::new(), &[unreadable]),
-    };
+    let (design, mut said) =
+        match plan::read_design(source, &document, (reading, &args.reading.rules_of((source, reading.auto), &traced_said, cut_out))) {
+            Ok((design, said)) => (design, traced_said.into_iter().chain(said).collect::<Vec<_>>()),
+            Err(unreadable) => return report.refuse(String::new(), &[unreadable]),
+        };
     let budget = Budget::DEFAULT;
     let (expanded, digitized) = match stitchcraft_engine::auto::expand(&design, profile, &budget) {
         Ok(expanded) => expanded,

@@ -1964,8 +1964,9 @@ the picture keeps the likeness `auto_min_likeness` sets, and the others sew as l
 says too.
 
 The message gives the line's area and says where it went. To sew such lines as running stitches,
-turn `auto_fill_uneven` off, as the `logo` style does, or give the shape settings. To merge more of
-the lines that are parts of their own, lower `auto_min_likeness`.
+turn `auto_fill_uneven` off, as the `logo` style does, or give the shape settings. `stitch` turns it
+off itself for an SVG file and for a picture of a flat drawing. To merge more of the lines that are
+parts of their own, lower `auto_min_likeness`.
 
 ## SC-I0916
 

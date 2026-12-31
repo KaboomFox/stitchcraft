@@ -57,7 +57,7 @@ fn req_cli_064_every_stitch_of_the_plan_is_of_one_object() {
     assert_eq!((&back["element"], &back["kind"], &back["threads"][0]["color"]), (&json!("svg:a"), &json!("fill"), &json!("#c00000")));
     // Its place is that among what a person sees sewn, first to last.
     assert_eq!([&back["place"], &object(&report, "Sun")["place"], &wide["place"]], [&json!(1), &json!(2), &json!(3)]);
-    assert!(back["parts"][0]["automatic"] == true && back["parts"][0]["settings"] == json!({}));
+    assert!(back["parts"][0]["automatic"] == true && back["parts"][0]["settings"] == json!({ "auto_fill_uneven": "false" }));
     assert!(wide["parts"][0]["automatic"] == false && wide["parts"][0]["settings"]["zigzag_spacing_mm"] == "0.5", "{wide}");
     // Those set to what they are without being set aren't listed.
     assert!(wide["parts"][0]["settings"].get("center_walk_underlay_position").is_none(), "{wide}");
