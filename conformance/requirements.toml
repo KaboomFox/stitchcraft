@@ -4829,6 +4829,15 @@ milestone = "M13"
 status = "active"
 
 [[req]]
+id = "REQ-AUTO-285"
+area = "auto"
+level = "L2"
+statement = "The holes of a word in joined script show the paper without other letters to go by. An area of the paper's colour that fills a hole of a shape as REQ-AUTO-289 says, in a shape that touches the paper, is left out with it where the shape has 3 holes or more, is at least 1.25 times as long as high, and has strokes no wider on average than an eighth of its height. The holes of such a shape together cover at most 6 tenths of what the shape does, in place of REQ-AUTO-289's quarter, and no area of a colour other than the shape's and the paper's meets the box round it."
+rationale = "A word in joined script is one shape with a hole for each closed letter, so on a page of its own all its holes sewed white. Of 60 words in 12 fonts, traced from JPEG files, 10 change, each from white holes to open ones. None of 144 logos and patches changes. The drawings among them that come nearest are a road sign whose strokes are 0.14 of its height wide and an oval emblem whose holes cover 78 % of it."
+milestone = "M13"
+status = "active"
+
+[[req]]
 id = "REQ-AUTO-267"
 area = "auto"
 level = "L2"
