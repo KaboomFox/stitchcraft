@@ -20,6 +20,7 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M13.163: a colon or a dash with a space on each side is no longer lost from a picture's small words (`REQ-AUTO-255`).
 - M13.162: a faint gloss or shade over a whole logo no longer sews as one solid area that hides the logo (`REQ-SVG-028`). `SC-W0802` says
   what is left out.
 - M13.161: a shape of an SVG file sews with `--auto` as its mask shows it, where it sewed whole (`REQ-SVG-027`). 12 of 68 logos with

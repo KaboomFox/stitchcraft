@@ -8,7 +8,8 @@
 //!
 //! **The rule.** [`found`] looks at the parts of every automatic area once the layers are flattened. A word is 3 or more
 //! parts of one thread that stand together ([`together`]), 2 or more of them no specks. A speck is a letter's piece when it
-//! is one of a word's parts, or lies nearer to a letter of a word than half that one's height ([`by`]). It is at least half
+//! is one of a word's parts, or lies nearer to a letter of a word than half that one's height ([`by`]), or stands between 2
+//! letters of words with a space on each side ([`Pieces::between`]), as a colon does. It is at least half
 //! as wide as that letter's strokes ([`as_wide`]), since a dot is as wide as its stem and a scrap along an edge is thinner.
 //!
 //! **On a ground.** A speck that touches a larger part is most often dirt: the soft edge of a shape saved as a JPEG file
@@ -45,6 +46,12 @@ const LARGER: usize = 2;
 /// How near to a letter a speck beside it lies, as a share of the letter's height: a dot stands off its stem by a fifth to
 /// a third of it.
 const BESIDE: f64 = 0.5;
+/// How near to a letter on each side of it a speck between 2 of them lies, as a share of the letter's height: a colon or a
+/// dash between 2 words has a space on each side.
+const BETWEEN: f64 = 1.0;
+/// The most of the cosine of the angle at a speck between the middles of 2 letters for it to stand between them: 120°, as
+/// the lower dot of a colon stands lower than the middles of its letters.
+const ACROSS: f64 = -0.5;
 /// How wide a speck is at the least, as a share of the mean width of the strokes of its letter.
 const AS_WIDE: f64 = 0.5;
 /// The share of a speck's edge that lies on one ground, at the least.
@@ -212,6 +219,7 @@ impl Pieces {
         let beside = |other: &Piece| other.colour == piece.colour && near(&piece.bounds, size(&other.bounds), &other.bounds);
         let candidates: Vec<usize> =
             (0..self.all.len()).filter(|&other| other != at && self.writes(other) && self.all.get(other).is_some_and(beside)).collect();
+        let between = self.between(at, &candidates, meter)?;
         // Most specks of a photo have no word near them, and nothing more is measured of them.
         if candidates.is_empty() {
             return Ok(letters);
@@ -223,7 +231,7 @@ impl Pieces {
             Ground::On(_) | Ground::Mixed => return Ok(letters),
         };
         for letter in candidates {
-            if !self.goes_with(at, width, letter, meter)? {
+            if !self.goes_with(at, width, (letter, between.contains(&letter)), meter)? {
                 continue;
             }
             let shares = match ground {
@@ -235,6 +243,26 @@ impl Pieces {
             }
         }
         Ok(letters)
+    }
+
+    /// Those of `letters`, no specks, that the speck at `at` stands between: each nearer to it than [`BETWEEN`] of its height,
+    /// with another of them [`ACROSS`] the speck. A unit of `meter`'s work for each pair of them.
+    fn between(&self, at: usize, letters: &[usize], meter: &mut Meter) -> Result<Vec<usize>, Exhausted> {
+        let Some(piece) = self.all.get(at) else { return Ok(Vec::new()) };
+        let middle = |of: &Envelope| ((of.min_x + of.max_x) / 2.0, (of.min_y + of.max_y) / 2.0);
+        let here = middle(&piece.bounds);
+        let mut sides = Vec::new();
+        for &letter in letters {
+            let Some(other) = self.all.get(letter).filter(|other| !other.speck) else { continue };
+            if apart(&piece.area, &other.area, meter)? <= BETWEEN * height(other) {
+                let there = middle(&other.bounds);
+                sides.push((letter, (there.0 - here.0, there.1 - here.1)));
+            }
+        }
+        meter.charge(count(sides.len()).saturating_mul(count(sides.len())))?;
+        let long = |(x, y): (f64, f64)| (x * x + y * y).sqrt();
+        let across = |a: (f64, f64), b: (f64, f64)| a.0 * b.0 + a.1 * b.1 <= ACROSS * long(a) * long(b);
+        Ok(sides.iter().filter(|(_, a)| sides.iter().any(|(_, b)| across(*a, *b))).map(|(letter, _)| *letter).collect())
     }
 
     /// Whether the piece at `at` stands in a word.
@@ -266,13 +294,13 @@ impl Pieces {
     }
 
     /// Whether the speck at `at`, `width` wide, goes with the piece `letter`: both stand in one word, or it lies [`by`] the
-    /// letter, and is [`as_wide`].
-    fn goes_with(&self, at: usize, width: f64, letter: usize, meter: &mut Meter) -> Result<bool, Exhausted> {
+    /// letter, or stands `between` it and another, and is [`as_wide`].
+    fn goes_with(&self, at: usize, width: f64, (letter, between): (usize, bool), meter: &mut Meter) -> Result<bool, Exhausted> {
         let (Some(piece), Some(other)) = (self.all.get(at), self.all.get(letter)) else { return Ok(false) };
         if !as_wide(width, &other.area) {
             return Ok(false);
         }
-        if !other.speck && self.word(at).number == self.word(letter).number {
+        if between || !other.speck && self.word(at).number == self.word(letter).number {
             return Ok(true);
         }
         Ok(size(&piece.bounds) < size(&other.bounds) && by(piece, other, meter)?)
@@ -327,11 +355,14 @@ fn as_wide(width: f64, letter: &Polygon) -> bool {
     width >= AS_WIDE * mean_width(letter)
 }
 
-/// Whether `piece` lies nearer to `letter` than half its height: a dot over it, an accent, a full stop after it. A letter of
-/// an arc lies on its side, so half its longer side counts as its height at the least.
+/// Whether `piece` lies nearer to `letter` than half its height: a dot over it, an accent, a full stop after it.
 fn by(piece: &Piece, letter: &Piece, meter: &mut Meter) -> Result<bool, Exhausted> {
-    let height = (letter.bounds.max_y - letter.bounds.min_y).max(size(&letter.bounds) / 2.0);
-    Ok(apart(&piece.area, &letter.area, meter)? <= BESIDE * height)
+    Ok(apart(&piece.area, &letter.area, meter)? <= BESIDE * height(letter))
+}
+
+/// How high `letter` is. One of an arc lies on its side, so half its longer side counts as its height at the least.
+fn height(letter: &Piece) -> f64 {
+    (letter.bounds.max_y - letter.bounds.min_y).max(size(&letter.bounds) / 2.0)
 }
 
 /// How wide `part` is on average: its area over its length, the longest distance between 2 points of its outline.
