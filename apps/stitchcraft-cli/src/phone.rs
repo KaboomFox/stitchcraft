@@ -136,7 +136,6 @@ mod tests {
         assert!(silent.to_string().contains("didn't read it: it said nothing"), "{silent}");
     }
 
-    /// The system's own program reads a PNG file as it reads a photo, by its bytes, and what it writes is that picture.
     #[test]
     fn req_cli_078_macos_and_windows_have_a_program_for_it_and_no_other_system_has() {
         let named =
@@ -162,11 +161,12 @@ mod tests {
         }
     }
 
+    /// The system's own program reads a PNG file as it reads a photo, by its bytes, and what it writes is that picture.
     #[cfg(any(target_os = "macos", windows))]
     #[test]
     fn the_system_writes_a_picture_that_stitch_reads() {
         let icon = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../../app/icon.png")).unwrap();
-        let made = written_by(system, &icon).unwrap();
+        let made = written_by(|photo, picture| program_of(OS, photo, picture), &icon).unwrap();
         assert_ne!(made, icon);
         same(&icon, &made);
     }
