@@ -35,8 +35,9 @@ use stitchcraft_core::Mm;
 use stitchcraft_plan::profiles::{BROTHER_PE800_4X4, REFERENCE};
 use stitchcraft_testkit::temp::TempDir;
 
-#[path = "picture/documents.rs"]
+#[path = "picture/changes.rs"]
 mod changes;
+#[path = "picture/documents.rs"]
 mod documents;
 use documents::{colourful, letters, paper, spots, stacks};
 #[path = "picture/grain.rs"]
