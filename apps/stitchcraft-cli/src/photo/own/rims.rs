@@ -12,6 +12,14 @@
 //! own colour, so it stays: told by its sides and its colour alone, drawn rings were lost with the rims, in clean
 //! pictures too.
 //!
+//! **Rims beside each other.** A JPEG file leaves a rim along a drawn line as well, and a thin line has few pixels of its own
+//! colour left there. A gold line between red and blue so lay between red and a white rim one pixel wide, gold is a blend of
+//! those 2, and the line was painted over. The run farther from its colour is judged first, and the other by what is left beside it.
+//!
+//! **A line of no traced colour.** A hairline, as the black one round a patch, may be too little of the drawing for its colour to be
+//! traced. Its pixels then take the nearest colour, however far that is, and scraps of it sewed along the line. Where most pixels of
+//! a run lie that far from its colour, they are painted over like a rim's, whatever a blend of the sides looks like.
+//!
 //! Each pixel of a rim is painted in the nearer of the 2 colours beside it. A colour that a person keeps has no rims:
 //! `--keep-colour X,Y` is how they name a thin line whose colour is a blend.
 
@@ -53,10 +61,25 @@ const SIDE: f64 = 0.2;
 const OF: f64 = 10.0;
 /// The largest share of a rim's pixels that are of its colour.
 const DRAWN: f64 = 0.2;
+/// How far (HyAB) more than half the pixels of a run lie from its colour when it is a line of no colour that is traced.
+const FAR: f64 = 40.0;
 /// The blends of 2 colours looked at: from this share of the way between them, in as many steps of [`STEP`].
 const FROM: f64 = 0.15;
 const STEP: f64 = 0.05;
 const STEPS: usize = 15;
+
+/// Thin pixels of one colour, joined, with few of that colour itself.
+struct Run {
+    /// The colour they are nearest to.
+    own: usize,
+    pixels: Vec<usize>,
+    /// The pixels round them.
+    round: Vec<usize>,
+    /// How far they lie from their colour, on average.
+    off: f64,
+    /// Whether more than half of them lie [`FAR`] from it: they are of no colour that is traced.
+    foreign: bool,
+}
 
 /// Which of the colours a pixel is nearest to, and whether it is of that colour; nothing for a transparent one.
 pub(super) type Is = Option<(usize, bool)>;
@@ -76,23 +99,45 @@ pub fn painted(picture: Pixels<'_>, colours: &[Rgb], kept: &[Rgb], meter: &mut M
     let mut thin: Vec<bool> = (0..is.len()).map(|at| of(at).is_some() && !covered(at)).collect();
     let mut blends: BTreeMap<(usize, [Option<usize>; 2]), bool> = BTreeMap::new();
     let mut out: Option<Vec<u8>> = None;
+    let mut runs: Vec<Run> = Vec::new();
     for start in 0..is.len() {
         let Some(own) = of(start).filter(|_| thin.get(start) == Some(&true)) else { continue };
-        let (run, round) = run(start, &area, &mut thin, |at| of(at) == Some(own));
-        let Some(sides) = sides(round.into_iter().map(of)) else { continue };
-        let drawn = run.iter().filter(|at| is.get(**at).copied().flatten().is_some_and(|(_, drawn)| drawn)).count();
-        let line = run.len() < LEAST || number(drawn) > DRAWN * number(run.len()) || colours.get(own).is_some_and(|own| kept.contains(own));
-        if line || !*blends.entry((own, sides)).or_insert_with(|| blend(own, sides, colours, &known)) {
+        let (pixels, round) = run(start, &area, &mut thin, |at| of(at) == Some(own));
+        let drawn = pixels.iter().filter(|at| is.get(**at).copied().flatten().is_some_and(|(_, drawn)| drawn)).count();
+        if pixels.len() < LEAST || number(drawn) > DRAWN * number(pixels.len()) || colours.get(own).is_some_and(|own| kept.contains(own)) {
+            continue;
+        }
+        let off = |at: &usize| {
+            let rgb = rgba.get(at * 4..).and_then(<[u8]>::first_chunk::<3>)?;
+            Some(apart(lab(*rgb), *known.get(own)?))
+        };
+        let off: Vec<f64> = pixels.iter().filter_map(off).collect();
+        let near = off.iter().filter(|off| **off <= FAR).count();
+        let foreign = near * 2 < pixels.len();
+        let off = off.iter().sum::<f64>() / number(pixels.len());
+        runs.push(Run { own, pixels, round, off, foreign });
+    }
+    // Of 2 runs beside each other the one whose pixels lie farther from their colour is the likelier rim. It is painted over first,
+    // and the other is then judged by what it lies between.
+    runs.sort_by(|one, other| other.off.total_cmp(&one.off));
+    let mut now: Vec<Option<usize>> = (0..is.len()).map(of).collect();
+    for Run { own, pixels, round, foreign, .. } in runs {
+        let beside = round.into_iter().map(|at| now.get(at).copied().flatten()).filter(|of| *of != Some(own));
+        let Some(sides) = sides(beside) else { continue };
+        if !foreign && !*blends.entry((own, sides)).or_insert_with(|| blend(own, sides, colours, &known)) {
             continue;
         }
         let out = out.get_or_insert_with(|| rgba.to_vec());
-        for at in run {
+        for at in pixels {
             let Some([r, g, b, a]) = out.get_mut(at * 4..).and_then(<[u8]>::first_chunk_mut) else { continue };
             let pixel = lab([*r, *g, *b]);
             let far = |side: &usize| known.get(*side).map_or(f64::INFINITY, |side| apart(pixel, *side));
             let nearer = sides.into_iter().flatten().min_by(|one, other| far(one).total_cmp(&far(other)));
             if let Some(Rgb { r: red, g: green, b: blue }) = nearer.and_then(|side| colours.get(side)) {
                 [*r, *g, *b, *a] = [*red, *green, *blue, u8::MAX];
+                if let Some(now) = now.get_mut(at) {
+                    *now = nearer;
+                }
             }
         }
     }
