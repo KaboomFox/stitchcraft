@@ -54,7 +54,7 @@ pub enum EncodeError {
 #[non_exhaustive]
 pub enum DecodeError {
     /// The file is not in a format StitchCraft reads.
-    #[error("this is not a PES, PEC, DST or JEF file")]
+    #[error("this is not a PES, PEC, DST, JEF, EXP or VP3 file")]
     UnknownFormat,
     /// The file ends before a part it must contain.
     #[error("the file ends early, in its {part}")]

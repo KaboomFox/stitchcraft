@@ -1,0 +1,43 @@
+# Level B: a design a person bought, a machine file, opened in VectorCraft with StitchCraft's importer, as File › Open opens it, and
+# exported again: it sews every stitch it had, its knots among them. Then the same design placed in a document beside a drawing of the
+# person's own, as File › Place places it, and both exported as one design. DST names no thread, and opens in made-up colours. Coordinates
+# are points (docs/src/design/compatibility-gate.md).
+description = "A machine file opened in VectorCraft, or placed beside a drawing, exports with every stitch it had."
+requirements = ["REQ-VC-043", "REQ-RUN-014", "REQ-FIN-004"]
+
+[[run]]
+files = ["bought.pes"]
+plugins = ["open", "stroke", "pes"]
+steps = [
+  { read = "bought.pes" },
+  { export = "opened.vectorcraft" },
+  { export = "opened.png" },
+  { export = "opened.pes" },
+]
+
+[[run]]
+files = ["bought.dst"]
+plugins = ["open", "stroke", "pes", "dst"]
+steps = [
+  { read = "bought.dst" },
+  { export = "again.png" },
+  { export = "again.dst" },
+  { export = "from-dst.pes" },
+]
+
+[[run]]
+plugins = ["open", "stroke", "fill", "pes"]
+steps = [
+  { cmd = "shape.rectangle", params = { x = 230, y = 320, width = 36, height = 36 } },
+  { cmd = "paint.setFill", params = { color = "#c00000" } },
+  { apply = "fill", params = { angle = 45 } },
+  { place = "bought.pes" },
+  { export = "beside.png" },
+  { export = "beside.vectorcraft" },
+  { export = "beside.pes" },
+]
+
+[expect]
+stitches = [["bought.pes", "opened.pes"], ["bought.dst", "again.dst"], ["bought.dst", "from-dst.pes"], ["bought.pes", "beside.pes"]]
+exported = [["opened.vectorcraft", "opened.pes"], ["beside.vectorcraft", "beside.pes"]]
+differ = [["opened.pes", "beside.pes"]]

@@ -733,6 +733,26 @@ pull compensation reaching onto the line's thread. At MC-8, sew the one-pass pie
 - On the dog, find the fur lines that `SC-I0926` names. Do they still read as lines?
 - Count the jump threads you cut on each.
 
+M17.5 starts a satin column drawn in VectorCraft with `underlay_by_width` on
+([the underlay of a column's width](../design/algorithms/satin.md#underlays)). It had no underlay before. At MC-3, sew 3
+columns 1.5, 3 and 6 mm wide and 40 mm long with it on and with it off, side by side, on the cloth of the width ladder:
+
+- Does the column with its underlay stand higher, and does the cloth show less between its stitches?
+- Measure each column's width in its middle. Does one pull in more than the other?
+- Does the underlay show beside the narrow column?
+
+M17.9 adds [appliqué](../user/how-to/sew-an-applique.md). At MC-3, sew `docs/fixtures/applique-heart.svg` with a piece of cotton as the fabric:
+
+- Does the machine stop after each of the 2 lines, and does it sew on in place after the hoop was off?
+- Cut 1 mm outside the line. Does the border cover the cut edge all round, and the line inside it?
+- Does the fabric pull away from the border, or pucker under the star? The lines lie 1 mm inside the middle of a border 4 mm wide.
+
+It also adds [patches](../user/how-to/make-a-patch.md). At MC-3, sew `docs/fixtures/bird.svg` with `--patch outline` on twill and cut it out:
+
+- Does the border lie flat where it bends, inside the tail's bay and round the beak?
+- Is a border 4 mm wide enough to cut beside without cutting a stitch?
+- Does the design pull in so much that the gap of 1.5 mm is uneven round it?
+
 ## Report template
 
 The GitHub issue form *Sew-out report* asks for these fields; this is the same template for notes kept

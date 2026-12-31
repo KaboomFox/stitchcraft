@@ -42,7 +42,7 @@ const PATCH: &str = "patch";
 #[derive(Debug, Subcommand)]
 pub enum Command {
     /// Plan a design, an SVG file or a VectorCraft document, for a machine and write the machine file,
-    /// with a picture and a report if asked. A picture, a PNG or JPEG file, is traced with VectorCraft's
+    /// with a picture and a report if asked. A picture, a PNG, JPEG or HEIC file, is traced with VectorCraft's
     /// command line first.
     #[command(visible_alias = "export")]
     Plan(PlanArgs),
@@ -62,24 +62,27 @@ pub enum Command {
     Font(FontArgs),
     /// Write a machine-checkpoint test sheet (docs/src/plan/machine-testing.md).
     Testsheet(TestsheetArgs),
-    /// Read a machine file (PES, PEC, DST or JEF) and describe it: size, stitches, threads, stitch lengths.
+    /// Read a machine file (PES, PEC, DST, JEF, EXP or VP3) and describe it: size, stitches, threads, stitch lengths.
     Inspect(InspectArgs),
     /// Compare a design with an earlier one, or 2 machine files: what sews better now, what sews worse, and the problems
     /// that are new or gone. With --output it draws both side by side.
     Compare(CompareArgs),
-    /// Draw a machine file (PES, PEC, DST or JEF) as a picture of what it will sew (PNG).
+    /// Draw a machine file (PES, PEC, DST, JEF, EXP or VP3) as a picture of what it will sew (PNG).
     Preview(PreviewArgs),
-    /// Write a machine file (PES, PEC, DST or JEF) in another format.
+    /// Write a machine file (PES, PEC, DST, JEF, EXP or VP3) in another format.
     Convert(ConvertArgs),
-    /// Join 2 machine files (PES, PEC, DST or JEF) into one, such as a picture and a name, or a design you bought and a
+    /// Join 2 machine files (PES, PEC, DST, JEF, EXP or VP3) into one, such as a picture and a name, or a design you bought and a
     /// date. The second lies below the first, on another side of it or where you say. No stitch of either changes.
     Join(JoinArgs),
+    /// Make one machine file for each name of a list, such as the shirts of a team: the name alone, with a design you have, or as a
+    /// patch. Each is what `stitch lettering` and `stitch join` make. Nothing is written until every name fits the hoop.
+    Names(NamesArgs),
     /// List the built-in machine profiles.
     Profiles(ReportArgs),
     /// Write a machine's threads as a GIMP palette (.gpl), which VectorCraft loads as a swatch library, so
     /// that Image Trace traces a picture in them.
     Palette(PaletteArgs),
-    /// Cut a picture's subject out, a PNG or JPEG file, as `stitch plan --subject` does before VectorCraft
+    /// Cut a picture's subject out, a PNG, JPEG or HEIC file, as `stitch plan --subject` does before VectorCraft
     /// traces it, and write the cut-out alone (PNG): to place in VectorCraft instead of the picture.
     Cutout(CutoutArgs),
     /// Describe what `stitch` can do, as JSON on standard output, for a program or an agent that drives it: its
@@ -206,7 +209,7 @@ pub struct ExpandArgs {
 }
 
 /// `stitch plan`.
-#[derive(Debug, Args)]
+#[derive(Clone, Debug, Args)]
 pub struct PlanArgs {
     /// The design: an SVG file, a VectorCraft document (.vectorcraft), or a picture (.png, .jpg or .jpeg),
     /// which VectorCraft's command line traces in the machine's threads and StitchCraft digitizes
@@ -242,12 +245,22 @@ pub struct PlanArgs {
     /// moves. Given more than once, each changes what the one before left.
     #[arg(long, value_name = "FROM=TO", value_parser = crate::rethread::asked)]
     pub thread: Vec<crate::rethread::Asked>,
+    /// Make the design a patch, with a satin border round it: `outline` follows the design, `circle` and `rectangle` go round
+    /// it. Its measures may follow, with commas between: width=MM (4), gap=MM between the design and the border (1.5),
+    /// thread=THREAD (the darkest of the design), and `fabric`, which has the machine first show where the patch's fabric goes
+    /// and hold it, with a stop after each. `--size` is then the size of the whole patch.
+    #[arg(long, value_name = "SHAPE", value_parser = crate::patch::option)]
+    pub patch: Option<Box<crate::patch::Asked>>,
     /// How a picture is traced.
     #[command(flatten)]
     pub tracing: TracingArgs,
     /// How a picture's subject is cut out first.
     #[command(flatten)]
     pub subject: SubjectArgs,
+    /// Write a file for each of these sizes, given as --size takes one and with commas between: with -o cat.pes, 60,80 writes
+    /// `cat 60 mm.pes` and `cat 80 mm.pes`. Nothing is written until each of them fits the hoop. --preview then draws all of them.
+    #[arg(long, value_name = "MM,MM", value_delimiter = ',', value_parser = Size::read, conflicts_with_all = ["size", "traced", "cutout"])]
+    pub sizes: Vec<Size>,
 }
 
 /// `stitch objects`.
@@ -504,7 +517,7 @@ fn align(name: &str) -> Result<Align, String> {
 
 /// `--subject` and the options that go with it: a picture's subject cut out before VectorCraft traces it
 /// (ADR-0019).
-#[derive(Debug, Default, Args)]
+#[derive(Clone, Debug, Default, Args)]
 pub struct SubjectArgs {
     /// Cut the picture's subject out before VectorCraft traces it, so that its background isn't sewn: the
     /// rest is made transparent, and the picture cropped to what is kept.
@@ -525,9 +538,9 @@ impl SubjectArgs {
     }
 }
 
-/// The marks that correct a cut-out, in the picture's pixels as its file stores them, from its left and top
+/// The marks that correct a cut-out, in the picture's pixels as it is seen upright, from its left and top
 /// edges.
-#[derive(Debug, Default, Args)]
+#[derive(Clone, Debug, Default, Args)]
 pub struct MarkArgs {
     /// The subject's box, from its left and top edges to its right and bottom ones; by default the box round
     /// the main subject that U²-Net-p finds.
@@ -556,7 +569,7 @@ impl MarkArgs {
 /// `stitch cutout`.
 #[derive(Debug, Args)]
 pub struct CutoutArgs {
-    /// The picture: a PNG or JPEG file.
+    /// The picture: a PNG, JPEG or HEIC file.
     pub picture: PathBuf,
     /// The cut-out to write (PNG).
     #[arg(long, short)]
@@ -571,7 +584,7 @@ pub struct CutoutArgs {
 
 /// How `stitch plan` traces a picture with VectorCraft's command line (ADR-0015): options for a picture
 /// only, which another design refuses.
-#[derive(Debug, Default, Args)]
+#[derive(Clone, Debug, Default, Args)]
 pub struct TracingArgs {
     /// VectorCraft's command line, which traces a picture; by default `vectorcraft-cli` on the PATH.
     #[arg(long, value_name = "PROGRAM")]
@@ -619,7 +632,7 @@ impl TracingArgs {
 
 /// How `stitch plan` and `stitch bug-report` read a design: the switches both take, which make its
 /// [`Reading`].
-#[derive(Debug, Default, Args)]
+#[derive(Clone, Debug, Default, Args)]
 pub struct ReadingArgs {
     /// Digitize automatically the shapes of an SVG file that have no settings: StitchCraft chooses the
     /// stitches of each by its width (docs/src/design/image-to-embroidery.md). A shape with settings is left
@@ -842,7 +855,7 @@ pub struct InspectArgs {
 /// `stitch compare`.
 #[derive(Debug, Args)]
 pub struct CompareArgs {
-    /// The earlier design, an SVG file or a VectorCraft document (.vectorcraft), or machine file (PES, PEC, DST or JEF).
+    /// The earlier design, an SVG file or a VectorCraft document (.vectorcraft), or machine file (PES, PEC, DST, JEF, EXP or VP3).
     pub before: PathBuf,
     /// The changed one.
     pub after: PathBuf,
@@ -866,9 +879,17 @@ pub struct CompareArgs {
 pub struct PreviewArgs {
     /// The machine file.
     pub file: PathBuf,
-    /// The picture to write (PNG).
+    /// The picture to write (PNG), or with a name that ends in `.html` a page that plays the design stitch by
+    /// stitch, in the order it sews, and prints it at its real size with its threads. The page opens in any browser, also without a network. With `.json` it is
+    /// the threads and steps that the page plays, for a program that draws them itself.
     #[arg(long, short)]
     pub output: PathBuf,
+    /// The name on a page. Without it the page has the name in the file, or the file's own.
+    #[arg(long, value_name = "NAME")]
+    pub title: Option<String>,
+    /// Draw only the first N stitches: what is on the fabric by then. A page plays the design to its end.
+    #[arg(long, value_name = "N", value_parser = clap::value_parser!(u32).range(1..))]
+    pub until: Option<u32>,
     /// How the picture looks.
     #[arg(long, value_enum, default_value_t = PreviewStyle::Realistic)]
     pub style: PreviewStyle,
@@ -922,6 +943,17 @@ pub struct ConvertArgs {
     /// moves. Given more than once, each changes what the one before left.
     #[arg(long, value_name = "FROM=TO", value_parser = crate::rethread::asked)]
     pub thread: Vec<crate::rethread::Asked>,
+    /// Sew it so many percent as large, from 90 to 110. The stitches stay the same ones, nearer together or farther apart, so a
+    /// design that needs more is to be planned again from its drawing.
+    #[arg(long, value_name = "PERCENT", value_parser = crate::resize::percent)]
+    pub scale: Option<f64>,
+    /// Turn it in the hoop: 90 to the right, -90 to the left, 180, or 0 for none.
+    #[arg(long, value_name = "DEGREES", value_parser = crate::resize::turn, allow_negative_numbers = true)]
+    pub turn: Option<Turn>,
+    /// Make it a patch, with a satin border round its stitches, as `stitch plan --patch` takes it. The border goes round the design as
+    /// it is, which gets that much larger.
+    #[arg(long, value_name = "SHAPE", value_parser = crate::patch::option)]
+    pub patch: Option<Box<crate::patch::Asked>>,
     /// The machine that sews the file (see `stitch profiles`), whose threads --thread names and whose cuts --preview shows; by
     /// default the reference machine, which `stitch profiles` lists first.
     #[arg(long, short)]
@@ -967,11 +999,76 @@ pub struct JoinArgs {
     /// the first file and then those of the added one.
     #[arg(long, value_name = "FROM=TO", value_parser = crate::rethread::asked)]
     pub thread: Vec<crate::rethread::Asked>,
+    /// Make it a patch, with a satin border round its stitches, as `stitch plan --patch` takes it. The border goes round the design as
+    /// it is, which gets that much larger.
+    #[arg(long, value_name = "SHAPE", value_parser = crate::patch::option)]
+    pub patch: Option<Box<crate::patch::Asked>>,
     /// The machine that sews the file (see `stitch profiles`), whose hoop has to hold it; by default the reference machine,
     /// which `stitch profiles` lists first.
     #[arg(long, short)]
     pub profile: Option<String>,
     /// Also draw a picture of what the file will sew (PNG).
+    #[arg(long)]
+    pub preview: Option<PathBuf>,
+    /// The report.
+    #[command(flatten)]
+    pub report: ReportArgs,
+}
+
+/// `stitch names`.
+#[derive(Debug, Args)]
+pub struct NamesArgs {
+    /// The names. A backslash and n (`\n`) in one ends a line. A name given twice is made once.
+    #[arg(value_name = "NAME", required_unless_present = "list")]
+    pub names: Vec<String>,
+    /// A text file with more names, one on each line.
+    #[arg(long, value_name = "FILE")]
+    pub list: Option<PathBuf>,
+    /// The font, as `stitch lettering --font` takes it.
+    #[arg(long, value_name = "FONT")]
+    pub font: PathBuf,
+    /// The folder the files go in, each called what its name is. It is made when there is none.
+    #[arg(long, value_name = "DIR")]
+    pub folder: PathBuf,
+    /// The capitals' height in millimetres, as `stitch lettering --height` takes it.
+    #[arg(long, value_name = "MM", value_parser = number)]
+    pub height: Option<f64>,
+    /// Set a name smaller that the hoop doesn't hold, with the design and the border that go with it. The others keep their size,
+    /// and the report says which are smaller.
+    #[arg(long)]
+    pub fit: bool,
+    /// A design that goes with every name: a machine file, as `stitch join` takes its first.
+    #[arg(long, value_name = "FILE")]
+    pub design: Option<PathBuf>,
+    /// The side of the design that the name lies on, as `stitch join --place` takes it.
+    #[arg(long, value_enum, default_value_t = Side::Below, requires = "design")]
+    pub place: Side,
+    /// How far the name lies from the design, in millimetres.
+    #[arg(long, value_name = "MM", default_value_t = 5.0, value_parser = crate::join::distance, allow_negative_numbers = true, requires = "design")]
+    pub gap: f64,
+    /// Where the name lies, in place of --place and --gap, as `stitch join --at` takes it.
+    #[arg(long, value_name = "X,Y", value_parser = crate::join::at, allow_hyphen_values = true, conflicts_with_all = ["place", "gap"], requires = "design")]
+    pub at: Option<[f64; 2]>,
+    /// Turn each design in the hoop, for a machine that doesn't: 90 to the right, -90 to the left, 180, or 0 for none.
+    #[arg(long, value_name = "DEGREES", value_parser = crate::resize::turn, allow_negative_numbers = true)]
+    pub turn: Option<Turn>,
+    /// Sew the names in another thread, as `stitch lettering --thread` takes it: 1=Red sews them in red.
+    #[arg(long, value_name = "FROM=TO", value_parser = crate::rethread::checked)]
+    pub thread: Vec<String>,
+    /// Sew the design in another thread, as `stitch join --thread` does: N=THREAD, the thread's place in the design's own list.
+    #[arg(long, value_name = "FROM=TO", value_parser = crate::rethread::checked, requires = "design")]
+    pub design_thread: Vec<String>,
+    /// Make each a patch, with a satin border, as `stitch plan --patch` takes it.
+    #[arg(long, value_name = "SHAPE", value_parser = crate::patch::checked)]
+    pub patch: Option<String>,
+    /// The machine that sews them (see `stitch profiles`), whose hoop has to hold each; by default the reference machine, which
+    /// `stitch profiles` lists first.
+    #[arg(long, short)]
+    pub profile: Option<String>,
+    /// The file format; by default the one the machine reads.
+    #[arg(long, value_enum)]
+    pub format: Option<Format>,
+    /// Also draw one picture of all of them, beside each other (PNG).
     #[arg(long)]
     pub preview: Option<PathBuf>,
     /// The report.
@@ -994,6 +1091,13 @@ pub enum Side {
     On,
 }
 
+impl Side {
+    /// The side as an option names it.
+    pub fn word(self) -> String {
+        self.to_possible_value().map(|value| value.get_name().to_string()).unwrap_or_default()
+    }
+}
+
 /// File formats on the command line.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
 pub enum Format {
@@ -1003,6 +1107,10 @@ pub enum Format {
     Dst,
     /// Janome JEF.
     Jef,
+    /// Melco EXP, for BERNINA's machines too.
+    Exp,
+    /// Husqvarna Viking and PFAFF VP3.
+    Vp3,
 }
 
 impl From<Format> for FormatId {
@@ -1011,6 +1119,8 @@ impl From<Format> for FormatId {
             Format::Pes => FormatId::PesV1,
             Format::Dst => FormatId::Dst,
             Format::Jef => FormatId::Jef,
+            Format::Exp => FormatId::Exp,
+            Format::Vp3 => FormatId::Vp3,
         }
     }
 }

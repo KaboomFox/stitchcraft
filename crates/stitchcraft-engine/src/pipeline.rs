@@ -27,6 +27,7 @@ use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Meter, Po
 use stitchcraft_params::Family;
 use stitchcraft_plan::{MachineProfile, StitchPlan, TrimSupport};
 
+use crate::applique;
 use crate::assemble::{Assembled, assemble_routed};
 use crate::auto::cap::{Pull, Pullable};
 use crate::auto::feet::ways;
@@ -71,7 +72,15 @@ pub struct PlanOutcome {
 /// work to itself, and the stitches the elements before it left; assembling and finalizing have the work
 /// once more, and the design `budget`'s stitches.
 pub fn plan(design: &Design, profile: &MachineProfile, budget: &Budget) -> PlanOutcome {
-    planned_again(design, profile, budget, Again::default())
+    with_appliques(design, budget, |design| planned_again(design, profile, budget, Again::default()))
+}
+
+/// What `planned` gives of `design` with each border that asks for it made into an appliqué ([`crate::applique`]), and what is said of them first.
+fn with_appliques(design: &Design, budget: &Budget, planned: impl FnOnce(&Design) -> PlanOutcome) -> PlanOutcome {
+    let (design, said) = applique::expanded(design, budget);
+    let mut outcome = planned(&design);
+    outcome.diagnostics.splice(0..0, said);
+    outcome
 }
 
 /// How a caller does 2 pieces of work that don't need each other. A library crate starts no thread of its own.
@@ -94,13 +103,15 @@ impl Two for InTurn {
 /// [`plan`], and where the loose thread of its jumps shows, planned a second time with the details sewn before the area round them:
 /// the one that shows less is the plan (`REQ-AUTO-274`). It costs up to twice the work.
 pub fn plan_tidy(design: &Design, profile: &MachineProfile, budget: &Budget, two: &impl Two) -> PlanOutcome {
-    tidy::tidier(|| plan(design, profile, budget), design, profile, budget, two)
+    with_appliques(design, budget, |design| tidy::tidier(|| plan(design, profile, budget), design, profile, budget, two))
 }
 
 /// [`plan_tidy`], unless the design is ordered in more than `most` thread changes: the error is that order, and nothing of it is
 /// sewn, which is most of the work. Only a design whose threads' turns are ordered whole (`auto_tour`) stops there. For a
 /// caller that lays such a design otherwise (`REQ-CLI-035`), or gives a few of its areas another thread (`REQ-CLI-036`).
 pub fn plan_within(design: &Design, profile: &MachineProfile, budget: &Budget, most: usize, two: &impl Two) -> Result<PlanOutcome, Stopped> {
+    let (design, said) = applique::expanded(design, budget);
+    let design = design.as_ref();
     let mut again = Again::default();
     again.order.most = Some(most);
     let sewn = digitized(design, profile, budget, false, &mut again.order);
@@ -109,7 +120,9 @@ pub fn plan_within(design: &Design, profile: &MachineProfile, budget: &Budget, m
     }
     again.order.most = None;
     again.digitized = [Some(sewn), None];
-    Ok(tidy::tidier(|| planned_again(design, profile, budget, again), design, profile, budget, two))
+    let mut outcome = tidy::tidier(|| planned_again(design, profile, budget, again), design, profile, budget, two);
+    outcome.diagnostics.splice(0..0, said);
+    Ok(outcome)
 }
 
 /// [`plan`] by what is known of the design, `again`.
@@ -345,7 +358,7 @@ pub(crate) fn from_sewing(design: &Design, sewn: Sewing<'_>, profile: &MachinePr
                     Ok(if free { calm::calmed(first, whole, (&design.settings, profile, budget), &neighbours, (left, asked, before)) } else { first })
                 })
             }
-            Layer::Whole | Layer::Base => generate_with(whole, &design.settings, profile, &neighbours, budget, &mut meter),
+            Layer::Whole | Layer::Base | Layer::Kept => generate_with(whole, &design.settings, profile, &neighbours, budget, &mut meter),
             Layer::Underlay => underlay(element, &design.settings, profile, &neighbours, budget, meter).map(|(generation, layered)| {
                 held.extend(layered.map(|layered| (step.element, layered)));
                 generation

@@ -270,6 +270,15 @@ fn a_kept_document_is_written_only_when_it_sews_otherwise() {
 }
 
 #[test]
+fn a_document_is_kept_without_the_copies_of_its_drawing() {
+    let plain = b"{ \"version\": 5 }";
+    assert_eq!(drawing_alone(plain).unwrap(), plain, "a document without a copy stays as it is written");
+    let drawn = b"{\"pdf\":{\"blob\":[0,4]},\"pdfCompatible\":true,\"preview\":{},\"version\":5}\n\0VCBLOBS\0%PDF";
+    assert_eq!(drawing_alone(drawn).unwrap(), b"{\n  \"version\": 5\n}\n");
+    assert!(drawing_alone(b"%PDF").is_err());
+}
+
+#[test]
 fn a_missing_picture_says_how_to_make_it() {
     let dir = util::root().join("target/xtask-tests/vectorcraft-shots");
     let _ = std::fs::remove_dir_all(&dir);

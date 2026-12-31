@@ -29,6 +29,15 @@ turns it back (`reverse_rails`, automatic). A reversed ring also starts somewher
 second starts at its node nearest the first's start. The stitches are the same whatever node the rails
 were drawn from and whichever way they run.
 
+## Its underlay
+
+A new satin column has an underlay from the start: stitches under it that keep it from sinking into the fabric. **Underlay by width** in the dialog
+picks a line down the middle for a narrow column and one along each edge for a wider one. Above 4 mm it adds a sparse zigzag. To pick for yourself, check
+**Centre walk underlay**, **Contour underlay** or **Zigzag underlay**. For a column without any, uncheck **Underlay by width**.
+
+You don't see the underlay in VectorCraft, since the satin covers it. Set the preview level to exact to draw it too. A satin you made before this setting
+came sews as it did.
+
 ## Add a rung
 
 Rungs set the angle of the stitches along the column. With the Pen tool, add a line across both rails

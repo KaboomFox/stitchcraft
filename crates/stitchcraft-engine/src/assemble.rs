@@ -100,7 +100,11 @@ pub(crate) fn assemble_routed(
                 reference
             }
         };
-        let role = if matches!(generated.layer, Layer::Underlay | Layer::Base) { Role::Underlay } else { Role::Top };
+        let role = match generated.layer {
+            Layer::Underlay | Layer::Base => Role::Underlay,
+            Layer::Whole | Layer::Top => Role::Top,
+            Layer::Kept => Role::Kept,
+        };
         for (index, group) in groups.iter().enumerate() {
             // A lettering column sewn whole sews its underlays first, in its first group, and they are tagged
             // so (`REQ-AUTO-120`). Other columns keep every stitch top, as the cap's rules were measured with.
@@ -240,7 +244,9 @@ impl<'a> Assembly<'a, '_, '_> {
             // element asks for one: a lock needs a direction to lie along. It doesn't carry on into this
             // group, which starts a run of its own, with its tie-in.
             let untied = open.locks().0 && !self.laid;
-            let sews_on = !untied && open.sews_on(needle.distance(next), self.settings);
+            // A finished design's moves are its own: where its file jumps, the needle jumps (`REQ-RUN-014`).
+            let kept = [open.role, group.role].contains(&Role::Kept);
+            let sews_on = !untied && !kept && open.sews_on(needle.distance(next), self.settings);
             // Between groups that automatic digitizing made, a move longer than 1 mm is sewn on only where it
             // lies on their own stitches (`REQ-AUTO-053`).
             let sews_on = sews_on

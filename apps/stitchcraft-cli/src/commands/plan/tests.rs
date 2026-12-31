@@ -26,6 +26,7 @@ fn vectorcraft(name: &str) -> PathBuf {
 
 fn args(design: PathBuf, output: PathBuf) -> PlanArgs {
     PlanArgs {
+        sizes: Vec::new(),
         design,
         output,
         profile: None,
@@ -35,6 +36,7 @@ fn args(design: PathBuf, output: PathBuf) -> PlanArgs {
         reading: ReadingArgs::default(),
         turn: None,
         thread: Vec::new(),
+        patch: None,
         tracing: TracingArgs::default(),
         subject: SubjectArgs::default(),
     }
@@ -421,7 +423,7 @@ fn req_cli_013_the_tracing_options_are_for_a_picture_only() {
     ];
     for tracing in given {
         let out = run(&PlanArgs { tracing, ..args(fixture("strokes.svg"), dir.join("strokes.pes")) });
-        let usage = "stitch: --vectorcraft-cli, --colours, --keep-colour, --drop-colour and --traced are for a picture, a PNG or JPEG file\n";
+        let usage = "stitch: --vectorcraft-cli, --colours, --keep-colour, --drop-colour and --traced are for a picture, a PNG, JPEG or HEIC file\n";
         assert_eq!((out.status, out.stderr.as_str()), (Status::Usage, usage));
     }
     assert!(!dir.join("strokes.pes").exists() && !dir.join("traced.vectorcraft").exists());

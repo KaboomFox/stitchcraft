@@ -66,7 +66,7 @@ pub fn run(args: &InspectArgs) -> Outcome {
             writeln!(out, "  extent    x {:.1} to {:.1} mm, y {:.1} to {:.1} mm from where the machine starts", min.x(), max.x(), min.y(), max.y());
     }
     describe_threads(&mut out, plan, decoded.palette.map(|id| Entries::Held(id.palette())));
-    if decoded.palette.is_none() {
+    if !decoded.colors {
         let _ = writeln!(out, "            ({} stores no colours: each block is a pause for the next thread)", decoded.format);
     }
     if let Some(profile) = profile {

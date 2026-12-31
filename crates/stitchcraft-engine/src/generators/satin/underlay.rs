@@ -47,6 +47,15 @@ pub(crate) fn ends_at_end(params: &SatinParams) -> bool {
     params.center_walk_underlay && params.center_walk_underlay_repeats % 2 == 1
 }
 
+/// The width a column's underlay goes by: the middle one of its stitches' as drawn, `cuts`, so that a pointed end or one wide spot
+/// doesn't choose for the whole of it. Each stitch charges `meter` a unit.
+pub(crate) fn width(cuts: &[Pair], meter: &mut Meter) -> Result<Mm, Exhausted> {
+    meter.charge(u64::try_from(cuts.len()).unwrap_or(u64::MAX))?;
+    let mut widths: Vec<f64> = cuts.iter().map(|[a, b]| a.distance(*b)).collect();
+    widths.sort_by(f64::total_cmp);
+    Ok(widths.get(widths.len() / 2).and_then(|width| Mm::new(*width).ok()).unwrap_or(Mm::ZERO))
+}
+
 /// Where a zigzag satin's top stitches stop on each rail, as inset: its last needle point on the first
 /// rail, and its first and last on the second. Its contour underlay stops there too (`REQ-SAT-028`).
 #[derive(Clone, Copy, Debug, PartialEq)]

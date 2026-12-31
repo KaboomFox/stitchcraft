@@ -38,6 +38,20 @@ pub fn manual_stitch(path: &Path, max_stitch: Option<Mm>, passes: &RepeatParams,
     settled(meter, |meter| sewn(path, max_stitch, passes, min_stitch, meter))
 }
 
+/// The stitches of a finished design along `path`: a needle point on every node, one where the needle already is among them, and nothing
+/// else (`REQ-RUN-014`). A file's shortest stitches are its knots, so none is too short. A part of one node sews no stitch.
+pub fn kept(path: &Path, meter: &mut Meter) -> Result<Stitched, Exhausted> {
+    settled(meter, |meter| {
+        let mut runs = Vec::with_capacity(path.subpaths.len());
+        for subpath in path.subpaths.iter().filter(|subpath| !subpath.segments.is_empty()) {
+            let run = nodes(subpath, meter)?;
+            meter.charge_stitches(u32::try_from(run.len()).unwrap_or(u32::MAX))?;
+            runs.push(run);
+        }
+        Ok(Stitched { runs, colours: Vec::new(), warnings: Vec::new() })
+    })
+}
+
 /// [`manual_stitch`], before its stitches are settled.
 fn sewn(path: &Path, max_stitch: Option<Mm>, passes: &RepeatParams, min_stitch: Mm, meter: &mut Meter) -> Result<Stitched, Exhausted> {
     let min = min_stitch.get();
@@ -225,6 +239,20 @@ mod tests {
 
     fn xs(points: &[Point]) -> Vec<f64> {
         points.iter().map(|q| q.x()).collect()
+    }
+
+    #[test]
+    fn req_run_014_a_finished_design_s_stitches_are_kept_the_shortest_and_those_in_place_too() {
+        let line =
+            |xs: &[f64]| Subpath { start: p(xs[0], 0.0), segments: xs[1..].iter().map(|x| Segment::Line(p(*x, 0.0))).collect(), closed: false };
+        // A knot of 0.1 mm back and forth, a stitch in place, and a part of one node, which is no stitch.
+        let path = Path { subpaths: vec![line(&[0.0, 0.1, 0.0, 0.0, 3.0]), line(&[5.0]), line(&[8.0, 8.2])] };
+        let mut meter = Budget::DEFAULT.meter();
+        let sewn = kept(&path, &mut meter).unwrap();
+        assert_eq!(sewn.runs.iter().map(|run| xs(run)).collect::<Vec<_>>(), [vec![0.0, 0.1, 0.0, 0.0, 3.0], vec![8.0, 8.2]]);
+        assert!(sewn.warnings.is_empty());
+        let few = Budget { max_stitches: 6, ..Budget::DEFAULT };
+        assert!(kept(&path, &mut few.meter()).is_err(), "7 needle points");
     }
 
     #[test]

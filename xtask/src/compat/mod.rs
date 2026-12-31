@@ -435,24 +435,32 @@ mod tests {
                 "pes",
                 "dst",
                 "jef",
+                "exp",
+                "vp3",
                 "settings",
                 "stroke-to-satin",
                 "testsheet",
                 "route-satins",
                 "route-runs",
+                "patch-border",
                 "tartan",
-                "lettering"
+                "lettering",
+                "open",
+                "playback"
             ]
         );
         let kinds: Vec<&str> = modules().into_iter().map(kind).collect();
         assert_eq!(
             kinds,
             [
-                "effect", "effect", "effect", "effect", "effect", "exporter", "exporter", "exporter", "filter", "filter", "filter", "filter",
-                "filter", "filter", "effect"
+                "effect", "effect", "effect", "effect", "effect", "exporter", "exporter", "exporter", "exporter", "exporter", "filter", "filter",
+                "filter", "filter", "filter", "filter", "filter", "effect", "importer", "exporter"
             ]
         );
-        assert_eq!(modules().into_iter().filter(|name| heavy(name)).collect::<Vec<_>>(), ["stroke-to-satin", "route-satins", "route-runs"]);
+        assert_eq!(
+            modules().into_iter().filter(|name| heavy(name)).collect::<Vec<_>>(),
+            ["stroke-to-satin", "route-satins", "route-runs", "patch-border"]
+        );
         let sizes = [("hello", 1024), ("fill", 5000)];
         assert_eq!(sizes_line(&sizes), "hello 1 KiB, fill 5 KiB (4 KiB more)");
     }

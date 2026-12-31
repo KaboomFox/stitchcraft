@@ -24,6 +24,52 @@
         "unit": "°"
       }
     },
+    "applique": {
+      "default": false,
+      "description": "Sew a piece of fabric on under this column, its border. The machine first sews a line that shows where the fabric goes, and stops: lay the fabric over the line. It sews the line again through the fabric, and stops: cut the fabric close outside the line. Then the column covers the line and the cut edge. The column has to be drawn as one closed line, the edge of the fabric. An E-stitch does as well as a satin column. Ink/Stitch doesn't read it, and sews the column alone.",
+      "title": "Appliqué",
+      "type": "boolean",
+      "x-stitchcraft": {
+        "applies_to": [
+          "satin_column",
+          "e_stitch",
+          "s_stitch",
+          "zigzag"
+        ],
+        "group": "Appliqué",
+        "origin": "stitchcraft",
+        "stability": "stable"
+      }
+    },
+    "applique_inset_mm": {
+      "default": null,
+      "description": "How far inside the middle of the column the 2 lines lie. Empty, it is a quarter of the column's width, so that the column covers the lines and up to 3 quarters of its width of fabric outside them.",
+      "maximum": 25.0,
+      "minimum": 0.0,
+      "title": "Lines inside by",
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-stitchcraft": {
+        "applies_to": [
+          "satin_column",
+          "e_stitch",
+          "s_stitch",
+          "zigzag"
+        ],
+        "group": "Appliqué",
+        "origin": "stitchcraft",
+        "stability": "stable",
+        "unit": "mm",
+        "visible_when": {
+          "any_of": [
+            true
+          ],
+          "key": "applique"
+        }
+      }
+    },
     "auto_base_bare_percent": {
       "default": 0.5,
       "description": "The most of the design's area that the top thread may leave bare over the base layer, the slivers and the places narrower than a thread together. Nothing sews differently by this value. It is the other limit of the check of a design's cover. A design without a base layer is held to 0.15 % and to no gap at all.",
@@ -1882,6 +1928,20 @@
         }
       ]
     },
+    "keep_stitches": {
+      "default": false,
+      "description": "Sew every stitch as it is drawn, however short, with no other added or left out. For a design that comes from a machine file, whose shortest stitches are the knots that hold its thread. Bean stitch and the longest stitch then change nothing.",
+      "title": "Keep every stitch",
+      "type": "boolean",
+      "x-stitchcraft": {
+        "applies_to": [
+          "manual_stitch"
+        ],
+        "group": "Stroke",
+        "origin": "stitchcraft",
+        "stability": "stable"
+      }
+    },
     "line_count": {
       "default": 10,
       "description": "How many lines the ripple sews. The first is the stroke's own line, or a column's first rail, and the last the target point, or the second rail. Along a guide, how many copies of the line it places. With `min_line_dist_mm`, this keeps only the count's parity, odd or even.",
@@ -3537,6 +3597,20 @@
         "stability": "experimental"
       }
     },
+    "underlay_by_width": {
+      "default": false,
+      "description": "Sew the underlay that suits the column's width, when none of the underlays below is on: a centre walk under a column narrower than 2 mm, a contour up to 4 mm, and a contour and a zigzag under a wider one. Automatic digitizing chooses by the same widths. Turn one on below to choose for yourself. Without an underlay a satin sinks into the fabric, and its edges come out ragged.",
+      "title": "Underlay by width",
+      "type": "boolean",
+      "x-stitchcraft": {
+        "applies_to": [
+          "satin_column"
+        ],
+        "group": "Underlay",
+        "origin": "stitchcraft",
+        "stability": "stable"
+      }
+    },
     "underlay_underpath": {
       "default": true,
       "description": "Travel between the underlay's rows runs inside the fill, under the underlay rows sewn after it. Off, the needle travels along the fill's outline.",
@@ -3830,7 +3904,8 @@
       },
       {
         "keys": [
-          "stroke_method"
+          "stroke_method",
+          "keep_stitches"
         ],
         "name": "StrokeParams",
         "title": "Stroke parameters"
@@ -3897,6 +3972,8 @@
           "even_zigzag",
           "mitred_corners",
           "closed_bends",
+          "applique",
+          "applique_inset_mm",
           "reverse_rails",
           "swap_satin_rails",
           "start_at_nearest_point",
@@ -3916,6 +3993,7 @@
           "random_split_phase",
           "min_random_split_length_mm",
           "split_staggers",
+          "underlay_by_width",
           "center_walk_underlay",
           "center_walk_underlay_stitch_length_mm",
           "center_walk_underlay_stitch_tolerance_mm",

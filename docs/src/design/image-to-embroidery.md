@@ -6856,6 +6856,12 @@ family's dialog, and a shape that sets them is still automatic. VectorCraft's Au
 from its dialog for the paths it is on and those inside the group it is on, and with `--auto` every other
 shape takes the defaults.
 
+## A border round the design
+
+A design that is made a patch gets its border after all of the above ([patches](algorithms/satin.md#patches)). The border goes by the elements that digitizing made,
+and is none of them. So the order chosen for the threads leaves it last, and the thread between 2 parts never runs under it. When a design is planned again for
+its thickness or its loose thread, the border is made again with it.
+
 ## Previews in VectorCraft
 
 The Auto effect is a live effect like the plug-ins of each stitch family
@@ -9592,8 +9598,8 @@ colours](#a-photo-in-its-own-colours)).
 **The steps.** With `--subject`, `stitch` changes the picture before the 4 steps VectorCraft takes, in
 `stitchcraft-cutout`:
 
-1. It decodes the picture as its file stores the pixels, with the `image` crate, as VectorCraft decodes it:
-   a PNG or JPEG file by what its bytes say, at most 16,384 px on a side and 50 megapixels in all.
+1. It decodes the picture with the `image` crate, as VectorCraft decodes it:
+   a PNG or JPEG file by what its bytes say, at most 16,384 px on a side and 50 megapixels in all. A photo that a phone stored on its side is turned upright, as its metadata says (`REQ-CLI-077`).
 2. It finds the subject's box. `--subject-box X0,Y0,X1,Y1` gives it in the picture's pixels. Otherwise
    U²-Net-p maps how likely each pixel is to belong to the main subject, at 320 × 320 px, the picture
    squeezed to that square by Lanczos's filter and normalized as rembg normalizes it. The map is stretched

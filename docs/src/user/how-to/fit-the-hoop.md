@@ -29,6 +29,23 @@ The size is that of everything drawn, a white page behind the design included, t
 gives it as `drawn_mm`, beside `size_mm`, which is what sews. Columns get wider and narrower with the drawing. Look at
 the preview after a large change.
 
+## Several sizes at once
+
+A logo may go on a cap, a shirt and a bag. `--sizes` makes a file for each:
+
+```sh
+stitch plan cat.svg --auto --sizes 40,60,80 -o cat.pes --preview sizes.png
+```
+
+<!-- shot: cat-in-sizes -->
+![The same orange cat's face on a beige disc in a blue ring, in 3 sizes. The smallest and the middle one are side by side, and the largest is below them.](../../images/generated/cat-in-sizes.png)
+<!-- /shot -->
+
+*`cat 40 mm.pes`, `cat 60 mm.pes` and `cat 80 mm.pes`.*
+
+Each is planned with the stitches that its size needs. When the hoop is too small for one of them, `stitch` says which and doesn't write a file.
+In the simple app press **Several sizes** beside a picture or a drawing. An agent gives `sizes` to the tool `plan`.
+
 ## Another way round
 
 `--turn 90` turns the design to the right, `--turn -90` to the left and `--turn 180` upside down. Some machines, such as the PE800,
