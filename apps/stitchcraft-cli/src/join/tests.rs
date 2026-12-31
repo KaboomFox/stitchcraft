@@ -211,5 +211,14 @@ fn req_cli_079_designs_shown_together_lie_in_rows_apart_from_each_other() {
     let corners: Vec<(f64, f64)> = boxes.iter().map(|sewn| (sewn.min().x(), sewn.min().y())).collect();
     assert_eq!(corners, [(0.0, 0.0), (38.0, 0.0), (0.0, 38.0), (28.0, 38.0)]);
     assert!(boxes[0].min().y() < boxes[3].min().y() && all.width() < 60.0, "{boxes:?}");
+    // One much wider than it is tall is the first of the first row.
+    let wide = [(0.0, 0.0), (100.0, 0.0)].map(|(x, y)| entry(StitchKind::Normal, x, y)).to_vec();
+    let wide = StitchPlan { blocks: vec![ColorBlock { thread: Thread::new(RED), stitches: wide }], elements: Vec::new() };
+    assert_eq!(sewn_box(&beside_each_other(vec![wide])).unwrap().min().y(), 0.0);
+    // 2 of 12 mm with 8 between them are as wide as the row may be: 32 mm, the root of twice 20 by 25.6.
+    let tall = [(0.0, 0.0), (12.0, 0.0), (12.0, 17.6)].map(|(x, y)| entry(StitchKind::Normal, x, y)).to_vec();
+    let tall = StitchPlan { blocks: vec![ColorBlock { thread: Thread::new(RED), stitches: tall }], elements: Vec::new() };
+    let row = sewn_box(&beside_each_other(vec![tall.clone(), tall])).unwrap();
+    assert_eq!((row.width(), row.height()), (32.0, 17.6));
     assert_eq!(beside_each_other(Vec::new()), StitchPlan { blocks: Vec::new(), elements: Vec::new() });
 }
