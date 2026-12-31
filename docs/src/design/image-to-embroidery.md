@@ -8389,6 +8389,12 @@ The gold line round a football club's badge lay between red and a white rim 1 pi
 painted over in white. So the run whose pixels lie farther from its colour is judged first, here the white one, and what it is
 painted in counts for the other. Gold is no blend of red and blue, and it stays. Of 183 files 13 sew otherwise by this, with 594 stitches less.
 
+**A line of no traced colour** (M13.156). A black hairline round a space patch was too small a part of the drawing for black to be traced.
+Its pixels took the nearest colour, a blue 60 away, and pieces of blue sewed round the white border. No blend of the colours beside it
+looks like that blue, so it was no rim by the third point. Now a run is painted over too when more than half of its pixels lie over 40 (HyAB)
+from its colour. The patch has one clean border, with 28,835 stitches for 31,674. Of the 183 logos and patches of M13.155 17 sew
+otherwise, most by a few stitches. One of the patch's stars got thinner.
+
 **What isn't found.** A thin line whose colour lies between those of its ground and of another part of the
 drawing, such as a grey line on dark green in a drawing with white in it. Its pixels are the same as those of a soft
 edge between the 2. It takes the nearest colour of the drawing. A pixel of it named with `--keep-colour X,Y` brings it back. In a large clean
@@ -8531,7 +8537,8 @@ now goes in 3 steps:
 2. The search begins from 20 sets. In each, the one swap that lowers the sum most is made, again and again, until none
    does.
 3. In the 10 best sets each colour moves off the cells by smaller and smaller steps while the sum falls. The best
-   set then is the photo's.
+   set then is the photo's. The sets move one after another, the best first. A photo of very many colours may use up the work
+   budget on the way. The best set done by then is taken, and until M13.157 such a photo wasn't sewn at all.
 
 With the threads a person names, the set is picked from those by the same sum.
 
@@ -8697,8 +8704,12 @@ eye. It held back 20 to 50 % of a photo's areas, and 2 of the 17 no longer came 
 **Laid again over 9 thread changes** (`REQ-CLI-034`). Where no small areas bring a photo to 9 thread changes,
 `stitch plan` lays the photo again at twice each patch's price. What stands out keeps its first price, since
 dearer for all alike the photo lost an eye. If the design still has more than 9, the photo is laid in 7 colours at the
-first price. A new design is kept only when it sews with fewer changes, and `SC-I1210` gives the count before and
+first price, and since M13.158 then in 6 and in 5. A new design is kept only when it sews with fewer changes, and `SC-I1210` gives the count before and
 after. Before M13.112 a photo over 9 was always laid again: of 93 photos 3 twice and 5 three times, and none ended over 9. With `--colours` a photo is laid once.
+
+Measured on 2026-12-30 on 103 photos with no setting: 2 were left over 9, both photos of a patch. The first took 10 changes and takes 9 in 6 colours,
+and its gold border gets a few brown patches. The second took 11 and takes 8 in 5 colours. There the light blue behind an eagle becomes the dark blue
+beside it, and the letters lose their ragged second brown. The other 101 sew the same file.
 
 A laying over 9 is planned no further than its order, but for the one that sews in the end. The colours and the look-alikes come from
 the photo alone. The next laying takes them from the one before.

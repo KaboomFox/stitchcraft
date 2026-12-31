@@ -2922,8 +2922,8 @@ Nothing to do for a flat drawing. For a photo, give a smaller picture.
 
 Planned as it was first laid flat, the photo took more than 9 thread changes. Each is a rethread by hand
 on a machine with one needle. So `stitch plan` laid the photo again with fewer small patches, had
-VectorCraft trace it and planned it again, and where that wasn't enough once more in one colour fewer.
-The plan is the last of them.
+VectorCraft trace it and planned it again, and while that wasn't enough in 7, 6 and then 5 colours.
+The plan is the one with the fewest thread changes.
 
 The message gives the thread changes at first and now, which may still be more than 9. A photo is laid
 again only when `--colours` isn't given: give `--colours 8` to keep the first, or a smaller count for

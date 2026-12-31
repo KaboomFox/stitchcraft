@@ -66,7 +66,10 @@ impl Laying {
     /// out first. How many it takes is known only once it is planned: which patch must sew before which depends on what the
     /// tracer and the engine make of them. Of 93 photos 8 took more. Dearer patches cured 3 of them, and one colour fewer
     /// the other 5.
-    pub const AGAIN: [Laying; 2] = [Laying { dearer: 2.0, fewer: 0 }, Laying { dearer: 1.0, fewer: 1 }];
+    ///
+    /// Of 103 photos 2 still took more, in 7 colours. One comes to 9 in 6 colours, the other to 8 in 5.
+    pub const AGAIN: [Laying; 4] =
+        [Laying { dearer: 2.0, fewer: 0 }, Laying { dearer: 1.0, fewer: 1 }, Laying { dearer: 1.0, fewer: 2 }, Laying { dearer: 1.0, fewer: 3 }];
 }
 
 /// A colour to measure with: its lightness, and its place in the plane of hues, as CIELAB gives them.

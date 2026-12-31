@@ -445,10 +445,13 @@ fn req_cli_034_laid_again_a_photo_has_fewer_patches_and_then_a_colour_fewer() {
     let photo = landscape(12);
     let laid =
         |count: u32, laying: Laying| laid(photo.pixels(), Mm::new(30.0).unwrap(), count, None, (laying, &mut Before::default())).unwrap().unwrap();
-    let [again, last] = Laying::AGAIN;
-    assert!(laid(8, last) == laid(7, Laying::FIRST) && last.fewer == 1);
-    // Never in fewer than 2.
-    assert!(laid(2, last) == laid(2, Laying::FIRST));
+    let [again, fewer @ ..] = Laying::AGAIN;
+    assert_eq!(fewer.map(|laying| laying.fewer), [1, 2, 3]);
+    for laying in fewer {
+        assert!(laid(8, laying) == laid(8 - laying.fewer, Laying::FIRST), "{laying:?}");
+        // Never in fewer than 2.
+        assert!(laid(2, laying) == laid(2, Laying::FIRST), "{laying:?}");
+    }
     // The dearer a patch, the fewer there are, also in fur so soft that its first price is the lowest there is.
     for strength in [2.0, 24.0] {
         let [first, dearer] = [1.0, again.dearer].map(|dearer| patches_of_fur(strength, dearer));
@@ -553,7 +556,7 @@ fn req_cli_035_a_photo_laid_again_is_as_from_new_and_neither_picks_nor_looks_for
     };
     let mut before = Before::default();
     let (first, _) = lay(Laying::FIRST, &mut before);
-    let [dearer, fewer] = Laying::AGAIN;
+    let [dearer, fewer, ..] = Laying::AGAIN;
     for (laying, picks) in [(Laying::FIRST, false), (dearer, false), (fewer, true)] {
         let ((again, less), (new, whole)) = (lay(laying, &mut before), lay(laying, &mut Before::default()));
         assert_eq!(again, new, "{laying:?}");
