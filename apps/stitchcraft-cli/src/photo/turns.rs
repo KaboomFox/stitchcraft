@@ -62,7 +62,7 @@ pub struct Taken {
 }
 
 /// The areas of the photo `seen`, ordered as `stopped`, that take a neighbour's thread for it to sew in [`MOST_CHANGES`]
-/// thread changes, the cheapest found; nothing when none are, or when they cost more than [`DEAR`] says. The photo's middle is sewn at `middle`, in millimetres.
+/// thread changes, the cheapest found; nothing when none are, or when they cost too much for the photo. The photo's middle is sewn at `middle`, in millimetres.
 pub fn taken(stopped: &Stopped, seen: &Seen, middle: [f64; 2], meter: &mut Meter) -> Result<Option<Vec<Taken>>, Exhausted> {
     if stopped.turns.len() > LONGEST {
         return Ok(None);
