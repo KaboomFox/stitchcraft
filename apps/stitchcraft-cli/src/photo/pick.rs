@@ -357,9 +357,18 @@ impl Crowd {
         let list: Vec<Colour> = self.few.0.iter().map(|(cell, _)| *cell).collect();
         let mut sets = self.sets(&list, count.min(list.len()), meter)?;
         sets.truncate(polished_of(count));
-        let sets = sets.into_iter().map(|set| polished(&self.fine.0, set.iter().filter_map(|at| list.get(*at)).copied().collect(), meter));
-        // The first of equals.
-        let best = sets.collect::<Result<Vec<_>, _>>()?.into_iter().min_by(|x, y| x.1.total_cmp(&y.1));
+        // A photo of very many colours has work for some of the sets alone. They are polished one after another, the best first, so the
+        // best of those done is close to the best of all.
+        let mut best: Option<(Vec<Colour>, f64)> = None;
+        for set in sets {
+            let set = set.iter().filter_map(|at| list.get(*at)).copied().collect();
+            match polished(&self.fine.0, set, meter) {
+                // The first of equals.
+                Ok(found) => best = best.filter(|best| best.1 <= found.1).or(Some(found)),
+                Err(_) if best.is_some() => break,
+                Err(none) => return Err(none),
+            }
+        }
         Ok(once(&best.map(|(colours, _)| colours).unwrap_or_default()))
     }
 
@@ -651,6 +660,33 @@ mod tests {
         // and in a round of swaps, where none is better, against both twice.
         let list = [grey(60), grey(120), grey(180)];
         assert_eq!(work(|meter| greys.among(&[grey(90)], &list, 3, meter)), 3 * 4 + 3 * 3 + 3 * 4 + 2 * 3 * 5);
+    }
+
+    #[test]
+    fn req_cli_031_a_photo_of_more_colours_than_there_is_work_for_takes_the_best_set_polished() {
+        // 30 greys that count by turns, laid in 6 colours.
+        let greys: Vec<(f64, f64)> = (0..30).map(|k| (f64::from(k) * 100.0 / 30.0, f64::from(1 + k * 3 % 5))).collect();
+        let crowd = crowd(&greys);
+        let list: Vec<Colour> = crowd.few.0.iter().map(|(cell, _)| *cell).collect();
+        let sets = crowd.sets(&list, 6, &mut Budget::DEFAULT.meter()).unwrap();
+        let mut spent = work(|meter| crowd.sets(&list, 6, meter));
+        let within = |max_work: u64| crowd.own(6, &mut Budget { max_work, ..Budget::DEFAULT }.meter());
+        // Without work for one set there is no answer.
+        let mut best: Option<(Vec<Rgb>, f64)> = None;
+        let mut better = 0;
+        for set in &sets[..polished_of(6).min(sets.len())] {
+            let set = || set.iter().map(|at| list[*at]).collect();
+            spent += work(|meter| polished(&crowd.fine.0, set(), meter));
+            // A unit short of this set the answer is the best of those before it, and with it this one too.
+            assert_eq!(within(spent - 1).ok(), best.clone().map(|(colours, _)| colours));
+            let (colours, sum) = polished(&crowd.fine.0, set(), &mut Budget::DEFAULT.meter()).unwrap();
+            if best.as_ref().is_none_or(|best| sum < best.1) {
+                (best, better) = (Some((once(&colours), sum)), better + 1);
+            }
+            assert_eq!(within(spent).ok(), best.clone().map(|(colours, _)| colours));
+        }
+        // Here 3 of the later sets are each better than all before them, and some are worse.
+        assert_eq!((better, sets.len()), (4, 9));
     }
 
     #[test]
