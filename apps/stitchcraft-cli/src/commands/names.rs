@@ -242,23 +242,21 @@ struct Work<'a> {
 impl Work<'_> {
     /// `name` made, for the file `path`.
     fn made(&self, name: String, path: PathBuf) -> Result<Made, Failed> {
-        let (mut height, mut smallest, mut tries) = (self.args.height, f64::INFINITY, 0);
-        loop {
-            tries += 1;
+        let (mut height, mut smallest, mut why) = (self.args.height, f64::INFINITY, Vec::new());
+        for _ in 0..TRIES {
             let letters = self.lettered(&name, &path, height).map_err(|why| self.advised(why))?;
             let set = height_of(&letters);
-            match self.whole(&name, &path, &letters) {
+            why = match self.whole(&name, &path, &letters) {
                 Ok((bytes, plan, whole)) => return Ok(Made { name, path, bytes, plan, letters, whole }),
-                Err(Failed::Name(why)) => {
-                    let too_large = why.iter().any(|d| d.code == Code::OutsideHoop);
-                    match set.filter(|set| self.args.fit && too_large && tries < TRIES && *set < smallest) {
-                        Some(set) => (smallest, height) = (set, Some(set * STEP)),
-                        None => return Err(self.advised(Failed::Name(why))),
-                    }
-                }
+                Err(Failed::Name(why)) => why,
                 Err(all) => return Err(all),
-            }
+            };
+            let too_large = why.iter().any(|d| d.code == Code::OutsideHoop);
+            // Asked for smaller letters than it sews well, a font gives the same ones again.
+            let Some(set) = set.filter(|set| self.args.fit && too_large && *set < smallest) else { break };
+            (smallest, height) = (set, Some(set * STEP));
         }
+        Err(self.advised(Failed::Name(why)))
     }
 
     /// `failed`, with what is left to do for a name that `--fit` made as small as it sews and the hoop still doesn't hold.
@@ -296,11 +294,8 @@ impl Work<'_> {
         if self.args.thread.is_empty() && self.format.stores_colors() {
             return Vec::new();
         }
-        let known = self.profile.palette.palette();
-        let one = |(place, thread): (usize, &Value)| {
-            let named = thread["name"].as_str().filter(|name| known.entries.iter().any(|entry| entry.name == *name));
-            Some(format!("--thread={place}={}", named.or(thread["color"].as_str())?))
-        };
+        // One that has a name got it from `--thread`, which knows this machine's.
+        let one = |(place, thread): (usize, &Value)| Some(format!("--thread={place}={}", thread["name"].as_str().or(thread["color"].as_str())?));
         let threads = set["threads"].as_array().map(Vec::as_slice).unwrap_or_default();
         (self.design_threads + 1..).zip(threads).filter_map(one).collect()
     }

@@ -223,3 +223,22 @@ fn req_cli_079_a_file_is_called_what_its_name_is_as_far_as_every_system_allows()
 fn a_turn_is_undone() {
     assert_eq!([0.0, 90.0, -90.0, 180.0, 270.0].map(back), [0.0, 270.0, 90.0, 180.0, 90.0]);
 }
+
+#[test]
+fn req_cli_080_letters_are_smaller_from_more_than_half_a_tenth_under_the_usual() {
+    let one = |height: f64| of_letters(json!({ "height_mm": height }));
+    assert_eq!([10.0 - 0.05, 9.94].map(|height| one(height).smaller(10.0)), [None, Some(9.94)]);
+}
+
+#[test]
+fn req_cli_079_what_is_said_twice_of_one_name_names_it_once() {
+    let said = ["x", "y"].map(|c| json!({ "code": "SC-W1107", "severity": "warning", "message": format!("The font has no {c}.") }));
+    let told: Vec<String> = folded(&[of_letters(json!({ "diagnostics": said }))]).into_iter().map(|d| d.message).collect();
+    assert_eq!(told, ["“xy”: The font has no x."]);
+}
+
+/// A name of which this is reported of its letters.
+fn of_letters(letters: Value) -> Made {
+    let plan = StitchPlan { blocks: Vec::new(), elements: Vec::new() };
+    Made { name: "xy".to_string(), path: PathBuf::new(), bytes: Vec::new(), plan, letters, whole: Value::Null }
+}
