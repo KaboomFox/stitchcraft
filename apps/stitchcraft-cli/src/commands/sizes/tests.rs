@@ -33,6 +33,11 @@ fn req_cli_081_each_size_is_the_file_that_the_size_alone_makes() {
     assert!(std::fs::read(&preview).unwrap().starts_with(b"\x89PNG"));
     let said: Value = serde_json::from_slice(&std::fs::read(&report).unwrap()).unwrap();
     assert_eq!((&said["profile"], &said["sizes"][1]["text"]), (&Value::from(REFERENCE.id), &Value::from("50.5 mm")));
+    // Each file has a line with its size and its counts, as the report has them.
+    let first = &said["sizes"][0];
+    let [wide, tall] = [0, 1].map(|side| first["size_mm"][side].as_f64().unwrap());
+    let line = format!("  square 30 mm.pes ({wide:.1} × {tall:.1} mm, {} stitches, ", first["stitches"]);
+    assert!(done.stdout.contains(&line), "{line}\n{}", done.stdout);
     let many = std::fs::read(dir.join("out/square 30 mm.pes")).unwrap();
     // The file's name is the design's name, so the one made alone is called the same.
     std::fs::remove_dir_all(dir.join("out")).unwrap();
