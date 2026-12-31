@@ -173,7 +173,14 @@ fn req_cli_082_the_circles_and_the_rectangles_of_a_list_are_as_large_as_the_larg
         let done = stitch(&[&["names", "H", "HiHiHiHiHiHi", "HH", "--font", &font, "--folder", &out, "--report", &report], more].concat());
         assert_eq!(done.status, Status::Done, "{more:?}: {}", done.stderr);
         let said: Value = serde_json::from_slice(&read(&report)).unwrap();
-        said["names"].as_array().unwrap().iter().map(|one| [0, 1].map(|side| one["size_mm"][side].as_f64().unwrap())).collect()
+        let one = |one: &Value| {
+            // The file is the one the report tells of, and not the one from before it was made as large.
+            let file = read_machine_file(Path::new(one["file"]["path"].as_str().unwrap())).unwrap().unwrap().1.plan.bounds().unwrap();
+            let told = [0, 1].map(|side| one["size_mm"][side].as_f64().unwrap());
+            assert!((file.width() - told[0]).abs() < 0.11 && (file.height() - told[1]).abs() < 0.11, "{more:?}: {file:?} {told:?}");
+            told
+        };
+        said["names"].as_array().unwrap().iter().map(one).collect()
     };
     for more in [&["--patch", "circle"][..], &["--patch", "rectangle"], &["--patch", "rectangle", "--design", &design, "--turn", "90"]] {
         let sizes = sizes(more);
