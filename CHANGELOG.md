@@ -2877,6 +2877,8 @@ What a user can do with this version, before its first release. The entries belo
   order, which is kept unless the tour moves less. Drawn as one path crossing the disc, a sun of 8 rays
   travels 379 mm where it travelled 533. The test pictures, sheets and traced dogs sew as before, and no
   golden file changes.
+- M0.21: a pull request's jobs find `main`'s builds in the Actions cache, where other pull requests' had taken their place
+  ([guardrails](docs/src/design/guardrails.md#the-gates-in-ci)).
 - M0.20: CI rounds are faster a third time, and every gate still runs on every pull request. The 41 tests of `tests/picture.rs` run on
   macOS and Windows too, where they were skipped ([guardrails](docs/src/design/guardrails.md#the-gates-in-ci)).
 - M0.19: a pull request's next round of changed-line mutants leaves out those its tests have noticed already, in
