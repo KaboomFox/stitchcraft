@@ -72,6 +72,8 @@ fn req_baste_001_the_line_lies_nearer_in_a_hoop_with_less_room_and_is_left_out_w
         ((around.width() - size[0]) * 5.0).round() / 10.0
     };
     assert_eq!([gap([124.0, 20.0], origin, origin), gap([20.0, 172.0], origin, origin)], [3.0, 4.0]);
+    // The least there is.
+    assert_eq!(gap([127.0, 20.0], origin, origin), NEAREST);
     // It goes by where the design lies in the hoop, on each side of it.
     for (x, y) in [(43.0, 0.0), (-43.0, 0.0), (0.0, 68.0), (0.0, -68.0)] {
         assert_eq!(gap([40.0; 2], p(x, y), origin), 2.0, "{x}, {y}");
