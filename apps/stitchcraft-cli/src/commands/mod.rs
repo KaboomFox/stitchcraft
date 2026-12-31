@@ -414,6 +414,11 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_thread_s_length_has_a_tenth_under_10_metres_and_is_never_nothing() {
+        assert_eq!([0.0, 0.44, 9.94, 9.95, 12.6].map(long), ["0.1 m", "0.4 m", "9.9 m", "10 m", "13 m"]);
+    }
+
+    #[test]
     fn req_auto_036_the_rules_of_many_shapes_are_counted_in_one_line() {
         let rule = |id: &str| {
             let element = stitchcraft_core::ElementId::new(id).unwrap();
