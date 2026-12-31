@@ -822,8 +822,10 @@ macro_rules! codes {
         /// is nearly the same and sews it. A shape with Ink/Stitch's settings, or
         /// any shape without `--auto`, sews as Ink/Stitch sews it, in its full colour and with its line whole, and
         /// the message says what the drawing shows otherwise: an opacity, dashes, markers or a stroke of no width.
-        /// Dashes whose gaps are narrower than a thread sew as a solid line. Masks, filters and blend modes
-        /// (`mix-blend-mode`) are never applied. The reference page on SVG features lists what sews.
+        /// Dashes whose gaps are narrower than a thread sew as a solid line. Filters and blend modes
+        /// (`mix-blend-mode`) are never applied. With `--auto` a mask of white and black shapes is applied, and one that
+        /// fades or is see-through, or holds more than shapes, is named: the shape sews whole. To cut it, replace
+        /// the mask by a clip path. The reference page on SVG features lists what sews.
         ///
         /// So is what StitchCraft does not apply of an Ink/Stitch file: the settings of a group, which Ink/Stitch
         /// doesn't read either, those of its early versions (`embroider_` attributes), a turn on export

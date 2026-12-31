@@ -719,13 +719,18 @@ impl<'a> Style<'a> {
 /// An opacity or a gradient stop's offset: a number or a percentage, kept from 0 to 1; `None` when it doesn't
 /// read.
 pub fn share(value: &str) -> Option<f64> {
+    portion(value).map(|value| value.clamp(0.0, 1.0))
+}
+
+/// A number or a percentage of 1, of any size, such as a side of a mask's region: `None` when it is neither.
+pub fn portion(value: &str) -> Option<f64> {
     let length = Length::from_str(value.trim()).ok()?;
     let value = match length.unit {
         LengthUnit::None => length.number,
         LengthUnit::Percent => length.number / 100.0,
         _ => return None,
     };
-    value.is_finite().then(|| value.clamp(0.0, 1.0))
+    value.is_finite().then_some(value)
 }
 
 #[cfg(test)]

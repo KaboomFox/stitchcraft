@@ -256,7 +256,31 @@ adapter reads each clip path into a clip of the shape's elements, and the engine
   a clip path's child, which neither program applies, what lies in more than 16 groups in a clip path,
   and the root's. An Inkscape power clip is read from
   the clip path the file holds, as a viewer draws it, where Ink/Stitch reads the path effect's settings
-  (`DEV-SVG-020`). Masks are not applied, as in Ink/Stitch.
+  (`DEV-SVG-020`).
+
+## Masks
+
+A viewer shows a shape through its `mask`: whole where the mask is white, nothing where it is black or empty. Drawing
+programs write a clip path as a mask of one white shape, so a shape digitized automatically is cut to its mask (M13.161,
+`REQ-SVG-027`). Ink/Stitch doesn't read masks. A shape with its settings, and every shape of a file read
+without `auto`, sews whole, and `SC-W0802` says so. The code is in `crates/stitchcraft-svg/src/document/mask.rs`.
+
+- **From a mask to clips.** What a mask shows at a point is what the last shape painted there says. A point shows
+  when a white shape covers it, and a white one lies over every black shape there. So the
+  mask becomes clips of the shape's elements, which the engine cuts to already: the white shapes together,
+  and a clip per black shape, of all but its area and the white shapes painted after it. No other stage knows of masks.
+- **White and black.** A colour's light times its opacity says how much a mask shows. From 0.75 on it
+  counts as white, and up to 0.25 as black. A shape that is 0.25 opaque or less says nothing.
+  With `mask-type: alpha` how opaque a shape is counts alone. A gradient counts when all of its stops say the same.
+- **Its region.** The `x`, `y`, `width` and `height` of the mask cut it too. The default is larger than
+  the box, by a tenth of it on each side, and cuts nothing.
+- **What isn't read.** `SC-W0802` names a mask that is see-through or fades, since thread can't. It names one with a
+  line, text, a picture or a pattern in it, and one in units of a group's box, which the adapter doesn't measure. Such a mask
+  cuts nothing, and the shape sews whole.
+
+Measured on 2026-12-30: 68 of 2,097 logos have masks. 12 of them didn't sew at all, larger than the hoop
+with what their masks hide. All 68 sew cut to their masks. The other 56 take 491,028 stitches in all where they took 556,232,
+355 thread changes for 379 and 880 jumps for 1,013. 399 other drawings sewed the same byte for byte, but for the 4 with masks.
 
 ## Stroke width and join
 
@@ -492,7 +516,7 @@ that applies them.
 ## Reports
 
 - `SC-W0802` reports a feature that is not stitched. Text read without `auto`, images and the style
-  sheet rules that are not read are such features. So are masks, filters, blend modes, the markers, dashes and
+  sheet rules that are not read are such features. So are filters, blend modes, a mask that isn't plain ([Masks](#masks)), the markers, dashes and
   opacities of shapes that aren't automatic, a group's
   Ink/Stitch settings, the settings of Ink/Stitch's early versions (`embroider_` attributes), what is not
   applied of a clip path ([Clip paths](#clip-paths)) and what is not applied of a clone

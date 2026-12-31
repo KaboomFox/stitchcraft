@@ -20,6 +20,8 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M13.161: a shape of an SVG file sews with `--auto` as its mask shows it, where it sewed whole (`REQ-SVG-027`). 12 of 68 logos with
+  masks sew that were larger than the hoop. A mask that fades is still not applied, and `SC-W0802` says so.
 - M13.160: the thin outlines of an SVG file sew with `--auto`, where those of uneven width went into the areas beside them (`REQ-CLI-041`).
   `--set auto_fill_uneven=true` merges them as before.
 - M13.159: a photo no longer comes to 9 thread changes by sewing a large area in a wrong colour, such as the white of a seal in black
