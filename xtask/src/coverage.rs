@@ -1,6 +1,6 @@
 //! `cargo xtask coverage [--record]`: the coverage ratchet (`docs/src/design/guardrails.md`).
 //!
-//! Runs the whole test suite under cargo-llvm-cov and adds up line coverage per crate (test support,
+//! Runs the whole test suite under cargo-llvm-cov, with cargo-nextest, and adds up line coverage per crate (test support,
 //! the fuzz targets and xtask itself are left out: they are the measuring stick, not what is measured).
 //! Each crate has a floor in `conformance/coverage.toml`; coverage below it fails. `--record` raises every floor to
 //! today's coverage rounded down to a whole percent, and never lowers one. Lowering a floor is a
@@ -9,6 +9,10 @@
 //!
 //! Coverage runs the suite a second time, instrumented, so it has its own CI job instead of being a step
 //! of `cargo xtask ci`.
+//!
+//! **Why cargo-nextest.** It runs each test as a process of its own, from every test program at once. In one
+//! process the tests' threads all count in the same memory, which they then wait for, and one test program ran after
+//! another. The processes add their counts to 16 files for each program ([`PROFILES`]).
 //!
 //! A crate below its floor gets what no test runs listed as warnings, which show on the pull request's page
 //! without the job's log, in the files the summary measures: its untested lines, a warning per file on the
@@ -38,6 +42,9 @@ const REPORT: &str = "target/coverage/summary.json";
 /// The same run's reports, line by line and function by function, written when a crate is below its floor.
 const LCOV: &str = "target/coverage/lcov.info";
 const FUNCTIONS: &str = "target/coverage/functions.json";
+/// The files the tests' counts go to: up to 16 for each test program, which its processes add to in turn. One for
+/// each process would be some 9 GB over the suite, where these take 0.3, and count the same.
+const PROFILES: &str = "stitchcraft-%16m.profraw";
 /// Files that are not measured.
 const IGNORED: &str = "(^|/)(xtask|fuzz|crates/stitchcraft-testkit)/";
 
@@ -72,11 +79,17 @@ pub fn run(record: bool) -> Result<(), String> {
     let report_dir = root.join(REPORT).parent().map(Path::to_path_buf).unwrap_or_else(|| root.clone());
     std::fs::create_dir_all(&report_dir).map_err(|e| format!("{}: {e}", report_dir.display()))?;
     let mut measure = util::cargo();
-    measure.arg("llvm-cov").args(util::packages()?.args()).args(["--locked", "--json", "--summary-only", "--output-path", REPORT]);
+    measure.args(["llvm-cov", "nextest", "--no-fail-fast"]).env("LLVM_PROFILE_FILE_NAME", PROFILES).args(util::packages()?.args()).args([
+        "--locked",
+        "--json",
+        "--summary-only",
+        "--output-path",
+        REPORT,
+    ]);
     measure.args(["--ignore-filename-regex", IGNORED]);
     util::run(
         measure,
-        "cargo llvm-cov (is cargo-llvm-cov installed, with `rustup component add llvm-tools` or with LLVM_COV and \
+        "cargo llvm-cov nextest (are cargo-llvm-cov and cargo-nextest installed, with `rustup component add llvm-tools` or with LLVM_COV and \
          LLVM_PROFDATA set, as docs/src/design/guardrails.md says?)",
     )?;
     let files = summary_files(&util::read(&root.join(REPORT))?)?;
