@@ -3,7 +3,7 @@
 //! (`docs/src/design/algorithms/satin.md` › Satin tools).
 //!
 //! **Why here.** Both read a column as the generator that sews it does, its rails swapped and turned as its settings say. A host that read the
-//! drawing for itself would cut another column than the one that sews. The cut is the one that routing makes ([`crate::generators::satin::cut`]),
+//! drawing for itself would cut another column than the one that sews. The cut is the one that routing makes (`generators::satin::cut`),
 //! so a piece sews the pairs that the column sewed there.
 //!
 //! A filled shape's columns are those of automatic digitizing ([`crate::auto`]), which finds the middle of a shape and the rails beside it.
