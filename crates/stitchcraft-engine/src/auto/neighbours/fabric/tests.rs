@@ -3,11 +3,11 @@
 // Test code may unwrap (clippy.toml allows it in tests).
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 
-use stitchcraft_core::{ElementId, Point};
+use stitchcraft_core::{ElementId, Mm, Point};
 use stitchcraft_plan::Thread;
 
 use super::*;
-use crate::design::{DesignSettings, Hints};
+use crate::design::{Cap, DesignSettings, Hints, Join, Path, Segment, Subpath};
 
 const BLACK: Rgb = Rgb::new(0, 0, 0);
 const NEARLY: Rgb = Rgb::new(24, 24, 26);
@@ -93,4 +93,23 @@ fn diag_sc_i0938_without_work_for_it_all_of_the_picture_sews_and_that_is_said() 
     let cleared = bared(&design, &rules, false, &Budget { max_work: 3, ..Budget::DEFAULT });
     assert_eq!(cleared.said[0].code, Code::AutoFabric);
     assert!(cleared.design.is_none() && cleared.said[0].message.contains("so all of it sews"), "{:?}", cleared.said);
+}
+
+/// A line of a drawing covers the area it is drawn in, and the fabric shows there as it does in the place of a filled shape.
+#[test]
+fn req_auto_284_a_line_in_the_fabric_s_colour_is_left_bare_as_wide_as_it_is_drawn() {
+    let line = |id: &str, rgb: Rgb| {
+        let ends = [2.0, 18.0].map(|x| Point::new(x, 10.0).unwrap());
+        let shape = Shape::Stroke {
+            path: Path { subpaths: vec![Subpath { start: ends[0], segments: vec![Segment::Line(ends[1])], closed: false }] },
+            width: Mm::new(2.0).unwrap(),
+            join: Join::Round,
+            cap: Cap::Butt,
+        };
+        Element { shape, ..square(id, rgb, 0.0, 1.0) }
+    };
+    let on_gold = |line: Element| left(&[square("gold", GOLD, 0.0, 20.0), line], Some(BLACK), false).0;
+    assert_eq!(on_gold(line("black", BLACK)), named(&[("gold", 368.0)]));
+    // One of another colour sews, over what is left of the shape under it.
+    assert_eq!(on_gold(line("red", RED)), named(&[("gold", 400.0), ("red", 32.0)]));
 }
