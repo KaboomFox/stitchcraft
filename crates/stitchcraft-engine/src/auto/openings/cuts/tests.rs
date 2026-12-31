@@ -171,17 +171,21 @@ fn req_auto_286_a_letter_that_cant_be_told_where_to_end_leaves_the_next_as_it_is
         let area = block(x, 0.0, 2.0, 6.0);
         Part { at, colour: Rgb::new(29, 53, 87), bounds: Envelope::of(&area.outline), area }
     };
-    // The first letter with an outline, a ring or an open line, that may be told already where to end.
-    let parted = |closed: bool, end: Option<Point>| {
+    // The first letter with an outline, a ring or an open line, that may be told already where to end, and the next one, that
+    // may be told where to start.
+    let parted = |closed: bool, end: Option<Point>, start: Option<Point>| {
         let mut elements = [element("a", 0.0, 6.0, false), element("a#1", 0.0, 6.0, true), element("b", 3.0, 6.0, false)];
         if let Shape::Stroke { path, .. } = &mut elements[1].shape {
             path.subpaths[0].closed = closed;
         }
         elements[1].hints.end = end;
+        elements[2].hints.start = start;
         let (a, b) = ([part(0, 0.0)], [part(2, 3.0)]);
         let letters = [read(&elements, 0, &a), read(&elements, 2, &b)];
         let is = super::parted(&mut elements, &letters[0], &letters[1], 4.5, &mut Budget::DEFAULT.meter());
-        (is, elements[2].hints.start.is_some())
+        (is, elements[2].hints.start == start)
     };
-    assert_eq!([parted(true, None), parted(false, None), parted(true, Some(p(0.0, 0.0)))], [(true, true), (false, false), (false, false)]);
+    let told = Some(p(0.0, 0.0));
+    assert_eq!(parted(true, None, None), (true, false));
+    assert_eq!([parted(false, None, None), parted(true, told, None), parted(true, None, told)], [(false, true); 3]);
 }
