@@ -65,6 +65,15 @@ fn req_sat_041_a_column_is_cut_at_each_line_that_crosses_it_and_only_its_own_end
     assert!((spans[0][0], spans[2][1]) == (0.0, 30.0) && spans.windows(2).all(|pair| near(pair[0][1], pair[1][0])), "{spans:?}");
     assert_eq!(pieces.iter().map(|piece| piece.params.get(ROUND_ENDS)).collect::<Vec<_>>(), [Some("start"), Some("none"), Some("end")]);
     assert!(pieces.iter().all(|piece| piece.params.get("zigzag_spacing_mm") == Some("0.5")));
+    // Where the column is round at one end alone, one piece is.
+    let ends = |set: &str| {
+        cut_at(&self::bar(&[("round_ends", set)]), &[15.0])
+            .unwrap()
+            .iter()
+            .map(|piece| piece.params.get(ROUND_ENDS).map(str::to_string))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!((ends("start"), ends("end")), (vec![Some("start".into()), Some("none".into())], vec![Some("none".into()), Some("end".into())]));
     // A column with square ends is told of none.
     assert_eq!(cut_at(&self::bar(&[]), &[15.0]).unwrap()[0].params.get(ROUND_ENDS), None);
 }
@@ -116,6 +125,9 @@ fn req_sat_042_a_column_becomes_the_line_along_its_middle_as_wide_as_it() {
         *width = Mm::new(3.0).unwrap();
     }
     assert_eq!(made(&dot), Err(Unfit::NoRails));
+    // Rails that lie on each other have a middle, but no width to give the line.
+    let shut = satin(&[&[(0.0, 0.0), (30.0, 0.0)], &[(0.0, 0.0), (30.0, 0.0)]], &[]);
+    assert_eq!(made(&shut), Err(Unfit::NoRails));
 }
 
 /// `lines` as a filled shape.
