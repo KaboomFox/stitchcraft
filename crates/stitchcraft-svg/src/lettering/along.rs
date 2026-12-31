@@ -110,7 +110,8 @@ const TURN: f64 = 45.0;
 /// An arc `length` long that turns `degrees` from end to end, whose middle lies at `middle` and runs to the right there. It arches up
 /// for a turn above 0 and hangs down for one below. `None` for no length, no turn or one past [`MOST_BENT`], and for a point no number places.
 pub fn arc(length: f64, degrees: f64, middle: Point) -> Option<Path> {
-    if !(length > 0.0 && degrees.abs() > 0.0 && degrees.abs() <= MOST_BENT) {
+    // Without a turn the radius has no end, and no number places a point on it.
+    if !(length > 0.0 && degrees.abs() <= MOST_BENT) {
         return None;
     }
     let turn = math::to_radians(degrees);
@@ -264,4 +265,18 @@ pub(super) fn seats(track: &Track, position: TextPosition, glyphs: &[Boxed]) -> 
         seats.push(Seat { at: a, runs });
     }
     (seats, past)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn req_font_074_an_arc_has_a_length_and_a_turn_of_a_circle_at_most() {
+        let arc = |length: f64, degrees: f64| arc(length, degrees, Point::ORIGIN);
+        assert!([(10.0, 90.0), (10.0, -360.0), (0.1, 0.1)].iter().all(|(length, degrees)| arc(*length, *degrees).is_some()));
+        for (length, degrees) in [(0.0, 90.0), (-1.0, 90.0), (f64::NAN, 90.0), (10.0, 0.0), (10.0, 361.0), (10.0, f64::NAN)] {
+            assert_eq!(arc(length, degrees), None, "{length} mm, {degrees}°");
+        }
+    }
 }

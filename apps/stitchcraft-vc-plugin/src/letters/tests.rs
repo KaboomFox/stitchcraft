@@ -9,7 +9,7 @@ use crate::manifest::{letters, validate};
 const SETTINGS: &[u8] =
     br#"{"name": "Test Font", "size": 10, "min_scale": 0.5, "max_scale": 2, "leading": 14, "letter_spacing": 1, "word_spacing": 5, "auto_satin": false}"#;
 /// `H`, a satin column down and one across, and `i`, a running stitch.
-const GLYPHS: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" xmlns:inkstitch="http://inkstitch.org/namespace" width="100mm" height="100mm" viewBox="0 0 100 100"><sodipodi:namedview id="base"><sodipodi:guide position="0,40" orientation="0,1" inkscape:label="baseline"/></sodipodi:namedview><g inkscape:groupmode="layer" inkscape:label="GlyphLayer-H"><path id="h1" inkstitch:satin_column="True" d="M 0,50 L 0,60 M 2,50 L 2,60" style="fill:none;stroke:#000000;stroke-width:0.3"/></g><g inkscape:groupmode="layer" inkscape:label="GlyphLayer-i"><path id="i1" d="M 1,53 L 1,60" style="fill:none;stroke:#000000;stroke-width:0.4"/></g></svg>"#;
+const GLYPHS: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" xmlns:inkstitch="http://inkstitch.org/namespace" width="100mm" height="100mm" viewBox="0 0 100 100"><sodipodi:namedview id="base"><sodipodi:guide position="0,40" orientation="0,1" inkscape:label="baseline"/></sodipodi:namedview><g inkscape:groupmode="layer" inkscape:label="GlyphLayer-H"><path id="h1" inkstitch:satin_column="True" d="M 0,50 L 0,60 M 2,50 L 2,60" style="fill:none;stroke:#000000;stroke-width:0.3"/></g><g inkscape:groupmode="layer" inkscape:label="GlyphLayer-x"><path id="x1" inkstitch:row_spacing_mm="0.3" inkstitch:running_stitch_length_mm="1.5" d="M 0,50 L 5,60" style="fill:none;stroke:#000000;stroke-width:0.4"/><path id="x2" inkstitch:row_spacing_mm="0.3" inkstitch:running_stitch_length_mm="1.5" d="M 0,50 L 5,50 L 5,60 Z" style="fill:#000000;stroke:none"/><path id="x3" inkstitch:row_spacing_mm="0.35" inkstitch:running_stitch_length_mm="1.5" d="M 6,50 L 9,50 L 9,60 Z" style="fill:#000000;stroke:none"/></g><g inkscape:groupmode="layer" inkscape:label="GlyphLayer-i"><path id="i1" d="M 1,53 L 1,60" style="fill:none;stroke:#000000;stroke-width:0.4"/></g></svg>"#;
 const FILES: [(&str, &[u8]); 2] = [("font.json", SETTINGS), ("ltr.svg", GLYPHS.as_bytes())];
 const FOLDERS: [Folder; 1] = [Folder::whole("test", &FILES)];
 
@@ -71,6 +71,15 @@ fn req_vc_049_the_letters_stand_on_the_page_however_they_are_aligned() {
 }
 
 #[test]
+fn req_vc_049_each_part_keeps_the_settings_of_its_own_stitch() {
+    // A line and an area that carry the same settings, and a second area with another of its own.
+    let drawn = made(&json!({"text": "x"})).unwrap();
+    let of = |at: usize, key: &str| drawn[at]["effects"][0]["params"][key].as_f64();
+    assert_eq!([0, 1, 2].map(|at| of(at, "row_spacing_mm")), [None, Some(0.3), Some(0.35)]);
+    assert_eq!(of(0, "running_stitch_length_mm"), Some(1.5));
+}
+
+#[test]
 fn req_vc_049_the_letters_bend() {
     let (straight, bent) = (made(&json!({})).unwrap(), made(&json!({"bend": 120})).unwrap());
     assert_eq!(straight.len(), bent.len());
@@ -80,7 +89,7 @@ fn req_vc_049_the_letters_bend() {
 #[test]
 fn req_vc_049_what_would_be_left_out_or_sewn_otherwise_draws_nothing() {
     let refused = |set: Value| made(&set).unwrap_err();
-    assert_eq!(refused(json!({"text": "Hix"})).code, Code::CharacterNotInFont);
+    assert_eq!(refused(json!({"text": "Hiz"})).code, Code::CharacterNotInFont);
     assert_eq!(refused(json!({"scale": 900})).code, Code::LetteringScaleOutOfRange);
     assert_eq!(refused(json!({"text": "  "})).code, Code::LetteringUnset);
     let other = refused(json!({"font": "none such"}));

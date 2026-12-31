@@ -662,6 +662,30 @@ fn req_font_074_a_text_bends_up_or_down_round_the_middle_of_its_longest_line() {
 }
 
 #[test]
+fn req_font_074_a_text_bends_alike_at_every_size_and_however_it_is_aligned() {
+    let font = one_way("");
+    let set = |text: &str, how: &Lettering| lettering::set_bent(&font, text, how, 90.0, &Budget::DEFAULT).unwrap();
+    let places = |set: &Set| set.glyphs.iter().map(|glyph| [glyph.left, glyph.baseline]).collect::<Vec<_>>();
+    // Whichever line is the longest, `ab` or the one with it twice.
+    for text in ["ab", "abab\nab", "ab\nabab"] {
+        let usual = places(&set(text, &Lettering::default()));
+        let alike = |other: &[[f64; 2]], times: f64| {
+            let from = [other[0][0] - usual[0][0] * times, other[0][1] - usual[0][1] * times];
+            other.iter().zip(&usual).all(|(a, b)| (0..2).all(|axis| (a[axis] - from[axis] - b[axis] * times).abs() < 0.05))
+        };
+        for align in [lettering::Align::Centre, lettering::Align::Right] {
+            let aligned = places(&set(text, &Lettering { align, ..Lettering::default() }));
+            assert!(alike(&aligned, 1.0), "{text:?} {align:?}: {aligned:?} and {usual:?}");
+        }
+        let twice = places(&set(text, &Lettering { scale: 200.0, ..Lettering::default() }));
+        assert!(alike(&twice, 2.0) && (twice[0][0] - 2.0 * usual[0][0]).abs() < 0.05, "{text:?}: {twice:?} and {usual:?}");
+    }
+    // A right-aligned line ends where the text starts, so its middle lies left of that.
+    let right = places(&set("ab", &Lettering { align: lettering::Align::Right, ..Lettering::default() }));
+    assert!((right[0][0] - places(&set("ab", &Lettering::default()))[0][0] + 11.0).abs() < 0.05, "{right:?}");
+}
+
+#[test]
 fn req_font_074_without_a_bend_the_text_is_set_straight_and_past_a_circle_it_is_refused() {
     let font = one_way("");
     assert_eq!(bent(&font, "ab", 0.0), set(&font, "ab", &Lettering::default()));

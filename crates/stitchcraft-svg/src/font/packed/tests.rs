@@ -11,9 +11,9 @@ const SVG: &str = r##"<?xml version="1.0"?>
   <path id="note" d="M 0,0 L 9,9"/>
   <g inkscape:label="GlyphLayer-A" style="display:none"><path id="a" d="M 1,50 L 5,60" style="fill:none;stroke:#000000"/></g>
   <sodipodi:namedview id="base"><sodipodi:guide position="0,40" orientation="0,1" inkscape:label="baseline"/></sodipodi:namedview>
-  <g inkscape:label="GlyphLayer-b"><path id="b" d="M 1,50 L 8,60" style="fill:none;stroke:#000000"/></g>
+  <g inkscape:label="GlyphLayer-b"><path id="b" xmlns:inkstitch="http://inkstitch.org/namespace" inkstitch:running_stitch_length_mm="1.5" d="M 1,50 L 8,60" style="fill:none;stroke:#000000"/></g>
   <defs><font id="face"/></defs>
-  <metadata><inkstitch:min_stitch_len_mm xmlns:inkstitch="http://inkstitch.org/namespace">0.25</inkstitch:min_stitch_len_mm></metadata>
+  <metadata><inkstitch:min_stitch_len_mm xmlns:inkstitch="http://inkstitch.org/namespace">0.25</inkstitch:min_stitch_len_mm><inkstitch:collapse_len_mm xmlns:inkstitch="http://inkstitch.org/namespace">5</inkstitch:collapse_len_mm><inkstitch:min_satin_stroke_width_mm xmlns:inkstitch="http://inkstitch.org/namespace">2</inkstitch:min_satin_stroke_width_mm></metadata>
   <g inkscape:label="GlyphLayer-o"><path id="o" d="M 1,50 C 1,40 9,40 9,50 Q 9,60 5,60 Z M 4,50 L 6,50 L 5,52 Z" style="fill:#0a55a3;fill-rule:evenodd"/><path id="o2" d="M 1,50 L 8,60" style="fill:none;stroke:#ff0000;stroke-linecap:round;stroke-linejoin:bevel"/><path id="o3" d="M 1,50 L 8,60" style="fill:none;stroke:#ff0000;stroke-linecap:square;stroke-linejoin:round"/></g>
   <g inkscape:label="GlyphLayer-�"><path id="none" d="M 1,50 L 3,60" style="fill:none;stroke:#000000"/></g>
 </svg>
@@ -56,6 +56,19 @@ fn req_font_075_a_packed_font_reads_as_its_folder() {
     assert_eq!(whole, folder(SVG, None));
     assert_eq!((whole.variants[0].glyphs.len(), whole.settings.kerning_pairs.len()), (4, 4));
     assert!(whole.variants[0].glyphs.values().all(|glyph| glyph.design.settings.min_stitch_len.map(Mm::get) == Some(0.25)));
+}
+
+#[test]
+fn req_font_075_what_was_said_of_a_glyph_is_kept_with_it() {
+    let whole = folder(SVG, None);
+    let glyph = &whole.variants[0].glyphs["b"];
+    let said = |said: Diagnostic| Glyph { warnings: vec![said], ..glyph.clone() };
+    let plain = Diagnostic::new(Code::CharacterNotInFont, "Said.");
+    let more = plain.clone().with_element(ElementId::new("b").unwrap()).with_fix(Fix::Hint("Do.".into()));
+    for glyph in [said(plain), said(more)] {
+        let bytes = written(&glyph).unwrap();
+        assert_eq!(Bytes(&bytes).glyph(glyph.name.clone(), &glyph.label, &glyph.file, &mut Vec::new()), Some(glyph));
+    }
 }
 
 #[test]

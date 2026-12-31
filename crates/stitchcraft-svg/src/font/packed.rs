@@ -178,9 +178,6 @@ pub fn glyphs(folder: &str, path: &str, bytes: &[u8], budget: &Budget) -> Option
     glyphs.collect()
 }
 
-/// What stands for a length that isn't set.
-const NONE: f64 = -1.0;
-
 /// `glyph` in this module's form, `None` for a text or a list too long for it.
 fn written(glyph: &Glyph) -> Option<Vec<u8>> {
     let mut out = Out(Vec::new());
@@ -188,7 +185,8 @@ fn written(glyph: &Glyph) -> Option<Vec<u8>> {
     out.count(glyph.unlike)?;
     let settings = &glyph.design.settings;
     out.numbers(&[settings.collapse_len.get(), settings.min_satin_stroke_width.get()]);
-    out.numbers(&[settings.min_stitch_len.map_or(NONE, Mm::get)]);
+    // No number is a length that isn't set.
+    out.numbers(&[settings.min_stitch_len.map_or(f64::NAN, Mm::get)]);
     out.count(glyph.warnings.len())?;
     for said in &glyph.warnings {
         out.text(said.code.id())?;
@@ -413,7 +411,7 @@ impl<'a> Bytes<'a> {
         let (left, width, baseline, unlike) = (self.number()?, self.number()?, self.number()?, self.count()?);
         let mut length = || Mm::new(self.number()?).ok();
         let (collapse_len, min_satin_stroke_width) = (length()?, length()?);
-        let min_stitch_len = Some(self.number()?).filter(|length| *length != NONE).map(Mm::new).transpose().ok()?;
+        let min_stitch_len = Some(self.number()?).filter(|length| !length.is_nan()).map(Mm::new).transpose().ok()?;
         let settings = DesignSettings { collapse_len, min_satin_stroke_width, min_stitch_len, ..DesignSettings::default() };
         let warnings = self.list(Self::said)?;
         let design = Design::new(self.list(|bytes| bytes.element(sets))?, settings).ok()?;
