@@ -27,7 +27,7 @@ fn added(plan: &StitchPlan, profile: &MachineProfile, middle: Point) -> Vec<Stit
     let (with, said) = basted(plan.clone(), profile, middle);
     assert_eq!(said, None);
     let more = with.blocks[0].stitches.len() - plan.blocks[0].stitches.len();
-    let mut without = with.clone();
+    let mut without = with;
     let line: Vec<Stitch> = without.blocks[0].stitches.drain(..more).collect();
     // Each of its stitches names it.
     assert_eq!(without.elements.pop().unwrap().as_str(), "basting-line");
