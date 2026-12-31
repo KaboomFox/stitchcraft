@@ -363,6 +363,9 @@ fn subject_options(picture: bool, subject: &SubjectArgs) -> Result<(), &'static 
 
 /// Runs `stitch plan`, a picture's subject cut out by the models `models` gives when `--subject` asks.
 pub fn run_with(args: &PlanArgs, models: &Provider) -> Outcome {
+    if !args.sizes.is_empty() {
+        return super::sizes::run(args, models);
+    }
     let asked = match asked_profile(args.profile.as_deref()) {
         Ok(asked) => asked,
         Err(outcome) => return outcome,

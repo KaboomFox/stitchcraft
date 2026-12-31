@@ -217,6 +217,18 @@ fn req_cli_079_an_agent_makes_a_file_for_each_name_sees_them_all_and_reads_each_
 }
 
 #[test]
+fn req_cli_081_an_agent_makes_a_design_in_several_sizes_and_sees_them_all() {
+    let dir = folders("sizes");
+    let asked = json!({ "design": "in/strokes.svg", "auto": true, "output": "out/s.pes", "sizes": ["30", "50"], "preview": "out/all.png" });
+    let one = ("tools/call", json!({ "name": "inspect", "arguments": { "file": "out/s 50 mm.pes" } }));
+    let answers = ask(&dir, &[("tools/call", json!({ "name": "plan", "arguments": asked })), one]);
+    let [made, read] = [0, 1].map(|place| answers[place]["result"].clone());
+    assert_eq!((&made["isError"], &read["isError"]), (&json!(false), &json!(false)), "{made} {read}");
+    assert_eq!(made["structuredContent"]["sizes"].as_array().unwrap().len(), 2);
+    assert!(picture(&made).is_some_and(|image| image.starts_with(PNG)), "the agent sees them all");
+}
+
+#[test]
 fn req_cli_053_a_call_that_is_wrong_says_why_and_runs_nothing() {
     let dir = folders("wrong");
     let refused = |name: &str, arguments: Value, why: &str| {

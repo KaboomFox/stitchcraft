@@ -137,7 +137,7 @@ impl Tool {
                     // A command names the file it reads before the one it writes, whose picture is then the one shown. A page has
                     // none, and the file it plays is shown. A command that writes many files shows the picture of them all.
                     let shown = match name {
-                        "output" => !crate::commands::preview::is_page(Path::new(&value)),
+                        "output" => !given.contains_key("sizes") && !crate::commands::preview::is_page(Path::new(&value)),
                         "preview" => picture.is_none(),
                         name => name == "file",
                     };

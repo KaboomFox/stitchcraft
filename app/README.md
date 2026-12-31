@@ -30,6 +30,9 @@ have been made. The app measures that patch and makes what is inside smaller whe
 press saves a file for each. `stitch names` makes them, in the letters, the place, the threads and the border of the one that is open, and a name too long for the
 hoop is set smaller. No file on the stick is replaced.
 
+**Several sizes** does the same for a picture or a drawing: a person presses the sizes, of those the hoop has room for. `stitch plan --sizes` plans each anew. The stitches of a
+finished design don't suit another size, and words change theirs with − and +.
+
 **Made before.** Whenever a design is saved, the app keeps the work too. It copies the picture and writes down what was chosen for it. The first
 page shows the last 4, and a link leads to the others. A press opens one as it was, and saved again it takes its own place. The last 40 are kept, in the app's own
 folder on the computer.
@@ -45,12 +48,12 @@ system's folder for temporary files.
 | `src/main.rs` | the window, the system's dialogs to open and save, and the machine remembered for next time |
 | `src/app.rs` | the views and every word on them |
 | `src/app/names.rs` | typing a name and choosing its letters |
-| `src/app/list.rs` | the names of a list, and saving a file for each |
+| `src/app/list.rs` | the names of a list or the sizes of a design, and saving a file for each |
 | `src/app/together.rs` | a name that goes with a picture: dragged, made larger, and taken off again |
 | `src/app/sewing.rs` | watching the design sew: the needle, Pause and the slider |
 | `src/watch.rs` | where the needle goes, how fast it plays, and painting the stitches |
 | `src/both.rs` | where the name lies, how large the 2 are, and `stitch join` |
-| `src/each.rs` | what `stitch names` is told for a list, and what it makes |
+| `src/each.rs` | what `stitch` is told for a list of names or sizes, and what it makes |
 | `src/look.rs` | the colours and letters, and what the app draws itself, such as hoops, spools and cloth |
 | `designs/` | our own designs to start from, with 2 from elsewhere in the repository |
 | `src/stitch.rs` | running `stitch` and reading its report |

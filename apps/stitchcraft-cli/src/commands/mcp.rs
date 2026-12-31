@@ -293,10 +293,10 @@ fn called(tool: &Tool, arguments: &Value, reach: &Reach) -> Value {
     result
 }
 
-/// The files that `stitch names` says in its `report` that it wrote into the folder it was given.
+/// The files that a command which writes one for each name or size says in its `report` that it wrote.
 fn named_files(report: Option<&Value>) -> Vec<PathBuf> {
-    let names = report.and_then(|report| report["names"].as_array()).map(Vec::as_slice).unwrap_or_default();
-    names.iter().filter_map(|name| name["file"]["path"].as_str()).map(PathBuf::from).collect()
+    let listed = ["names", "sizes"].iter().filter_map(|key| report?[*key].as_array());
+    listed.flatten().filter_map(|name| name["file"]["path"].as_str()).map(PathBuf::from).collect()
 }
 
 /// The picture of `file`: the PNG itself, or how a machine file sews on the machine its `report` names.

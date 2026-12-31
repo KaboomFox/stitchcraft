@@ -57,7 +57,7 @@ pub enum View {
     Made,
     /// Which words, in which letters?
     Names,
-    /// Which other names, for a design that has one?
+    /// Which other names, for a design that has one, or which sizes?
     List,
     /// The design as it sews.
     Look,
@@ -982,6 +982,7 @@ impl App {
         if matches!(self.design, Some(Design::Words(..))) {
             self.list_line(ui);
         }
+        self.sizes_line(ui);
         if add {
             self.add_name(ui.ctx());
         } else if turn {
@@ -1234,6 +1235,9 @@ impl App {
                 "Type the name that goes with your picture. The pictures show it sewn in 8 kinds of letters. Press the one you like."
             }
             View::Names => "Type a name or a few words. The pictures show them sewn in 8 kinds of letters. Press the one you like.",
+            View::List if self.list.is_of_sizes() => {
+                "Press each size you want, and press it again to leave it out. The picture shows all of them sewn. The button saves a file for each size."
+            }
             View::List => {
                 "Type the other names under each other, one on each line. The picture shows all of them sewn. The button saves a file for each name."
             }

@@ -209,7 +209,7 @@ pub struct ExpandArgs {
 }
 
 /// `stitch plan`.
-#[derive(Debug, Args)]
+#[derive(Clone, Debug, Args)]
 pub struct PlanArgs {
     /// The design: an SVG file, a VectorCraft document (.vectorcraft), or a picture (.png, .jpg or .jpeg),
     /// which VectorCraft's command line traces in the machine's threads and StitchCraft digitizes
@@ -257,6 +257,10 @@ pub struct PlanArgs {
     /// How a picture's subject is cut out first.
     #[command(flatten)]
     pub subject: SubjectArgs,
+    /// Write a file for each of these sizes, given as --size takes one and with commas between: with -o cat.pes, 60,80 writes
+    /// `cat 60 mm.pes` and `cat 80 mm.pes`. Nothing is written until each of them fits the hoop. --preview then draws all of them.
+    #[arg(long, value_name = "MM,MM", value_delimiter = ',', value_parser = Size::read, conflicts_with_all = ["size", "traced", "cutout"])]
+    pub sizes: Vec<Size>,
 }
 
 /// `stitch objects`.
@@ -513,7 +517,7 @@ fn align(name: &str) -> Result<Align, String> {
 
 /// `--subject` and the options that go with it: a picture's subject cut out before VectorCraft traces it
 /// (ADR-0019).
-#[derive(Debug, Default, Args)]
+#[derive(Clone, Debug, Default, Args)]
 pub struct SubjectArgs {
     /// Cut the picture's subject out before VectorCraft traces it, so that its background isn't sewn: the
     /// rest is made transparent, and the picture cropped to what is kept.
@@ -536,7 +540,7 @@ impl SubjectArgs {
 
 /// The marks that correct a cut-out, in the picture's pixels as it is seen upright, from its left and top
 /// edges.
-#[derive(Debug, Default, Args)]
+#[derive(Clone, Debug, Default, Args)]
 pub struct MarkArgs {
     /// The subject's box, from its left and top edges to its right and bottom ones; by default the box round
     /// the main subject that U²-Net-p finds.
@@ -580,7 +584,7 @@ pub struct CutoutArgs {
 
 /// How `stitch plan` traces a picture with VectorCraft's command line (ADR-0015): options for a picture
 /// only, which another design refuses.
-#[derive(Debug, Default, Args)]
+#[derive(Clone, Debug, Default, Args)]
 pub struct TracingArgs {
     /// VectorCraft's command line, which traces a picture; by default `vectorcraft-cli` on the PATH.
     #[arg(long, value_name = "PROGRAM")]
@@ -628,7 +632,7 @@ impl TracingArgs {
 
 /// How `stitch plan` and `stitch bug-report` read a design: the switches both take, which make its
 /// [`Reading`].
-#[derive(Debug, Default, Args)]
+#[derive(Clone, Debug, Default, Args)]
 pub struct ReadingArgs {
     /// Digitize automatically the shapes of an SVG file that have no settings: StitchCraft chooses the
     /// stitches of each by its width (docs/src/design/image-to-embroidery.md). A shape with settings is left

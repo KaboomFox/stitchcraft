@@ -26,6 +26,7 @@ fn vectorcraft(name: &str) -> PathBuf {
 
 fn args(design: PathBuf, output: PathBuf) -> PlanArgs {
     PlanArgs {
+        sizes: Vec::new(),
         design,
         output,
         profile: None,
