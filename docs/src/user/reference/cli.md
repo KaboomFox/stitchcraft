@@ -155,6 +155,9 @@ Options:
       --cutout <FILE>
           Also write the cut-out (PNG), with the other files, to see what was kept
 
+      --sizes <MM,MM>
+          Write a file for each of these sizes, given as --size takes one and with commas between: with -o cat.pes, 60,80 writes `cat 60 mm.pes` and `cat 80 mm.pes`. Nothing is written until each of them fits the hoop. --preview then draws all of them
+
   -h, --help
           Print help (see a summary with '-h')
 ```

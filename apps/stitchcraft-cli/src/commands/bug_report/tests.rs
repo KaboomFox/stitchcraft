@@ -243,6 +243,7 @@ fn req_cli_002_a_bug_found_while_planning_writes_a_bundle() {
     assert_eq!(json(&bundle)["result"]["diagnostics"][0], "error SC-E0009: A stitch of 0.1 mm.");
     // A panic in `stitch plan`: caught, said, and bundled with the design.
     let plan = PlanArgs {
+        sizes: Vec::new(),
         design: conformance("fixtures/svg/strokes.svg"),
         output: dir.join("panicked.pes"),
         profile: None,
@@ -548,6 +549,7 @@ fn req_cli_013_a_picture_is_bundled_as_the_document_vectorcraft_traces() {
     assert!(!picture.with_extension("bug-report.json").exists());
     // A panic before a picture is traced leaves no design to bundle, so it is reported without one.
     let plan = PlanArgs {
+        sizes: Vec::new(),
         design: picture,
         output: dir.join("badge.pes"),
         profile: None,

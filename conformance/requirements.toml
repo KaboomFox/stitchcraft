@@ -4310,6 +4310,15 @@ milestone = "M16"
 status = "active"
 
 [[req]]
+id = "REQ-CLI-081"
+area = "cli"
+level = "L1"
+statement = "`stitch plan --sizes`, and `stitch export`, write a machine file for each size given, called as `--output` is with the size after its name. Each file is what `--size` makes of that size with the other options the same. A size given twice is made once. Nothing is written until the hoop fits every one, and SC-E0701 says of each that doesn't fit how large it is. The report has every file, and what was said of each. `--preview` draws all of them in one picture. `--size`, `--traced` and `--cutout` don't go with it."
+rationale = "A logo goes on a cap, a shirt and a bag. A finished design made half as large has its stitches twice as close, so each size is planned anew."
+milestone = "M16"
+status = "active"
+
+[[req]]
 id = "REQ-CLI-079"
 area = "cli"
 level = "L1"

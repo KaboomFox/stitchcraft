@@ -50,6 +50,7 @@ pub fn take(options: eframe::NativeOptions, folder: PathBuf) -> eframe::Result {
                 "19-made-before",
                 "18-on-fabric-saved",
                 "17-patch-on-fabric",
+                "21-several-sizes",
                 "15-patch",
                 "12-saved",
                 "20-more-names",
@@ -150,11 +151,18 @@ impl App {
                 self.start_list(ctx);
                 self.write_list(ctx, OTHERS);
             }
+            View::List if taken == "21-several-sizes" => {
+                self.back(ctx);
+                self.lay_fabric(ctx);
+            }
             View::List => {
                 self.back(ctx);
                 self.save();
             }
-            View::Look if taken == "15-patch" => self.lay_fabric(ctx),
+            View::Look if taken == "15-patch" => {
+                self.start_sizes();
+                self.choose_sizes(ctx, &[2.0, 3.0, 4.0]);
+            }
             View::Look => self.save(),
             View::Saved => {
                 self.open_asked(ctx);

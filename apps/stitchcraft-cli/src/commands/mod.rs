@@ -12,6 +12,7 @@ pub mod font;
 pub mod inspect;
 pub mod join;
 pub mod lettering;
+pub mod many;
 pub mod mcp;
 pub mod names;
 pub mod objects;
@@ -20,6 +21,7 @@ pub mod plan;
 pub mod preview;
 pub mod profiles;
 pub mod report;
+pub mod sizes;
 pub mod testsheet;
 
 use std::fmt::Write as _;

@@ -12,23 +12,21 @@
 //! letters are set a little smaller each time ([`STEP`]) until the hoop holds the whole, or the font sews no smaller.
 
 use std::collections::BTreeSet;
-use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
 use clap::Parser as _;
 use serde_json::{Value, json};
-use stitchcraft_core::{Code, Diagnostic, Severity};
+use stitchcraft_core::{Code, Diagnostic};
 use stitchcraft_formats::Decoded;
 use stitchcraft_plan::profiles::REFERENCE;
 use stitchcraft_plan::{FormatId, MachineProfile, StitchPlan};
-use stitchcraft_render::{Settings, Style};
 
+use super::many::{All, One, no_folder, of, refusal, told};
 use super::report::{self, Report};
-use super::{Outcome, Status, asked_profile, distinct, read_machine_file, render_diagnostics};
+use super::{Outcome, Status, asked_profile, distinct, read_machine_file};
 use crate::cli::{Cli, NamesArgs};
 use crate::files::{self, Scratch};
-use crate::join::{beside_each_other, sewn_box};
-use crate::rethread;
+use crate::join::sewn_box;
 
 /// The most names of one list.
 const MOST: usize = 1000;
@@ -38,22 +36,8 @@ const LONGEST: usize = 60;
 const STEP: f64 = 0.95;
 /// How many times they get smaller: to a third of their size.
 const TRIES: usize = 21;
-/// The scale of the picture of all the names, in pixels a millimetre.
-const SCALE: f32 = 4.0;
 /// Names Windows keeps for its devices, whatever their extension: a file can't have one.
 const DEVICES: [&str; 4] = ["con", "prn", "aux", "nul"];
-
-/// A name as it was made.
-struct Made {
-    name: String,
-    /// Its machine file.
-    path: PathBuf,
-    bytes: Vec<u8>,
-    plan: StitchPlan,
-    /// What was reported of its letters, and of the whole.
-    letters: Value,
-    whole: Value,
-}
 
 /// Why a name wasn't made.
 enum Failed {
@@ -102,51 +86,21 @@ pub fn run(args: &NamesArgs) -> Outcome {
             Err(Failed::All(outcome)) => return outcome,
         }
     }
-    // What is only a warning is of no use when nothing is written.
-    refused.retain(|d| d.severity() == Severity::Error);
-    if !refused.is_empty() {
-        return report.refuse(String::new(), &refused);
-    }
-
-    let mut said = folded(&made);
-    let picture = args.preview.as_ref().map(|path| (path, all_of(&made, profile)));
-    let image = match picture {
-        Some((path, Ok(image))) => Some((path, image)),
-        Some((_, Err(undrawn))) => {
-            said.push(undrawn);
-            None
-        }
-        None => None,
-    };
-    if !args.folder.is_dir()
-        && let Err(error) = std::fs::create_dir(&args.folder)
-    {
-        return no_folder(&args.folder, &error);
+    if let Some(refused) = refusal(&report, refused) {
+        return refused;
     }
     // Without a height asked for, the font's own is that of the names that fitted as they were.
-    let usual = args.height.unwrap_or_else(|| made.iter().filter_map(|one| height_of(&one.letters)).fold(0.0, f64::max));
-    report.say("names", made.iter().map(|one| one.facts(format, usual)).collect());
-    let mut written: Vec<(&Path, &[u8])> = made.iter().map(|one| (one.path.as_path(), one.bytes.as_slice())).collect();
-    written.extend(image.as_ref().map(|(path, image)| (path.as_path(), image.png.as_slice())));
-    let stderr = render_diagnostics(&said);
-    if let Err(unwritten) = report.write(&written, &said, &stderr) {
-        return unwritten;
-    }
-    let mut stdout = String::new();
-    let _ = writeln!(stdout, "{} {} in {}", made.len(), if made.len() == 1 { "name" } else { "names" }, args.folder.display());
-    let _ = writeln!(stdout, "  profile   {} ({})", profile.id, profile.name);
-    for one in &made {
-        let _ = writeln!(stdout, "  {}", one.line(usual));
-    }
-    if let Some((path, image)) = &image {
-        let _ = writeln!(stdout, "  preview   {} ({} × {} pixels)", path.display(), image.width, image.height);
-    }
-    Outcome { stdout, stderr, status: Status::Done }
-}
-
-/// That the folder `at` can't be made.
-fn no_folder(at: &Path, error: &std::io::Error) -> Outcome {
-    Outcome { stdout: String::new(), stderr: format!("stitch: cannot make a folder at {}: {error}\n", at.display()), status: Status::Io }
+    let usual = args.height.unwrap_or_else(|| made.iter().filter_map(height_of).fold(0.0, f64::max));
+    let facts = |one: &One| {
+        let mut facts = one.facts(format);
+        facts.insert("smaller".to_string(), json!(smaller(one, usual).is_some()));
+        facts.insert("height_mm".to_string(), json!(height_of(one)));
+        Value::Object(facts)
+    };
+    report.say("names", made.iter().map(facts).collect());
+    let more = |one: &One| smaller(one, usual).map(|height| format!(", its letters smaller to fit: {height:.1} mm")).unwrap_or_default();
+    let all = All { made: &made, folder: &args.folder, preview: args.preview.as_deref(), profile, called: ["name", "names"] };
+    all.written(&report, more)
 }
 
 /// The names of `args`, those given and then those of its list, each once.
@@ -195,40 +149,6 @@ fn file_name(name: &str) -> String {
     }
 }
 
-/// What `report` says, each thing with its code and its message.
-fn told(report: &Value) -> impl Iterator<Item = (Code, &str)> {
-    let said = report["diagnostics"].as_array().map(Vec::as_slice).unwrap_or_default();
-    said.iter().filter_map(|said| Some((*Code::ALL.iter().find(|code| said["code"] == code.id())?, said["message"].as_str()?)))
-}
-
-/// `message`, said of `name`.
-fn of(name: &str, code: Code, message: &str) -> Diagnostic {
-    Diagnostic::new(code, format!("“{name}”: {message}"))
-}
-
-/// The warnings of all of `made`, each code once: what it says of the first name, and which others have it too. The letters of one font have
-/// the same faults in every name, so a list of 30 names would say each of them 30 times. The report keeps all of it, name by name.
-fn folded(made: &[Made]) -> Vec<Diagnostic> {
-    let mut each: Vec<(Code, Vec<(&str, &str)>)> = Vec::new();
-    for one in made {
-        for (code, message) in one.said().filter(|(code, _)| code.severity() != Severity::Info) {
-            let place = each.iter().position(|(there, _)| *there == code);
-            match place.and_then(|place| each.get_mut(place)) {
-                Some((_, names)) if names.iter().any(|(name, _)| *name == one.name) => {}
-                Some((_, names)) => names.push((&one.name, message)),
-                None => each.push((code, vec![(&one.name, message)])),
-            }
-        }
-    }
-    let fold = |(code, names): (Code, Vec<(&str, &str)>)| {
-        let (name, message) = names.first()?;
-        let others: Vec<&str> = names.iter().skip(1).map(|(name, _)| *name).collect();
-        let others = if others.is_empty() { String::new() } else { format!(" It is said of {} too.", others.join(", ")) };
-        Some(of(name, code, &format!("{message}{others}")))
-    };
-    each.into_iter().filter_map(fold).collect()
-}
-
 /// All that the names are made with.
 struct Work<'a> {
     args: &'a NamesArgs,
@@ -241,14 +161,14 @@ struct Work<'a> {
 
 impl Work<'_> {
     /// `name` made, for the file `path`.
-    fn made(&self, name: String, path: PathBuf) -> Result<Made, Failed> {
+    fn made(&self, name: String, path: PathBuf) -> Result<One, Failed> {
         let (mut height, mut smallest, mut tries) = (self.args.height, f64::INFINITY, 0);
         loop {
             tries += 1;
             let letters = self.lettered(&name, &path, height).map_err(|why| self.advised(why))?;
-            let set = height_of(&letters);
+            let set = letters["height_mm"].as_f64();
             match self.whole(&name, &path, &letters) {
-                Ok((bytes, plan, whole)) => return Ok(Made { name, path, bytes, plan, letters, whole }),
+                Ok((bytes, plan, whole)) => return Ok(One { name, path, bytes, plan, reports: std::iter::once(letters).chain(whole).collect() }),
                 Err(Failed::Name(why)) => {
                     let too_large = why.iter().any(|d| d.code == Code::OutsideHoop);
                     match set.filter(|set| self.args.fit && too_large && tries < TRIES && *set < smallest) {
@@ -306,7 +226,7 @@ impl Work<'_> {
     }
 
     /// The letters `set` for `path`, with the design and the border asked for: the machine file, its plan and its report.
-    fn whole(&self, name: &str, path: &Path, set: &Value) -> Result<(Vec<u8>, StitchPlan, Value), Failed> {
+    fn whole(&self, name: &str, path: &Path, set: &Value) -> Result<(Vec<u8>, StitchPlan, Option<Value>), Failed> {
         let args = self.args;
         let letters = self.at("letters", path);
         let patch = args.patch.iter().map(|patch| format!("--patch={patch}"));
@@ -326,14 +246,14 @@ impl Work<'_> {
             }
             let file = self.at("whole", path);
             let report = self.command(name, words, &file, &[design.display().to_string(), letters.display().to_string()])?;
-            (file, report)
+            (file, Some(report))
         } else if args.patch.is_some() {
             let file = self.at("whole", path);
             let words = std::iter::once("convert".to_string()).chain(patch).chain(self.threads_of(set)).collect();
             let report = self.command(name, words, &file, &[letters.display().to_string()])?;
-            (file, report)
+            (file, Some(report))
         } else {
-            (letters, Value::Null)
+            (letters, None)
         };
         let (bytes, Decoded { plan, .. }) = match read_machine_file(&file) {
             Ok(Ok(read)) => read,
@@ -382,65 +302,14 @@ fn back(degrees: f64) -> f64 {
     if degrees.rem_euclid(180.0) == 0.0 { degrees } else { (360.0 - degrees).rem_euclid(360.0) }
 }
 
-/// How tall the capitals of `letters`, a report of `stitch lettering`, are in millimetres. A font that says no size has none.
-fn height_of(letters: &Value) -> Option<f64> {
-    letters["height_mm"].as_f64()
+/// How tall the capitals of `one` are, in millimetres. A font that says no size has none.
+fn height_of(one: &One) -> Option<f64> {
+    one.reports.first()?["height_mm"].as_f64()
 }
 
-impl Made {
-    /// How tall its letters are, when that is less than the `usual`.
-    fn smaller(&self, usual: f64) -> Option<f64> {
-        height_of(&self.letters).filter(|height| *height < usual - 0.05)
-    }
-
-    /// What was said of its letters and of the whole.
-    fn said(&self) -> impl Iterator<Item = (Code, &str)> {
-        [&self.letters, &self.whole].into_iter().flat_map(told)
-    }
-
-    /// What is reported of it.
-    fn facts(&self, format: FormatId, usual: f64) -> Value {
-        let mut facts = report::counts(&self.plan);
-        facts.insert("text".to_string(), json!(self.name));
-        facts.insert("file".to_string(), report::file(&self.path, format.name(), &self.bytes));
-        facts.insert("smaller".to_string(), json!(self.smaller(usual).is_some()));
-        facts.insert("height_mm".to_string(), json!(height_of(&self.letters)));
-        facts.insert("threads".to_string(), self.threads().clone());
-        facts.insert(
-            "diagnostics".to_string(),
-            self.said().map(|(code, message)| json!({ "code": code.id(), "severity": code.severity().label(), "message": message })).collect(),
-        );
-        Value::Object(facts)
-    }
-
-    /// The threads it is sewn in, as its last command reported them.
-    fn threads(&self) -> &Value {
-        if self.whole.is_null() { &self.letters["threads"] } else { &self.whole["threads"] }
-    }
-
-    /// Its plan in those threads, to be drawn: its file has a machine's own or none.
-    fn in_its_threads(&self, profile: &MachineProfile) -> StitchPlan {
-        let threads = self.threads().as_array().map(Vec::as_slice).unwrap_or_default();
-        let asked = (1..).zip(threads).filter_map(|(place, thread)| rethread::asked(&format!("{place}={}", thread["color"].as_str()?)).ok());
-        let changes = rethread::on(&asked.collect::<Vec<_>>(), profile.palette.palette()).unwrap_or_default();
-        rethread::changed(self.plan.clone(), &changes).0
-    }
-
-    /// It in a line.
-    fn line(&self, usual: f64) -> String {
-        let size = self.plan.bounds().map_or_else(String::new, |b| format!("{:.1} × {:.1} mm, ", b.width(), b.height()));
-        let smaller = self.smaller(usual).map(|height| format!(", its letters smaller to fit: {height:.1} mm")).unwrap_or_default();
-        let file = self.path.file_name().unwrap_or_default().to_string_lossy();
-        format!("{file} ({size}{}{smaller})", super::counts(&self.plan))
-    }
-}
-
-/// The picture of all of `made`, beside each other, as a machine that cuts as `profile` says sews them.
-fn all_of(made: &[Made], profile: &MachineProfile) -> Result<stitchcraft_render::Image, Diagnostic> {
-    let all = beside_each_other(made.iter().map(|one| one.in_its_threads(profile)).collect());
-    let settings = Settings::new(Style::Realistic, SCALE)
-        .ok_or_else(|| Diagnostic::new(Code::InternalCheckFailed, "The picture's settings are out of range."))?;
-    stitchcraft_render::preview(&all, profile.trims, settings, &mut stitchcraft_core::Budget::DEFAULT.meter()).map_err(|error| error.diagnostic())
+/// How tall the letters of `one` are, when that is less than the `usual`.
+fn smaller(one: &One, usual: f64) -> Option<f64> {
+    height_of(one).filter(|height| *height < usual - 0.05)
 }
 
 #[cfg(test)]
