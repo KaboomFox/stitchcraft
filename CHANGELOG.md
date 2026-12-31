@@ -20,8 +20,8 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
-- M0.20: CI rounds are faster a third time, and every gate still runs on every pull request. The 41 tests of `tests/picture.rs` run on
-  macOS and Windows too, where they were skipped.
+- M13.164: the holes in the letters of a word are left open alike, also in heavy letters and joined script (`REQ-AUTO-289`).
+- M13.163: a colon or a dash with a space on each side is no longer lost from a picture's small words (`REQ-AUTO-255`).
 - M13.162: a faint gloss or shade over a whole logo no longer sews as one solid area that hides the logo (`REQ-SVG-028`). `SC-W0802` says
   what is left out.
 - M13.161: a shape of an SVG file sews with `--auto` as its mask shows it, where it sewed whole (`REQ-SVG-027`). 12 of 68 logos with
@@ -2876,6 +2876,8 @@ What a user can do with this version, before its first release. The entries belo
   order, which is kept unless the tour moves less. Drawn as one path crossing the disc, a sun of 8 rays
   travels 379 mm where it travelled 533. The test pictures, sheets and traced dogs sew as before, and no
   golden file changes.
+- M0.20: CI rounds are faster a third time, and every gate still runs on every pull request. The 41 tests of `tests/picture.rs` run on
+  macOS and Windows too, where they were skipped ([guardrails](docs/src/design/guardrails.md#the-gates-in-ci)).
 - M0.19: a pull request's next round of changed-line mutants leaves out those its tests have noticed already, in
   files whose code hasn't changed since ([conformance](docs/src/design/conformance.md#unit-snapshot-and-doc-tests-still-exist)).
   A round that only adds tests then tries the mutants that were missed, where every push tried all of them.

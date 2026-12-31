@@ -1071,11 +1071,14 @@ from 1 mm off its shape. Since M13.126 a speck that is a piece of a letter is ke
 by default). The code is `stitchcraft_engine::auto::letter_pieces`.
 
 **Which specks.** Size can't tell a dot from a scrap, and where it stands can. A word is 3 or more parts of one thread
-that stand together, and at least 2 of the parts are no specks. In 2 cases a speck is a letter's piece:
+that stand together, and at least 2 of the parts are no specks. In 3 cases a speck is a letter's piece:
 
 - It is a part of a word itself, as a light `I` is.
 - It is smaller than a letter of a word and nearer to it than half the letter's height, as a dot, an accent or a full
   stop is.
+- It stands between 2 letters, at most as far from each as that one is high (M13.163). A colon or a dash between 2 words
+  has a space on each side, which is more than half a letter's height. The 2 letters lie across the speck from each other, by
+  120° or more, so that a scrap over or under a word doesn't count.
 
 It is also at least half as wide as the letter's strokes are on average, since a dot is about as wide as its stem.
 
@@ -3244,6 +3247,13 @@ lies:
 - On a ground of the hole's own colour, such as the white of a seal, the hole is a part of that ground. The ground sews whole
   under the letter. A patch of its own in each o sewed before, with loose threads from one to the next.
 - On anything else, the hole is a shape of the drawing.
+
+**A word's holes go together** (M13.164, `REQ-AUTO-289`). The hole of a heavy R is narrower than its strokes, and the joined letters of
+a script are one shape with more than 2 holes. By the rule above both sewed white beside letters that showed the cloth. Such a hole
+is now left out when fewer than half of the parts of its word have one that sews. 2 bounds keep this to writing. The
+holes cover at most a quarter of what the letter does, and nothing of a third colour lies in the box round it. An emblem's oval has larger
+holes, and its white sews. Of 144 logos and patches as JPEG files on white, 6 changed, each a word with uneven holes before. Without the 2
+bounds 5 more did, and lost white that is drawn. A script word alone on the paper has no letters to go with, and its holes sew white.
 
 The ground in a frame, a ring round a room of 15 mm or more, stays a shape of its own, as it was when the frames were measured
 ([the ground under frames that touch](#the-ground-under-frames-that-touch)).
