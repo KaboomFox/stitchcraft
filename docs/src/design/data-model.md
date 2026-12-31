@@ -91,6 +91,7 @@ pub struct DesignSettings {          // since M3.8; read from an Ink/Stitch file
     pub min_satin_stroke_width: Mm,  // 1 mm: a satin column drawn as one path no wider is sewn as a stroke (M4.8)
     pub rotate_on_export: Turn,      // the plan turned about the hoop's centre as it is written (M8.9); none by default
     pub cap: Option<auto::Held>,     // what the cap holds the parts digitizing made to, which Expand keeps (M13.26)
+    pub basting: bool,               // whether a loose line sews round the design first (M16.11); off by default
 }
 
 pub enum Shape {
