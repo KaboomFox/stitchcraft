@@ -68,6 +68,26 @@ fn req_vc_047_a_line_drawn_across_a_column_cuts_it_and_goes() {
 }
 
 #[test]
+fn req_vc_047_only_a_line_with_a_stroke_and_no_fill_or_satin_cuts() {
+    let bare = |mut line: Value| {
+        line["strokes"] = json!([]);
+        line
+    };
+    let filled = |mut line: Value| {
+        line["fills"] = json!([paint(GOLD)]);
+        line
+    };
+    let sewn = |mut line: Value| {
+        line["effects"] = column(9)["effects"].clone();
+        line
+    };
+    for other in [bare(across(2, 10.0)), filled(across(2, 10.0)), sewn(across(2, 10.0))] {
+        let out = ran(&[column(1), other.clone()], 0);
+        assert!(out["error"].as_str().is_some_and(|error| error.starts_with("error SC-E0830: ")), "{other} cut it: {out}");
+    }
+}
+
+#[test]
 fn req_vc_047_a_narrow_filled_shape_becomes_columns_in_its_colour() {
     let ell = object(1, &[&[(0.0, 0.0), (4.0, 0.0), (4.0, 26.0), (30.0, 26.0), (30.0, 30.0), (0.0, 30.0)]], Some(GOLD), None);
     let wide = object(2, &[&[(0.0, 40.0), (30.0, 40.0), (30.0, 70.0), (0.0, 70.0)]], Some(NAVY), None);
