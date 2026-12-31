@@ -5,15 +5,15 @@ emblem.svg
    1. "Fill 1, Prussian Blue" (svg:navy), fill
       2789 stitches, 0 jumps, 0 trims, the longest stitch 4.3 mm, in #0e1f7c
       x -24.9 to 24.9 mm, y -24.9 to 24.9 mm
-      svg:navy:fill digitized automatically
+      svg:navy:fill digitized automatically: auto_fill_uneven=false
    2. "Fill 1, White" (svg:disc), fill
       835 stitches, 1 jump, 0 trims, the longest stitch 4.3 mm, in #f0f0f0
       x -12.9 to 12.9 mm, y -18.9 to 6.9 mm
-      svg:disc:fill digitized automatically
+      svg:disc:fill digitized automatically: auto_fill_uneven=false
    3. "Fill 1, Red" (svg:star), fill
       412 stitches, 1 jump, 0 trims, the longest stitch 4.3 mm, in #ed171f
       x -10.5 to 10.5 mm, y -17.0 to 2.9 mm
-      svg:star:fill digitized automatically
+      svg:star:fill digitized automatically: auto_fill_uneven=false
    –. stitchcraft:base, base layer
       433 stitches, 1 jump, 0 trims, the longest stitch 3.0 mm, in #0e1f7c
       x -24.6 to 24.6 mm, y -24.6 to 24.6 mm

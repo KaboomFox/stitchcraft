@@ -178,7 +178,8 @@ fn side(path: &Path, args: &CompareArgs, profile: &'static MachineProfile, judge
         (report.reads(path)?.1.plan, Vec::new())
     } else {
         let (source, bytes) = (Source::of(path), bytes_of(path)?);
-        let reading = (args.reading.reading(source), &args.reading.rules_of(&[], false)[..]);
+        let read = args.reading.reading(source);
+        let reading = (read, &args.reading.rules_of((source, read.auto), &[], false)[..]);
         let (design, said) = read_design(source, &bytes, reading).map_err(|unread| report.refuse(String::new(), &[unread]))?;
         let sewn = sew_design(&design, said, profile, profile.format, design_name(path));
         (sewn.plan.unwrap_or_default(), sewn.diagnostics.into_iter().filter(|said| said.severity() != Severity::Info).collect())
