@@ -87,6 +87,42 @@ fn req_auto_255_a_speck_goes_with_a_letter_it_lies_nearer_than_half_its_height()
 }
 
 #[test]
+fn req_auto_255_a_colon_with_a_space_on_each_side_goes_with_the_letters_beside_it() {
+    // 2 words of stems 3 mm high, their nearest letters `space` from a dot of 0.6 mm at the height `y`.
+    let words = |spaces: (f64, f64), y: f64| {
+        let after = 7.0 + spaces.0 + 0.6 + spaces.1;
+        let second = [0.0, 3.0, 6.0].map(|x| rect(NAVY, (after + x, 0.0), (1.0, 3.0)));
+        with(stems(NAVY).into_iter().chain(second).collect(), rect(NAVY, (7.0 + spaces.0, y), (0.6, 0.6)))
+    };
+    // Farther than half their height from both, and no farther than their height: each dot of the colon.
+    assert_eq!([0.4, 2.4].map(|y| beside(words((2.0, 2.0), y))), [[2, 3], [2, 3]]);
+    assert_eq!(beside(words((2.9, 2.9), 1.2)), [2, 3]);
+    // One letter near enough is a scrap's chance, and 2 are needed.
+    assert!(beside(words((2.0, 3.1), 1.2)).is_empty() && beside(words((3.1, 2.0), 1.2)).is_empty());
+    // They stand across it from each other, not both on one side: over the gap of the 2 words it stands in none.
+    assert!(beside(words((2.0, 2.0), -1.8)).is_empty());
+    // Wherever they stand, and with the 2 letters up to 60° out of a line with it, as on an arc.
+    let arc = |y: f64| {
+        let mut all: Vec<Piece> = [(0.0, y), (3.0, y), (6.0, y)].map(|at| rect(NAVY, at, (1.0, 3.0))).into();
+        all.extend([(11.6, y), (14.6, y), (17.6, y)].map(|at| rect(NAVY, at, (1.0, 3.0))));
+        with(all, rect(NAVY, (9.0, 50.0), (0.6, 0.6)))
+    };
+    assert_eq!([beside(arc(50.2)), beside(arc(47.3))], [vec![2, 3], vec![2, 3]]);
+    assert!(beside(arc(47.1)).is_empty());
+    // How far they are is told aslant too: 2 mm along and 2 mm up is within the height of 3 mm, and 2.5 mm each way is not.
+    let aslant = |step: f64| {
+        let mut all = stems(NAVY);
+        all.extend([0.0, 3.0, 6.0].map(|x| rect(NAVY, (7.6 + 2.0 * step + x, 3.6 + 2.0 * step), (1.0, 3.0))));
+        beside(with(all, rect(NAVY, (7.0 + step, 3.0 + step), (0.6, 0.6))))
+    };
+    assert_eq!([aslant(2.0), aslant(2.5)], [vec![2, 3], vec![]]);
+    // As wide as their strokes, and in their thread.
+    let thin = |piece: Piece| with(words((2.0, 2.0), 1.2).into_iter().take(6).collect(), piece);
+    assert!(beside(thin(rect(NAVY, (9.0, 1.2), (0.3, 0.3)))).is_empty());
+    assert!(beside(thin(rect(RED, (9.0, 1.2), (0.6, 0.6)))).is_empty());
+}
+
+#[test]
 fn req_auto_255_a_thin_letter_of_a_word_is_kept_as_far_as_the_word_reaches() {
     // A thin I, as high as the letters beside it and 0.25 mm wide, 2.9 mm from the last: farther than half its height.
     let thin = |x: f64| rect(NAVY, (x, 0.0), (0.25, 2.9));

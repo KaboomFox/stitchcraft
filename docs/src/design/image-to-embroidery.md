@@ -1071,11 +1071,14 @@ from 1 mm off its shape. Since M13.126 a speck that is a piece of a letter is ke
 by default). The code is `stitchcraft_engine::auto::letter_pieces`.
 
 **Which specks.** Size can't tell a dot from a scrap, and where it stands can. A word is 3 or more parts of one thread
-that stand together, and at least 2 of the parts are no specks. In 2 cases a speck is a letter's piece:
+that stand together, and at least 2 of the parts are no specks. In 3 cases a speck is a letter's piece:
 
 - It is a part of a word itself, as a light `I` is.
 - It is smaller than a letter of a word and nearer to it than half the letter's height, as a dot, an accent or a full
   stop is.
+- It stands between 2 letters, at most as far from each as that one is high (M13.163). A colon or a dash between 2 words
+  has a space on each side, which is more than half a letter's height. The 2 letters lie across the speck from each other, by
+  120° or more, so that a scrap over or under a word doesn't count.
 
 It is also at least half as wide as the letter's strokes are on average, since a dot is about as wide as its stem.
 
