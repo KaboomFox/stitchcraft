@@ -1656,6 +1656,16 @@ panels = [
 ]
 
 [[shot]]
+id = "auto-thin-lines"
+kind = "stitch"
+fixture = "docs/fixtures/thin-lines.svg"
+auto = true
+scale = 9.0
+style = "realistic"
+allow = ["SC-I0908", "SC-I0901", "SC-I0907", "SC-I0912", "SC-I0904", "SC-I0909", "SC-I0504", "SC-I0931", "SC-I1119"]
+alt = "A black band with a red bar on it, over a flag whose red and blue halves meet at a gold disc. A black line 0.5 mm wide parts the halves and runs round the disc. Its thread sews first, with the band, and the line shows all along between the 3 areas sewn after it."
+
+[[shot]]
 id = "auto-touching-fills"
 kind = "stitch"
 fixture = "docs/fixtures/touching-fills.svg"

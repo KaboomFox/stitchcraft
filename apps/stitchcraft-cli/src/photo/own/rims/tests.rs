@@ -80,6 +80,41 @@ fn req_cli_042_a_line_with_more_than_a_fifth_of_its_pixels_in_its_own_colour_is_
     assert!(painted_in(&line, &DRAWN_IN, &[]).is_some());
 }
 
+const RED: Pixel = [203, 33, 40, 255];
+const BLUE: Pixel = [24, 16, 86, 255];
+const GOLD: Pixel = [184, 166, 69, 255];
+
+/// Red up to the 10th column and blue from the 14th, with these 4 columns between them.
+fn columns(between: [Pixel; 4]) -> Vec<u8> {
+    drawn(|x, _| match x {
+        0..10 => RED,
+        10..14 => between[x - 10],
+        _ => BLUE,
+    })
+}
+
+/// The gold line of a football club's badge, as a JPEG file has it: 3 pixels aren't of the gold, and one beside them is nearest to
+/// white.
+const IN_A_FILE: [Pixel; 4] = [[211, 149, 76, 255], [194, 159, 78, 255], [173, 155, 105, 255], [113, 102, 119, 255]];
+
+#[test]
+fn req_cli_042_of_two_rims_beside_each_other_the_one_farther_from_its_colour_goes_first() {
+    let known: Vec<Colour> = [WHITE, BLUE, RED, GOLD].iter().map(|one| colour(rgb(*one))).collect();
+    let is = nearest(&IN_A_FILE.concat(), &known, &mut Budget::DEFAULT.meter()).unwrap();
+    assert_eq!(is, [Some((3, false)), Some((3, false)), Some((3, false)), Some((0, false))], "4 pixels of no colour");
+    // Gold is a blend of red and white, and of red and blue it isn't: the line stays once the white is gone.
+    let [a, b, c, white] = IN_A_FILE;
+    let file = columns(IN_A_FILE);
+    let mended = painted_in(&file, &[WHITE, BLUE, RED, GOLD], &[]).unwrap();
+    assert_eq!(mended, columns([a, b, c, BLUE]));
+    // Whichever comes first in the picture.
+    let turned = |rgba: &[u8]| rgba.as_chunks::<4>().0.iter().rev().flatten().copied().collect::<Vec<u8>>();
+    assert_eq!(painted_in(&turned(&file), &[WHITE, BLUE, RED, GOLD], &[]), Some(turned(&mended)));
+    // With white kept, the gold lies between red and white.
+    let kept = painted_in(&file, &[WHITE, BLUE, RED, GOLD], &[WHITE]).unwrap();
+    assert!((0..4 * 24).step_by(4).all(|at| kept[at..at + 3] != GOLD[..3]) && kept[4 * 13..][..4] == white, "{:?}", &kept[40..56]);
+}
+
 /// Black up to the 10th column, and white after it.
 fn between_sides(x: usize) -> Pixel {
     if x < 11 { BLACK } else { WHITE }
