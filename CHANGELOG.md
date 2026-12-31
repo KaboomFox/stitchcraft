@@ -20,6 +20,8 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M13.157: a photo of very many colours sews, where `stitch plan` ended with `SC-E0004`. The search for its colours takes the best it found when the work
+  budget ends (`REQ-CLI-031`).
 - M13.156: a hairline whose colour is too rare in a drawing to be sewn no longer leaves scraps of another colour along it. Its place goes to the areas
   beside it (`REQ-CLI-042`).
 - M16.17: `stitch plan --sizes 40,60,80` makes a machine file for each size (`REQ-CLI-081`), each planned with the stitches it needs. The simple app has it as **Several
