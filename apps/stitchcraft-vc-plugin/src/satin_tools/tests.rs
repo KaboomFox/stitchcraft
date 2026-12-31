@@ -98,6 +98,10 @@ fn req_vc_047_a_narrow_filled_shape_becomes_columns_in_its_colour() {
         assert_eq!(column["effects"][0]["id"], "plugin.dev.stitchcraft.satin");
     }
     assert_eq!(out["objects"][2], json!({"id": 2}), "too wide, it stays as it is");
+    // An outline round the fill isn't what the columns sew.
+    let mut outlined = object(1, &[&[(0.0, 0.0), (30.0, 0.0), (30.0, 3.0), (0.0, 3.0)]], Some(GOLD), None);
+    outlined["strokes"] = json!([{"paint": paint(NAVY), "width": 1.0, "join": "miter", "cap": "butt"}]);
+    assert_eq!(ran(&[outlined], 1)["objects"][0]["strokes"][0]["paint"], paint(GOLD));
 }
 
 #[test]
