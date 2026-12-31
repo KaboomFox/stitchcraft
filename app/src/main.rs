@@ -5,6 +5,7 @@
 
 mod app;
 mod both;
+mod each;
 mod look;
 mod screens;
 mod stitch;
@@ -45,6 +46,10 @@ fn system() -> Ask {
         save: Box::new(|name| {
             let dialog = rfd::FileDialog::new().set_title("Save to my USB stick").set_file_name(name);
             stick().into_iter().fold(dialog, |dialog, stick| dialog.set_directory(stick)).save_file()
+        }),
+        folder: Box::new(|| {
+            let dialog = rfd::FileDialog::new().set_title("Save to my USB stick");
+            stick().into_iter().fold(dialog, |dialog, stick| dialog.set_directory(stick)).pick_folder()
         }),
         show: Box::new(|page| {
             // The system opens a page with whichever browser the person has.

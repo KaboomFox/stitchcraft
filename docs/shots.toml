@@ -1155,6 +1155,14 @@ scale = 6.0
 alt = "An orange cat's face with blue eyes and a white muzzle, on a beige disc with a blue satin ring. Under the ring the name Biscuit is sewn in blue script letters."
 
 [[shot]]
+id = "one-for-each-name"
+kind = "stitch"
+file = "docs/fixtures/pets-and-names.pes"
+style = "realistic"
+scale = 6.0
+alt = "The same orange cat's face on a beige disc in a blue ring, 4 times in 2 rows, each with another name under it in blue script letters. The names are Biscuit, Bo, Zoë and Olive."
+
+[[shot]]
 id = "watch-it-sew"
 kind = "stitch"
 file = "docs/fixtures/cat-and-name.pes"

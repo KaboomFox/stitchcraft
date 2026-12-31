@@ -10,8 +10,9 @@ use eframe::egui::{self, Color32, Pos2, Rect, RichText, Sense, Stroke, Ui, Vec2,
 
 use super::{Answer, App, STEP, View, capital, note, sign, spool_button, texture};
 use crate::both::{Beside, Both, Name, Spot, around, held, turned};
+use crate::each::{self, Like};
 use crate::look::{BLUE, CLOTH, GOLD, INK, MARGIN, bold, link, picture_turned, plain_button, quiet, stitched, words};
-use crate::stitch::{Border, Change, Sewn, Spool, longer, sized_with_its_border};
+use crate::stitch::{Border, Change, Sewn, Spool, as_asked, longer, sized_with_its_border};
 
 /// How far an arrow key moves a name, in millimetres.
 const NUDGE: f32 = 2.0;
@@ -149,6 +150,19 @@ impl App {
     /// The words of the name that goes with the picture.
     pub(super) fn name_beside(&self) -> Option<&str> {
         self.together.as_ref().map(|together| together.name.words.as_str())
+    }
+
+    /// What names are like that go with the picture as this one does.
+    pub(super) fn like_the_name_beside(&self) -> Option<Like> {
+        let Together { name, turn, both: Some(both), .. } = self.together.as_ref()? else { return None };
+        // Letters in several threads keep them.
+        let threads = match &both.name.planned.threads[..] {
+            [only] => vec![format!("{}={}", as_asked((only.rgb, None)), as_asked((both.thread, None)))],
+            _ => Vec::new(),
+        };
+        let height = both.name.letters.map(|letters| letters.height);
+        let beside = Some(each::Beside { file: both.picture.planned.file.clone(), threads: both.threads.clone(), at: both.at });
+        Some(Like { font: name.font, height, threads, turn: *turn, border: both.border, beside })
     }
 
     /// The name that goes with the picture, to put with it again on another machine.
@@ -302,6 +316,7 @@ impl App {
                 (self.picking, self.picking_for_name) = (Some(thread), true);
             }
         }
+        self.list_line(ui);
         if ui.add(link("Take the name off").min_size(vec2(0.0, 40.0))).clicked() {
             self.take_name_off(ui.ctx());
         }
@@ -423,6 +438,7 @@ mod tests {
         let at = name.spot.of([100.0, 50.0], [40.0, 20.0], [130.0, 180.0]);
         let (_, size) = around([100.0, 50.0], [40.0, 20.0], at);
         let mut both = Both {
+            threads: Vec::new(),
             joined: Sewn { size, ..sewn() },
             shown: [sewn().picture, sewn().picture],
             picture: sewn(),

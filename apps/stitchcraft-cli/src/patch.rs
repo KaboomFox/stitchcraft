@@ -62,6 +62,11 @@ pub fn option(text: &str) -> Result<Box<Asked>, String> {
     asked(text).map(Box::new)
 }
 
+/// `text` as it is, when [`asked`] reads it: for a command that gives it to another.
+pub fn checked(text: &str) -> Result<String, String> {
+    asked(text).map(|_| text.to_string())
+}
+
 impl Asked {
     /// The patch, on a machine with the threads of `palette`; or why its thread is none.
     pub fn on(&self, palette: &Palette) -> Result<Patch, String> {

@@ -671,7 +671,7 @@ const FINISHED: [f32; 2] = [0.9, 1.1];
 /// `stitch`'s code for a design that doesn't fit the hoop.
 const TOO_LARGE: &str = "SC-E0701";
 /// Its code for characters a font lacks.
-const NO_GLYPH: &str = "SC-W1107";
+pub const NO_GLYPH: &str = "SC-W1107";
 /// Its code for a file that names no thread, whose colours are made up.
 const NAMELESS: &str = "SC-W0604";
 /// What is said of a file that can't be sewn, for whatever reason.
@@ -722,7 +722,7 @@ fn first_error(report: &Value) -> Option<Trouble> {
 }
 
 /// The list under `key`, empty when there is none.
-fn items<'a>(value: &'a Value, key: &str) -> &'a [Value] {
+pub fn items<'a>(value: &'a Value, key: &str) -> &'a [Value] {
     value.get(key).and_then(Value::as_array).map_or(&[], Vec::as_slice)
 }
 

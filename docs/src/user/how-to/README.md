@@ -16,6 +16,7 @@ Each guide solves one problem.
 - [Fit a design to the hoop](fit-the-hoop.md) when it is larger than the hoop or the comfort zone
 - [Sew in the threads you have](sew-in-your-threads.md) in the place of a design's own
 - [Put 2 designs in one file](join-designs.md), such as a picture and a name
+- [Make one file for each name](one-file-for-each-name.md) of a list, such as the shirts of a team
 
 ## Drawing in VectorCraft
 

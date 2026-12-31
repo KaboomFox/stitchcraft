@@ -16,6 +16,9 @@ const NAME: &str = "Grandma Rose";
 /// The name it puts with the picture.
 const BESIDE: &str = "Biscuit";
 
+/// The names it makes the same for.
+const OTHERS: &str = "Biscuit\nBo\nZoë\nOlive\n";
+
 /// The app, and which of its steps are still to be pictured.
 struct Walk {
     app: App,
@@ -40,6 +43,7 @@ pub fn take(options: eframe::NativeOptions, folder: PathBuf) -> eframe::Result {
             let ask = Ask {
                 open: Box::new(|| std::env::var_os("STITCHCRAFT_DESIGN").map(PathBuf::from)),
                 save: Box::new(move |name| Some(saved.join(name))),
+                folder: Box::new(|| None),
                 show: Box::new(|_| Ok(())),
             };
             let left = vec![
@@ -48,6 +52,7 @@ pub fn take(options: eframe::NativeOptions, folder: PathBuf) -> eframe::Result {
                 "17-patch-on-fabric",
                 "15-patch",
                 "12-saved",
+                "20-more-names",
                 "16-both-in-a-patch",
                 "11-both",
                 "10-add-a-name",
@@ -141,6 +146,14 @@ impl App {
                 self.write(ctx, BESIDE);
             }
             View::Look if taken == "11-both" => self.make_a_patch(ctx),
+            View::Look if taken == "16-both-in-a-patch" => {
+                self.start_list(ctx);
+                self.write_list(ctx, OTHERS);
+            }
+            View::List => {
+                self.back(ctx);
+                self.save();
+            }
             View::Look if taken == "15-patch" => self.lay_fabric(ctx),
             View::Look => self.save(),
             View::Saved => {

@@ -27,6 +27,7 @@ Commands:
   preview     Draw a machine file (PES, PEC, DST, JEF, EXP or VP3) as a picture of what it will sew (PNG)
   convert     Write a machine file (PES, PEC, DST, JEF, EXP or VP3) in another format
   join        Join 2 machine files (PES, PEC, DST, JEF, EXP or VP3) into one, such as a picture and a name, or a design you bought and a date. The second lies below the first, on another side of it or where you say. No stitch of either changes
+  names       Make one machine file for each name of a list, such as the shirts of a team: the name alone, with a design you have, or as a patch. Each is what `stitch lettering` and `stitch join` make. Nothing is written until every name fits the hoop
   profiles    List the built-in machine profiles
   palette     Write a machine's threads as a GIMP palette (.gpl), which VectorCraft loads as a swatch library, so that Image Trace traces a picture in them
   cutout      Cut a picture's subject out, a PNG, JPEG or HEIC file, as `stitch plan --subject` does before VectorCraft traces it, and write the cut-out alone (PNG): to place in VectorCraft instead of the picture
@@ -780,6 +781,91 @@ Options:
 
       --preview <PREVIEW>
           Also draw a picture of what the file will sew (PNG)
+
+      --report <OUT.json>
+          Also write what the command found, and what was said about it, as JSON. When the design or the file has errors, the report says why, and nothing else is written
+
+  -h, --help
+          Print help (see a summary with '-h')
+```
+
+## stitch names
+
+```text
+Make one machine file for each name of a list, such as the shirts of a team: the name alone, with a design you have, or as a patch. Each is what `stitch lettering` and `stitch join` make. Nothing is written until every name fits the hoop
+
+Usage: stitch names [OPTIONS] --font <FONT> --folder <DIR> [NAME]...
+
+Arguments:
+  [NAME]...
+          The names. A backslash and n (`\n`) in one ends a line. A name given twice is made once
+
+Options:
+      --list <FILE>
+          A text file with more names, one on each line
+
+      --font <FONT>
+          The font, as `stitch lettering --font` takes it
+
+      --folder <DIR>
+          The folder the files go in, each called what its name is. It is made when there is none
+
+      --height <MM>
+          The capitals' height in millimetres, as `stitch lettering --height` takes it
+
+      --fit
+          Set a name smaller that the hoop doesn't hold, with the design and the border that go with it. The others keep their size, and the report says which are smaller
+
+      --design <FILE>
+          A design that goes with every name: a machine file, as `stitch join` takes its first
+
+      --place <PLACE>
+          The side of the design that the name lies on, as `stitch join --place` takes it
+
+          Possible values:
+          - below: Below it
+          - above: Above it
+          - left:  To the left of it
+          - right: To the right of it
+          - on:    On it, middle on middle
+          
+          [default: below]
+
+      --gap <MM>
+          How far the name lies from the design, in millimetres
+          
+          [default: 5]
+
+      --at <X,Y>
+          Where the name lies, in place of --place and --gap, as `stitch join --at` takes it
+
+      --turn <DEGREES>
+          Turn each design in the hoop, for a machine that doesn't: 90 to the right, -90 to the left, 180, or 0 for none
+
+      --thread <FROM=TO>
+          Sew the names in another thread, as `stitch lettering --thread` takes it: 1=Red sews them in red
+
+      --design-thread <FROM=TO>
+          Sew the design in another thread, as `stitch join --thread` does: N=THREAD, the thread's place in the design's own list
+
+      --patch <SHAPE>
+          Make each a patch, with a satin border, as `stitch plan --patch` takes it
+
+  -p, --profile <PROFILE>
+          The machine that sews them (see `stitch profiles`), whose hoop has to hold each; by default the reference machine, which `stitch profiles` lists first
+
+      --format <FORMAT>
+          The file format; by default the one the machine reads
+
+          Possible values:
+          - pes: Brother PES, version 1
+          - dst: Tajima DST
+          - jef: Janome JEF
+          - exp: Melco EXP, for BERNINA's machines too
+          - vp3: Husqvarna Viking and PFAFF VP3
+
+      --preview <PREVIEW>
+          Also draw one picture of all of them, beside each other (PNG)
 
       --report <OUT.json>
           Also write what the command found, and what was said about it, as JSON. When the design or the file has errors, the report says why, and nothing else is written

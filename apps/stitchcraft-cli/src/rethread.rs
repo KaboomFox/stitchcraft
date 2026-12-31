@@ -86,6 +86,11 @@ pub fn asked(text: &str) -> Result<Asked, String> {
     }
 }
 
+/// `text` as it is, when [`asked`] reads it: for a command that gives it to another.
+pub fn checked(text: &str) -> Result<String, String> {
+    asked(text).map(|_| text.to_string())
+}
+
 impl Asked {
     /// The change on a machine with the threads of `palette`. A colour is sewn as it is given, as a drawing's is, and a name that is
     /// no thread is a usage error with the nearest names.

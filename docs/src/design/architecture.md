@@ -1,6 +1,6 @@
 # Architecture
 
-<!-- implements: crates/stitchcraft-engine/src/lib.rs, apps/stitchcraft-cli/src/*.rs, apps/stitchcraft-cli/src/rethread/tests.rs, apps/stitchcraft-cli/src/join/tests.rs, apps/stitchcraft-cli/src/commands/convert.rs, apps/stitchcraft-cli/src/commands/join.rs, apps/stitchcraft-cli/src/commands/join/tests.rs, apps/stitchcraft-cli/src/commands/mod.rs, apps/stitchcraft-cli/src/commands/profiles.rs, apps/stitchcraft-cli/src/commands/compare.rs, apps/stitchcraft-cli/src/commands/compare/tests.rs, apps/stitchcraft-cli/src/commands/objects.rs, apps/stitchcraft-cli/src/commands/objects/tests.rs, apps/stitchcraft-cli/src/commands/describe.rs, apps/stitchcraft-cli/src/commands/report.rs, apps/stitchcraft-cli/src/commands/mcp.rs, apps/stitchcraft-cli/src/commands/mcp/*.rs -->
+<!-- implements: crates/stitchcraft-engine/src/lib.rs, apps/stitchcraft-cli/src/*.rs, apps/stitchcraft-cli/src/rethread/tests.rs, apps/stitchcraft-cli/src/join/tests.rs, apps/stitchcraft-cli/src/commands/names.rs, apps/stitchcraft-cli/src/commands/names/tests.rs, apps/stitchcraft-cli/src/commands/convert.rs, apps/stitchcraft-cli/src/commands/join.rs, apps/stitchcraft-cli/src/commands/join/tests.rs, apps/stitchcraft-cli/src/commands/mod.rs, apps/stitchcraft-cli/src/commands/profiles.rs, apps/stitchcraft-cli/src/commands/compare.rs, apps/stitchcraft-cli/src/commands/compare/tests.rs, apps/stitchcraft-cli/src/commands/objects.rs, apps/stitchcraft-cli/src/commands/objects/tests.rs, apps/stitchcraft-cli/src/commands/describe.rs, apps/stitchcraft-cli/src/commands/report.rs, apps/stitchcraft-cli/src/commands/mcp.rs, apps/stitchcraft-cli/src/commands/mcp/*.rs -->
 
 This page is the map of the code: which crate owns what, which way dependencies point, and where a
 new piece of code belongs. If you are about to add a file and are not sure where, the
@@ -243,6 +243,7 @@ VectorCraft reports the plug-in as failed.
 | VectorCraft document reading | `stitchcraft-vectorcraft` | compatibility gate scenario |
 | How large a design or a text sews and which way round, for one run | `apps/stitchcraft-cli/src/resize.rs`, and `Design::scaled` in the engine | the how-to on [the hoop](../user/how-to/fit-the-hoop.md) |
 | Other threads in the place of a design's, on its finished plan or on a machine file | `apps/stitchcraft-cli/src/rethread.rs` | the how-to on [your threads](../user/how-to/sew-in-your-threads.md) |
+| One file for each name of a list | `apps/stitchcraft-cli/src/commands/names.rs`, which runs the other commands | the how-to on [names](../user/how-to/one-file-for-each-name.md) |
 | Finished designs joined into one | `apps/stitchcraft-cli/src/join.rs` | the how-to on [2 designs in one file](../user/how-to/join-designs.md) |
 | A CLI subcommand | `apps/stitchcraft-cli/src/commands/` | an example in `docs/examples.toml`, whose output `cargo xtask docs` writes |
 | The simple app's window | `app/`, a workspace of its own that runs `stitch` and links none of the crates ([ADR-0022](adr/0022-a-simple-app-around-the-command-line.md)) | its [README](https://github.com/KaboomFox/stitchcraft/blob/main/app/README.md) |

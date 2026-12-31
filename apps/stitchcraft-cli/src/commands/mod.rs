@@ -13,6 +13,7 @@ pub mod inspect;
 pub mod join;
 pub mod lettering;
 pub mod mcp;
+pub mod names;
 pub mod objects;
 pub mod palette;
 pub mod plan;
@@ -48,6 +49,7 @@ pub fn run(command: &Command) -> Outcome {
         Command::Preview(args) => preview::run(args),
         Command::Convert(args) => convert::run(args),
         Command::Join(args) => join::run(args),
+        Command::Names(args) => names::run(args),
         Command::Profiles(report) => profiles::run(report),
         Command::Palette(args) => palette::run(args),
         Command::Cutout(args) => cutout::run(args),
