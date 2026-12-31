@@ -1,5 +1,5 @@
 //! The plain paper round a flat picture, left out with `SC-W0906` wherever it lies in the paint order (`REQ-AUTO-264`), the
-//! holes that show it (`REQ-AUTO-265`, `REQ-AUTO-289`), the holes that show a ground of their own colour (`REQ-AUTO-266`), and the rims round the drawing (`REQ-AUTO-268`). Design:
+//! holes that show it (`REQ-AUTO-265`, `REQ-AUTO-289`, `REQ-AUTO-285`), the holes that show a ground of their own colour (`REQ-AUTO-266`), and the rims round the drawing (`REQ-AUTO-268`). Design:
 //! `docs/src/design/image-to-embroidery.md` › The paper round a picture.
 //!
 //! **Why.** A trace draws the commonest colour first. On a patch that is the patch's own colour, so the paper round it isn't the
@@ -29,6 +29,9 @@
 //! in one part have more than 2 holes, so neither is a window. White in one letter of a word reads as a mistake where the others show
 //! the cloth. So such a hole goes with its word, when most of the word's parts have none that sews. An emblem has large holes and a
 //! drawing more colours ([`Areas::may_write`]), and their white sews.
+//!
+//! A word in joined script is often one part with nothing beside it to go by ([`script`], `REQ-AUTO-285`). Its shape tells it from a
+//! drawing: a line of thin strokes, longer than high.
 //!
 //! **Rims** ([`Areas::rims`]). A JPEG file rings beside an edge. On cream or grey paper that traces as thin white strips between the
 //! paper and the drawing, a shade from the paper, and they go with it (`REQ-AUTO-268`).
@@ -65,6 +68,12 @@ const SHARE: f64 = 0.5;
 const HOLES: usize = 2;
 /// The most that the holes of a letter too broad for a window, or of several joined, cover, as a share of the letter.
 const OPEN: f64 = 0.25;
+/// The same for letters joined that are shaped as [`script`]: a light one has thinner strokes round holes as large.
+const OPEN_SCRIPT: f64 = 0.6;
+/// How much wider than high several letters joined in one part are at the least.
+const LONG: f64 = 1.25;
+/// The mean width of the strokes of letters joined in one part, as a share of the part's height, at the most.
+const STROKE: f64 = 0.125;
 /// The fewest parts of a word.
 const LETTERS: usize = 3;
 /// The least share of a hole that a part fills, and of the part that lies in the hole: a tracer leaves slivers beside it.
@@ -414,7 +423,8 @@ impl Areas {
 
     /// The parts in the holes of letters that show the paper as the other letters of their word do, though their own letter is too
     /// broad for a window, or is several letters joined: those of the paper's colour in shapes on it, beyond the `sheet`, the paper
-    /// and what is bare already. More than half of the parts of the word have none ([`Areas::word`]).
+    /// and what is bare already. More than half of the parts of the word have none ([`Areas::word`]), or the shape is itself a word in
+    /// joined [`script`].
     fn written(&self, sheet: &[usize], windows: &[Window], meter: &mut Meter) -> Result<Vec<usize>, Failed> {
         let Some(rgb) = sheet.first().and_then(|at| self.0.get(*at)).map(|area| area.rgb) else { return Ok(Vec::new()) };
         let mut closed: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
@@ -437,7 +447,8 @@ impl Areas {
             let word = self.word(at, meter)?;
             let filled = word.iter().filter(|at| closed.contains_key(at)).count();
             let Some(letter) = self.0.get(at) else { continue };
-            if word.len() >= LETTERS && 2 * filled < word.len() && touches(&letter.part, &self.parts(sheet), meter)? {
+            let goes = script(&letter.part, &letter.bounds) || word.len() >= LETTERS && 2 * filled < word.len();
+            if goes && touches(&letter.part, &self.parts(sheet), meter)? {
                 written.extend(parts);
             }
         }
@@ -445,13 +456,14 @@ impl Areas {
     }
 
     /// Whether the part at `at` may be a letter, or several joined, on paper of the colour `paper`: its holes are small beside it, by
-    /// [`OPEN`], and nothing of another colour lies in the box round it. An emblem's outline has large ones, and a drawing has more colours.
+    /// [`OPEN`] or [`OPEN_SCRIPT`], and nothing of another colour lies in the box round it. An emblem's outline has large ones, and a drawing has more colours.
     fn may_write(&self, at: usize, paper: Rgb, meter: &mut Meter) -> Result<bool, Failed> {
         let Some(letter) = self.0.get(at) else { return Ok(false) };
         meter.charge(self.0.len() as u64)?;
         let open = solid(&letter.part).area() - letter.part.area();
         let other = |area: &Area| area.rgb != paper && area.rgb != letter.rgb && near(&letter.bounds, 0.0, &area.bounds);
-        Ok(open <= OPEN * letter.part.area() && !self.0.iter().any(other))
+        let most = if script(&letter.part, &letter.bounds) { OPEN_SCRIPT } else { OPEN };
+        Ok(open <= most * letter.part.area() && !self.0.iter().any(other))
     }
 
     /// The parts that stand in a word with the one at `at`, itself among them: those of its thread that stand [`together`].
@@ -561,6 +573,13 @@ fn is_paper(rgb: Rgb) -> bool {
 /// paper and none that paper may have on a ground, and a shade away.
 fn is_rim(rgb: Rgb, paper: Rgb) -> bool {
     is_paper(rgb) == is_paper(paper) && ciede2000(Lab::from_rgb(rgb), Lab::from_rgb(paper)) <= SHADE
+}
+
+/// Whether `part`, in the box `bounds`, is shaped as several letters joined: with more holes than a letter has, longer than high, and
+/// of strokes thin for its height. A sign with white figures on it is broader.
+fn script(part: &Polygon, bounds: &Envelope) -> bool {
+    let (long, high) = (bounds.max_x - bounds.min_x, bounds.max_y - bounds.min_y);
+    part.holes.len() >= LETTERS && long >= LONG * high && mean_width(part) <= STROKE * high
 }
 
 /// `part` with its holes closed.

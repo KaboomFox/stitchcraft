@@ -3257,7 +3257,11 @@ a script are one shape with more than 2 holes. By the rule above both sewed whit
 is now left out when fewer than half of the parts of its word have one that sews. 2 bounds keep this to writing. The
 holes cover at most a quarter of what the letter does, and nothing of a third colour lies in the box round it. An emblem's oval has larger
 holes, and its white sews. Of 144 logos and patches as JPEG files on white, 6 changed, each a word with uneven holes before. Without the 2
-bounds 5 more did, and lost white that is drawn. A script word alone on the paper has no letters to go with, and its holes sew white.
+bounds 5 more did, and lost white that is drawn. 
+**A word in joined script** (M13.166, `REQ-AUTO-285`) is one shape and often has no letters near it to go by. It is told by how it
+is drawn. It has 3 holes or more, it is longer than high, and its strokes are thin for its height. Its holes may cover 6 tenths of what
+it does, as those of a light script do. Of 60 words in 12 fonts 10 change, and none of the 144 logos and patches. A short word that is nearly as high
+as long isn't told so, such as `dog` with its deep `g`, and neither is a very light script. Their holes still sew white.
 
 The ground in a frame, a ring round a room of 15 mm or more, stays a shape of its own, as it was when the frames were measured
 ([the ground under frames that touch](#the-ground-under-frames-that-touch)).

@@ -1,5 +1,5 @@
 //! The plain paper round a flat picture (`REQ-AUTO-264`), the holes that show it (`REQ-AUTO-265`), the holes that show a ground
-//! of their own colour (`REQ-AUTO-266`), the holes that go with their word (`REQ-AUTO-289`), the setting that says how much of it is left out (`REQ-AUTO-267`), and a ground in a
+//! of their own colour (`REQ-AUTO-266`), the holes that go with their word (`REQ-AUTO-289`) and those of joined script (`REQ-AUTO-285`), the setting that says how much of it is left out (`REQ-AUTO-267`), and a ground in a
 //! colour that paper can't have (`REQ-AUTO-269`).
 
 // Test code may unwrap and index (clippy.toml allows it in tests).
@@ -346,6 +346,40 @@ fn req_auto_289_letters_joined_have_more_holes_than_one_and_small_ones() {
     dotted.push(area("dot", &BLUE, &[&of((9.0, 19.0), (10.0, 21.0))]));
     let left: Vec<String> = names(dotted).into_iter().filter(|name| name.starts_with("white")).collect();
     assert_eq!(left, ["white0.0"]);
+}
+
+/// Joined script on white paper: `strokes` upright ones 20 mm high and `wide`, `pitch` apart, joined at their foot. The first 4 are joined
+/// at their head too, round 3 white holes.
+fn joined(strokes: usize, pitch: f64, wide: f64) -> Vec<Element> {
+    let (left, head, foot) = (10.0, 10.0, 30.0);
+    let at = |stroke: usize| left + pitch * stroke as f64;
+    let mut outline = vec![(left, head)];
+    for stroke in 3..strokes - 1 {
+        outline.extend([(at(stroke) + wide, head), (at(stroke) + wide, foot - wide), (at(stroke + 1), foot - wide), (at(stroke + 1), head)]);
+    }
+    let right = at(strokes - 1) + wide;
+    outline.extend([(right, head), (right, foot), (left, foot)]);
+    let inside = |stroke: usize| ((at(stroke) + wide, head + wide), (at(stroke + 1), foot - wide));
+    let holes = [0, 1, 2].map(|stroke| hole(inside(stroke).0, inside(stroke).1));
+    let rings: Vec<&[(f64, f64)]> = std::iter::once(&outline[..]).chain(holes.iter().map(|ring| &ring[..])).collect();
+    let mut elements = vec![area("paper", &WHITE, &[&of((0.0, 0.0), (right + 10.0, 40.0))]), area("word", &BLUE, &rings)];
+    elements.extend([0, 1, 2].map(|stroke| area(&format!("white{stroke}"), &WHITE, &[&of(inside(stroke).0, inside(stroke).1)])));
+    elements
+}
+
+#[test]
+fn req_auto_285_the_holes_of_a_word_in_joined_script_show_the_paper() {
+    assert!(!white(joined(8, 6.0, 2.0)));
+    // The holes cover 6 tenths of what the strokes do at the most: 55 % in 7 strokes, and 63 % in 6.
+    assert_eq!([7, 6].map(|strokes| white(joined(strokes, 6.0, 2.0))), [false, true]);
+    // It is a quarter longer than high or more: 25.3 mm for 20, and 24.6.
+    assert_eq!([3.4, 3.3].map(|pitch| white(joined(8, pitch, 1.5))), [false, true]);
+    // Its strokes are an eighth of its height wide at the most: 2.46 mm on average, and 2.57.
+    assert_eq!([2.4, 2.5].map(|wide| white(joined(8, 6.0, wide))), [false, true]);
+    // A drawing has another colour in its box.
+    let mut drawn = joined(8, 6.0, 2.0);
+    drawn.push(area("nose", &RED, &[&of((10.5, 28.5), (11.5, 29.5))]));
+    assert!(white(drawn));
 }
 
 /// A seal: the paper, a blue outline 3 mm wide on it, white in the outline, and on that white a red letter with white in its hole.
