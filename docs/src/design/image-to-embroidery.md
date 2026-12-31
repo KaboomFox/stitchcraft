@@ -8512,7 +8512,8 @@ now goes in 3 steps:
 2. The search begins from 20 sets. In each, the one swap that lowers the sum most is made, again and again, until none
    does.
 3. In the 10 best sets each colour moves off the cells by smaller and smaller steps while the sum falls. The best
-   set then is the photo's.
+   set then is the photo's. The sets move one after another, the best first. A photo of very many colours may use up the work
+   budget on the way. The best set done by then is taken, and until M13.157 such a photo wasn't sewn at all.
 
 With the threads a person names, the set is picked from those by the same sum.
 
