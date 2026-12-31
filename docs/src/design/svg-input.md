@@ -206,6 +206,17 @@ The letters of an embroidery font sew so too, and a text says it once ([letterin
   element's thread, and of 2 at as many, the lighter. An `opacity` is a veil over its element with all in it:
   what is under the veil is composed first and faded as one picture. The search has half of the budget, and
   when that is spent, the elements left are laid over white, which `SC-W0802` says.
+- **A sheen is left out** (M13.162, `REQ-SVG-028`, `document/shown.rs`). A gloss over a whole logo is faint, and sewn in one
+  thread it hides all the shapes it only tints. The reader weighs 2 mistakes at the points it looked at: how far the element's thread
+  is from what the drawing shows, and how far the threads beneath are without it. When the second is
+  smaller in all, the element isn't sewn, and `SC-W0802` says so. Over one colour its thread is exact, so there it
+  sews. Beneath a point lies the highest element that sews, so many faint layers over one another are weighed from
+  the lowest up, and one of them sews once they add up. More than a tenth of a pale
+  ray shows on bare fabric, so it is a part of its own and sews. White over fabric doesn't show and isn't counted. An
+  element with a command tied to it sews too.
+  Measured on 2026-12-30 on 183 logos with something see-through: 157 sew as before. 12 of the others sewed as a blank
+  blob or without a main part, the lighthouse in its blue disc and the blades of a fan among them. 1 comes out in patches, a mesh of 40 soft
+  gradients. All 183 take 2 % more stitches, 1,013 thread changes where they took 963, and 6 sew over 4 fills where 5 did.
 - **One thread for colours nearly alike** (`REQ-SVG-026`, `document/shown.rs`). The colours above come out a shade
   apart where the drawing means one. One less than 3 by CIEDE2000 from another element's thread takes that
   thread, the nearest, unless the thread sews something whose box meets the element's. In a drawing of a city, 4
@@ -256,7 +267,31 @@ adapter reads each clip path into a clip of the shape's elements, and the engine
   a clip path's child, which neither program applies, what lies in more than 16 groups in a clip path,
   and the root's. An Inkscape power clip is read from
   the clip path the file holds, as a viewer draws it, where Ink/Stitch reads the path effect's settings
-  (`DEV-SVG-020`). Masks are not applied, as in Ink/Stitch.
+  (`DEV-SVG-020`).
+
+## Masks
+
+A viewer shows a shape through its `mask`: whole where the mask is white, nothing where it is black or empty. Drawing
+programs write a clip path as a mask of one white shape, so a shape digitized automatically is cut to its mask (M13.161,
+`REQ-SVG-027`). Ink/Stitch doesn't read masks. A shape with its settings, and every shape of a file read
+without `auto`, sews whole, and `SC-W0802` says so. The code is in `crates/stitchcraft-svg/src/document/mask.rs`.
+
+- **From a mask to clips.** What a mask shows at a point is what the last shape painted there says. A point shows
+  when a white shape covers it, and a white one lies over every black shape there. So the
+  mask becomes clips of the shape's elements, which the engine cuts to already: the white shapes together,
+  and a clip per black shape, of all but its area and the white shapes painted after it. No other stage knows of masks.
+- **White and black.** A colour's light times its opacity says how much a mask shows. From 0.75 on it
+  counts as white, and up to 0.25 as black. A shape that is 0.25 opaque or less says nothing.
+  With `mask-type: alpha` how opaque a shape is counts alone. A gradient counts when all of its stops say the same.
+- **Its region.** The `x`, `y`, `width` and `height` of the mask cut it too. The default is larger than
+  the box, by a tenth of it on each side, and cuts nothing.
+- **What isn't read.** `SC-W0802` names a mask that is see-through or fades, since thread can't. It names one with a
+  line, text, a picture or a pattern in it, and one in units of a group's box, which the adapter doesn't measure. Such a mask
+  cuts nothing, and the shape sews whole.
+
+Measured on 2026-12-30: 68 of 2,097 logos have masks. 12 of them didn't sew at all, larger than the hoop
+with what their masks hide. All 68 sew cut to their masks. The other 56 take 491,028 stitches in all where they took 556,232,
+355 thread changes for 379 and 880 jumps for 1,013. 399 other drawings sewed the same byte for byte, but for the 4 with masks.
 
 ## Stroke width and join
 
@@ -492,7 +527,7 @@ that applies them.
 ## Reports
 
 - `SC-W0802` reports a feature that is not stitched. Text read without `auto`, images and the style
-  sheet rules that are not read are such features. So are masks, filters, blend modes, the markers, dashes and
+  sheet rules that are not read are such features. So are filters, blend modes, a mask that isn't plain ([Masks](#masks)), the markers, dashes and
   opacities of shapes that aren't automatic, a group's
   Ink/Stitch settings, the settings of Ink/Stitch's early versions (`embroider_` attributes), what is not
   applied of a clip path ([Clip paths](#clip-paths)) and what is not applied of a clone
