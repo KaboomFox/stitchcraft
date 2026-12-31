@@ -94,6 +94,15 @@ statement = "A stop ends a run of stitches, as a jump and a trim do: the machine
 milestone = "M13"
 status = "active"
 
+[[req]]
+id = "REQ-PLAN-011"
+area = "plan"
+level = "L2"
+statement = "What a plan takes is told as about so much. Its minutes are its stitches at 600 a minute, each one begun counted whole, without the time to change threads. The metres of each thread the machine asks for are the way from needle hole to needle hole, a thread carried loose included, 1.5 mm for each hole and 30 mm each time the thread starts after a thread change or a cut. `stitch` says both of each file it writes or inspects, its reports hold them as `minutes` and each thread's `metres`, and the playback's page and numbers give the same."
+rationale = "Whether there is time for a design, and whether the thread on the spool will do, is asked before it sews. The speed, the 1.5 mm and the 30 mm are assumptions until a sew-out measures them."
+milestone = "M17"
+status = "active"
+
 # ── Machine profiles ───────────────────────────────────────────────────────────────────────────────
 
 [[req]]

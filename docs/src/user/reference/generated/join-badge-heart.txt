@@ -5,6 +5,7 @@ badge.pes and heart.pes → PES v1
   size      44.0 × 78.0 mm
   stitches  1318 stitches, 4 jumps, 3 trims, 1 colour change, 1 stop
   trims     the machine makes none of them: cut the jump threads by hand
-  threads   1. Red (#ed171f), shown as Brother PEC 5 "Red"
-            2. Red (#ed171f), shown as Brother PEC 5 "Red" — a stop: keep the same thread
-            3. Blue (#0a55a3), shown as Brother PEC 2 "Blue"
+  time      about 3 minutes of sewing
+  threads   1. Red (#ed171f), shown as Brother PEC 5 "Red", about 0.2 m
+            2. Red (#ed171f), shown as Brother PEC 5 "Red", about 5.5 m — a stop: keep the same thread
+            3. Blue (#0a55a3), shown as Brother PEC 2 "Blue", about 0.3 m

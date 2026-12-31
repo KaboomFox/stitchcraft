@@ -957,14 +957,21 @@ impl App {
     fn size_line(&mut self, ui: &mut Ui, sewn: &Sewn) {
         let [width, height] = sewn.size;
         let inches = format!("{:.1} × {:.1} in", width / 25.4, height / 25.4);
-        let facts = format!("{width:.0} × {height:.0} mm, {} stitches", with_commas(sewn.stitches));
+        let millimetres = format!("{width:.0} × {height:.0} mm");
+        let facts = format!("{} stitches, about {}", with_commas(sewn.stitches), time(sewn.minutes));
         let Some(hoop) = self.machine.as_ref().map(|machine| machine.hoop) else { return };
         let (now, [smallest, largest]) = (longer(sewn.size), limits(sewn, hoop));
         ui.add_space(6.0);
         ui.horizontal(|ui| {
             let smaller = ui.add_enabled(now - 1.0 > smallest, sign("−"));
             smaller.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, "Smaller"));
-            ui.add_sized(vec2(ui.available_width() - 80.0, 52.0), egui::Label::new(bold(inches, 21.0)));
+            let middle = vec2(ui.available_width() - 80.0, 52.0);
+            ui.allocate_ui_with_layout(middle, egui::Layout::top_down(egui::Align::Center), |ui| {
+                ui.set_min_size(middle);
+                ui.spacing_mut().item_spacing.y = 0.0;
+                ui.label(bold(inches, 21.0));
+                ui.label(quiet(millimetres).size(16.0));
+            });
             let bigger = ui.add_enabled(now + 1.0 < largest, sign("+"));
             bigger.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, "Bigger"));
             if smaller.clicked() {
@@ -1437,7 +1444,18 @@ fn threads(ui: &mut Ui, sewn: &Sewn, can_change: bool) -> Option<Thread> {
     let mut pressed = None;
     for (place, thread) in sewn.threads.iter().enumerate() {
         let name = format!("{}. {}", place + 1, capital(&thread.words));
-        if spool_button(ui, vec2(ui.available_width(), 46.0), thread.rgb, (&name, 18.0), can_change).clicked() {
+        let long = format!("{} yd", with_commas(yards(thread.metres)));
+        let spool = spool_button(ui, vec2(ui.available_width(), 46.0), thread.rgb, (&name, 18.0), can_change);
+        // How much of it, where the name leaves room. A screen reader says it always.
+        spool.widget_info(|| {
+            let role = if can_change { egui::Role::Button } else { egui::Role::Label };
+            egui::WidgetInfo::labeled(role, ui.is_enabled(), format!("{name}, {long}"))
+        });
+        let named = ui.painter().layout_no_wrap(name.clone(), egui::FontId::proportional(18.0), INK).size().x;
+        if spool.rect.width() - 64.0 - named > 60.0 {
+            words(ui.painter(), spool.rect.right_center() - vec2(6.0, 0.0), Align2::RIGHT_CENTER, &long, 16.0, false, QUIET);
+        }
+        if spool.clicked() {
             pressed = Some(thread.clone());
         }
     }
@@ -1509,6 +1527,21 @@ fn limits(sewn: &Sewn, hoop: [f32; 2]) -> [f32; 2] {
     }
 }
 
+/// `minutes` as people say them.
+fn time(minutes: u64) -> String {
+    let some = |count: u64, one: &str| format!("{count} {one}{}", if count == 1 { "" } else { "s" });
+    match (minutes / 60, minutes % 60) {
+        (0, minutes) => some(minutes, "minute"),
+        (hours, 0) => some(hours, "hour"),
+        (hours, minutes) => format!("{} {}", some(hours, "hour"), some(minutes, "minute")),
+    }
+}
+
+/// `metres` in whole yards, each one begun counted, as spools are sold where the app is used first.
+fn yards(metres: f32) -> u64 {
+    (metres / 0.9144).ceil().max(1.0) as u64
+}
+
 /// `number` as people write it: 12,345.
 fn with_commas(number: u64) -> String {
     let digits = number.to_string();
@@ -1548,7 +1581,7 @@ mod tests {
     }
 
     pub(super) fn sewn() -> Sewn {
-        let threads = vec![Thread { rgb: [1, 2, 3], words: "dark blue".into(), places: vec![1] }];
+        let threads = vec![Thread { rgb: [1, 2, 3], words: "dark blue".into(), places: vec![1], metres: 21.0 }];
         Sewn {
             line: None,
             file: vec![7, 8],
@@ -1560,6 +1593,7 @@ mod tests {
             turn: 0,
             letters: None,
             stitches: 12_345,
+            minutes: 21,
             trims: 2,
             planned: Planned { file: vec![7], threads: threads.clone(), trims: 0 },
             threads,
@@ -1607,8 +1641,9 @@ mod tests {
         assert_eq!(harness.state().view, View::Look);
         answer(&mut harness, sewn());
         harness.get_by_label("3.9 × 2.0 in");
-        harness.get_by_label("100 × 50 mm, 12,345 stitches");
-        harness.get_by_label("1. Dark blue");
+        harness.get_by_label("100 × 50 mm");
+        harness.get_by_label("12,345 stitches, about 21 minutes");
+        harness.get_by_label("1. Dark blue, 23 yd");
         press(&mut harness, "Save to USB stick");
         // The file has the machine's ending, which nobody typed.
         assert_eq!(std::fs::read(folder.path().join("My cat.pes")).unwrap(), [7, 8]);
@@ -1658,16 +1693,16 @@ mod tests {
         press(&mut harness, "A machine");
         press(&mut harness, "Open a picture");
         answer(&mut harness, sewn());
-        press(&mut harness, "1. Dark blue");
+        press(&mut harness, "1. Dark blue, 23 yd");
         harness.get_by_label("Now it is dark blue. Pick the one closest to yours.");
         press(&mut harness, "Keep it as it is");
         assert!(harness.query_by_label("Carmine").is_none() && !harness.state().is_working());
-        press(&mut harness, "1. Dark blue");
+        press(&mut harness, "1. Dark blue, 23 yd");
         press(&mut harness, "Carmine");
         assert_eq!(harness.state().asked, [Change { from: [1, 2, 3], to: red() }]);
-        let carmine = vec![Thread { rgb: [200, 0, 0], words: "Carmine".into(), places: vec![1] }];
+        let carmine = vec![Thread { rgb: [200, 0, 0], words: "Carmine".into(), places: vec![1], metres: 0.2 }];
         answer(&mut harness, Sewn { threads: carmine, ..sewn() });
-        harness.get_by_label("1. Carmine");
+        harness.get_by_label("1. Carmine, 1 yd");
         // It keeps the thread at another size, and the design's own is a press away.
         press(&mut harness, "Smaller");
         assert_eq!(harness.state().asked.len(), 1);
@@ -1686,7 +1721,7 @@ mod tests {
         press(&mut harness, "A machine");
         press(&mut harness, "Open a picture");
         answer(&mut harness, sewn());
-        press(&mut harness, "1. Dark blue");
+        press(&mut harness, "1. Dark blue, 23 yd");
         press(&mut harness, "Carmine");
         // The program isn't there.
         for _ in 0..200 {
@@ -1698,7 +1733,7 @@ mod tests {
         }
         harness.run_steps(2);
         assert!(harness.state().trouble.is_some() && harness.state().changes.is_empty());
-        harness.get_by_label("1. Dark blue");
+        harness.get_by_label("1. Dark blue, 23 yd");
         press(&mut harness, "Save to USB stick");
         assert_eq!(std::fs::read(folder.path().join("My cat.pes")).unwrap(), [7, 8]);
     }
@@ -1849,7 +1884,7 @@ mod tests {
         harness.get_by_label("Your hoop has no room for the loose line. Make the design smaller.");
         // The design is as large as it was, and the line is 5 mm outside it.
         answer(&mut harness, Sewn { line: Some(Line::Round([110.0, 60.0], sewn().picture)), ..sewn() });
-        harness.get_by_label("100 × 50 mm, 12,345 stitches");
+        harness.get_by_label("12,345 stitches, about 21 minutes");
         harness.get_by_label("It first sews a loose line round the design. Pull it out when you are done.");
         press(&mut harness, "Save to USB stick");
         harness.get_by_label("First it sews a loose line round the design. When the machine stops, cut its thread and press start again.");
@@ -2026,6 +2061,12 @@ mod tests {
     #[test]
     fn the_cloth_round_a_design_is_left_out_of_its_picture() {
         assert_eq!(without_cloth(&[CLOTH.to_array(), [9, 9, 9, 255]].concat()), [0, 0, 0, 0, 9, 9, 9, 255]);
+    }
+
+    #[test]
+    fn time_and_thread_are_said_as_people_say_them() {
+        assert_eq!([0, 1, 59, 60, 61, 135].map(time), ["0 minutes", "1 minute", "59 minutes", "1 hour", "1 hour 1 minute", "2 hours 15 minutes"]);
+        assert_eq!([0.0, 0.5, 0.92, 100.0].map(yards), [1, 1, 2, 110]);
     }
 
     #[test]

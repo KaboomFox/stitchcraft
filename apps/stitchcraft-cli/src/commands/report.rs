@@ -14,7 +14,7 @@ use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 use stitchcraft_core::Diagnostic;
 use stitchcraft_formats::Decoded;
-use stitchcraft_plan::{FormatId, StitchPlan};
+use stitchcraft_plan::{FormatId, StitchPlan, needs};
 
 use super::{Outcome, hex, read_machine_file, write_files};
 
@@ -100,7 +100,7 @@ pub fn tenth(mm: f64) -> f64 {
     (mm * 10.0).round() / 10.0
 }
 
-/// A plan's counts, and its size to a tenth of a millimetre, as machine files keep it.
+/// A plan's counts, about how many minutes it sews, and its size to a tenth of a millimetre, as machine files keep it.
 pub fn counts(plan: &StitchPlan) -> Map<String, Value> {
     let stats = plan.stats();
     let mut facts = Map::new();
@@ -109,17 +109,19 @@ pub fn counts(plan: &StitchPlan) -> Map<String, Value> {
     {
         facts.insert(key.to_string(), json!(count));
     }
+    facts.insert("minutes".to_string(), json!(needs::minutes(stats.stitches)));
     if let Some(bounds) = plan.bounds() {
         facts.insert("size_mm".to_string(), json!([tenth(bounds.width()), tenth(bounds.height())]));
     }
     facts
 }
 
-/// The threads the machine asks for, in order.
+/// The threads the machine asks for, in order, with about how many metres each takes.
 pub fn threads(plan: &StitchPlan) -> Value {
     plan.color_entries()
         .iter()
-        .map(|e| json!({ "color": e.thread.color.to_string(), "name": e.thread.name, "words": super::thread_name(e.thread), "stop": e.stop }))
+        .zip(needs::metres(plan))
+        .map(|(e, metres)| json!({ "color": e.thread.color.to_string(), "name": e.thread.name, "words": super::thread_name(e.thread), "stop": e.stop, "metres": tenth(metres) }))
         .collect()
 }
 

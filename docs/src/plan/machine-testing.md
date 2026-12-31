@@ -746,6 +746,12 @@ M16.11 adds [a basting line](../user/how-to/hold-the-cloth.md). At MC-3, sew `do
 - Does the line come out in one pull, and does its loose start lie outside the design?
 - Are stitches of 6 mm loose enough to pull and tight enough to hold? The value is StitchCraft's own.
 
+M17.11 says [how long a design sews and how much thread it takes](../user/how-to/watch-a-design-sew.md#how-long-it-sews-and-how-much-thread-it-takes).
+At MC-3, for 2 designs of the checkpoint, one of fills and one of letters:
+
+- How many minutes does each thread sew, by a clock and without the changes? What speed was the machine set to?
+- Mark the thread at the spool before a block, and measure what is gone after it. How far is it from the length `stitch inspect` says?
+
 M17.9 adds [appliqué](../user/how-to/sew-an-applique.md). At MC-3, sew `docs/fixtures/applique-heart.svg` with a piece of cotton as the fabric:
 
 - Does the machine stop after each of the 2 lines, and does it sew on in place after the hoop was off?

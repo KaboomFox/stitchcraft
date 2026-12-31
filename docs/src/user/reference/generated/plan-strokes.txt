@@ -6,10 +6,11 @@ strokes.svg
   size      60.0 × 45.0 mm
   stitches  556 stitches, 6 jumps, 5 trims, 3 colour changes, 0 stops
   trims     the machine makes none of them: cut the jump threads by hand
-  threads   1. red (#c00000), shown as Brother PEC 5 "Red"
-            2. blue (#0040c0), shown as Brother PEC 1 "Prussian Blue"
-            3. red (#c00000), shown as Brother PEC 5 "Red"
-            4. green (#00a000), shown as Brother PEC 56 "Moss Green"
+  time      about 1 minute of sewing
+  threads   1. red (#c00000), shown as Brother PEC 5 "Red", about 0.3 m
+            2. blue (#0040c0), shown as Brother PEC 1 "Prussian Blue", about 0.2 m
+            3. red (#c00000), shown as Brother PEC 5 "Red", about 0.1 m
+            4. green (#00a000), shown as Brother PEC 56 "Moss Green", about 1.8 m
   shares    1. red (#c00000): 83 stitches, 14.9 %, threaded 2 times
             2. blue (#0040c0): 35 stitches, 6.3 %, threaded once
             3. green (#00a000): 438 stitches, 78.8 %, threaded once

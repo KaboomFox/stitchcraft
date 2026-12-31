@@ -24,8 +24,8 @@ is laid flat in the 8 colours picked, which is what VectorCraft traces, and the 
 `stitch plan` prints the threads in the order they sew. This is the start of such a list:
 
 ```text
-threads   1. brown (#7b4a2d), shown as Brother PEC 24 "Dark Brown"
-          2. olive green (#75882b), shown as Brother PEC 17 "Russet Brown"
+threads   1. brown (#7b4a2d), shown as Brother PEC 24 "Dark Brown", about 9.4 m
+          2. olive green (#75882b), shown as Brother PEC 17 "Russet Brown", about 12 m
 ```
 
 - **The words and the colour after them are the thread to use.** Hold your spools or your thread chart against
@@ -34,6 +34,7 @@ threads   1. brown (#7b4a2d), shown as Brother PEC 24 "Dark Brown"
 - **"shown as" is what the machine's screen says.** A PES file can only name one of the machine's own 61
   colours. The nearest may look different, as Russet Brown does beside this green. Don't thread by it.
   `SC-W0607` says when the 2 are far apart.
+- **The length is [about how much of it is sewn](watch-a-design-sew.md#how-long-it-sews-and-how-much-thread-it-takes).**
 
 The preview shows each thread in its own colour, and the report (`--report photo.json`) lists the colours too.
 

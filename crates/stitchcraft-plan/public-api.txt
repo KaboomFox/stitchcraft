@@ -36,6 +36,9 @@ pub fn stitchcraft_plan::invariants::Violation::fmt(&self, &mut core::fmt::Forma
 pub const stitchcraft_plan::invariants::LOCK_MIN_STITCH: stitchcraft_core::units::Mm
 pub const stitchcraft_plan::invariants::MAX_REPORTED: usize
 pub fn stitchcraft_plan::invariants::check(&stitchcraft_plan::plan::StitchPlan, &stitchcraft_plan::profile::MachineProfile) -> alloc::vec::Vec<stitchcraft_plan::invariants::Violation>
+pub mod stitchcraft_plan::needs
+pub fn stitchcraft_plan::needs::metres(&stitchcraft_plan::plan::StitchPlan) -> alloc::vec::Vec<f64>
+pub const fn stitchcraft_plan::needs::minutes(usize) -> usize
 pub mod stitchcraft_plan::palette
 pub mod stitchcraft_plan::palette::color
 pub struct stitchcraft_plan::palette::color::Lab

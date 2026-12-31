@@ -18,7 +18,7 @@ use core::fmt::Write as _;
 
 use stitchcraft_core::Meter;
 use stitchcraft_plan::palette::words;
-use stitchcraft_plan::{ColorBlock, Rgb, StitchKind, StitchPlan, TrimSupport};
+use stitchcraft_plan::{ColorBlock, Rgb, StitchKind, StitchPlan, TrimSupport, needs};
 
 use crate::error::RenderError;
 use crate::scene::{Arrival, GridPoint, Scene};
@@ -27,9 +27,6 @@ use crate::scene::{Arrival, GridPoint, Scene};
 const PAGE: &str = include_str!("playback/page.html");
 /// What the page runs.
 const PLAYER: &str = concat!(include_str!("playback/paper.js"), include_str!("playback/page.js"));
-/// How many stitches a home machine sews in a minute, for how long a design takes. An assumption: they sew 400 to 1,000, and slower where
-/// a stitch is long.
-const A_MINUTE: usize = 600;
 const TITLE: &str = "{{title}}";
 const DATA: &str = "{{data}}";
 const SCRIPT: &str = "{{script}}";
@@ -44,7 +41,7 @@ pub struct Step {
 }
 
 /// A thread put on the machine, or the same one after a stop.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Threading {
     /// Its colour.
     pub color: Rgb,
@@ -54,10 +51,12 @@ pub struct Threading {
     pub stop: bool,
     /// The first step sewn with it, counted from 0.
     pub from: usize,
+    /// About how many metres of it are sewn, until the next is put on.
+    pub metres: f64,
 }
 
 /// A design as the machine sews it, step by step.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Playback {
     /// Each place the needle goes down, in order.
     pub steps: Vec<Step>,
@@ -71,8 +70,10 @@ impl Playback {
         let scene = Scene::of(plan, trims, meter)?;
         let steps: Vec<Step> = scene.holes.iter().map(|hole| Step { at: hole.at, arrival: hole.arrival }).collect();
         let mut threads: Vec<Threading> = Vec::new();
+        let mut lengths = needs::metres(plan).into_iter();
         let mut from = 0;
         for ColorBlock { thread, stitches } in &plan.blocks {
+            let mut metres = lengths.next().unwrap_or_default();
             let mut next = Some(false);
             for stitch in stitches {
                 meter.charge(1)?;
@@ -80,11 +81,14 @@ impl Playback {
                     StitchKind::Normal => {
                         if let Some(stop) = next.take() {
                             let name = thread.name.clone().unwrap_or_else(|| words(thread.color));
-                            threads.push(Threading { color: thread.color, name, stop, from });
+                            threads.push(Threading { color: thread.color, name, stop, from, metres });
                         }
                         from += 1;
                     }
-                    StitchKind::Stop => next = Some(next.is_none_or(|stop| stop)),
+                    StitchKind::Stop => {
+                        next = Some(next.is_none_or(|stop| stop));
+                        metres = lengths.next().unwrap_or_default();
+                    }
                     StitchKind::Jump | StitchKind::Trim => {}
                 }
             }
@@ -102,17 +106,18 @@ impl Playback {
 
     /// About how many minutes it sews, without the time to change threads.
     pub fn minutes(&self) -> usize {
-        self.steps.len().div_ceil(A_MINUTE)
+        needs::minutes(self.steps.len())
     }
 
-    /// It as JSON: `minutes`, `threads`, each `{"color", "name", "stop", "from"}`, and `steps`, 3 numbers for each: how far right and down of the step
+    /// It as JSON: `minutes`, `threads`, each `{"color", "name", "stop", "from", "metres"}`, and `steps`, 3 numbers for each: how far right and down of the step
     /// before, in 0.1 mm, and 0 for a stitch, 1 for a thread carried loose and 2 for a cut.
     pub fn json(&self) -> String {
         let mut out = format!("{{\"minutes\":{},\"threads\":[", self.minutes());
         for (place, thread) in self.threads.iter().enumerate() {
             let comma = if place > 0 { "," } else { "" };
-            let Threading { color, name, stop, from } = thread;
-            let _ = write!(out, "{comma}{{\"color\":\"{color}\",\"name\":\"{}\",\"stop\":{stop},\"from\":{from}}}", quoted(name));
+            let Threading { color, name, stop, from, metres } = thread;
+            let _ =
+                write!(out, "{comma}{{\"color\":\"{color}\",\"name\":\"{}\",\"stop\":{stop},\"from\":{from},\"metres\":{metres:.2}}}", quoted(name));
         }
         out.push_str("],\"steps\":[");
         let mut before = GridPoint::default();

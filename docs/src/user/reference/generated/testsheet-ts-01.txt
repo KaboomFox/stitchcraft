@@ -6,7 +6,8 @@ TS-01 · Orientation and scale
   size      120.0 × 120.0 mm
   stitches  274 stitches, 7 jumps, 6 trims, 0 colour changes, 0 stops
   trims     the machine makes none of them: cut the jump threads by hand
-  threads   1. Black (#000000), shown as Brother PEC 20 "Black"
+  time      about 1 minute of sewing
+  threads   1. Black (#000000), shown as Brother PEC 20 "Black", about 1.2 m
 after sewing, check:
   - The F reads normally: not mirrored, not upside down, not turned.
   - Each arm of the cross measures 100.0 ± 0.5 mm end to end, horizontally and vertically.

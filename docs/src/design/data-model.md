@@ -376,6 +376,21 @@ The nightly random paths found a second gap in a run's first group. A run of one
 into the next group without a tie-in. From now on such a run ends where it is
 ([connecting groups](engine-pipeline.md#connecting-consecutive-groups)).
 
+### Sewing time and thread length
+
+`needs::minutes` and `needs::metres` tell a person about how long a plan sews and about how much of each thread it takes (`REQ-PLAN-011`).
+Whether there is time, and whether the spool is enough, is asked before the machine starts. Everything that says either reads these 2: the answers and
+reports of `stitch`, the [playback](rendering.md#the-playback) and through it the simple app.
+
+| Assumption | Value | Why it is one |
+|---|---|---|
+| Speed | 600 stitches a minute | Home machines sew 400 to 1,000, set by the person, and slower where a stitch is long. No profile has a machine's speed |
+| Thread for each needle hole | 1.5 mm | Down through the cloth and its stabilizer and up again, taken to be 0.75 mm thick together. It is less where the thread is drawn tight |
+| Thread for each start | 30 mm | Its loose end, and the end the scissors leave |
+
+The way from hole to hole is measured, also across a jump the thread makes without a cut. The bobbin's thread isn't counted, since a person fills a bobbin
+and doesn't choose it for the design. A sew-out measures all 3 ([machine testing](../plan/machine-testing.md)).
+
 ### How thick a plan sews
 
 `stitchcraft_plan::thickness` measures a plan's thread, in fills, and its needle points per mm² in the

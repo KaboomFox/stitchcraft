@@ -4,20 +4,22 @@ TS-02.pes · PES (#PES0001) → DST
   sha256    88d453b2512bb535f9dd2205cbb0be753a5eb9b1700ae9abf2e88062fabff927
   size      120.0 × 70.0 mm
   stitches  93 stitches, 46 jumps, 14 trims, 3 colour changes, 0 stops
-  threads   1. Red (#ed171f)
-            2. Blue (#0a55a3)
-            3. Emerald Green (#00673e)
-            4. Emerald Green (#00673e) — a stop: keep the same thread
+  time      about 1 minute of sewing
+  threads   1. Red (#ed171f), about 0.4 m
+            2. Blue (#0a55a3), about 0.4 m
+            3. Emerald Green (#00673e), about 0.1 m
+            4. Emerald Green (#00673e), about 0.1 m — a stop: keep the same thread
 $ stitch inspect TS-02.dst
 TS-02.dst · DST · "TS-02"
   sha256    88d453b2512bb535f9dd2205cbb0be753a5eb9b1700ae9abf2e88062fabff927
   size      120.0 × 70.0 mm
   stitches  93 stitches, 46 jumps, 14 trims, 3 colour changes, 0 stops
+  time      about 1 minute of sewing
   extent    x -60.0 to 60.0 mm, y -35.0 to 35.0 mm from where the machine starts
-  threads   1. thread 1 (#c82828)
-            2. thread 2 (#1e50a0)
-            3. thread 3 (#ebb428)
-            4. thread 4 (#288246)
+  threads   1. thread 1 (#c82828), about 0.4 m
+            2. thread 2 (#1e50a0), about 0.4 m
+            3. thread 3 (#ebb428), about 0.1 m
+            4. thread 4 (#288246), about 0.1 m
             (DST stores no colours: each block is a pause for the next thread)
   lengths   75 stitches from 2.50 to 2.50 mm
             median 2.50 mm, 95 % at most 2.50 mm, 0 shorter than 1 mm

@@ -20,6 +20,8 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M17.11: `stitch` says about how many minutes a design sews and about how much of each thread it takes (`REQ-PLAN-011`), in its answers and reports. The playback's
+  page has both, from VectorCraft too, and the simple app shows them beside the design.
 - M16.11: a basting line, a loose line round the design that sews first and holds the cloth (`REQ-BASTE-001`). `--baste` asks for it (`REQ-CLI-083`), the simple app has it as
   **Hold the cloth first**, and in VectorCraft it is a tick in StitchCraft Design Settings.
 - M16.17: `stitch plan --sizes 40,60,80` makes a machine file for each size (`REQ-CLI-081`), each planned with the stitches it needs. The simple app has it as **Several

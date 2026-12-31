@@ -131,7 +131,7 @@ real size with lines through the hoop's centre, where the machine starts. Those 
 the paper. A browser can shrink a page to its margins, and a page can't ask whether it does. So it has a line of 5 cm to measure. Sheets hold what
 A4 and US letter both have room for. The stitches are printed flat, because fine rows of edges come out as dark bands.
 
-`Playback::minutes` counts 600 stitches a minute. No profile has a machine's speed yet, and the page says "about".
+The time and each thread's length come from the plan ([how](data-model.md#sewing-time-and-thread-length)), and the page says "about".
 
 `playback::sewn_until` cuts a design after one of its stitches (`REQ-RND-009`), for `--until` and for the docs, where nothing plays. A stop
 or a trim after the last of them is still to come, and is left out.

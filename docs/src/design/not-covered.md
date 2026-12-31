@@ -25,7 +25,7 @@ Counted when this page was written: 2 requirement(s) of level L4, checked by a s
 
 ### plan
 
-30 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 1 planned, without a case.
+31 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 1 planned, without a case.
 
 - **A-PLAN-1** A profile's hoop and its shortest and longest stitch are the machine's. Cases check a plan against its profile, never against a machine. Cited by REQ-PLAN-001, REQ-PLAN-002.
 - **A-PLAN-2** A machine puts each needle point where the file says, to its 0.1 mm grid. The fabric's pull and push are not modelled. Cited by REQ-PLAN-002.

@@ -75,7 +75,7 @@ fn writes_the_machine_file_a_picture_and_a_report() {
     assert!(std::fs::read(&preview).unwrap().starts_with(b"\x89PNG"));
     // The file's counts: a PES file flags 5 of the plan's 6 jumps as trims, which the machine cuts.
     assert!(out.stdout.contains("  stitches  556 stitches, 6 jumps, 5 trims, 3 colour changes, 0 stops\n"), "{}", out.stdout);
-    assert!(out.stdout.contains("  threads   1. red (#c00000), shown as Brother PEC 5 \"Red\"\n"));
+    assert!(out.stdout.contains("  threads   1. red (#c00000), shown as Brother PEC 5 \"Red\", about 0.3 m\n"), "{}", out.stdout);
     // What was said names its element, on the terminal and in the report.
     assert_eq!(
         out.stderr,

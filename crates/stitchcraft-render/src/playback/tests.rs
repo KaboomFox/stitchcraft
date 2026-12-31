@@ -63,8 +63,8 @@ fn req_rnd_008_threads_that_sew_nothing_are_left_out() {
 fn req_rnd_008_the_json_gives_each_step_from_the_one_before() {
     assert_eq!(
         played(&small(), TrimSupport::Command).json(),
-        "{\"minutes\":1,\"threads\":[{\"color\":\"#c80000\",\"name\":\"Red\",\"stop\":false,\"from\":0},{\"color\":\"#c80000\",\"name\":\"Red\",\"stop\":true,\"from\":3},\
-         {\"color\":\"#0000a0\",\"name\":\"dark blue\",\"stop\":false,\"from\":4}],\
+        "{\"minutes\":1,\"threads\":[{\"color\":\"#c80000\",\"name\":\"Red\",\"stop\":false,\"from\":0,\"metres\":0.09},{\"color\":\"#c80000\",\"name\":\"Red\",\"stop\":true,\"from\":3,\"metres\":0.01},\
+         {\"color\":\"#0000a0\",\"name\":\"dark blue\",\"stop\":false,\"from\":4,\"metres\":0.03}],\
          \"steps\":[-10,5,2,30,0,0,40,0,2,0,10,2,-60,-15,2]}"
     );
 }
@@ -114,8 +114,9 @@ fn req_rnd_009_a_design_until_a_stitch_is_what_lies_on_the_fabric_by_then() {
         let until = played(&sewn_until(&small(), last), TrimSupport::Command);
         let there = last.min(5);
         assert_eq!(until.steps, whole.steps[..there], "until {last}");
-        let threads: Vec<_> = whole.threads.iter().filter(|thread| thread.from < there).cloned().collect();
-        assert_eq!(until.threads, threads, "until {last}");
+        // The last of them is sewn only so far, so less of it is taken.
+        let on = |playback: &Playback| playback.threads.iter().map(|thread| Threading { metres: 0.0, ..thread.clone() }).collect::<Vec<_>>();
+        assert_eq!(on(&until), on(&whole).into_iter().filter(|thread| thread.from < there).collect::<Vec<_>>(), "until {last}");
     }
     // A trim after the last stitch is still to come.
     assert_eq!(sewn_until(&small(), 5), small());

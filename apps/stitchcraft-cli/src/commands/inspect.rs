@@ -17,6 +17,7 @@ use std::fmt::Write as _;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use stitchcraft_core::{Budget, Code, Diagnostic, Severity};
+use stitchcraft_plan::needs;
 
 use super::report::{self, Report};
 use super::{
@@ -89,6 +90,7 @@ pub fn run(args: &InspectArgs) -> Outcome {
             "file": report::file(&args.file, &decoded.format, &bytes),
             "name": decoded.name,
             "profile": profile.map(|profile| profile.id),
+            "minutes": needs::minutes(plan.stats().stitches),
             "threads": report::threads(plan),
             "warnings": decoded.warnings,
             "diagnostics": diagnostics.iter().map(report::diagnostic).collect::<Vec<Value>>(),
@@ -130,7 +132,7 @@ mod tests {
         assert!(out.stdout.contains("  size      120.0 × 70.0 mm\n"));
         assert!(out.stdout.contains("2 colour changes, 1 stop"));
         assert!(out.stdout.contains(" stitches from 2.50 to 2.50 mm\n"), "{}", out.stdout);
-        assert!(out.stdout.contains("  threads   1. Red (#ed171f), shown as Brother PEC 5 \"Red\"\n"));
+        assert!(out.stdout.contains("  threads   1. Red (#ed171f), shown as Brother PEC 5 \"Red\", about 0.4 m\n"));
         assert!(out.stdout.contains("            0 longer than 12 mm, 0 shorter than 0.3 mm (brother-pe800-5x7)\n"), "{}", out.stdout);
         assert!(out.stderr.is_empty());
     }
@@ -145,14 +147,18 @@ mod tests {
         let path = dir.join("applique.pes");
         std::fs::write(&path, bytes).unwrap();
         let out = inspect(path, None);
-        assert!(out.stdout.contains("  threads   1. Applique Material (#ffc864), shown as Brother PEC 62 \"Applique Material\"\n"), "{}", out.stdout);
+        assert!(
+            out.stdout.contains("  threads   1. Applique Material (#ffc864), shown as Brother PEC 62 \"Applique Material\", about 0.1 m\n"),
+            "{}",
+            out.stdout
+        );
         // An index outside the palette is named as itself, not as the entry nearest the grey it is shown in.
         let mut bytes = std::fs::read(golden("formats/one-stitch.pes")).unwrap();
         bytes[22 + 49] = 70;
         let path = dir.join("unknown.pes");
         std::fs::write(&path, bytes).unwrap();
         let out = inspect(path, None);
-        assert!(out.stdout.contains("  threads   1. PEC thread 70 (#808080), not one of Brother PEC's colours\n"), "{}", out.stdout);
+        assert!(out.stdout.contains("  threads   1. PEC thread 70 (#808080), not one of Brother PEC's colours, about 0.1 m\n"), "{}", out.stdout);
         assert!(
             out.stderr.starts_with("warning: Thread index 70 is not a Brother PEC colour; it is shown as grey.\ninfo SC-I0608: "),
             "{}",

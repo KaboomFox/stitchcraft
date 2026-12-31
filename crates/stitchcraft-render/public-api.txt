@@ -29,6 +29,7 @@ pub stitchcraft_render::playback::Step::at: stitchcraft_render::scene::GridPoint
 pub struct stitchcraft_render::playback::Threading
 pub stitchcraft_render::playback::Threading::color: stitchcraft_plan::thread::Rgb
 pub stitchcraft_render::playback::Threading::from: usize
+pub stitchcraft_render::playback::Threading::metres: f64
 pub stitchcraft_render::playback::Threading::name: alloc::string::String
 pub stitchcraft_render::playback::Threading::stop: bool
 pub fn stitchcraft_render::playback::sewn_until(&stitchcraft_plan::plan::StitchPlan, usize) -> stitchcraft_plan::plan::StitchPlan
@@ -164,6 +165,7 @@ pub stitchcraft_render::Step::at: stitchcraft_render::scene::GridPoint
 pub struct stitchcraft_render::Threading
 pub stitchcraft_render::Threading::color: stitchcraft_plan::thread::Rgb
 pub stitchcraft_render::Threading::from: usize
+pub stitchcraft_render::Threading::metres: f64
 pub stitchcraft_render::Threading::name: alloc::string::String
 pub stitchcraft_render::Threading::stop: bool
 pub const stitchcraft_render::MAX_SIDE: u32

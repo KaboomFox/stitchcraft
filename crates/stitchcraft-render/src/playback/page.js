@@ -127,13 +127,15 @@
     draw();
   };
 
+  // About how much thread, as `stitch inspect` says it.
+  const long = (metres) => `${metres < 9.95 ? Math.max(metres, 0.1).toFixed(1) : number(Math.round(metres))} m`;
   threads.forEach((thread, i) => {
     const item = document.createElement("li"), button = document.createElement("button"), spool = document.createElement("span");
     const until = i + 1 < threads.length ? threads[i + 1].from : count;
     spool.className = "spool";
     spool.style.background = thread.color;
     button.type = "button";
-    button.append(spool, `${i + 1}. ${thread.name}${thread.stop ? ", again after a stop" : ""} · ${number(until - thread.from)}`);
+    button.append(spool, `${i + 1}. ${thread.name}${thread.stop ? ", again after a stop" : ""} · ${number(until - thread.from)} · ${long(thread.metres)}`);
     button.addEventListener("click", () => {
       play(false);
       show(thread.from + 1);
@@ -164,6 +166,7 @@
     `${number(count)} stitches`,
     `${changes} ${changes === 1 ? "thread" : "threads"} to put on`,
     `about ${number(minutes)} ${minutes === 1 ? "minute" : "minutes"} of sewing`,
+    `about ${long(threads.reduce((sum, thread) => sum + thread.metres, 0))} of thread`,
   ].join(", ");
   let ready = false;
   const onPaper = () => {

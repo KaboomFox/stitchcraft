@@ -162,8 +162,8 @@ mod tests {
         assert!(out.stdout.contains("size      120.0 × 120.0 mm"));
         // The file's counts: the sheet's plan ends with a trim, which a PES file has no record for. The
         // PE800 makes none of the trims (MC-1).
-        assert!(out.stdout.contains("stitches  274 stitches, 7 jumps, 6 trims, 0 colour changes, 0 stops\n  trims     the machine makes none of them: cut the jump threads by hand\n"), "{}", out.stdout);
-        assert!(out.stdout.contains("  threads   1. Black (#000000), shown as Brother PEC 20 \"Black\"\n"));
+        assert!(out.stdout.contains("stitches  274 stitches, 7 jumps, 6 trims, 0 colour changes, 0 stops\n  trims     the machine makes none of them: cut the jump threads by hand\n  time      about 1 minute of sewing\n"), "{}", out.stdout);
+        assert!(out.stdout.contains("  threads   1. Black (#000000), shown as Brother PEC 20 \"Black\", about 1.2 m\n"));
         assert!(out.stdout.contains("after sewing, check:\n  - The F reads normally"));
     }
 
@@ -226,7 +226,7 @@ mod tests {
     fn stops_are_listed_as_threads_the_machine_asks_for() {
         let dir = TempDir::new("testsheet");
         let out = run(&args("TS-02", dir.join("TS-02.pes"), None));
-        assert!(out.stdout.contains("4. Emerald Green (#00673e), shown as Brother PEC 54 \"Emerald Green\" — a stop: keep the same thread"));
+        assert!(out.stdout.contains("4. Emerald Green (#00673e), shown as Brother PEC 54 \"Emerald Green\", about 0.1 m — a stop: keep the same thread"));
         assert!(out.stdout.contains("2 colour changes, 1 stop\n"));
     }
 

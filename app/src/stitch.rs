@@ -515,7 +515,7 @@ impl Machine {
 }
 
 /// A thread of a design, in the order the machine asks for them.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Thread {
     /// Its colour.
     pub rgb: [u8; 3],
@@ -523,6 +523,8 @@ pub struct Thread {
     pub words: String,
     /// Its places in the file's list, from 1: one, and one more for each time the machine stops and goes on in it.
     pub places: Vec<usize>,
+    /// About how many metres of it the design takes.
+    pub metres: f32,
 }
 
 /// A design as it was planned, before a person picked other threads.
@@ -579,6 +581,8 @@ pub struct Sewn {
     pub letters: Option<Letters>,
     /// How many stitches it has.
     pub stitches: u64,
+    /// About how many minutes it sews.
+    pub minutes: u64,
     /// How many threads are left to cut by hand on a machine that cuts none.
     pub trims: u64,
     /// Each time a thread is put on the machine.
@@ -624,13 +628,15 @@ impl Sewn {
         let said = |code: &str| items(report, "diagnostics").iter().any(|said| said.get("code").and_then(Value::as_str) == Some(code));
         let mut threads: Vec<Thread> = Vec::new();
         for (place, thread) in (1..).zip(items(report, "threads")) {
+            let metres = number_of(thread, "metres")?;
             // A stop keeps the thread that is on the machine.
             if let (Some(true), Some(on)) = (thread.get("stop").and_then(Value::as_bool), threads.last_mut()) {
                 on.places.push(place);
+                on.metres += metres;
                 continue;
             }
             let words = thread.get("words").and_then(Value::as_str)?.to_string();
-            threads.push(Thread { rgb: colour(thread.get("color")?.as_str()?)?, words, places: vec![place] });
+            threads.push(Thread { rgb: colour(thread.get("color")?.as_str()?)?, words, places: vec![place], metres });
         }
         Some(Sewn {
             line: said(NO_LINE).then_some(Line::NoRoom),
@@ -648,6 +654,7 @@ impl Sewn {
             }),
             whole: report.get("drawn_mm").and_then(pair).map(|[across, down]| across.max(down)),
             stitches: number("stitches")?,
+            minutes: number("minutes")?,
             trims: number("trims")?,
             threads,
         })
@@ -792,12 +799,12 @@ mod tests {
         encoder.set_color(png::ColorType::Rgb);
         encoder.write_header().unwrap().write_image_data(&[1, 2, 3]).unwrap();
         let mut report = json!({
-            "size_mm": [60.4, 50], "stitches": 5794, "trims": 2,
-            "threads": [{ "color": "#1f3a6e", "words": "dark blue", "stop": false }, { "color": "#1f3a6e", "words": "dark blue", "stop": true }],
+            "size_mm": [60.4, 50], "stitches": 5794, "minutes": 10, "trims": 2,
+            "threads": [{ "color": "#1f3a6e", "words": "dark blue", "stop": false, "metres": 12.5 }, { "color": "#1f3a6e", "words": "dark blue", "stop": true, "metres": 2.0 }],
         });
         let sewn = Sewn::read(&report, vec![7], &png).unwrap();
-        assert_eq!((sewn.size, sewn.stitches, sewn.trims, &sewn.file[..]), ([60.4, 50.0], 5794, 2, &[7][..]));
-        assert_eq!(sewn.threads, [Thread { rgb: [0x1f, 0x3a, 0x6e], words: "dark blue".to_string(), places: vec![1, 2] }]);
+        assert_eq!((sewn.size, sewn.stitches, sewn.minutes, sewn.trims, &sewn.file[..]), ([60.4, 50.0], 5794, 10, 2, &[7][..]));
+        assert_eq!(sewn.threads, [Thread { rgb: [0x1f, 0x3a, 0x6e], words: "dark blue".to_string(), places: vec![1, 2], metres: 14.5 }]);
         assert!(sewn.planned.file == [7] && sewn.planned.threads == sewn.threads);
         assert_eq!((sewn.picture.size, &sewn.picture.rgba[..]), ([1, 1], &[1, 2, 3, 255][..]));
         assert_eq!(sewn.letters, None);
@@ -815,7 +822,7 @@ mod tests {
     fn a_design_in_other_threads_keeps_the_cuts_its_file_does_not_tell() {
         let picture = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/icon.png")).unwrap();
         let sewn = |file: u8, trims: u64| {
-            let report = json!({ "size_mm": [60.4, 50], "stitches": 5794, "trims": trims, "threads": [] });
+            let report = json!({ "size_mm": [60.4, 50], "stitches": 5794, "minutes": 10, "trims": trims, "threads": [] });
             Sewn::read(&report, vec![file], &picture).unwrap()
         };
         for (planned, told, cut) in [(8, 0, 8), (2, 3, 3)] {
@@ -827,7 +834,8 @@ mod tests {
     #[test]
     fn a_line_round_a_design_is_in_its_picture_and_not_in_its_size() {
         let png = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/icon.png")).unwrap();
-        let report = json!({ "size_mm": [60, 50], "stitches": 5794, "trims": 2, "threads": [], "diagnostics": [{ "code": "SC-W0704" }] });
+        let report =
+            json!({ "size_mm": [60, 50], "stitches": 5794, "minutes": 10, "trims": 2, "threads": [], "diagnostics": [{ "code": "SC-W0704" }] });
         let full = Sewn::read(&report, vec![1], &png).unwrap();
         assert!(matches!(full.line, Some(Line::NoRoom)) && full.drawn() == [60.0, 50.0]);
         let bare = Picture { size: [1, 1], rgba: vec![9; 4] };
