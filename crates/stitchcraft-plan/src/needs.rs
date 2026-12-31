@@ -2,14 +2,15 @@
 //!
 //! **Why.** A person wants to know both before the machine starts: whether there is time for it, and whether the thread left on a spool will do.
 //!
-//! **About.** Both rest on assumptions, which the constants here name. No profile has a machine's speed, and no stitch plan knows how thick the
-//! cloth is or how tight the thread is drawn. So whoever shows them says "about". A sew-out can correct them (`docs/src/plan/machine-testing.md`).
+//! **About.** Both rest on assumptions, which the constants here name. A machine is taken to sew at the most its maker says, and a person can have
+//! set it slower. No stitch plan knows how thick the cloth is or how tight the thread is drawn. So whoever shows them says "about". A sew-out can correct them (`docs/src/plan/machine-testing.md`).
 
 use stitchcraft_core::Point;
 
 use crate::plan::{StitchKind, StitchPlan};
+use crate::profile::MachineProfile;
 
-/// How many stitches a home machine sews in a minute. An assumption: they sew 400 to 1,000, and slower where a stitch is long.
+/// How many stitches a minute a machine sews whose speed isn't known. An assumption: the makers' own figures go from 400 to 1,050.
 const A_MINUTE: usize = 600;
 /// How much thread each needle hole takes beside the stitch's length, in millimetres: down through the cloth and its stabilizer and up again, taken
 /// to be 0.75 mm thick together.
@@ -17,9 +18,14 @@ const A_HOLE: f64 = 1.5;
 /// How much thread is left over each time one is started, in millimetres: its end at the start, and the end that is cut off.
 const ENDS: f64 = 30.0;
 
-/// About how many minutes `stitches` stitches sew, without the time to change threads.
-pub const fn minutes(stitches: usize) -> usize {
-    stitches.div_ceil(A_MINUTE)
+/// How many stitches a minute `machine` is taken to sew: the most its maker says, or what is assumed of one whose speed isn't known.
+pub fn speed(machine: Option<&MachineProfile>) -> usize {
+    machine.and_then(|machine| machine.speed).map_or(A_MINUTE, |most| usize::from(most).max(1))
+}
+
+/// About how many minutes `stitches` stitches sew on `machine` at its full speed, without the time to change threads.
+pub fn minutes(stitches: usize, machine: Option<&MachineProfile>) -> usize {
+    stitches.div_ceil(speed(machine))
 }
 
 /// About how many metres of thread each of the plan's [`StitchPlan::color_entries`] takes from its spool, in their order. The thread on the
@@ -55,6 +61,7 @@ mod tests {
     use super::*;
     use crate::builder::PlanBuilder;
     use crate::plan::{Provenance, Role};
+    use crate::profiles::REFERENCE;
     use crate::thread::{Rgb, Thread};
 
     const TOP: Provenance = Provenance::plan(Role::Top);
@@ -69,8 +76,13 @@ mod tests {
     }
 
     #[test]
-    fn req_plan_011_a_design_takes_a_minute_for_each_600_stitches_begun() {
-        assert_eq!([0, 1, 600, 601, 6000].map(minutes), [0, 1, 1, 2, 10]);
+    fn req_plan_011_a_design_takes_its_stitches_at_the_speed_of_the_machine() {
+        let on = |machine: Option<&MachineProfile>| [0, 1, 600, 601, 6500].map(|stitches| minutes(stitches, machine));
+        assert_eq!(REFERENCE.speed, Some(650));
+        assert_eq!(on(Some(REFERENCE)), [0, 1, 1, 1, 10]);
+        // Of a machine whose speed isn't known, and of none.
+        let unsaid = MachineProfile { speed: None, ..REFERENCE.clone() };
+        assert_eq!([on(Some(&unsaid)), on(None)], [[0, 1, 1, 2, 11]; 2]);
     }
 
     #[test]

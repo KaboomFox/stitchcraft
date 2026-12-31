@@ -24,13 +24,15 @@ pub(super) const PE800: MachineProfile = MachineProfile {
     format: FormatId::PesV1,
     max_stitch: Mm::from_tenths(120),
     min_stitch: Mm::from_tenths(3),
+    speed: Some(650),
     trims: TrimSupport::None,
     palette: PaletteId::BrotherPec,
     evidence: "Machine: the owner of the reference machine (2026-10-10). Field: the 5 × 7 in hoop Brother makes for the \
                PE800, 130 × 180 mm. Trims: from machine checkpoint MC-1's sew-out, which the owner reported (2026-10-31). The \
                machine cut the thread between colours. It cut no jump between places in one colour, whether flagged as \
                a trim or not. Stitch limits: common Brother home-machine values, to be confirmed by machine checkpoints \
-               MC-1 and MC-2 (test sheets TS-01 to TS-04 and TS-10).",
+               MC-1 and MC-2 (test sheets TS-01 to TS-04 and TS-10). Speed: Brother's page gives none, and says 650 stitches a \
+               minute of the PE770 before it and of the PE900 after it (2026-12-30).",
 };
 
 /// The reference machine: a Brother PE800 with its 5 × 7 in hoop, the largest it takes.

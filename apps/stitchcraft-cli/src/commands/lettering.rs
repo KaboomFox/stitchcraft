@@ -237,7 +237,7 @@ fn written(
     let mut written: Vec<(&Path, &[u8])> = vec![(&args.output, &machine_file)];
     written.extend(image.as_ref().map(|(path, image)| (path.as_path(), image.png.as_slice())));
     let said = render_diagnostics(&diagnostics);
-    report.sews((&args.output, format, &machine_file), (&plan, &back));
+    report.sews((&args.output, format, &machine_file), (&plan, &back), Some(profile));
     if let Some((path, image)) = &image {
         report.say("preview", json!({ "path": report::text(path), "width": image.width, "height": image.height }));
     }

@@ -763,7 +763,7 @@ fn report(args: &PlanArgs, profile: &MachineProfile, made: &Made, diagnostics: &
         report["file"] = report::file(&args.output, format.name(), bytes);
     }
     if let Some((plan, back)) = planned {
-        for (key, value) in report::counts(back) {
+        for (key, value) in report::counts(back, Some(profile)) {
             report[key] = value;
         }
         report["threads"] = report::threads(plan);

@@ -102,7 +102,7 @@ pub fn run(args: &NamesArgs) -> Outcome {
     // Without a height asked for, the font's own is that of the names that fitted as they were.
     let usual = args.height.unwrap_or_else(|| made.iter().filter_map(height_of).fold(0.0, f64::max));
     let facts = |one: &One| {
-        let mut facts = one.facts(format);
+        let mut facts = one.facts(format, profile);
         facts.insert("smaller".to_string(), json!(smaller(one, usual).is_some()));
         facts.insert("height_mm".to_string(), json!(height_of(one)));
         Value::Object(facts)

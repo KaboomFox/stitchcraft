@@ -123,8 +123,8 @@ fn played(
     let name = own.unwrap_or_else(|| if decoded.name.trim().is_empty() { named() } else { decoded.name.clone() });
     // The page is for a person. The numbers in it are for a program that plays the design itself, as the simple app does.
     let json = is_a(&args.output, "json");
-    let page = if json { playback.json() } else { playback.page(&name) };
-    report.say("page", json!({ "path": report::text(&args.output), "stitches": playback.steps.len(), "threads": playback.threads.len(), "minutes": playback.minutes() }));
+    let page = if json { playback.json(profile) } else { playback.page(&name, profile) };
+    report.say("page", json!({ "path": report::text(&args.output), "stitches": playback.steps.len(), "threads": playback.threads.len(), "minutes": playback.minutes(profile) }));
     if let Err(unwritten) = report.write(&[(&args.output, page.as_bytes())], diagnostics, &said) {
         return unwritten;
     }
@@ -218,22 +218,22 @@ mod tests {
         let decoded = stitchcraft_formats::decode(&std::fs::read(golden("testsheets/TS-02.pes")).unwrap()).unwrap();
         let playback = Playback::of(&decoded.plan, profiles::REFERENCE.trims, &mut Budget::DEFAULT.meter()).unwrap();
         let page = std::fs::read_to_string(&output).unwrap();
-        assert_eq!(page, playback.page(&decoded.name));
+        assert_eq!(page, playback.page(&decoded.name, profiles::REFERENCE));
         assert!(page.contains(&format!("<h1>{}</h1>", decoded.name)) && !decoded.name.is_empty());
         let told = format!("plays {} stitches, {} threads\n", playback.steps.len(), playback.threads.len());
         assert!(out.stdout.contains(&told) && out.stdout.contains("works without a network"), "{}", out.stdout);
         let report: serde_json::Value = serde_json::from_slice(&std::fs::read(report).unwrap()).unwrap();
         assert_eq!((&report["page"]["stitches"], &report["page"]["threads"]), (&json!(playback.steps.len()), &json!(playback.threads.len())));
-        assert_eq!(report["page"]["minutes"], json!(playback.minutes()));
+        assert_eq!(report["page"]["minutes"], json!(playback.minutes(profiles::REFERENCE)));
         let named = |title: &str| PreviewArgs { title: Some(title.to_string()), ..asked("testsheets/TS-02.pes", dir.join("named.html"), None) };
         assert_eq!(run(&named("For the quilt")).status, Status::Done);
-        assert_eq!(std::fs::read_to_string(dir.join("named.html")).unwrap(), playback.page("For the quilt"));
+        assert_eq!(std::fs::read_to_string(dir.join("named.html")).unwrap(), playback.page("For the quilt", profiles::REFERENCE));
         assert_eq!(run(&PreviewArgs { output: dir.join("named.png"), ..named("x") }).status, Status::Usage);
         // The numbers alone, for a program.
         let numbers = dir.join("watch.json.json");
         let out = run(&asked("testsheets/TS-02.pes", numbers.clone(), None));
         assert!(out.status == Status::Done && !out.stdout.contains("browser"), "{}", out.stdout);
-        assert_eq!(std::fs::read_to_string(numbers).unwrap(), playback.json());
+        assert_eq!(std::fs::read_to_string(numbers).unwrap(), playback.json(profiles::REFERENCE));
         // What is for a picture is refused, and nothing is written.
         let refused = dir.join("no.html");
         for args in [

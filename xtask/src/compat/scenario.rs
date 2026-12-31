@@ -419,7 +419,7 @@ fn plays(file: &[u8], page: &[u8]) -> Result<(), String> {
     let plan = stitchcraft_formats::decode(file).map_err(|e| e.to_string())?.plan;
     let playback = Playback::of(&plan, REFERENCE.trims, &mut Budget::DEFAULT.meter()).map_err(|e| e.to_string())?;
     let steps = |text: &str| text.split_once("\"steps\":[").and_then(|(_, rest)| rest.split_once(']')).map(|(steps, _)| steps.to_string());
-    let (json, page) = (playback.json(), String::from_utf8_lossy(page));
+    let (json, page) = (playback.json(REFERENCE), String::from_utf8_lossy(page));
     match (steps(&page), steps(&json)) {
         (None, _) => Err("it has no steps to play".to_string()),
         (Some(played), sewn) if Some(&played) != sewn.as_ref() => Err(format!("it doesn't play the file's {} stitches", playback.steps.len())),

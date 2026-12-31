@@ -281,8 +281,13 @@ pub fn describe_plan(out: &mut String, plan: &StitchPlan, machine: Option<&Machi
     if let Some(note) = machine.and_then(|machine| trims_unmade(plan, machine)) {
         let _ = writeln!(out, "  trims     {note}");
     }
-    let minutes = needs::minutes(plan.stats().stitches);
-    let _ = writeln!(out, "  time      about {minutes} {} of sewing", if minutes == 1 { "minute" } else { "minutes" });
+    let minutes = needs::minutes(plan.stats().stitches, machine);
+    let _ = writeln!(
+        out,
+        "  time      about {minutes} {} of sewing at {} stitches a minute",
+        if minutes == 1 { "minute" } else { "minutes" },
+        needs::speed(machine)
+    );
 }
 
 /// When `plan` has trims that `machine` doesn't make, what that means for the person sewing it.

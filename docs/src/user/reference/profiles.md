@@ -20,7 +20,7 @@ Brother PE800 with its 5 × 7 in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Machine: the owner of the reference machine (2026-10-10). Field: the 5 × 7 in hoop Brother makes for the PE800, 130 × 180 mm. Trims: from machine checkpoint MC-1's sew-out, which the owner reported (2026-10-31). The machine cut the thread between colours. It cut no jump between places in one colour, whether flagged as a trim or not. Stitch limits: common Brother home-machine values, to be confirmed by machine checkpoints MC-1 and MC-2 (test sheets TS-01 to TS-04 and TS-10).
+**Evidence.** Machine: the owner of the reference machine (2026-10-10). Field: the 5 × 7 in hoop Brother makes for the PE800, 130 × 180 mm. Trims: from machine checkpoint MC-1's sew-out, which the owner reported (2026-10-31). The machine cut the thread between colours. It cut no jump between places in one colour, whether flagged as a trim or not. Stitch limits: common Brother home-machine values, to be confirmed by machine checkpoints MC-1 and MC-2 (test sheets TS-01 to TS-04 and TS-10). Speed: Brother's page gives none, and says 650 stitches a minute of the PE770 before it and of the PE900 after it (2026-12-30).
 
 ## `brother-pe800-4x4`
 
@@ -62,7 +62,7 @@ Brother SE600 with its 4 × 4 in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://www.brother-usa.com/products/se600 (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://www.brother-usa.com/products/se600 (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://www.brother-usa.com/products/rse600 (2026-12-30). Stitch limits: the reference machine's.
 
 ## `brother-se630-4x4`
 
@@ -76,7 +76,7 @@ Brother SE630 with its 4 × 4 in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://www.brother-usa.com/products/se630 (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://www.brother-usa.com/products/se630 (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: the maker's page doesn't say how fast it embroiders. Stitch limits: the reference machine's.
 
 ## `brother-se700-4x4`
 
@@ -90,7 +90,7 @@ Brother SE700 with its 4 × 4 in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://www.brother-usa.com/products/SE700 (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://www.brother-usa.com/products/SE700 (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://www.manualslib.com/manual/2936753/Brother-Se700.html (2026-12-30). Stitch limits: the reference machine's.
 
 ## `brother-se725-4x4`
 
@@ -104,7 +104,7 @@ Brother SE725 with its 4 × 4 in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://www.brother-usa.com/support/se725 (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://www.brother-usa.com/support/se725 (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: the maker's page doesn't say how fast it embroiders. Stitch limits: the reference machine's.
 
 ## `brother-pe545-4x4`
 
@@ -118,7 +118,7 @@ Brother PE545 with its 4 × 4 in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://download.brother.com/welcome/doch102611/888p30_om01en.pdf (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://download.brother.com/welcome/doch102611/888p30_om01en.pdf (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://www.brother-usa.com/p/sewing-embroidery/PE545 (2026-12-30). Stitch limits: the reference machine's.
 
 ## `brother-pe545-small`
 
@@ -132,7 +132,7 @@ Brother PE545 with its small hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://download.brother.com/welcome/doch102611/888p30_om01en.pdf (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://download.brother.com/welcome/doch102611/888p30_om01en.pdf (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://www.brother-usa.com/p/sewing-embroidery/PE545 (2026-12-30). Stitch limits: the reference machine's.
 
 ## `brother-se1900-5x7`
 
@@ -146,7 +146,7 @@ Brother SE1900 with its 5 × 7 in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://www.brother-usa.com/products/SE1900 (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://www.brother-usa.com/products/SE1900 (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: the maker's page doesn't say how fast it embroiders. Stitch limits: the reference machine's.
 
 ## `brother-se2000-5x7`
 
@@ -160,7 +160,7 @@ Brother SE2000 with its 5 × 7 in hoop
 | Trims | cuts jumps longer than 5 mm by itself |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://www.brother-usa.com/products/SE2000 (2026-12-29). The maker says that it cuts the jump threads within a colour. The person sets from which length, and the shortest, 5 mm, is taken. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://www.brother-usa.com/products/SE2000 (2026-12-29). The maker says that it cuts the jump threads within a colour. The person sets from which length, and the shortest, 5 mm, is taken. Speed: https://download.brother.com/welcome/doch102507/888_k10_l11_l12_om01en.pdf (2026-12-30). Stitch limits: the reference machine's.
 
 ## `brother-pe900-5x7`
 
@@ -174,7 +174,7 @@ Brother PE900 with its 5 × 7 in hoop
 | Trims | cuts jumps longer than 5 mm by itself |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://www.brother-usa.com/products/pe900 (2026-12-29). The maker says that it cuts the jump threads within a colour. The person sets from which length, and the shortest, 5 mm, is taken. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://www.brother-usa.com/products/pe900 (2026-12-29). The maker says that it cuts the jump threads within a colour. The person sets from which length, and the shortest, 5 mm, is taken. Speed: https://www.brother-usa.com/p/sewing-embroidery/PE900 (2026-12-30). Stitch limits: the reference machine's.
 
 ## `brother-nq1700e-6x10`
 
@@ -188,7 +188,7 @@ Brother NQ1700E with its 6 × 10 in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://www.brother-usa.com/p/embroidery/NQ1700E (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://www.brother-usa.com/p/embroidery/NQ1700E (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: the maker's page doesn't say how fast it embroiders. Stitch limits: the reference machine's.
 
 ## `brother-nq1700e-5x7`
 
@@ -202,7 +202,7 @@ Brother NQ1700E with its 5 × 7 in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://www.brother-usa.com/p/embroidery/NQ1700E (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://www.brother-usa.com/p/embroidery/NQ1700E (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: the maker's page doesn't say how fast it embroiders. Stitch limits: the reference machine's.
 
 ## `brother-nq3600d-6x10`
 
@@ -216,7 +216,7 @@ Brother NQ3600D with its 6 × 10 in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://www.brother-usa.com/products/NQ3600D (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://www.brother-usa.com/products/NQ3600D (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: the maker's page doesn't say how fast it embroiders. Stitch limits: the reference machine's.
 
 ## `brother-nq3600d-5x7`
 
@@ -230,7 +230,7 @@ Brother NQ3600D with its 5 × 7 in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://www.brother-usa.com/products/NQ3600D (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://www.brother-usa.com/products/NQ3600D (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: the maker's page doesn't say how fast it embroiders. Stitch limits: the reference machine's.
 
 ## `brother-stellaire-xe1-9x14`
 
@@ -244,7 +244,7 @@ Brother Stellaire XE1 with its 9½ × 14 in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://www.brother.com.au/en/sewing-machines/all-sewing-machines/stellaire-innov-is-xe1 (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://www.brother.com.au/en/sewing-machines/all-sewing-machines/stellaire-innov-is-xe1 (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://www.brother-usa.com/p/sewing-embroidery/XE1 (2026-12-30). Stitch limits: the reference machine's.
 
 ## `brother-stellaire-xe2-9x14`
 
@@ -258,7 +258,7 @@ Brother Stellaire XE2 with its 9½ × 14 in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://www.brother.com.au/en/sewing-machines/all-sewing-machines/stellaire2-innov-is-xe2 (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://www.brother.com.au/en/sewing-machines/all-sewing-machines/stellaire2-innov-is-xe2 (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: the maker's page doesn't say how fast it embroiders. Stitch limits: the reference machine's.
 
 ## `brother-luminaire-xp1-10x16`
 
@@ -272,7 +272,7 @@ Brother Luminaire XP1 with its 10⅝ × 16 in hoop
 | Trims | cuts jumps longer than 5 mm by itself |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://www.brother.com.au/en/sewing-machines/all-sewing-machines/luminaire%20innov-is%20xp1 (2026-12-29). The maker says that it cuts the jump threads within a colour. The person sets from which length, and the shortest, 5 mm, is taken. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://www.brother.com.au/en/sewing-machines/all-sewing-machines/luminaire%20innov-is%20xp1 (2026-12-29). The maker says that it cuts the jump threads within a colour. The person sets from which length, and the shortest, 5 mm, is taken. Speed: https://www.brother.eu/-/media/product-downloads/bsme/uk/xp1_en.pdf (2026-12-30). Stitch limits: the reference machine's.
 
 ## `brother-luminaire-xp1-9x9`
 
@@ -286,7 +286,7 @@ Brother Luminaire XP1 with its 9½ × 9½ in hoop
 | Trims | cuts jumps longer than 5 mm by itself |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://www.brother.com.au/en/sewing-machines/all-sewing-machines/luminaire%20innov-is%20xp1 (2026-12-29). The maker says that it cuts the jump threads within a colour. The person sets from which length, and the shortest, 5 mm, is taken. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://www.brother.com.au/en/sewing-machines/all-sewing-machines/luminaire%20innov-is%20xp1 (2026-12-29). The maker says that it cuts the jump threads within a colour. The person sets from which length, and the shortest, 5 mm, is taken. Speed: https://www.brother.eu/-/media/product-downloads/bsme/uk/xp1_en.pdf (2026-12-30). Stitch limits: the reference machine's.
 
 ## `brother-luminaire-xp1-5x7`
 
@@ -300,7 +300,7 @@ Brother Luminaire XP1 with its 5 × 7 in hoop
 | Trims | cuts jumps longer than 5 mm by itself |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://www.brother.com.au/en/sewing-machines/all-sewing-machines/luminaire%20innov-is%20xp1 (2026-12-29). The maker says that it cuts the jump threads within a colour. The person sets from which length, and the shortest, 5 mm, is taken. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://www.brother.com.au/en/sewing-machines/all-sewing-machines/luminaire%20innov-is%20xp1 (2026-12-29). The maker says that it cuts the jump threads within a colour. The person sets from which length, and the shortest, 5 mm, is taken. Speed: https://www.brother.eu/-/media/product-downloads/bsme/uk/xp1_en.pdf (2026-12-30). Stitch limits: the reference machine's.
 
 ## `brother-luminaire-xp1-4x4`
 
@@ -314,7 +314,7 @@ Brother Luminaire XP1 with its 4 × 4 in hoop
 | Trims | cuts jumps longer than 5 mm by itself |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://www.brother.com.au/en/sewing-machines/all-sewing-machines/luminaire%20innov-is%20xp1 (2026-12-29). The maker says that it cuts the jump threads within a colour. The person sets from which length, and the shortest, 5 mm, is taken. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://www.brother.com.au/en/sewing-machines/all-sewing-machines/luminaire%20innov-is%20xp1 (2026-12-29). The maker says that it cuts the jump threads within a colour. The person sets from which length, and the shortest, 5 mm, is taken. Speed: https://www.brother.eu/-/media/product-downloads/bsme/uk/xp1_en.pdf (2026-12-30). Stitch limits: the reference machine's.
 
 ## `brother-luminaire-xp3-10x16`
 
@@ -328,7 +328,7 @@ Brother Luminaire XP3 with its 10⅝ × 16 in hoop
 | Trims | cuts jumps longer than 5 mm by itself |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://www.brother.com.au/en/sewing-machines/all-sewing-machines/luminaire-3-innov-is-xp3 (2026-12-29). The maker says that it cuts the jump threads within a colour. The person sets from which length, and the shortest, 5 mm, is taken. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://www.brother.com.au/en/sewing-machines/all-sewing-machines/luminaire-3-innov-is-xp3 (2026-12-29). The maker says that it cuts the jump threads within a colour. The person sets from which length, and the shortest, 5 mm, is taken. Speed: https://download.brother.com/welcome/doch102490/xp3_omsew01usca_en.pdf (2026-12-30). Stitch limits: the reference machine's.
 
 ## `brother-luminaire-xp3-10x10`
 
@@ -342,7 +342,7 @@ Brother Luminaire XP3 with its 10⅝ × 10⅝ in hoop
 | Trims | cuts jumps longer than 5 mm by itself |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://www.brother.com.au/en/sewing-machines/all-sewing-machines/luminaire-3-innov-is-xp3 (2026-12-29). The maker says that it cuts the jump threads within a colour. The person sets from which length, and the shortest, 5 mm, is taken. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://www.brother.com.au/en/sewing-machines/all-sewing-machines/luminaire-3-innov-is-xp3 (2026-12-29). The maker says that it cuts the jump threads within a colour. The person sets from which length, and the shortest, 5 mm, is taken. Speed: https://download.brother.com/welcome/doch102490/xp3_omsew01usca_en.pdf (2026-12-30). Stitch limits: the reference machine's.
 
 ## `brother-pr1055x-8x14`
 
@@ -356,7 +356,7 @@ Brother PR1055X with its 8 × 14 in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://www.brother.com.au/en/products/all-sewing-machines/sewing-machines/pr1055x (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://www.brother.com.au/en/products/all-sewing-machines/sewing-machines/pr1055x (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://www.brother-usa.com/products/pr1055x (2026-12-30). Stitch limits: the reference machine's.
 
 ## `brother-pr1055x-4x4`
 
@@ -370,7 +370,7 @@ Brother PR1055X with its 4 × 4 in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://www.brother.com.au/en/products/all-sewing-machines/sewing-machines/pr1055x (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://www.brother.com.au/en/products/all-sewing-machines/sewing-machines/pr1055x (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://www.brother-usa.com/products/pr1055x (2026-12-30). Stitch limits: the reference machine's.
 
 ## `brother-pr1055x-2x2`
 
@@ -384,7 +384,7 @@ Brother PR1055X with its 1½ × 2¼ in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://www.brother.com.au/en/products/all-sewing-machines/sewing-machines/pr1055x (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://www.brother.com.au/en/products/all-sewing-machines/sewing-machines/pr1055x (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://www.brother-usa.com/products/pr1055x (2026-12-30). Stitch limits: the reference machine's.
 
 ## `baby-lock-aurora-4x4`
 
@@ -398,7 +398,7 @@ Baby Lock Aurora with its 4 × 4 in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://babylock.com/embroidery-comparison-charts (2026-12-30). Stitch limits: the reference machine's.
 
 ## `baby-lock-bloom-5x7`
 
@@ -412,7 +412,7 @@ Baby Lock Bloom with its 5 × 7 in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://babylock.com/embroidery-comparison-charts (2026-12-30). Stitch limits: the reference machine's.
 
 ## `baby-lock-vesta-6x10`
 
@@ -426,7 +426,7 @@ Baby Lock Vesta with its 6 × 10 in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://babylock.com/embroidery-comparison-charts (2026-12-30). Stitch limits: the reference machine's.
 
 ## `baby-lock-vesta-5x7`
 
@@ -440,7 +440,7 @@ Baby Lock Vesta with its 5 × 7 in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://babylock.com/embroidery-comparison-charts (2026-12-30). Stitch limits: the reference machine's.
 
 ## `baby-lock-flare-6x10`
 
@@ -454,7 +454,7 @@ Baby Lock Flare with its 6 × 10 in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://babylock.com/embroidery-comparison-charts (2026-12-30). Stitch limits: the reference machine's.
 
 ## `baby-lock-flare-5x7`
 
@@ -468,7 +468,7 @@ Baby Lock Flare with its 5 × 7 in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://babylock.com/embroidery-comparison-charts (2026-12-30). Stitch limits: the reference machine's.
 
 ## `baby-lock-pathfinder-8x12`
 
@@ -482,7 +482,7 @@ Baby Lock Pathfinder with its 8 × 12 in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://babylock.com/embroidery-comparison-charts (2026-12-30). Stitch limits: the reference machine's.
 
 ## `baby-lock-pathfinder-5x7`
 
@@ -496,7 +496,7 @@ Baby Lock Pathfinder with its 5 × 7 in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://babylock.com/embroidery-comparison-charts (2026-12-30). Stitch limits: the reference machine's.
 
 ## `baby-lock-capella-8x12`
 
@@ -510,7 +510,7 @@ Baby Lock Capella with its 8 × 12 in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://babylock.com/embroidery-comparison-charts (2026-12-30). Stitch limits: the reference machine's.
 
 ## `baby-lock-capella-4x4`
 
@@ -524,7 +524,7 @@ Baby Lock Capella with its 4 × 4 in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://babylock.com/embroidery-comparison-charts (2026-12-30). Stitch limits: the reference machine's.
 
 ## `baby-lock-array-8x12`
 
@@ -538,7 +538,7 @@ Baby Lock Array with its 8 × 12 in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://babylock.com/embroidery-comparison-charts (2026-12-30). Stitch limits: the reference machine's.
 
 ## `baby-lock-array-5x7`
 
@@ -552,7 +552,7 @@ Baby Lock Array with its 5 × 7 in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://babylock.com/embroidery-comparison-charts (2026-12-30). Stitch limits: the reference machine's.
 
 ## `baby-lock-array-4x4`
 
@@ -566,7 +566,7 @@ Baby Lock Array with its 4 × 4 in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://babylock.com/embroidery-comparison-charts (2026-12-30). Stitch limits: the reference machine's.
 
 ## `baby-lock-luna-8x14`
 
@@ -580,7 +580,7 @@ Baby Lock Luna with its 8 × 14 in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://babylock.com/embroidery-comparison-charts (2026-12-30). Stitch limits: the reference machine's.
 
 ## `baby-lock-luna-5x7`
 
@@ -594,7 +594,7 @@ Baby Lock Luna with its 5 × 7 in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://babylock.com/embroidery-comparison-charts (2026-12-30). Stitch limits: the reference machine's.
 
 ## `baby-lock-venture-8x14`
 
@@ -608,7 +608,7 @@ Baby Lock Venture with its 8 × 14 in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://babylock.com/embroidery-comparison-charts (2026-12-30). Stitch limits: the reference machine's.
 
 ## `baby-lock-venture-5x7`
 
@@ -622,7 +622,7 @@ Baby Lock Venture with its 5 × 7 in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://babylock.com/embroidery-comparison-charts (2026-12-30). Stitch limits: the reference machine's.
 
 ## `baby-lock-venture-4x4`
 
@@ -636,7 +636,7 @@ Baby Lock Venture with its 4 × 4 in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://babylock.com/embroidery-comparison-charts (2026-12-30). Stitch limits: the reference machine's.
 
 ## `baby-lock-altair-2-9x14`
 
@@ -650,7 +650,7 @@ Baby Lock Altair 2 with its 9½ × 14 in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://babylock.com/embroidery-comparison-charts (2026-12-30). Stitch limits: the reference machine's.
 
 ## `baby-lock-altair-2-9x9`
 
@@ -664,7 +664,7 @@ Baby Lock Altair 2 with its 9½ × 9½ in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://babylock.com/embroidery-comparison-charts (2026-12-30). Stitch limits: the reference machine's.
 
 ## `baby-lock-altair-2-5x7`
 
@@ -678,7 +678,7 @@ Baby Lock Altair 2 with its 5 × 7 in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://babylock.com/embroidery-comparison-charts (2026-12-30). Stitch limits: the reference machine's.
 
 ## `baby-lock-altair-2-4x4`
 
@@ -692,7 +692,7 @@ Baby Lock Altair 2 with its 4 × 4 in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://babylock.com/embroidery-comparison-charts (2026-12-30). Stitch limits: the reference machine's.
 
 ## `baby-lock-meridian-2-9x14`
 
@@ -706,7 +706,7 @@ Baby Lock Meridian 2 with its 9½ × 14 in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://babylock.com/embroidery-comparison-charts (2026-12-30). Stitch limits: the reference machine's.
 
 ## `baby-lock-meridian-2-5x7`
 
@@ -720,7 +720,7 @@ Baby Lock Meridian 2 with its 5 × 7 in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://babylock.com/embroidery-comparison-charts (2026-12-30). Stitch limits: the reference machine's.
 
 ## `baby-lock-radiance-11x18`
 
@@ -734,7 +734,7 @@ Baby Lock Radiance with its 11⅝ × 18¼ in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://babylock.com/embroidery-comparison-charts (2026-12-30). Stitch limits: the reference machine's.
 
 ## `baby-lock-radiance-10x10`
 
@@ -748,7 +748,7 @@ Baby Lock Radiance with its 10⅝ × 10⅝ in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://babylock.com/embroidery-comparison-charts (2026-12-30). Stitch limits: the reference machine's.
 
 ## `baby-lock-radiance-5x7`
 
@@ -762,7 +762,7 @@ Baby Lock Radiance with its 5 × 7 in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://babylock.com/embroidery-comparison-charts (2026-12-30). Stitch limits: the reference machine's.
 
 ## `baby-lock-radiance-4x4`
 
@@ -776,7 +776,7 @@ Baby Lock Radiance with its 4 × 4 in hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://babylock.com/embroidery-comparison-charts (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://babylock.com/embroidery-comparison-charts (2026-12-30). Stitch limits: the reference machine's.
 
 ## `janome-memory-craft-500e-sq20b`
 
@@ -790,7 +790,7 @@ Janome Memory Craft 500E with its SQ20b hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Janome |
 
-**Evidence.** Not sewn yet. Hoop: https://janome.com/machines/embroidery/memory-craft-500e (2026-12-29). Reads JEF: https://janome.com/machines/embroidery/memory-craft-500e (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://janome.com/machines/embroidery/memory-craft-500e (2026-12-29). Reads JEF: https://janome.com/machines/embroidery/memory-craft-500e (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://www.janome.com/wp-content/uploads/2015/08/memory-craft-500e-le-sell-sheet.pdf (2026-12-30). Stitch limits: the reference machine's.
 
 ## `janome-memory-craft-500e-re20b`
 
@@ -804,7 +804,7 @@ Janome Memory Craft 500E with its RE20b hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Janome |
 
-**Evidence.** Not sewn yet. Hoop: https://janome.com/machines/embroidery/memory-craft-500e (2026-12-29). Reads JEF: https://janome.com/machines/embroidery/memory-craft-500e (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://janome.com/machines/embroidery/memory-craft-500e (2026-12-29). Reads JEF: https://janome.com/machines/embroidery/memory-craft-500e (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://www.janome.com/wp-content/uploads/2015/08/memory-craft-500e-le-sell-sheet.pdf (2026-12-30). Stitch limits: the reference machine's.
 
 ## `janome-memory-craft-500e-sq14b`
 
@@ -818,7 +818,7 @@ Janome Memory Craft 500E with its SQ14b hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Janome |
 
-**Evidence.** Not sewn yet. Hoop: https://janome.com/machines/embroidery/memory-craft-500e (2026-12-29). Reads JEF: https://janome.com/machines/embroidery/memory-craft-500e (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://janome.com/machines/embroidery/memory-craft-500e (2026-12-29). Reads JEF: https://janome.com/machines/embroidery/memory-craft-500e (2026-12-29). The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://www.janome.com/wp-content/uploads/2015/08/memory-craft-500e-le-sell-sheet.pdf (2026-12-30). Stitch limits: the reference machine's.
 
 ## `janome-memory-craft-550e-re36b`
 
@@ -832,7 +832,7 @@ Janome Memory Craft 550E with its RE36b hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://janome.com.au/product/memory-craft-550e-limited-edition/ (2026-12-29). Reads DST: https://www.janome.com/products/machines/?c=1 (2026-12-29). Its own type is JEF. The maker says that the person can set it to cut the jump threads. From which length isn't said, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://janome.com.au/product/memory-craft-550e-limited-edition/ (2026-12-29). Reads DST: https://www.janome.com/products/machines/?c=1 (2026-12-29). Its own type is JEF. The maker says that the person can set it to cut the jump threads. From which length isn't said, so it is taken not to. Speed: https://www.sewingmachinesplus.com/media/products/Janome/j-550e/brochure.pdf (2026-12-30). Stitch limits: the reference machine's.
 
 ## `janome-memory-craft-550e-sq20b`
 
@@ -846,7 +846,7 @@ Janome Memory Craft 550E with its SQ20b hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://janome.com.au/product/memory-craft-550e-limited-edition/ (2026-12-29). Reads DST: https://www.janome.com/products/machines/?c=1 (2026-12-29). Its own type is JEF. The maker says that the person can set it to cut the jump threads. From which length isn't said, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://janome.com.au/product/memory-craft-550e-limited-edition/ (2026-12-29). Reads DST: https://www.janome.com/products/machines/?c=1 (2026-12-29). Its own type is JEF. The maker says that the person can set it to cut the jump threads. From which length isn't said, so it is taken not to. Speed: https://www.sewingmachinesplus.com/media/products/Janome/j-550e/brochure.pdf (2026-12-30). Stitch limits: the reference machine's.
 
 ## `janome-memory-craft-550e-re20b`
 
@@ -860,7 +860,7 @@ Janome Memory Craft 550E with its RE20b hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://janome.com.au/product/memory-craft-550e-limited-edition/ (2026-12-29). Reads DST: https://www.janome.com/products/machines/?c=1 (2026-12-29). Its own type is JEF. The maker says that the person can set it to cut the jump threads. From which length isn't said, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://janome.com.au/product/memory-craft-550e-limited-edition/ (2026-12-29). Reads DST: https://www.janome.com/products/machines/?c=1 (2026-12-29). Its own type is JEF. The maker says that the person can set it to cut the jump threads. From which length isn't said, so it is taken not to. Speed: https://www.sewingmachinesplus.com/media/products/Janome/j-550e/brochure.pdf (2026-12-30). Stitch limits: the reference machine's.
 
 ## `janome-memory-craft-550e-sq14b`
 
@@ -874,7 +874,7 @@ Janome Memory Craft 550E with its SQ14b hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://janome.com.au/product/memory-craft-550e-limited-edition/ (2026-12-29). Reads DST: https://www.janome.com/products/machines/?c=1 (2026-12-29). Its own type is JEF. The maker says that the person can set it to cut the jump threads. From which length isn't said, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://janome.com.au/product/memory-craft-550e-limited-edition/ (2026-12-29). Reads DST: https://www.janome.com/products/machines/?c=1 (2026-12-29). Its own type is JEF. The maker says that the person can set it to cut the jump threads. From which length isn't said, so it is taken not to. Speed: https://www.sewingmachinesplus.com/media/products/Janome/j-550e/brochure.pdf (2026-12-30). Stitch limits: the reference machine's.
 
 ## `bernina-b-500-midi-158`
 
@@ -888,7 +888,7 @@ BERNINA B 500 with its Midi hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://www.bernina.com/en-US/Machines-US/Series-Overview/NEW-BERNINA-5-Series/BERNINA-500 (2026-12-30). Stitch limits: the reference machine's.
 
 ## `bernina-b-500-medium`
 
@@ -902,7 +902,7 @@ BERNINA B 500 with its Medium hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://www.bernina.com/en-US/Machines-US/Series-Overview/NEW-BERNINA-5-Series/BERNINA-500 (2026-12-30). Stitch limits: the reference machine's.
 
 ## `bernina-b-535-midi-158`
 
@@ -916,7 +916,7 @@ BERNINA B 535 with its Midi hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: the maker's page doesn't say how fast it embroiders. Stitch limits: the reference machine's.
 
 ## `bernina-b-535-medium`
 
@@ -930,7 +930,7 @@ BERNINA B 535 with its Medium hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: the maker's page doesn't say how fast it embroiders. Stitch limits: the reference machine's.
 
 ## `bernina-b-570-qe-midi-158`
 
@@ -944,7 +944,7 @@ BERNINA B 570 QE with its Midi hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://www.bernina.com/en-US/Machines-US/Series-Overview/NEW-BERNINA-5-Series/BERNINA-570-QE (2026-12-30). Stitch limits: the reference machine's.
 
 ## `bernina-b-570-qe-medium`
 
@@ -958,7 +958,7 @@ BERNINA B 570 QE with its Medium hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://www.bernina.com/en-US/Machines-US/Series-Overview/NEW-BERNINA-5-Series/BERNINA-570-QE (2026-12-30). Stitch limits: the reference machine's.
 
 ## `bernina-b-590-midi-158`
 
@@ -972,7 +972,7 @@ BERNINA B 590 with its Midi hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: the maker's page doesn't say how fast it embroiders. Stitch limits: the reference machine's.
 
 ## `bernina-b-590-medium`
 
@@ -986,7 +986,7 @@ BERNINA B 590 with its Medium hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: the maker's page doesn't say how fast it embroiders. Stitch limits: the reference machine's.
 
 ## `bernina-b-700-maxi`
 
@@ -1000,7 +1000,7 @@ BERNINA B 700 with its Maxi hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://www.bernina.com/bernina/media/products/Sewing,%20Quilting%20and%20Embroidery/BERNINA%207%20Series/BERNINA%20790%20PRO/Brochures/B790-PRO_brochure_A4_EN-US_low-res.pdf (2026-12-30). Stitch limits: the reference machine's.
 
 ## `bernina-b-700-midi`
 
@@ -1014,7 +1014,7 @@ BERNINA B 700 with its Midi hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://www.bernina.com/bernina/media/products/Sewing,%20Quilting%20and%20Embroidery/BERNINA%207%20Series/BERNINA%20790%20PRO/Brochures/B790-PRO_brochure_A4_EN-US_low-res.pdf (2026-12-30). Stitch limits: the reference machine's.
 
 ## `bernina-b-700-medium`
 
@@ -1028,7 +1028,7 @@ BERNINA B 700 with its Medium hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://www.bernina.com/bernina/media/products/Sewing,%20Quilting%20and%20Embroidery/BERNINA%207%20Series/BERNINA%20790%20PRO/Brochures/B790-PRO_brochure_A4_EN-US_low-res.pdf (2026-12-30). Stitch limits: the reference machine's.
 
 ## `bernina-b-735-maxi`
 
@@ -1042,7 +1042,7 @@ BERNINA B 735 with its Maxi hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://www.bernina.com/bernina/media/products/Sewing,%20Quilting%20and%20Embroidery/Produktkatalog/BERNINA_Gesamtkatalog_EN.pdf (2026-12-30). Stitch limits: the reference machine's.
 
 ## `bernina-b-735-midi`
 
@@ -1056,7 +1056,7 @@ BERNINA B 735 with its Midi hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://www.bernina.com/bernina/media/products/Sewing,%20Quilting%20and%20Embroidery/Produktkatalog/BERNINA_Gesamtkatalog_EN.pdf (2026-12-30). Stitch limits: the reference machine's.
 
 ## `bernina-b-735-medium`
 
@@ -1070,7 +1070,7 @@ BERNINA B 735 with its Medium hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://www.bernina.com/bernina/media/products/Sewing,%20Quilting%20and%20Embroidery/Produktkatalog/BERNINA_Gesamtkatalog_EN.pdf (2026-12-30). Stitch limits: the reference machine's.
 
 ## `bernina-b-770-qe-maxi`
 
@@ -1084,7 +1084,7 @@ BERNINA B 770 QE with its Maxi hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://www.bernina.com/en-US/Machines-US/Series-Overview/BERNINA-7-Series/BERNINA-770-QE (2026-12-30). Stitch limits: the reference machine's.
 
 ## `bernina-b-770-qe-midi`
 
@@ -1098,7 +1098,7 @@ BERNINA B 770 QE with its Midi hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://www.bernina.com/en-US/Machines-US/Series-Overview/BERNINA-7-Series/BERNINA-770-QE (2026-12-30). Stitch limits: the reference machine's.
 
 ## `bernina-b-770-qe-medium`
 
@@ -1112,7 +1112,7 @@ BERNINA B 770 QE with its Medium hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://www.bernina.com/en-US/Machines-US/Series-Overview/BERNINA-7-Series/BERNINA-770-QE (2026-12-30). Stitch limits: the reference machine's.
 
 ## `bernina-b-790-maxi`
 
@@ -1126,7 +1126,7 @@ BERNINA B 790 with its Maxi hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://www.bernina.com/bernina/media/products/Sewing,%20Quilting%20and%20Embroidery/BERNINA%207%20Series/BERNINA%20790%20PRO/Brochures/B790-PRO_brochure_A4_EN-US_low-res.pdf (2026-12-30). Stitch limits: the reference machine's.
 
 ## `bernina-b-790-midi`
 
@@ -1140,7 +1140,7 @@ BERNINA B 790 with its Midi hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://www.bernina.com/bernina/media/products/Sewing,%20Quilting%20and%20Embroidery/BERNINA%207%20Series/BERNINA%20790%20PRO/Brochures/B790-PRO_brochure_A4_EN-US_low-res.pdf (2026-12-30). Stitch limits: the reference machine's.
 
 ## `bernina-b-790-medium`
 
@@ -1154,7 +1154,7 @@ BERNINA B 790 with its Medium hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://www.bernina.com/bernina/media/products/Sewing,%20Quilting%20and%20Embroidery/BERNINA%207%20Series/BERNINA%20790%20PRO/Brochures/B790-PRO_brochure_A4_EN-US_low-res.pdf (2026-12-30). Stitch limits: the reference machine's.
 
 ## `bernina-b-880-jumbo`
 
@@ -1168,7 +1168,7 @@ BERNINA B 880 with its Jumbo hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://www.bernina.com/en-US/Machines-US/Series-Overview/BERNINA-8-Series/BERNINA-880 (2026-12-30). Stitch limits: the reference machine's.
 
 ## `bernina-b-880-maxi`
 
@@ -1182,7 +1182,7 @@ BERNINA B 880 with its Maxi hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://www.bernina.com/en-US/Machines-US/Series-Overview/BERNINA-8-Series/BERNINA-880 (2026-12-30). Stitch limits: the reference machine's.
 
 ## `bernina-b-880-midi`
 
@@ -1196,7 +1196,7 @@ BERNINA B 880 with its Midi hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://www.bernina.com/en-US/Machines-US/Series-Overview/BERNINA-8-Series/BERNINA-880 (2026-12-30). Stitch limits: the reference machine's.
 
 ## `bernina-b-880-medium`
 
@@ -1210,7 +1210,7 @@ BERNINA B 880 with its Medium hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://bernina.com/Medium-hoop and the maker's pages of its other hoops (2026-12-29). Reads PES: https://www.bernina.com/en-AU/Machines-AU/Embroidery-Machines (2026-12-29). Its own type is EXP. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: https://www.bernina.com/en-US/Machines-US/Series-Overview/BERNINA-8-Series/BERNINA-880 (2026-12-30). Stitch limits: the reference machine's.
 
 ## `pfaff-creative-icon-supreme`
 
@@ -1224,7 +1224,7 @@ PFAFF creative icon with its Supreme hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://www.manualslib.com/manual/1319655/Pfaff-Creative-Icon.html (2026-12-29). Reads PES: its user's guide, page 199 (2026-12-29). Its own type is VP3. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://www.manualslib.com/manual/1319655/Pfaff-Creative-Icon.html (2026-12-29). Reads PES: its user's guide, page 199 (2026-12-29). Its own type is VP3. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: the maker's page doesn't say how fast it embroiders. Stitch limits: the reference machine's.
 
 ## `pfaff-creative-icon-elite`
 
@@ -1238,7 +1238,7 @@ PFAFF creative icon with its Elite hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://www.manualslib.com/manual/1319655/Pfaff-Creative-Icon.html (2026-12-29). Reads PES: its user's guide, page 199 (2026-12-29). Its own type is VP3. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://www.manualslib.com/manual/1319655/Pfaff-Creative-Icon.html (2026-12-29). Reads PES: its user's guide, page 199 (2026-12-29). Its own type is VP3. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: the maker's page doesn't say how fast it embroiders. Stitch limits: the reference machine's.
 
 ## `pfaff-creative-icon-square`
 
@@ -1252,7 +1252,7 @@ PFAFF creative icon with its Square hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://www.manualslib.com/manual/1319655/Pfaff-Creative-Icon.html (2026-12-29). Reads PES: its user's guide, page 199 (2026-12-29). Its own type is VP3. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://www.manualslib.com/manual/1319655/Pfaff-Creative-Icon.html (2026-12-29). Reads PES: its user's guide, page 199 (2026-12-29). Its own type is VP3. The maker's page doesn't say that it cuts the jump threads within a colour, so it is taken not to. Speed: the maker's page doesn't say how fast it embroiders. Stitch limits: the reference machine's.
 
 ## `husqvarna-viking-designer-epic-3-regal`
 
@@ -1266,7 +1266,7 @@ Husqvarna Viking Designer Epic 3 with its Regal hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://cdn.shopify.com/s/files/1/1106/5488/files/Designer_Epic_3_Features_Benefits_8.5x11_Canada.pdf (2026-12-29). Reads PES: its user's guide, File Formats (2026-12-29). Its own type is VP4. The maker says that the person can set it to cut the jump threads. From which length isn't said, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://cdn.shopify.com/s/files/1/1106/5488/files/Designer_Epic_3_Features_Benefits_8.5x11_Canada.pdf (2026-12-29). Reads PES: its user's guide, File Formats (2026-12-29). Its own type is VP4. The maker says that the person can set it to cut the jump threads. From which length isn't said, so it is taken not to. Speed: https://www.singer.com/products/husqvarnaviking-designer-epic-3-sewing-embroidery-machine (2026-12-30). Stitch limits: the reference machine's.
 
 ## `husqvarna-viking-designer-epic-3-royal`
 
@@ -1280,7 +1280,7 @@ Husqvarna Viking Designer Epic 3 with its Royal hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://cdn.shopify.com/s/files/1/1106/5488/files/Designer_Epic_3_Features_Benefits_8.5x11_Canada.pdf (2026-12-29). Reads PES: its user's guide, File Formats (2026-12-29). Its own type is VP4. The maker says that the person can set it to cut the jump threads. From which length isn't said, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://cdn.shopify.com/s/files/1/1106/5488/files/Designer_Epic_3_Features_Benefits_8.5x11_Canada.pdf (2026-12-29). Reads PES: its user's guide, File Formats (2026-12-29). Its own type is VP4. The maker says that the person can set it to cut the jump threads. From which length isn't said, so it is taken not to. Speed: https://www.singer.com/products/husqvarnaviking-designer-epic-3-sewing-embroidery-machine (2026-12-30). Stitch limits: the reference machine's.
 
 ## `husqvarna-viking-designer-epic-3-jewel`
 
@@ -1294,7 +1294,7 @@ Husqvarna Viking Designer Epic 3 with its Jewel hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://cdn.shopify.com/s/files/1/1106/5488/files/Designer_Epic_3_Features_Benefits_8.5x11_Canada.pdf (2026-12-29). Reads PES: its user's guide, File Formats (2026-12-29). Its own type is VP4. The maker says that the person can set it to cut the jump threads. From which length isn't said, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://cdn.shopify.com/s/files/1/1106/5488/files/Designer_Epic_3_Features_Benefits_8.5x11_Canada.pdf (2026-12-29). Reads PES: its user's guide, File Formats (2026-12-29). Its own type is VP4. The maker says that the person can set it to cut the jump threads. From which length isn't said, so it is taken not to. Speed: https://www.singer.com/products/husqvarnaviking-designer-epic-3-sewing-embroidery-machine (2026-12-30). Stitch limits: the reference machine's.
 
 ## `husqvarna-viking-designer-epic-3-square`
 
@@ -1308,4 +1308,4 @@ Husqvarna Viking Designer Epic 3 with its Square hoop
 | Trims | none: cut jump threads by hand |
 | Thread palette | Brother PEC |
 
-**Evidence.** Not sewn yet. Hoop: https://cdn.shopify.com/s/files/1/1106/5488/files/Designer_Epic_3_Features_Benefits_8.5x11_Canada.pdf (2026-12-29). Reads PES: its user's guide, File Formats (2026-12-29). Its own type is VP4. The maker says that the person can set it to cut the jump threads. From which length isn't said, so it is taken not to. Stitch limits: the reference machine's.
+**Evidence.** Not sewn yet. Hoop: https://cdn.shopify.com/s/files/1/1106/5488/files/Designer_Epic_3_Features_Benefits_8.5x11_Canada.pdf (2026-12-29). Reads PES: its user's guide, File Formats (2026-12-29). Its own type is VP4. The maker says that the person can set it to cut the jump threads. From which length isn't said, so it is taken not to. Speed: https://www.singer.com/products/husqvarnaviking-designer-epic-3-sewing-embroidery-machine (2026-12-30). Stitch limits: the reference machine's.

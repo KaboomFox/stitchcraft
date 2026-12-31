@@ -90,7 +90,7 @@ pub fn run(args: &InspectArgs) -> Outcome {
             "file": report::file(&args.file, &decoded.format, &bytes),
             "name": decoded.name,
             "profile": profile.map(|profile| profile.id),
-            "minutes": needs::minutes(plan.stats().stitches),
+            "minutes": needs::minutes(plan.stats().stitches, profile),
             "threads": report::threads(plan),
             "warnings": decoded.warnings,
             "diagnostics": diagnostics.iter().map(report::diagnostic).collect::<Vec<Value>>(),

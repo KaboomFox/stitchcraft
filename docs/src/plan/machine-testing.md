@@ -749,7 +749,7 @@ M16.11 adds [a basting line](../user/how-to/hold-the-cloth.md). At MC-3, sew `do
 M17.11 says [how long a design sews and how much thread it takes](../user/how-to/watch-a-design-sew.md#how-long-it-sews-and-how-much-thread-it-takes).
 At MC-3, for 2 designs of the checkpoint, one of fills and one of letters:
 
-- How many minutes does each thread sew, by a clock and without the changes? What speed was the machine set to?
+- How many minutes does each thread sew, by a clock and without the changes? What speed was the machine set to? The PE800 is taken to sew 650 stitches a minute.
 - Mark the thread at the spool before a block, and measure what is gone after it. How far is it from the length `stitch inspect` says?
 
 M17.9 adds [appliqué](../user/how-to/sew-an-applique.md). At MC-3, sew `docs/fixtures/applique-heart.svg` with a piece of cotton as the fabric:

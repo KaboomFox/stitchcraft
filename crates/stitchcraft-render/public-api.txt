@@ -19,10 +19,10 @@ pub struct stitchcraft_render::playback::Playback
 pub stitchcraft_render::playback::Playback::steps: alloc::vec::Vec<stitchcraft_render::playback::Step>
 pub stitchcraft_render::playback::Playback::threads: alloc::vec::Vec<stitchcraft_render::playback::Threading>
 impl stitchcraft_render::playback::Playback
-pub fn stitchcraft_render::playback::Playback::json(&self) -> alloc::string::String
-pub fn stitchcraft_render::playback::Playback::minutes(&self) -> usize
+pub fn stitchcraft_render::playback::Playback::json(&self, &stitchcraft_plan::profile::MachineProfile) -> alloc::string::String
+pub fn stitchcraft_render::playback::Playback::minutes(&self, &stitchcraft_plan::profile::MachineProfile) -> usize
 pub fn stitchcraft_render::playback::Playback::of(&stitchcraft_plan::plan::StitchPlan, stitchcraft_plan::profile::TrimSupport, &mut stitchcraft_core::budget::Meter) -> core::result::Result<stitchcraft_render::playback::Playback, stitchcraft_render::error::RenderError>
-pub fn stitchcraft_render::playback::Playback::page(&self, &str) -> alloc::string::String
+pub fn stitchcraft_render::playback::Playback::page(&self, &str, &stitchcraft_plan::profile::MachineProfile) -> alloc::string::String
 pub struct stitchcraft_render::playback::Step
 pub stitchcraft_render::playback::Step::arrival: stitchcraft_render::scene::Arrival
 pub stitchcraft_render::playback::Step::at: stitchcraft_render::scene::GridPoint
@@ -133,10 +133,10 @@ pub struct stitchcraft_render::Playback
 pub stitchcraft_render::Playback::steps: alloc::vec::Vec<stitchcraft_render::playback::Step>
 pub stitchcraft_render::Playback::threads: alloc::vec::Vec<stitchcraft_render::playback::Threading>
 impl stitchcraft_render::playback::Playback
-pub fn stitchcraft_render::playback::Playback::json(&self) -> alloc::string::String
-pub fn stitchcraft_render::playback::Playback::minutes(&self) -> usize
+pub fn stitchcraft_render::playback::Playback::json(&self, &stitchcraft_plan::profile::MachineProfile) -> alloc::string::String
+pub fn stitchcraft_render::playback::Playback::minutes(&self, &stitchcraft_plan::profile::MachineProfile) -> usize
 pub fn stitchcraft_render::playback::Playback::of(&stitchcraft_plan::plan::StitchPlan, stitchcraft_plan::profile::TrimSupport, &mut stitchcraft_core::budget::Meter) -> core::result::Result<stitchcraft_render::playback::Playback, stitchcraft_render::error::RenderError>
-pub fn stitchcraft_render::playback::Playback::page(&self, &str) -> alloc::string::String
+pub fn stitchcraft_render::playback::Playback::page(&self, &str, &stitchcraft_plan::profile::MachineProfile) -> alloc::string::String
 pub struct stitchcraft_render::Scene
 pub stitchcraft_render::Scene::frame: core::option::Option<(stitchcraft_render::scene::GridPoint, stitchcraft_render::scene::GridPoint)>
 pub stitchcraft_render::Scene::guides: alloc::vec::Vec<alloc::vec::Vec<stitchcraft_render::scene::GridPoint>>

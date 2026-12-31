@@ -33,6 +33,8 @@ fn describe(out: &mut String, p: &MachineProfile) {
     }
     let _ = writeln!(out, "  format        {}", p.format.name());
     let _ = writeln!(out, "  stitches      {} to {} mm", p.min_stitch.get(), p.max_stitch.get());
+    let _ =
+        writeln!(out, "  speed         {}", p.speed.map_or("not said by its maker".to_string(), |most| format!("up to {most} stitches a minute")));
     let _ = writeln!(out, "  trims         {}", trims(p.trims));
     let _ = writeln!(out, "  evidence      {}", p.evidence);
 }
@@ -53,6 +55,7 @@ fn machine(profile: &MachineProfile) -> Value {
         "comfort_mm": profile.comfort.map(size),
         "format": profile.format.name(),
         "stitch_mm": [profile.min_stitch.get(), profile.max_stitch.get()],
+        "stitches_a_minute": profile.speed,
         "trims": trims(profile.trims),
         "threads": profile.palette.palette().name,
         "evidence": profile.evidence,

@@ -18,7 +18,7 @@ use core::fmt::Write as _;
 
 use stitchcraft_core::Meter;
 use stitchcraft_plan::palette::words;
-use stitchcraft_plan::{ColorBlock, Rgb, StitchKind, StitchPlan, TrimSupport, needs};
+use stitchcraft_plan::{ColorBlock, MachineProfile, Rgb, StitchKind, StitchPlan, TrimSupport, needs};
 
 use crate::error::RenderError;
 use crate::scene::{Arrival, GridPoint, Scene};
@@ -96,23 +96,23 @@ impl Playback {
         Ok(Playback { steps, threads })
     }
 
-    /// The page that plays it, for a design called `name`.
-    pub fn page(&self, name: &str) -> String {
+    /// The page that plays it, for a design called `name` that `machine` sews.
+    pub fn page(&self, name: &str, machine: &MachineProfile) -> String {
         // The script goes in last, so that no text of a design's is taken for one of the page's places.
         let (before, after) = PAGE.split_once(DATA).unwrap_or((PAGE, ""));
         let title = |part: &str| part.replace(TITLE, &escaped(name));
-        [&title(before), self.json().as_str(), &title(after).replace(SCRIPT, PLAYER)].concat()
+        [&title(before), self.json(machine).as_str(), &title(after).replace(SCRIPT, PLAYER)].concat()
     }
 
-    /// About how many minutes it sews, without the time to change threads.
-    pub fn minutes(&self) -> usize {
-        needs::minutes(self.steps.len())
+    /// About how many minutes it sews on `machine`, without the time to change threads.
+    pub fn minutes(&self, machine: &MachineProfile) -> usize {
+        needs::minutes(self.steps.len(), Some(machine))
     }
 
-    /// It as JSON: `minutes`, `threads`, each `{"color", "name", "stop", "from", "metres"}`, and `steps`, 3 numbers for each: how far right and down of the step
+    /// It as JSON, sewn on `machine`: `minutes`, `threads`, each `{"color", "name", "stop", "from", "metres"}`, and `steps`, 3 numbers for each: how far right and down of the step
     /// before, in 0.1 mm, and 0 for a stitch, 1 for a thread carried loose and 2 for a cut.
-    pub fn json(&self) -> String {
-        let mut out = format!("{{\"minutes\":{},\"threads\":[", self.minutes());
+    pub fn json(&self, machine: &MachineProfile) -> String {
+        let mut out = format!("{{\"minutes\":{},\"threads\":[", self.minutes(machine));
         for (place, thread) in self.threads.iter().enumerate() {
             let comma = if place > 0 { "," } else { "" };
             let Threading { color, name, stop, from, metres } = thread;

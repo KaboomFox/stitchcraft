@@ -6,7 +6,7 @@ traced-badge.svg
   size      49.8 × 49.8 mm
   stitches  3460 stitches, 3 jumps, 2 trims, 2 colour changes, 0 stops
   trims     the machine makes none of them: cut the jump threads by hand
-  time      about 6 minutes of sewing
+  time      about 6 minutes of sewing at 650 stitches a minute
   threads   1. red (#ed171f), shown as Brother PEC 5 "Red", about 12 m
             2. blue (#0a55a3), shown as Brother PEC 2 "Blue", about 2.6 m
             3. light yellow (#e8a900), shown as Brother PEC 11 "Deep Gold", about 0.7 m

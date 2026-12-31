@@ -86,10 +86,10 @@ impl One {
         self.reports.iter().flat_map(told)
     }
 
-    /// What is reported of it, a file in `format`.
-    pub fn facts(&self, format: FormatId) -> Map<String, Value> {
+    /// What is reported of it, a file in `format` for `machine`.
+    pub fn facts(&self, format: FormatId, machine: &MachineProfile) -> Map<String, Value> {
         let said = |(code, message): (Code, &str)| json!({ "code": code.id(), "severity": code.severity().label(), "message": message });
-        let mut facts = report::counts(&self.plan);
+        let mut facts = report::counts(&self.plan, Some(machine));
         facts.insert("text".to_string(), json!(self.name));
         facts.insert("file".to_string(), report::file(&self.path, format.name(), &self.bytes));
         facts.insert("threads".to_string(), self.threads().into());

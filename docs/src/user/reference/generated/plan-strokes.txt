@@ -6,7 +6,7 @@ strokes.svg
   size      60.0 × 45.0 mm
   stitches  556 stitches, 6 jumps, 5 trims, 3 colour changes, 0 stops
   trims     the machine makes none of them: cut the jump threads by hand
-  time      about 1 minute of sewing
+  time      about 1 minute of sewing at 650 stitches a minute
   threads   1. red (#c00000), shown as Brother PEC 5 "Red", about 0.3 m
             2. blue (#0040c0), shown as Brother PEC 1 "Prussian Blue", about 0.2 m
             3. red (#c00000), shown as Brother PEC 5 "Red", about 0.1 m

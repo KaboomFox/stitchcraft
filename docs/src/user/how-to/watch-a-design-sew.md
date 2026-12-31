@@ -50,12 +50,14 @@ The print also has the size, the threads in order, and [how long the design sews
 Each command that makes or reads a machine file says both, and so do the page and its print:
 
 ```text
-time      about 5 minutes of sewing
+time      about 4 minutes of sewing at 650 stitches a minute
 threads   1. Red (#ed171f), shown as Brother PEC 5 "Red", about 8.0 m
           2. Prussian Blue (#0e1f7c), shown as Brother PEC 1 "Prussian Blue", about 1.5 m
 ```
 
-- The time is an estimate at 600 stitches a minute. The time to change threads isn't in it. Double it for a machine that sews 300.
+- The time goes by the machine you name with [`--profile`](fit-the-hoop.md), or choose in the simple app. It is taken to sew as fast as its maker says it embroiders. One set slower takes longer, and so do long stitches.
+- `stitch profiles` lists each machine's speed. Some makers don't say it. For those, 600 stitches a minute are assumed.
+- The time to change threads isn't in it.
 - The length is the thread from the spool, with the cloth it goes through and the ends that are cut off. The thread on the bobbin isn't in it.
 - A thread that goes on twice has a line for each time. Add them up to see whether a spool is enough.
 

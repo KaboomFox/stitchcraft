@@ -146,7 +146,7 @@ pub(super) fn written(
     describe_file(&mut out, output, format, &bytes);
     describe_plan(&mut out, &back, made.profile);
     describe_threads(&mut out, made.plan, format.palette().map(|id| Entries::Written(id.palette())));
-    report.sews((output, format, &bytes), (made.plan, &back));
+    report.sews((output, format, &bytes), (made.plan, &back), made.profile);
     let mut files: Vec<(&Path, &[u8])> = vec![(output, &bytes)];
     if let Some((path, image)) = &image {
         let _ = writeln!(out, "  preview   {} ({} × {} pixels)", path.display(), image.width, image.height);

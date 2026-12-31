@@ -14,7 +14,7 @@ use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 use stitchcraft_core::Diagnostic;
 use stitchcraft_formats::Decoded;
-use stitchcraft_plan::{FormatId, StitchPlan, needs};
+use stitchcraft_plan::{FormatId, MachineProfile, StitchPlan, needs};
 
 use super::{Outcome, hex, read_machine_file, write_files};
 
@@ -42,9 +42,14 @@ impl<'p> Report<'p> {
 
     /// Says the machine file written: under `file` where it is and what it holds, and the counts, the size and the threads of the
     /// `plan`, as they read `back`.
-    pub fn sews(&mut self, (path, format, bytes): (&Path, FormatId, &[u8]), (plan, back): (&StitchPlan, &StitchPlan)) {
+    pub fn sews(
+        &mut self,
+        (path, format, bytes): (&Path, FormatId, &[u8]),
+        (plan, back): (&StitchPlan, &StitchPlan),
+        machine: Option<&MachineProfile>,
+    ) {
         self.say("file", file(path, format.name(), bytes));
-        self.facts.extend(counts(back));
+        self.facts.extend(counts(back, machine));
         self.say("threads", threads(plan));
     }
 
@@ -100,8 +105,8 @@ pub fn tenth(mm: f64) -> f64 {
     (mm * 10.0).round() / 10.0
 }
 
-/// A plan's counts, about how many minutes it sews, and its size to a tenth of a millimetre, as machine files keep it.
-pub fn counts(plan: &StitchPlan) -> Map<String, Value> {
+/// A plan's counts, about how many minutes it sews on `machine`, and its size to a tenth of a millimetre, as machine files keep it.
+pub fn counts(plan: &StitchPlan, machine: Option<&MachineProfile>) -> Map<String, Value> {
     let stats = plan.stats();
     let mut facts = Map::new();
     for (key, count) in
@@ -109,7 +114,7 @@ pub fn counts(plan: &StitchPlan) -> Map<String, Value> {
     {
         facts.insert(key.to_string(), json!(count));
     }
-    facts.insert("minutes".to_string(), json!(needs::minutes(stats.stitches)));
+    facts.insert("minutes".to_string(), json!(needs::minutes(stats.stitches, machine)));
     if let Some(bounds) = plan.bounds() {
         facts.insert("size_mm".to_string(), json!([tenth(bounds.width()), tenth(bounds.height())]));
     }

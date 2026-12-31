@@ -135,6 +135,8 @@ pub struct MachineProfile {
     pub max_stitch: Mm,
     /// The shortest stitch the machine sews without thread breaks or nests (locks excepted).
     pub min_stitch: Mm,
+    /// The most stitches a minute it embroiders at, as its maker says, for how long a design takes. `None` where the maker's pages don't say.
+    pub speed: Option<u16>,
     /// How the machine trims.
     pub trims: TrimSupport,
     /// The palette the format maps thread colours to.

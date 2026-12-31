@@ -4,7 +4,7 @@ patch.pes · PES (#PES0001) · "patch"
   size      50.0 × 54.0 mm
   stitches  2483 stitches, 5 jumps, 4 trims, 3 colour changes, 0 stops
   trims     the machine makes none of them: cut the jump threads by hand
-  time      about 5 minutes of sewing
+  time      about 4 minutes of sewing at 650 stitches a minute
   extent    x -25.0 to 25.0 mm, y -27.0 to 27.0 mm from where the machine starts
   threads   1. Red (#ed171f), shown as Brother PEC 5 "Red", about 8.0 m
             2. Prussian Blue (#0e1f7c), shown as Brother PEC 1 "Prussian Blue", about 1.5 m

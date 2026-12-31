@@ -38,7 +38,8 @@ pub const stitchcraft_plan::invariants::MAX_REPORTED: usize
 pub fn stitchcraft_plan::invariants::check(&stitchcraft_plan::plan::StitchPlan, &stitchcraft_plan::profile::MachineProfile) -> alloc::vec::Vec<stitchcraft_plan::invariants::Violation>
 pub mod stitchcraft_plan::needs
 pub fn stitchcraft_plan::needs::metres(&stitchcraft_plan::plan::StitchPlan) -> alloc::vec::Vec<f64>
-pub const fn stitchcraft_plan::needs::minutes(usize) -> usize
+pub fn stitchcraft_plan::needs::minutes(usize, core::option::Option<&stitchcraft_plan::profile::MachineProfile>) -> usize
+pub fn stitchcraft_plan::needs::speed(core::option::Option<&stitchcraft_plan::profile::MachineProfile>) -> usize
 pub mod stitchcraft_plan::palette
 pub mod stitchcraft_plan::palette::color
 pub struct stitchcraft_plan::palette::color::Lab
@@ -178,6 +179,7 @@ pub stitchcraft_plan::profile::MachineProfile::max_stitch: stitchcraft_core::uni
 pub stitchcraft_plan::profile::MachineProfile::min_stitch: stitchcraft_core::units::Mm
 pub stitchcraft_plan::profile::MachineProfile::name: &'static str
 pub stitchcraft_plan::profile::MachineProfile::palette: stitchcraft_plan::profile::PaletteId
+pub stitchcraft_plan::profile::MachineProfile::speed: core::option::Option<u16>
 pub stitchcraft_plan::profile::MachineProfile::trims: stitchcraft_plan::profile::TrimSupport
 impl stitchcraft_plan::profile::MachineProfile
 pub fn stitchcraft_plan::profile::MachineProfile::check_fit(&self, stitchcraft_core::rect::Rect) -> core::option::Option<stitchcraft_core::diag::Diagnostic>
@@ -369,6 +371,7 @@ pub stitchcraft_plan::MachineProfile::max_stitch: stitchcraft_core::units::Mm
 pub stitchcraft_plan::MachineProfile::min_stitch: stitchcraft_core::units::Mm
 pub stitchcraft_plan::MachineProfile::name: &'static str
 pub stitchcraft_plan::MachineProfile::palette: stitchcraft_plan::profile::PaletteId
+pub stitchcraft_plan::MachineProfile::speed: core::option::Option<u16>
 pub stitchcraft_plan::MachineProfile::trims: stitchcraft_plan::profile::TrimSupport
 impl stitchcraft_plan::profile::MachineProfile
 pub fn stitchcraft_plan::profile::MachineProfile::check_fit(&self, stitchcraft_core::rect::Rect) -> core::option::Option<stitchcraft_core::diag::Diagnostic>

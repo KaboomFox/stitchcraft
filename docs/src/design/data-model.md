@@ -384,7 +384,7 @@ reports of `stitch`, the [playback](rendering.md#the-playback) and through it th
 
 | Assumption | Value | Why it is one |
 |---|---|---|
-| Speed | 600 stitches a minute | Home machines sew 400 to 1,000, set by the person, and slower where a stitch is long. No profile has a machine's speed |
+| Speed | The most the machine's maker says it embroiders at, `MachineProfile::speed`. 600 stitches a minute where the maker doesn't say | The makers' figures go from 400 to 1,050. The person can set less, and the machine slows where a stitch is long |
 | Thread for each needle hole | 1.5 mm | Down through the cloth and its stabilizer and up again, taken to be 0.75 mm thick together. It is less where the thread is drawn tight |
 | Thread for each start | 30 mm | Its loose end, and the end the scissors leave |
 

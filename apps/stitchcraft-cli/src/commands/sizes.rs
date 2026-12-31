@@ -91,7 +91,7 @@ pub fn run(args: &PlanArgs, models: &Provider) -> Outcome {
         Err(outcome) => return outcome,
     };
     report.say("profile", profile.id.into());
-    report.say("sizes", made.iter().map(|one| Value::Object(one.facts(format))).collect());
+    report.say("sizes", made.iter().map(|one| Value::Object(one.facts(format, profile))).collect());
     let folder = args.output.parent().filter(|folder| !folder.as_os_str().is_empty()).unwrap_or(Path::new("."));
     let all = All { made: &made, folder, preview: args.preview.as_deref(), profile, called: ["size", "sizes"] };
     all.written(&report, |_| String::new())
