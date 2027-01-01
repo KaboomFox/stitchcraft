@@ -52,6 +52,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: rustup toolchain install --profile minimal
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - id: discover
         name: Discover VectorCraft releases, pre-releases and branch heads
         run: |
@@ -80,6 +82,8 @@ jobs:
           rustup toolchain install --profile minimal
           rustup target add wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Resolve the VectorCraft ref for this track
         id: ref
         uses: ./.github/actions/vectorcraft-ref
@@ -98,6 +102,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         if: steps.ref.outputs.ref != '' && env.BRANCH == 'true'
         with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
           workspaces: vectorcraft -> target
       - name: Build vectorcraft-cli
         if: steps.ref.outputs.ref != '' && env.BRANCH == 'true'
@@ -162,12 +167,15 @@ jobs:
           if-no-files-found: ignore
 
   move:
-    name: moves into VectorCraft (${{ matrix.track }})
+    name: moves into VectorCraft (${{ matrix.track }}, ${{ matrix.groups }})
     needs: discover
     strategy:
       fail-fast: false
       matrix:
         track: ${{ github.event_name == 'pull_request' && fromJSON('["stable"]') || fromJSON('["stable","main"]') }}
+        # The groups of gates, in 2 parts of about the same length that run side by side. A test of xtask fails
+        # when a group is missing here (xtask/src/ci.rs).
+        groups: [lint test, conformance docs]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -211,9 +219,12 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         if: steps.ref.outputs.ref != ''
         with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
           workspaces: |
             vectorcraft -> target
             vectorcraft/stitchcraft -> target
+          # Each part builds in its own way, and keeps a cache of its own.
+          key: ${{ matrix.groups }}
       - uses: ./.github/actions/oracle
         if: steps.ref.outputs.ref != ''
         with:
@@ -242,7 +253,13 @@ jobs:
       - name: StitchCraft's gates, inside VectorCraft's workspace
         if: steps.ref.outputs.ref != ''
         working-directory: vectorcraft/stitchcraft
-        run: cargo xtask ci
+        env:
+          GROUPS_HERE: ${{ matrix.groups }}
+        # Every group of the part runs, also after one failed.
+        run: |
+          failed=
+          for group in $GROUPS_HERE; do cargo xtask ci --group "$group" || failed="$failed $group"; done
+          if [ -n "$failed" ]; then echo "::error::These groups of gates failed:$failed"; exit 1; fi
       - name: Nothing to rehearse on this track
         if: steps.ref.outputs.ref == ''
         run: echo "VectorCraft has no ${{ matrix.track }} build right now." >> "$GITHUB_STEP_SUMMARY"
@@ -256,6 +273,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: rustup toolchain install --profile minimal
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: A desktop without a screen (Xvfb, Mesa, D-Bus, AT-SPI)
         uses: ./.github/actions/desktop
       - name: VectorCraft's pinned release, from the Actions cache when a run kept it
@@ -301,6 +320,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: rustup toolchain install --profile minimal
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: compat-result-*

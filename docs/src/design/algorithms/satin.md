@@ -863,6 +863,9 @@ width to fan the stitches in. A tighter corner sewed as a dark lump in the pictu
 **Its size.** `patch::factor` says how much smaller the design is drawn for the patch to have the size asked (`REQ-PATCH-002`). It goes by the design as drawn
 without its paper, and pull compensation then moves the edge by less than 0.5 mm.
 
+**Patches of one size.** A circle or a rectangle can have a least size (`Patch.least`). A border that would come out smaller is drawn that large, round
+the same middle. `stitch names` sews a list so, each patch as large as the largest of them needs (`REQ-CLI-082`).
+
 **Round a finished design.** A machine file has no shapes. `patch::round_stitches` marks the squares of 0.4 mm that its stitches cross, and joins them into the
 area that the border goes round. The border is planned by itself where the design lies, and joined on as `stitch join` joins 2 files, so no stitch of the design
 moves (`REQ-CLI-075`).

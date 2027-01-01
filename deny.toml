@@ -6,17 +6,14 @@ all-features = true
 [advisories]
 version = 2
 yanked = "deny"
-# Advisories accepted, each with why. The first 3 say a crate is unmaintained, which version 2 denies, and
-# don't describe a flaw. The last one does: a message with an unknown header field stops zbus before 6.9
-# from reading, so a program on the bus no longer answers. It gives nobody data or control. Only the window
-# probe uses those crates (compat/vc-window), through the xa11y it pins, and the probe isn't released: it
-# runs on a test machine's own bus. The owner accepted the last one.
+# Advisories accepted, each with why. They say a crate is unmaintained, which version 2 denies, and don't
+# describe a flaw. Of the workspaces checked here only the window probe uses those crates (compat/vc-window),
+# through the xa11y it pins, and the probe isn't released: it runs on a test machine's own bus.
 ignore = [
     # zbus 6 took these crates in, and xa11y 0.15.2 uses zbus 5. Look again when xa11y moves to zbus 6.
     { id = "RUSTSEC-2026-0370", reason = "zvariant, unmaintained since zbus 6 took it in; only the window probe's xa11y uses it" },
     { id = "RUSTSEC-2026-0371", reason = "zbus_names, unmaintained since zbus 6 took it in; only the window probe's xa11y uses it" },
     { id = "RUSTSEC-2026-0372", reason = "zvariant_derive, unmaintained since zbus 6 took it in; only the window probe's xa11y uses it" },
-    { id = "RUSTSEC-2026-0724", reason = "zbus before 6.9, denial of service; no xa11y takes zbus 6 yet, and only the window probe uses it" },
 ]
 
 [licenses]

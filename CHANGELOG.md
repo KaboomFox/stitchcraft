@@ -46,6 +46,7 @@ What a user can do with this version, before its first release. The entries belo
   sizes**, and an agent as `sizes` of the tool `plan`.
 - M17.12: `stitch names` makes a machine file for each name of a list, alone, with a design or as a patch (`REQ-CLI-079`, `REQ-CLI-080`). It writes nothing until
   each of them fits the hoop, and `--fit` sets a name smaller that is too long. An agent has it as the tool `names`, and the simple app as **More names like this**.
+  The circles or rectangles of a list are all one size (`REQ-CLI-082`), and `--patch` takes the least size of one as `least=90`.
 - M16.8: `stitch` and the simple app take the HEIC files that an iPhone saves (`REQ-CLI-078`). macOS and Windows open them for `stitch`. A computer that
   can't says so, and what to do on the phone.
 - M16.14: the simple app keeps what a person saves, and shows it on its first page under **Made before**. A press opens it as it was, to change it or to save it again.
@@ -2881,6 +2882,10 @@ What a user can do with this version, before its first release. The entries belo
   order, which is kept unless the tour moves less. Drawn as one path crossing the disc, a sun of 8 rays
   travels 379 mm where it travelled 533. The test pictures, sheets and traced dogs sew as before, and no
   golden file changes.
+- M0.21: a pull request's jobs find `main`'s builds in the Actions cache, where other pull requests' had taken their place
+  ([guardrails](docs/src/design/guardrails.md#the-gates-in-ci)).
+- M0.20: CI rounds are faster a third time, and every gate still runs on every pull request. The 41 tests of `tests/picture.rs` run on
+  macOS and Windows too, where they were skipped ([guardrails](docs/src/design/guardrails.md#the-gates-in-ci)).
 - M0.19: a pull request's next round of changed-line mutants leaves out those its tests have noticed already, in
   files whose code hasn't changed since ([conformance](docs/src/design/conformance.md#unit-snapshot-and-doc-tests-still-exist)).
   A round that only adds tests then tries the mutants that were missed, where every push tried all of them.
@@ -3450,9 +3455,10 @@ What a user can do with this version, before its first release. The entries belo
   ([compatibility gate](docs/src/design/compatibility-gate.md)). VectorCraft's `main` from 2026-12-26 on does not
   build without them, so the daily run failed there. The tests also fit the form in which VectorCraft's `main`
   asks which effects a filter may give, and the code passes the lints of Rust 1.101. The plug-ins did not change.
-- cargo-deny accepts RUSTSEC-2026-0724, dated 2026-12-26: zbus before 6.9 stops reading at a message with an
-  unknown header field, so a program on the bus no longer answers. Only the window probe uses zbus, through the
-  xa11y it pins, and no xa11y takes zbus 6 yet. `deny.toml` gives the reason.
+- The simple app and the window probe take zbus 5.19.3, in which a service no longer stops answering when an
+  object is added while it answers a call (RUSTSEC-2026-0752, dated 2026-12-31). The gate looks at the
+  probe's crates, so the advisory made every pull request fail. cargo-deny no longer accepts
+  RUSTSEC-2026-0724, which zbus 5.19.1 fixed.
 - M6.22: serde_json 1.0.157, for RUSTSEC-2026-0649 and RUSTSEC-2026-0650
   ([VectorCraft integration](docs/src/design/vectorcraft-integration.md#reading-vectorcraft-files-stitchcraft-vectorcraft)). A crafted
   `.vectorcraft` document that nests the JSON reader's raw-value key overflowed the stack of a small thread

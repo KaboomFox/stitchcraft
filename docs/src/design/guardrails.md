@@ -72,6 +72,18 @@ On macOS and Windows the `tests` jobs run the same tests with cargo-nextest, as 
 runner has processors, and the doc tests with `cargo test --doc`. Most of those jobs' time was the run
 of the tests, one test binary after another.
 
+The coverage job runs them with cargo-nextest too (M0.20). Until then its instrumented test programs ran one after
+another, and the threads of each waited for the memory they all count in. That job took up to 75 minutes, longer than
+any other. Now each test is a process of its own.
+
+The jobs keep their builds in the Actions cache, which holds 10 GB for the whole repository. Only a run on `main`
+saves one, and a pull request reads `main`'s (M0.21). Before, each pull request saved its own, up to 6.5 GB for one, and
+GitHub deleted `main`'s to make room. The coverage job then built everything anew, in 11 minutes. The workflows that
+never run on `main` still save their own, and one of xtask's tests lists them.
+
+cargo-nextest skips the tests that a test program lists as ignored. `tests/picture.rs` lists its own, and named all of
+them, so the macOS and Windows jobs ran none of its 41 until M0.20. One of its tests now checks that list.
+
 The jobs of `ci.yml` and the Ink/Stitch differential build the workspace's own code at `opt-level` 1,
 as the mutants jobs do (M0.17). Running the tests takes most of a job's time, and at that level they run
 several times faster after a build that takes longer. On macOS the tests ran in 1.5 minutes where they
@@ -141,7 +153,7 @@ untested line of its own until a test calls it, even where the code around it ru
 a bug takes passes its error on without one: `said.extend(result.as_ref().err().cloned())`, then
 `result.ok()?`.
 
-`cargo xtask coverage` runs the job locally. It needs cargo-llvm-cov and rustup's `llvm-tools`. Without
+`cargo xtask coverage` runs the job locally. It needs cargo-llvm-cov, cargo-nextest and rustup's `llvm-tools`. Without
 the latter, `LLVM_COV` and `LLVM_PROFDATA` can name another LLVM's llvm-cov and llvm-profdata that read
 the toolchain's profiles. Rust 1.99 writes raw profile format 11, which its own LLVM 23 reads and LLVM
 20's does not.

@@ -935,7 +935,8 @@ mod tests {
         assert_eq!(moved.marks, [Mark { id: ElementId::new("m").unwrap(), shape: Shape::stroke(line(p(4.0, -1.0), p(5.0, 0.0))) }]);
         assert_eq!(moved.guides, [Mark { id: ElementId::new("g").unwrap(), shape: Shape::stroke(line(p(4.0, 0.0), p(5.0, -1.0))) }]);
         // A patch goes round the design wherever it is.
-        let border = Patch { shape: PatchShape::Circle, width: Mm::new(4.0).unwrap(), gap: Mm::new(1.0).unwrap(), thread: None, fabric: true };
+        let border =
+            Patch { shape: PatchShape::Circle, width: Mm::new(4.0).unwrap(), gap: Mm::new(1.0).unwrap(), thread: None, fabric: true, least: None };
         let patched = Design { patch: Some(border.clone()), ..design.clone() };
         assert_eq!(patched.moved([3.0, -2.0]).unwrap().patch, Some(border.clone()));
         assert_eq!(patched.with_elements(Vec::new()).unwrap().patch, Some(border));

@@ -18,7 +18,7 @@ const GAP: f64 = 1.5;
 const SHAPES: [PatchShape; 3] = [PatchShape::Outline, PatchShape::Circle, PatchShape::Rectangle];
 
 fn patch(shape: PatchShape) -> Patch {
-    Patch { shape, width: Mm::new(WIDTH).unwrap(), gap: Mm::new(GAP).unwrap(), thread: None, fabric: false }
+    Patch { shape, width: Mm::new(WIDTH).unwrap(), gap: Mm::new(GAP).unwrap(), thread: None, fabric: false, least: None }
 }
 
 /// A square `side` mm a side with its least corner at (`x`, `y`), a fill in `thread`.

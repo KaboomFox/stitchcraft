@@ -25,6 +25,7 @@ Add any of these after the shape, with commas between:
 |---|---|---|
 | `width=5` | how wide the border is, in millimetres | 4 |
 | `gap=3` | how much cloth shows between the design and the border | 1.5 |
+| `least=90` | how large a circle or a rectangle is at the least, or `least=90x40` across and down | as large as the design needs |
 | `thread=Black` | the border's thread, by the machine's name for it or as `#rrggbb` | the darkest thread of the design |
 | `fabric` | the machine shows where the patch's fabric goes, and stops for it | the machine sews without those stops |
 

@@ -41,6 +41,21 @@ fn req_cli_074_a_patch_has_the_size_asked_with_its_border() {
 }
 
 #[test]
+fn req_cli_074_a_circle_or_a_rectangle_is_no_smaller_than_the_least_asked() {
+    let dir = TempDir::new("patch-least");
+    let near = |size: [f64; 2], wanted: [f64; 2]| (size[0] - wanted[0]).abs() < 0.5 && (size[1] - wanted[1]).abs() < 0.5;
+    for (patch, wanted) in [("circle,least=110", [110.0; 2]), ("circle,least=20x115", [115.0; 2]), ("rectangle,least=110x130", [110.0, 130.0])] {
+        let made = size(&sewn(&dir, &["--patch", patch]));
+        assert!(near(made, wanted), "{patch}: {made:?}");
+    }
+    // A design that needs more gets it, on each side by itself.
+    let [own, least] = ["circle", "circle,least=10"].map(|patch| size(&sewn(&dir, &["--patch", patch])));
+    assert_eq!(own, least);
+    let [across, down] = size(&sewn(&dir, &["--patch", "rectangle,least=10x120"]));
+    assert!(near([across, down], [size(&sewn(&dir, &["--patch", "rectangle"]))[0], 120.0]), "{across} x {down}");
+}
+
+#[test]
 fn req_cli_074_the_border_s_thread_is_one_of_the_machine_s_by_its_name() {
     let dir = TempDir::new("patch-thread");
     let last = |args: &[&str]| sewn(&dir, args)["threads"].as_array().unwrap().last().unwrap()["color"].as_str().unwrap().to_string();
@@ -58,6 +73,8 @@ fn req_cli_074_what_isn_t_a_patch_is_told_with_what_is() {
     let told = [
         ("star", "outline, circle or rectangle"),
         ("circle,width=9", "1.5 to 7 mm"),
+        ("outline,least=90", "for a circle or a rectangle"),
+        ("circle,least=9x", "least size"),
         ("circle,gap=-1", "0 to 50 mm"),
         ("circle,colour=red", "thread=THREAD"),
         ("circle,thread=#12", "#rrggbb"),

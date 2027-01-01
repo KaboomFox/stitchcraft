@@ -247,7 +247,7 @@ pub struct PlanArgs {
     pub thread: Vec<crate::rethread::Asked>,
     /// Make the design a patch, with a satin border round it: `outline` follows the design, `circle` and `rectangle` go round
     /// it. Its measures may follow, with commas between: width=MM (4), gap=MM between the design and the border (1.5),
-    /// thread=THREAD (the darkest of the design), and `fabric`, which has the machine first show where the patch's fabric goes
+    /// least=MM or least=MMxMM for a circle or a rectangle that is to be no smaller, thread=THREAD (the darkest of the design), and `fabric`, which has the machine first show where the patch's fabric goes
     /// and hold it, with a stop after each. `--size` is then the size of the whole patch.
     #[arg(long, value_name = "SHAPE", value_parser = crate::patch::option)]
     pub patch: Option<Box<crate::patch::Asked>>,
@@ -1059,7 +1059,8 @@ pub struct NamesArgs {
     /// Sew the design in another thread, as `stitch join --thread` does: N=THREAD, the thread's place in the design's own list.
     #[arg(long, value_name = "FROM=TO", value_parser = crate::rethread::checked, requires = "design")]
     pub design_thread: Vec<String>,
-    /// Make each a patch, with a satin border, as `stitch plan --patch` takes it.
+    /// Make each a patch, with a satin border, as `stitch plan --patch` takes it. The circles or rectangles of a list are all as large as
+    /// the largest of them.
     #[arg(long, value_name = "SHAPE", value_parser = crate::patch::checked)]
     pub patch: Option<String>,
     /// The machine that sews them (see `stitch profiles`), whose hoop has to hold each; by default the reference machine, which

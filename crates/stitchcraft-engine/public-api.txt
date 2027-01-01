@@ -1194,6 +1194,7 @@ pub const stitchcraft_engine::patch::PatchShape::NAMED: [(&str, stitchcraft_engi
 pub struct stitchcraft_engine::patch::Patch
 pub stitchcraft_engine::patch::Patch::fabric: bool
 pub stitchcraft_engine::patch::Patch::gap: stitchcraft_core::units::Mm
+pub stitchcraft_engine::patch::Patch::least: core::option::Option<[stitchcraft_core::units::Mm; 2]>
 pub stitchcraft_engine::patch::Patch::shape: stitchcraft_engine::patch::PatchShape
 pub stitchcraft_engine::patch::Patch::thread: core::option::Option<stitchcraft_plan::thread::Thread>
 pub stitchcraft_engine::patch::Patch::width: stitchcraft_core::units::Mm
