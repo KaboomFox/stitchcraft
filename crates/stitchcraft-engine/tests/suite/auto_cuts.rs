@@ -15,7 +15,7 @@ use stitchcraft_testkit::designs::{BLUE, RED, fill, in_rows, letter, on_the_edge
 /// `elements` planned for the reference machine if it trimmed as `trims` says.
 fn on(elements: &[Element], trims: TrimSupport) -> PlanOutcome {
     let design = Design::new(elements.to_vec(), DesignSettings::default()).unwrap();
-    plan(&design, &MachineProfile { trims, ..REFERENCE.clone() }, &Budget::DEFAULT)
+    plan(&design, &MachineProfile { trims, ..*REFERENCE }, &Budget::DEFAULT)
 }
 
 /// The machine that cuts jumps longer than 5 mm.
@@ -111,7 +111,7 @@ fn req_auto_286_only_the_letters_of_a_word_are_parted() {
 #[test]
 fn req_auto_286_an_expanded_word_keeps_its_places() {
     let design = Design::new(word("HTHEH", (6.0, 1.0, 1.6), &[], &BLUE), DesignSettings::default()).unwrap();
-    let machine = MachineProfile { trims: CUTS, ..REFERENCE.clone() };
+    let machine = MachineProfile { trims: CUTS, ..*REFERENCE };
     let (expanded, _) = expand(&design, &machine, &Budget::DEFAULT).unwrap();
     assert_eq!(
         plan(&expanded, &machine, &Budget::DEFAULT).plan.map(|plan| plan.blocks),

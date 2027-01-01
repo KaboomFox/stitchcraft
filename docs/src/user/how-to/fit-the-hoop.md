@@ -72,6 +72,24 @@ Name the hoop's profile, and StitchCraft checks the design against that hoop. Te
 
 `stitch profiles` lists every profile with its hoop.
 
+## A hoop that isn't listed
+
+Many hoops are sold that no list has, such as magnetic ones. Write @ after the id of your machine's profile, and then the width and
+the height that the machine can sew in the hoop, in millimetres:
+
+```sh
+stitch plan border.svg --profile brother-pe800-5x7@120x200 --size hoop -o border.pes
+```
+
+Take the size from the machine's screen or from the paper that came with the hoop, since the frame measures more than the machine sews in it.
+Each side can be 10 to 1000 mm. All other facts are the machine's own. StitchCraft doesn't know which hoops fit on a
+machine, so a size larger than yours takes would let the needle hit the frame.
+
+- In the simple app press **Change** beside the machine's name, and then **My hoop isn't here**.
+- In VectorCraft choose `my own size` as the hoop in [StitchCraft Design Settings](embroider-a-vectorcraft-design.md#keep-the-designs-settings-and-machine-with-it),
+  which then asks for the width and the height. Each export takes them from the document.
+- An agent gives the same id as `profile`.
+
 ## Larger than the comfort zone
 
 A profile may also have a comfort zone: the part of the hoop where the fabric is taut enough for the

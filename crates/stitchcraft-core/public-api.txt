@@ -38,6 +38,7 @@ pub stitchcraft_core::diag::Code::AutoDetailsFirst
 pub stitchcraft_core::diag::Code::AutoDigitized
 pub stitchcraft_core::diag::Code::AutoEndsLeft
 pub stitchcraft_core::diag::Code::AutoExpandLost
+pub stitchcraft_core::diag::Code::AutoFabric
 pub stitchcraft_core::diag::Code::AutoFrameRows
 pub stitchcraft_core::diag::Code::AutoGround
 pub stitchcraft_core::diag::Code::AutoGuideUnused
@@ -65,6 +66,7 @@ pub stitchcraft_core::diag::Code::AutoThreadedAgain
 pub stitchcraft_core::diag::Code::AutoThreadedForThickness
 pub stitchcraft_core::diag::Code::AutoThreadedOnceAbove
 pub stitchcraft_core::diag::Code::AutoUnder
+pub stitchcraft_core::diag::Code::BastingLeftOut
 pub stitchcraft_core::diag::Code::BudgetExhausted
 pub stitchcraft_core::diag::Code::BundleUnreadable
 pub stitchcraft_core::diag::Code::CapitalsHeightMeasured
@@ -218,6 +220,7 @@ pub stitchcraft_core::diag::Code::UnderlaysFirstAlone
 pub stitchcraft_core::diag::Code::UnreadableFile
 pub stitchcraft_core::diag::Code::VcCliNotStarted
 pub stitchcraft_core::diag::Code::VcEffectUnchanged
+pub stitchcraft_core::diag::Code::VcFabricUnknown
 pub stitchcraft_core::diag::Code::VcFeatureIgnored
 pub stitchcraft_core::diag::Code::VcGeometryUnusable
 pub stitchcraft_core::diag::Code::VcHolesAlone
@@ -229,6 +232,7 @@ pub stitchcraft_core::diag::Code::VcNotPrinted
 pub stitchcraft_core::diag::Code::VcNotRouted
 pub stitchcraft_core::diag::Code::VcObjectIgnored
 pub stitchcraft_core::diag::Code::VcPatchNotDrawn
+pub stitchcraft_core::diag::Code::VcSatinUnchanged
 pub stitchcraft_core::diag::Code::VcSeamFillsLeftOut
 pub stitchcraft_core::diag::Code::VcSettNotSet
 pub stitchcraft_core::diag::Code::VcSettingIgnored
@@ -394,6 +398,7 @@ pub stitchcraft_core::Code::AutoDetailsFirst
 pub stitchcraft_core::Code::AutoDigitized
 pub stitchcraft_core::Code::AutoEndsLeft
 pub stitchcraft_core::Code::AutoExpandLost
+pub stitchcraft_core::Code::AutoFabric
 pub stitchcraft_core::Code::AutoFrameRows
 pub stitchcraft_core::Code::AutoGround
 pub stitchcraft_core::Code::AutoGuideUnused
@@ -421,6 +426,7 @@ pub stitchcraft_core::Code::AutoThreadedAgain
 pub stitchcraft_core::Code::AutoThreadedForThickness
 pub stitchcraft_core::Code::AutoThreadedOnceAbove
 pub stitchcraft_core::Code::AutoUnder
+pub stitchcraft_core::Code::BastingLeftOut
 pub stitchcraft_core::Code::BudgetExhausted
 pub stitchcraft_core::Code::BundleUnreadable
 pub stitchcraft_core::Code::CapitalsHeightMeasured
@@ -574,6 +580,7 @@ pub stitchcraft_core::Code::UnderlaysFirstAlone
 pub stitchcraft_core::Code::UnreadableFile
 pub stitchcraft_core::Code::VcCliNotStarted
 pub stitchcraft_core::Code::VcEffectUnchanged
+pub stitchcraft_core::Code::VcFabricUnknown
 pub stitchcraft_core::Code::VcFeatureIgnored
 pub stitchcraft_core::Code::VcGeometryUnusable
 pub stitchcraft_core::Code::VcHolesAlone
@@ -585,6 +592,7 @@ pub stitchcraft_core::Code::VcNotPrinted
 pub stitchcraft_core::Code::VcNotRouted
 pub stitchcraft_core::Code::VcObjectIgnored
 pub stitchcraft_core::Code::VcPatchNotDrawn
+pub stitchcraft_core::Code::VcSatinUnchanged
 pub stitchcraft_core::Code::VcSeamFillsLeftOut
 pub stitchcraft_core::Code::VcSettNotSet
 pub stitchcraft_core::Code::VcSettingIgnored

@@ -96,7 +96,7 @@ fn testsheet(root: &Path, sheet_id: &str, profile_id: &str, expect: &SheetExpect
         Ok(plan) => {
             let codes: Vec<String> =
                 plan.bounds().and_then(|bounds| profile.check_fit(bounds)).map(|d| d.code.id().to_string()).into_iter().collect();
-            checked(root, &plan, profile, &codes, sheet.id, expect, bless, outcome);
+            checked(root, &plan, &profile, &codes, sheet.id, expect, bless, outcome);
         }
         Err(e) => outcome.failures.push(format!("the sheet could not be drawn: {e}")),
     }
@@ -115,11 +115,11 @@ fn planned(root: &Path, file: &str, profile_id: &str, expect: &SheetExpect, bles
             Ok(read) => read,
             Err(e) => return outcome.failures.push(format!("{file}: {e}")),
         };
-    let planned = stitchcraft_engine::plan(&design, profile, &Budget::DEFAULT);
+    let planned = stitchcraft_engine::plan(&design, &profile, &Budget::DEFAULT);
     let codes: Vec<String> = warnings.iter().chain(&planned.diagnostics).map(|d| d.code.id().to_string()).collect();
     let name = Path::new(file).file_stem().and_then(|s| s.to_str()).unwrap_or("design");
     match planned.plan {
-        Some(plan) => checked(root, &plan, profile, &codes, name, expect, bless, outcome),
+        Some(plan) => checked(root, &plan, &profile, &codes, name, expect, bless, outcome),
         None => outcome.failures.push(format!("no plan; diagnostics {codes:?}")),
     }
 }

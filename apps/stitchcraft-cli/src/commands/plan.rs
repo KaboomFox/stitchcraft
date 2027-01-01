@@ -47,7 +47,7 @@ use stitchcraft_engine::names::Names;
 use stitchcraft_engine::{Laid, PlanOutcome, Stopped as Ordered};
 use stitchcraft_formats::{Encoded, read_back};
 use stitchcraft_plan::profiles;
-use stitchcraft_plan::{FormatId, MachineProfile, StitchPlan, TrimSupport};
+use stitchcraft_plan::{FormatId, MachineProfile, Rgb, StitchPlan, TrimSupport};
 use stitchcraft_render::{Image, Settings, Style};
 
 use super::bug_report::{self, Phase, Run};
@@ -58,6 +58,7 @@ use super::{
 };
 use crate::aside::AtOnce;
 use crate::cli::{PlanArgs, SubjectArgs};
+use crate::colours;
 use crate::files::{self, Scratch, Unwritten};
 use crate::fonts::FolderFonts;
 use crate::patch;
@@ -99,7 +100,7 @@ impl Source {
 
     /// The machine the design file `bytes` keeps for itself: a VectorCraft document's, which StitchCraft's
     /// Design Settings filter keeps with it (`REQ-VC-013`). An SVG file keeps none.
-    pub fn machine(self, bytes: &[u8]) -> Option<&'static MachineProfile> {
+    pub fn machine(self, bytes: &[u8]) -> Option<MachineProfile> {
         match self {
             Source::Svg => None,
             Source::VectorCraft => stitchcraft_vectorcraft::machine(bytes, &Budget::DEFAULT),
@@ -191,6 +192,8 @@ pub struct Sewn {
     pub counted: Counted,
     /// The box round the shapes of the design file as they are drawn, across and down, which `--size` scales.
     pub drawn: Option<[f64; 2]>,
+    /// The fabric's colour, when the options or the document name it: its picture lies on it.
+    pub fabric: Option<Rgb>,
 }
 
 impl Sewn {
@@ -237,11 +240,13 @@ fn sew_by<E>(
                 laid: None,
                 counted: Counted::default(),
                 drawn: None,
+                fabric: None,
             });
         }
     };
     let drawn = design.drawn().map(|drawn| [drawn.width(), drawn.height()]);
-    Ok(Sewn { counted, drawn, ..written_as(planned(&design)?, warnings, format, name, (&rethread::among(rules), trims)) })
+    let fabric = design.settings.fabric;
+    Ok(Sewn { counted, drawn, fabric, ..written_as(planned(&design)?, warnings, format, name, (&rethread::among(rules), trims)) })
 }
 
 /// The design file `design`, of the kind `source`, read as `reading` asks, with the marks, guides and texts
@@ -267,6 +272,8 @@ fn read_counted(
     // And how large and which way round the design sews (`REQ-CLI-056`, `REQ-CLI-057`), last, when all of it is there.
     let (sizes, rules): (Vec<_>, Vec<_>) = rules.into_iter().partition(|(key, _)| key == resize::SIZE);
     let (turns, rules): (Vec<_>, Vec<_>) = rules.into_iter().partition(|(key, _)| key == resize::TURN);
+    let (basted, rules): (Vec<_>, Vec<_>) = rules.into_iter().partition(|(key, _)| key == resize::BASTE);
+    let (fabrics, rules): (Vec<_>, Vec<_>) = rules.into_iter().partition(|(key, _)| key == colours::FABRIC);
     // And its border, if it is a patch (`REQ-CLI-072`).
     let (patches, rules): (Vec<_>, Vec<_>) = rules.into_iter().partition(|(key, _)| key == patch::PATCH);
     let patch = patch::read(&patches.iter().map(|(_, patch)| patch.as_str()).collect::<Vec<_>>())?;
@@ -284,6 +291,10 @@ fn read_counted(
         warnings.extend(said);
         let mut design = design.automatic_with(&rules);
         design.patch = patch;
+        // A document may ask for its own basting line.
+        design.settings.basting |= !basted.is_empty();
+        // The fabric named here goes before the document's own.
+        design.settings.fabric = fabrics.iter().find_map(|(_, fabric)| colours::fabric(fabric).ok()).or(design.settings.fabric);
         Ok((resize::resized(design, &sizes, &turns)?, warnings, counted))
     })
 }
@@ -309,27 +320,30 @@ fn written_as(outcome: PlanOutcome, warnings: Vec<Diagnostic>, format: FormatId,
     names.tell(&mut diagnostics);
     diagnostics.extend(outcome.diagnostics);
     let counted = Counted::default();
-    let Some(plan) = outcome.plan else { return Sewn { diagnostics, plan: None, file: None, back: None, names, laid, counted, drawn: None } };
+    let Some(plan) = outcome.plan else {
+        return Sewn { diagnostics, plan: None, file: None, back: None, names, laid, counted, drawn: None, fabric: None };
+    };
     let (plan, said) = rethread::rethreaded(plan, changes, trims);
     diagnostics.extend(said);
     match stitchcraft_formats::encode(&plan, format, name) {
         Ok(Encoded { bytes, notes }) => {
             diagnostics.extend(notes);
             let back = read_back(&bytes, &plan).map_err(|bug| diagnostics.push(bug)).ok();
-            Sewn { diagnostics, plan: Some(plan), file: Some(bytes), back, names, laid, counted, drawn: None }
+            Sewn { diagnostics, plan: Some(plan), file: Some(bytes), back, names, laid, counted, drawn: None, fabric: None }
         }
         Err(e) => {
             diagnostics.push(e.diagnostic());
-            Sewn { diagnostics, plan: Some(plan), file: None, back: None, names, laid, counted, drawn: None }
+            Sewn { diagnostics, plan: Some(plan), file: None, back: None, names, laid, counted, drawn: None, fabric: None }
         }
     }
 }
 
 /// The picture `stitch plan --preview` draws of the file read back, `back`, on a machine that cuts as
-/// `trims` says, the profile's: the realistic style at the default scale.
-pub fn picture(back: &StitchPlan, trims: TrimSupport) -> Result<Image, Diagnostic> {
+/// `trims` says, the profile's: the realistic style at the default scale, on cloth of the colour `fabric` when it is named.
+pub fn picture(back: &StitchPlan, trims: TrimSupport, fabric: Option<Rgb>) -> Result<Image, Diagnostic> {
     let settings = Settings::new(Style::Realistic, Settings::DEFAULT_SCALE)
         .ok_or_else(|| Diagnostic::new(Code::InternalCheckFailed, "The picture's default settings are out of range."))?;
+    let settings = fabric.map_or(settings, |fabric| settings.on(fabric));
     stitchcraft_render::preview(back, trims, settings, &mut Budget::DEFAULT.meter()).map_err(|e| e.diagnostic())
 }
 
@@ -340,8 +354,8 @@ pub fn design_name(path: &Path) -> &str {
 
 /// The machine the design file `design`, of the kind `source`, is planned for: the one `--profile` names,
 /// `asked`, or else the one the file keeps, or else the reference machine.
-pub fn machine_for(asked: Option<&'static MachineProfile>, source: Source, design: &[u8]) -> &'static MachineProfile {
-    asked.or_else(|| source.machine(design)).unwrap_or(profiles::REFERENCE)
+pub fn machine_for(asked: Option<MachineProfile>, source: Source, design: &[u8]) -> MachineProfile {
+    asked.or_else(|| source.machine(design)).unwrap_or(*profiles::REFERENCE)
 }
 
 /// Runs `stitch plan`, a picture's subject cut out by the models built in when `--subject` asks.
@@ -401,7 +415,7 @@ pub fn run_with(args: &PlanArgs, models: &Provider) -> Outcome {
     let reading = args.reading.reading(Source::of(&args.design));
     // With `--subject`, the picture's subject is cut out, and VectorCraft traces the cut-out.
     // Turned, the picture lies in the hoop turned back.
-    let tracing_for = &resize::turned_back(asked.unwrap_or(profiles::REFERENCE), args.turn.unwrap_or(Turn::NONE));
+    let tracing_for = &resize::turned_back(&asked.unwrap_or(*profiles::REFERENCE), args.turn.unwrap_or(Turn::NONE));
     let bytes = match if picture { phone::opened(bytes) } else { Ok(bytes) } {
         Ok(bytes) => bytes,
         Err(unopened) => return refuse(args, tracing_for, None, (&[unopened], None)),
@@ -412,7 +426,7 @@ pub fn run_with(args: &PlanArgs, models: &Provider) -> Outcome {
         Err(why) => return Outcome::usage(why),
     };
     // So are the threads a person sews in place of others.
-    let threads_of = if picture { tracing_for } else { machine_for(asked, Source::of(&args.design), &bytes) };
+    let threads_of = if picture { tracing_for } else { &machine_for(asked, Source::of(&args.design), &bytes) };
     let changes = match rethread::on(&args.thread, threads_of.palette.palette()) {
         Ok(changes) => changes,
         Err(why) => return Outcome::usage(why),
@@ -444,7 +458,7 @@ pub fn run_with(args: &PlanArgs, models: &Provider) -> Outcome {
     } else {
         (Source::of(&args.design), Cow::Borrowed(bytes.as_slice()), reading, Vec::new())
     };
-    let profile = machine_for(asked, source, &design);
+    let profile = &machine_for(asked, source, &design);
     // The picture traced: the subject cut out of it, or itself.
     let placed = cut.as_ref().map_or(bytes.as_slice(), |cut| cut.png.as_slice());
     let mut rules = args.reading.rules_of((source, reading.auto), &traced_said, tracing.is_some() && trace::is_cut_out(placed));
@@ -454,6 +468,7 @@ pub fn run_with(args: &PlanArgs, models: &Provider) -> Outcome {
     rules.extend(size.map(|size| size.rule(profile)));
     rules.extend(bordered);
     rules.extend(args.turn.map(resize::turn_rule));
+    rules.extend(args.baste.then(|| (resize::BASTE.to_string(), "true".to_string())));
     rules.extend(changes.iter().map(Change::rule));
     let subject = cut.as_ref().map(|cut| &cut.record);
     let run = Run {
@@ -650,12 +665,12 @@ fn nodes(names: &Names) -> BTreeMap<u64, String> {
 /// printed, before any is written. When anything said is an error, only the report (`REQ-CLI-003`).
 fn written(args: &PlanArgs, run: &Run, sewn: Sewn, phase: &Cell<Phase>, cut: Option<&Subject>) -> Outcome {
     let (profile, format) = (run.profile, run.format);
-    let Sewn { mut diagnostics, plan: Some(plan), file: Some(machine_file), back: Some(back), names, drawn, .. } = sewn else {
+    let Sewn { mut diagnostics, plan: Some(plan), file: Some(machine_file), back: Some(back), names, drawn, fabric, .. } = sewn else {
         return refuse(args, profile, cut, (&sewn.diagnostics, Some(&sewn.names)));
     };
     // The picture is drawn before anything is written, so that one that cannot be drawn stops the rest too.
     phase.set(Phase::Picture);
-    let image = match args.preview.as_ref().map(|path| (path, picture(&back, profile.trims))) {
+    let image = match args.preview.as_ref().map(|path| (path, picture(&back, profile.trims, fabric))) {
         Some((path, Ok(image))) => Some((path, image)),
         Some((_, Err(e))) => {
             diagnostics.push(e);
@@ -733,7 +748,7 @@ fn summary(args: &PlanArgs, profile: &MachineProfile, format: FormatId, (plan, b
     let mut out = String::new();
     let _ = writeln!(out, "{}", args.design.display());
     describe_file(&mut out, &args.output, format, machine_file);
-    let _ = writeln!(out, "  profile   {} ({})", profile.id, profile.name);
+    let _ = writeln!(out, "  profile   {} ({})", profile.id(), profile.name());
     describe_plan(&mut out, back, Some(profile));
     describe_threads(&mut out, plan, format.palette().map(|id| Entries::Written(id.palette())));
     shares::describe(&mut out, &shares::shares(plan));
@@ -747,7 +762,7 @@ fn report(args: &PlanArgs, profile: &MachineProfile, made: &Made, diagnostics: &
     let Made { file, planned, subject, names, drawn } = *made;
     let mut report = json!({
         "design": report::text(&args.design),
-        "profile": profile.id,
+        "profile": profile.id(),
         "diagnostics": diagnostics.iter().map(report::diagnostic).collect::<Vec<Value>>(),
     });
     if let Some(names) = names {
@@ -758,7 +773,7 @@ fn report(args: &PlanArgs, profile: &MachineProfile, made: &Made, diagnostics: &
         report["file"] = report::file(&args.output, format.name(), bytes);
     }
     if let Some((plan, back)) = planned {
-        for (key, value) in report::counts(back) {
+        for (key, value) in report::counts(back, Some(profile)) {
             report[key] = value;
         }
         report["threads"] = report::threads(plan);

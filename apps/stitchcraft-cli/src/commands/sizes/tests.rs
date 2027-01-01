@@ -32,7 +32,7 @@ fn req_cli_081_each_size_is_the_file_that_the_size_alone_makes() {
     assert!(done.stdout.starts_with("2 sizes in ") && done.stdout.contains("  preview   "), "{}", done.stdout);
     assert!(std::fs::read(&preview).unwrap().starts_with(b"\x89PNG"));
     let said: Value = serde_json::from_slice(&std::fs::read(&report).unwrap()).unwrap();
-    assert_eq!((&said["profile"], &said["sizes"][1]["text"]), (&Value::from(REFERENCE.id), &Value::from("50.5 mm")));
+    assert_eq!((&said["profile"], &said["sizes"][1]["text"]), (&Value::from(REFERENCE.id()), &Value::from("50.5 mm")));
     // Each file has a line with its size and its counts, as the report has them.
     let first = &said["sizes"][0];
     let [wide, tall] = [0, 1].map(|side| first["size_mm"][side].as_f64().unwrap());

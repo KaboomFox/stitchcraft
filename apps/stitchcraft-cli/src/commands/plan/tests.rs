@@ -26,6 +26,7 @@ fn vectorcraft(name: &str) -> PathBuf {
 
 fn args(design: PathBuf, output: PathBuf) -> PlanArgs {
     PlanArgs {
+        baste: false,
         sizes: Vec::new(),
         design,
         output,
@@ -74,7 +75,7 @@ fn writes_the_machine_file_a_picture_and_a_report() {
     assert!(std::fs::read(&preview).unwrap().starts_with(b"\x89PNG"));
     // The file's counts: a PES file flags 5 of the plan's 6 jumps as trims, which the machine cuts.
     assert!(out.stdout.contains("  stitches  556 stitches, 6 jumps, 5 trims, 3 colour changes, 0 stops\n"), "{}", out.stdout);
-    assert!(out.stdout.contains("  threads   1. red (#c00000), shown as Brother PEC 5 \"Red\"\n"));
+    assert!(out.stdout.contains("  threads   1. red (#c00000), shown as Brother PEC 5 \"Red\", about 0.3 m\n"), "{}", out.stdout);
     // What was said names its element, on the terminal and in the report.
     assert_eq!(
         out.stderr,
@@ -371,7 +372,7 @@ fn req_vc_013_a_vectorcraft_document_is_planned_with_the_settings_and_for_the_ma
     file["document"]["unknown"] = json!({"pluginData": {plugin_id(SETTINGS_FILTER): kept_data(&settings, &BROTHER_PE800_SMALL)}});
     let kept = dir.join("kept.vectorcraft");
     std::fs::write(&kept, serde_json::to_vec(&file).unwrap()).unwrap();
-    assert_eq!(machine_for(None, Source::VectorCraft, &std::fs::read(&kept).unwrap()), &BROTHER_PE800_SMALL);
+    assert_eq!(machine_for(None, Source::VectorCraft, &std::fs::read(&kept).unwrap()), BROTHER_PE800_SMALL);
     // Planned for the small hoop, which the patch doesn't fit, so nothing is written.
     let small = dir.join("small.pes");
     let out = run(&args(kept.clone(), small.clone()));
@@ -379,14 +380,14 @@ fn req_vc_013_a_vectorcraft_document_is_planned_with_the_settings_and_for_the_ma
     assert!(out.stderr.contains("error SC-E0701: ") && !small.exists(), "{}", out.stderr);
     // `--profile` names another, and the settings still hold: the shortest jump sews the patch otherwise.
     let on_reference = |design: PathBuf, output: PathBuf| {
-        let out = run(&PlanArgs { profile: Some(REFERENCE.id.to_string()), ..args(design, output.clone()) });
+        let out = run(&PlanArgs { profile: Some(REFERENCE.id().to_string()), ..args(design, output.clone()) });
         assert_eq!(out.status, Status::Done, "{}", out.stderr);
-        assert!(out.stdout.contains(&format!("  profile   {} (", REFERENCE.id)), "{}", out.stdout);
+        assert!(out.stdout.contains(&format!("  profile   {} (", REFERENCE.id())), "{}", out.stdout);
         std::fs::read(output).unwrap()
     };
     assert_ne!(on_reference(kept, dir.join("named.pes")), on_reference(vectorcraft("patch.vectorcraft"), dir.join("plain.pes")));
     // An SVG file keeps no machine.
-    assert_eq!(machine_for(None, Source::Svg, &std::fs::read(fixture("strokes.svg")).unwrap()), REFERENCE);
+    assert_eq!(machine_for(None, Source::Svg, &std::fs::read(fixture("strokes.svg")).unwrap()), *REFERENCE);
 }
 
 #[test]
@@ -542,9 +543,9 @@ fn req_cli_008_the_picture_is_of_the_file_as_written() {
         sew(Source::Svg, &std::fs::read(fixture("strokes.svg")).unwrap(), (Reading::default(), &[]), profiles::REFERENCE, FormatId::Dst, "picture");
     let drawn = std::fs::read(&preview).unwrap();
     let (back, plan) = (sewn.back.as_ref().unwrap(), sewn.plan.as_ref().unwrap());
-    assert_eq!(drawn, picture(back, profiles::REFERENCE.trims).unwrap().png);
-    assert_eq!(drawn, picture(plan, profiles::REFERENCE.trims).unwrap().png, "the jump thread the PE800 leaves");
-    let cutting = |plan| picture(plan, TrimSupport::Command).unwrap().png;
+    assert_eq!(drawn, picture(back, profiles::REFERENCE.trims, None).unwrap().png);
+    assert_eq!(drawn, picture(plan, profiles::REFERENCE.trims, None).unwrap().png, "the jump thread the PE800 leaves");
+    let cutting = |plan| picture(plan, TrimSupport::Command, None).unwrap().png;
     assert_ne!(cutting(back), cutting(plan), "the plan's jump thread, where the file cuts");
     let back = sewn.back.unwrap();
     assert_eq!(back.blocks.iter().map(|b| &b.thread).collect::<Vec<_>>(), sewn.plan.unwrap().blocks.iter().map(|b| &b.thread).collect::<Vec<_>>());

@@ -36,6 +36,10 @@ pub fn stitchcraft_plan::invariants::Violation::fmt(&self, &mut core::fmt::Forma
 pub const stitchcraft_plan::invariants::LOCK_MIN_STITCH: stitchcraft_core::units::Mm
 pub const stitchcraft_plan::invariants::MAX_REPORTED: usize
 pub fn stitchcraft_plan::invariants::check(&stitchcraft_plan::plan::StitchPlan, &stitchcraft_plan::profile::MachineProfile) -> alloc::vec::Vec<stitchcraft_plan::invariants::Violation>
+pub mod stitchcraft_plan::needs
+pub fn stitchcraft_plan::needs::metres(&stitchcraft_plan::plan::StitchPlan) -> alloc::vec::Vec<f64>
+pub fn stitchcraft_plan::needs::minutes(usize, core::option::Option<&stitchcraft_plan::profile::MachineProfile>) -> usize
+pub fn stitchcraft_plan::needs::speed(core::option::Option<&stitchcraft_plan::profile::MachineProfile>) -> usize
 pub mod stitchcraft_plan::palette
 pub mod stitchcraft_plan::palette::color
 pub struct stitchcraft_plan::palette::color::Lab
@@ -75,6 +79,7 @@ pub stitchcraft_plan::palette::PaletteEntry::name: &'static str
 pub const stitchcraft_plan::palette::FAR: f64
 pub static stitchcraft_plan::palette::BROTHER_PEC: stitchcraft_plan::palette::Palette
 pub static stitchcraft_plan::palette::JANOME: stitchcraft_plan::palette::Palette
+pub fn stitchcraft_plan::palette::named(&str) -> core::option::Option<stitchcraft_plan::thread::Rgb>
 pub fn stitchcraft_plan::palette::words(stitchcraft_plan::thread::Rgb) -> alloc::string::String
 pub mod stitchcraft_plan::plan
 pub enum stitchcraft_plan::plan::Role
@@ -169,17 +174,23 @@ pub stitchcraft_plan::profile::MachineProfile::comfort: core::option::Option<sti
 pub stitchcraft_plan::profile::MachineProfile::evidence: &'static str
 pub stitchcraft_plan::profile::MachineProfile::format: stitchcraft_plan::profile::FormatId
 pub stitchcraft_plan::profile::MachineProfile::hoop: stitchcraft_core::units::Size
-pub stitchcraft_plan::profile::MachineProfile::id: &'static str
+pub stitchcraft_plan::profile::MachineProfile::listed_id: &'static str
+pub stitchcraft_plan::profile::MachineProfile::listed_name: &'static str
 pub stitchcraft_plan::profile::MachineProfile::maker: &'static str
 pub stitchcraft_plan::profile::MachineProfile::max_stitch: stitchcraft_core::units::Mm
 pub stitchcraft_plan::profile::MachineProfile::min_stitch: stitchcraft_core::units::Mm
-pub stitchcraft_plan::profile::MachineProfile::name: &'static str
+pub stitchcraft_plan::profile::MachineProfile::own_hoop: bool
 pub stitchcraft_plan::profile::MachineProfile::palette: stitchcraft_plan::profile::PaletteId
+pub stitchcraft_plan::profile::MachineProfile::speed: core::option::Option<u16>
 pub stitchcraft_plan::profile::MachineProfile::trims: stitchcraft_plan::profile::TrimSupport
 impl stitchcraft_plan::profile::MachineProfile
+pub const stitchcraft_plan::profile::MachineProfile::OWN_HOOP_MM: [f64; 2]
 pub fn stitchcraft_plan::profile::MachineProfile::check_fit(&self, stitchcraft_core::rect::Rect) -> core::option::Option<stitchcraft_core::diag::Diagnostic>
-pub fn stitchcraft_plan::profile::MachineProfile::machine_and_hoop(&self) -> (&'static str, &'static str)
+pub fn stitchcraft_plan::profile::MachineProfile::id(&self) -> alloc::borrow::Cow<'static, str>
+pub fn stitchcraft_plan::profile::MachineProfile::machine_and_hoop(&self) -> (&'static str, alloc::borrow::Cow<'static, str>)
+pub fn stitchcraft_plan::profile::MachineProfile::name(&self) -> alloc::borrow::Cow<'static, str>
 pub fn stitchcraft_plan::profile::MachineProfile::problems(&self) -> alloc::vec::Vec<alloc::string::String>
+pub fn stitchcraft_plan::profile::MachineProfile::with_hoop(&self, stitchcraft_core::units::Size) -> core::option::Option<stitchcraft_plan::profile::MachineProfile>
 pub fn stitchcraft_plan::profile::MachineProfile::writing(&self, stitchcraft_plan::profile::FormatId) -> stitchcraft_plan::profile::MachineProfile
 pub mod stitchcraft_plan::profiles
 pub static stitchcraft_plan::profiles::BROTHER_PE800_4X4: stitchcraft_plan::profile::MachineProfile
@@ -187,7 +198,7 @@ pub static stitchcraft_plan::profiles::BROTHER_PE800_5X7: stitchcraft_plan::prof
 pub static stitchcraft_plan::profiles::BROTHER_PE800_SMALL: stitchcraft_plan::profile::MachineProfile
 pub static stitchcraft_plan::profiles::BUILTIN: &[&stitchcraft_plan::profile::MachineProfile]
 pub static stitchcraft_plan::profiles::REFERENCE: &stitchcraft_plan::profile::MachineProfile
-pub fn stitchcraft_plan::profiles::find(&str) -> core::option::Option<&'static stitchcraft_plan::profile::MachineProfile>
+pub fn stitchcraft_plan::profiles::find(&str) -> core::option::Option<stitchcraft_plan::profile::MachineProfile>
 pub mod stitchcraft_plan::thickness
 pub enum stitchcraft_plan::thickness::Measure
 pub stitchcraft_plan::thickness::Measure::Fills
@@ -360,17 +371,23 @@ pub stitchcraft_plan::MachineProfile::comfort: core::option::Option<stitchcraft_
 pub stitchcraft_plan::MachineProfile::evidence: &'static str
 pub stitchcraft_plan::MachineProfile::format: stitchcraft_plan::profile::FormatId
 pub stitchcraft_plan::MachineProfile::hoop: stitchcraft_core::units::Size
-pub stitchcraft_plan::MachineProfile::id: &'static str
+pub stitchcraft_plan::MachineProfile::listed_id: &'static str
+pub stitchcraft_plan::MachineProfile::listed_name: &'static str
 pub stitchcraft_plan::MachineProfile::maker: &'static str
 pub stitchcraft_plan::MachineProfile::max_stitch: stitchcraft_core::units::Mm
 pub stitchcraft_plan::MachineProfile::min_stitch: stitchcraft_core::units::Mm
-pub stitchcraft_plan::MachineProfile::name: &'static str
+pub stitchcraft_plan::MachineProfile::own_hoop: bool
 pub stitchcraft_plan::MachineProfile::palette: stitchcraft_plan::profile::PaletteId
+pub stitchcraft_plan::MachineProfile::speed: core::option::Option<u16>
 pub stitchcraft_plan::MachineProfile::trims: stitchcraft_plan::profile::TrimSupport
 impl stitchcraft_plan::profile::MachineProfile
+pub const stitchcraft_plan::profile::MachineProfile::OWN_HOOP_MM: [f64; 2]
 pub fn stitchcraft_plan::profile::MachineProfile::check_fit(&self, stitchcraft_core::rect::Rect) -> core::option::Option<stitchcraft_core::diag::Diagnostic>
-pub fn stitchcraft_plan::profile::MachineProfile::machine_and_hoop(&self) -> (&'static str, &'static str)
+pub fn stitchcraft_plan::profile::MachineProfile::id(&self) -> alloc::borrow::Cow<'static, str>
+pub fn stitchcraft_plan::profile::MachineProfile::machine_and_hoop(&self) -> (&'static str, alloc::borrow::Cow<'static, str>)
+pub fn stitchcraft_plan::profile::MachineProfile::name(&self) -> alloc::borrow::Cow<'static, str>
 pub fn stitchcraft_plan::profile::MachineProfile::problems(&self) -> alloc::vec::Vec<alloc::string::String>
+pub fn stitchcraft_plan::profile::MachineProfile::with_hoop(&self, stitchcraft_core::units::Size) -> core::option::Option<stitchcraft_plan::profile::MachineProfile>
 pub fn stitchcraft_plan::profile::MachineProfile::writing(&self, stitchcraft_plan::profile::FormatId) -> stitchcraft_plan::profile::MachineProfile
 pub struct stitchcraft_plan::PlanBuilder
 impl stitchcraft_plan::builder::PlanBuilder

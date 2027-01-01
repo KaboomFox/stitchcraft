@@ -653,7 +653,11 @@ fn req_vc_013_the_settings_filter_keeps_the_machine_each_exporter_plans_for() {
     // its choice, and the document is as it was: the host refuses any effect records the filter would give
     // its objects.
     let mut kept = dialog.clone();
-    assert!(kept.remove("machine").is_some() && kept.remove("hoop").is_some());
+    assert!(["machine", "hoop"].iter().all(|key| kept.remove(*key).is_some()));
+    // A design without a basting line, or one that names no fabric, keeps nothing of it.
+    assert_eq!(["basting_line", "fabric_colour"].map(|key| kept.remove(key)), [Some(json!(false)), Some(json!(""))]);
+    // A hoop's own size is kept in the profile's id, and only when that hoop is chosen.
+    assert!(["hoop_width_mm", "hoop_height_mm"].iter().all(|key| kept.remove(*key).is_some()));
     kept.insert("profile".into(), json!("brother-pe800-small"));
     kept.insert("rotate_on_export".into(), json!(90.0));
     assert_eq!(document_data, Some(Some(Value::Object(kept))));

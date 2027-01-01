@@ -443,6 +443,7 @@ mod tests {
                 "route-satins",
                 "route-runs",
                 "patch-border",
+                "satin-tools",
                 "tartan",
                 "lettering",
                 "open",
@@ -454,12 +455,12 @@ mod tests {
             kinds,
             [
                 "effect", "effect", "effect", "effect", "effect", "exporter", "exporter", "exporter", "exporter", "exporter", "filter", "filter",
-                "filter", "filter", "filter", "filter", "filter", "effect", "importer", "exporter"
+                "filter", "filter", "filter", "filter", "filter", "filter", "effect", "importer", "exporter"
             ]
         );
         assert_eq!(
             modules().into_iter().filter(|name| heavy(name)).collect::<Vec<_>>(),
-            ["stroke-to-satin", "route-satins", "route-runs", "patch-border"]
+            ["stroke-to-satin", "route-satins", "route-runs", "patch-border", "satin-tools"]
         );
         let sizes = [("hello", 1024), ("fill", 5000)];
         assert_eq!(sizes_line(&sizes), "hello 1 KiB, fill 5 KiB (4 KiB more)");

@@ -110,6 +110,9 @@ Options:
       --guide <POINTS>
           Draw a guide over the design: each filled part of a shape digitized automatically that it crosses sews as a guided fill whose rows follow it. The guide is 2 points or more, X,Y,X,Y… in percent of the box round the design's shapes, joined by straight lines, such as 20,80,45,50,60,20 along a leaf (docs/src/user/how-to/guide-the-rows.md). May be given several times
 
+      --fabric <COLOUR>
+          The colour of the fabric the design goes on, which isn't sewn wherever a picture has it: with `black`, the black letters of a logo are left to the black cap. Nothing sews under them either. A thread's name, such as black, or a colour as #rrggbb. A shade off counts too. A shape with settings of its own sews
+
       --turn <DEGREES>
           Turn the whole design in the hoop, for a machine that doesn't: 90 to the right, -90 to the left, 180, or 0 for none. By default as the design's own setting says. A turned picture is fitted into the hoop as it lies turned
 
@@ -118,6 +121,9 @@ Options:
 
       --patch <SHAPE>
           Make the design a patch, with a satin border round it: `outline` follows the design, `circle` and `rectangle` go round it. Its measures may follow, with commas between: width=MM (4), gap=MM between the design and the border (1.5), least=MM or least=MMxMM for a circle or a rectangle that is to be no smaller, thread=THREAD (the darkest of the design), and `fabric`, which has the machine first show where the patch's fabric goes and hold it, with a stop after each. `--size` is then the size of the whole patch
+
+      --baste
+          First sew a basting line: a loose line of long stitches round the design, 5 mm outside it or as far as the hoop has room, which holds the cloth to its stabilizer. Pull it out afterwards
 
       --vectorcraft-cli <PROGRAM>
           VectorCraft's command line, which traces a picture; by default `vectorcraft-cli` on the PATH
@@ -223,6 +229,9 @@ Options:
       --guide <POINTS>
           Draw a guide over the design: each filled part of a shape digitized automatically that it crosses sews as a guided fill whose rows follow it. The guide is 2 points or more, X,Y,X,Y… in percent of the box round the design's shapes, joined by straight lines, such as 20,80,45,50,60,20 along a leaf (docs/src/user/how-to/guide-the-rows.md). May be given several times
 
+      --fabric <COLOUR>
+          The colour of the fabric the design goes on, which isn't sewn wherever a picture has it: with `black`, the black letters of a logo are left to the black cap. Nothing sews under them either. A thread's name, such as black, or a colour as #rrggbb. A shade off counts too. A shape with settings of its own sews
+
       --size <MM>
           How large the design is sewn, as `stitch plan --size` takes it
 
@@ -277,6 +286,9 @@ Options:
 
       --guide <POINTS>
           Draw a guide over the design: each filled part of a shape digitized automatically that it crosses sews as a guided fill whose rows follow it. The guide is 2 points or more, X,Y,X,Y… in percent of the box round the design's shapes, joined by straight lines, such as 20,80,45,50,60,20 along a leaf (docs/src/user/how-to/guide-the-rows.md). May be given several times
+
+      --fabric <COLOUR>
+          The colour of the fabric the design goes on, which isn't sewn wherever a picture has it: with `black`, the black letters of a logo are left to the black cap. Nothing sews under them either. A thread's name, such as black, or a colour as #rrggbb. A shade off counts too. A shape with settings of its own sews
 
       --vectorcraft-cli <PROGRAM>
           VectorCraft's command line, which traces a picture; by default `vectorcraft-cli` on the PATH
@@ -424,6 +436,12 @@ Options:
 
       --set <KEY=VALUE>
           Set a setting of automatic digitizing's rules, as KEY=VALUE, on every glyph of a font file that is digitized automatically, such as auto_even_zigzag_open=true (docs/src/user/reference/params/auto.md). May be given several times. The last value of a key counts
+
+      --baste
+          First sew a basting line: a loose line of long stitches round the design, 5 mm outside it or as far as the hoop has room, which holds the cloth to its stabilizer. Pull it out afterwards
+
+      --fabric <COLOUR>
+          The colour of the fabric the design goes on, which the picture of `--preview` lies on: a thread's name, such as black, or a colour as #rrggbb. All of the design sews
 
       --report <OUT.json>
           Also write what the command found, and what was said about it, as JSON. When the design or the file has errors, the report says why, and nothing else is written
@@ -616,6 +634,9 @@ Options:
       --guide <POINTS>
           Draw a guide over the design: each filled part of a shape digitized automatically that it crosses sews as a guided fill whose rows follow it. The guide is 2 points or more, X,Y,X,Y… in percent of the box round the design's shapes, joined by straight lines, such as 20,80,45,50,60,20 along a leaf (docs/src/user/how-to/guide-the-rows.md). May be given several times
 
+      --fabric <COLOUR>
+          The colour of the fabric the design goes on, which isn't sewn wherever a picture has it: with `black`, the black letters of a logo are left to the black cap. Nothing sews under them either. A thread's name, such as black, or a colour as #rrggbb. A shade off counts too. A shape with settings of its own sews
+
       --report <OUT.json>
           Also write what the command found, and what was said about it, as JSON. When the design or the file has errors, the report says why, and nothing else is written
 
@@ -709,6 +730,12 @@ Options:
   -p, --profile <PROFILE>
           The machine that sews the file (see `stitch profiles`), whose threads --thread names and whose cuts --preview shows; by default the reference machine, which `stitch profiles` lists first
 
+      --baste
+          First sew a basting line: a loose line of long stitches round the design, 5 mm outside it or as far as the hoop has room, which holds the cloth to its stabilizer. Pull it out afterwards
+
+      --fabric <COLOUR>
+          The colour of the fabric the design goes on, which the picture of `--preview` lies on: a thread's name, such as black, or a colour as #rrggbb. All of the design sews
+
       --preview <PREVIEW>
           Also draw a picture of what the file will sew (PNG)
 
@@ -781,6 +808,12 @@ Options:
 
   -p, --profile <PROFILE>
           The machine that sews the file (see `stitch profiles`), whose hoop has to hold it; by default the reference machine, which `stitch profiles` lists first
+
+      --baste
+          First sew a basting line: a loose line of long stitches round the design, 5 mm outside it or as far as the hoop has room, which holds the cloth to its stabilizer. Pull it out afterwards
+
+      --fabric <COLOUR>
+          The colour of the fabric the design goes on, which the picture of `--preview` lies on: a thread's name, such as black, or a colour as #rrggbb. All of the design sews
 
       --preview <PREVIEW>
           Also draw a picture of what the file will sew (PNG)
@@ -866,6 +899,12 @@ Options:
           - jef: Janome JEF
           - exp: Melco EXP, for BERNINA's machines too
           - vp3: Husqvarna Viking and PFAFF VP3
+
+      --baste
+          First sew a basting line: a loose line of long stitches round the design, 5 mm outside it or as far as the hoop has room, which holds the cloth to its stabilizer. Pull it out afterwards
+
+      --fabric <COLOUR>
+          The colour of the fabric the design goes on, which the picture of `--preview` lies on: a thread's name, such as black, or a colour as #rrggbb. All of the design sews
 
       --preview <PREVIEW>
           Also draw one picture of all of them, beside each other (PNG)
@@ -1073,6 +1112,9 @@ Options:
 
       --guide <POINTS>
           Draw a guide over the design: each filled part of a shape digitized automatically that it crosses sews as a guided fill whose rows follow it. The guide is 2 points or more, X,Y,X,Y… in percent of the box round the design's shapes, joined by straight lines, such as 20,80,45,50,60,20 along a leaf (docs/src/user/how-to/guide-the-rows.md). May be given several times
+
+      --fabric <COLOUR>
+          The colour of the fabric the design goes on, which isn't sewn wherever a picture has it: with `black`, the black letters of a logo are left to the black cap. Nothing sews under them either. A thread's name, such as black, or a colour as #rrggbb. A shade off counts too. A shape with settings of its own sews
 
       --report <OUT.json>
           Also write what the command found, and what was said about it, as JSON. When the design or the file has errors, the report says why, and nothing else is written

@@ -176,6 +176,10 @@ pub const stitchcraft_engine::auto::END_REACH: f64
 pub const stitchcraft_engine::auto::EVEN_BELOW: &str
 pub const stitchcraft_engine::auto::EVEN_OPEN: &str
 pub const stitchcraft_engine::auto::EXTRA_WIDTH: &str
+pub const stitchcraft_engine::auto::FABRIC_ALIKE: f64
+pub const stitchcraft_engine::auto::FABRIC_HELP: &str
+pub const stitchcraft_engine::auto::FABRIC_LABEL: &str
+pub const stitchcraft_engine::auto::FABRIC_NAME: &str
 pub const stitchcraft_engine::auto::FILL_ANGLE: &str
 pub const stitchcraft_engine::auto::FILL_OUTLINE: &str
 pub const stitchcraft_engine::auto::FILL_UNEVEN: &str
@@ -232,6 +236,11 @@ pub fn stitchcraft_engine::auto::expand(&stitchcraft_engine::design::Design, &st
 pub fn stitchcraft_engine::auto::is_part(f64, bool, &stitchcraft_engine::auto::AutoParams) -> bool
 pub fn stitchcraft_engine::auto::rules(&stitchcraft_params::set::ParamSet) -> core::option::Option<stitchcraft_engine::auto::AutoParams>
 pub fn stitchcraft_engine::auto::underlay(stitchcraft_core::units::Mm) -> &'static [&'static str]
+pub mod stitchcraft_engine::baste
+pub const stitchcraft_engine::baste::HELP: &str
+pub const stitchcraft_engine::baste::LABEL: &str
+pub const stitchcraft_engine::baste::NAME: &str
+pub fn stitchcraft_engine::baste::basted(stitchcraft_plan::plan::StitchPlan, &stitchcraft_plan::profile::MachineProfile, stitchcraft_core::units::Point) -> (stitchcraft_plan::plan::StitchPlan, core::option::Option<stitchcraft_core::diag::Diagnostic>)
 pub mod stitchcraft_engine::common
 pub struct stitchcraft_engine::common::CommonParams
 pub stitchcraft_engine::common::CommonParams::digitized_as: <stitchcraft_params::kinds::Choice as stitchcraft_params::kinds::ParamKind>::Value
@@ -374,8 +383,10 @@ impl stitchcraft_engine::design::Design
 pub fn stitchcraft_engine::design::Design::drawn(&self) -> core::option::Option<stitchcraft_core::rect::Rect>
 pub fn stitchcraft_engine::design::Design::scaled(&self, f64) -> core::result::Result<stitchcraft_engine::design::Design, stitchcraft_core::diag::Diagnostic>
 pub struct stitchcraft_engine::design::DesignSettings
+pub stitchcraft_engine::design::DesignSettings::basting: bool
 pub stitchcraft_engine::design::DesignSettings::cap: core::option::Option<stitchcraft_engine::auto::Held>
 pub stitchcraft_engine::design::DesignSettings::collapse_len: stitchcraft_core::units::Mm
+pub stitchcraft_engine::design::DesignSettings::fabric: core::option::Option<stitchcraft_plan::thread::Rgb>
 pub stitchcraft_engine::design::DesignSettings::min_satin_stroke_width: stitchcraft_core::units::Mm
 pub stitchcraft_engine::design::DesignSettings::min_stitch_len: core::option::Option<stitchcraft_core::units::Mm>
 pub stitchcraft_engine::design::DesignSettings::origin: core::option::Option<stitchcraft_core::units::Point>
@@ -1251,6 +1262,23 @@ pub const stitchcraft_engine::route::RUN_TRIMMED: f64
 pub const stitchcraft_engine::route::SATIN_OPTIONS: [stitchcraft_engine::route::RouteOption; 3]
 pub const stitchcraft_engine::route::TRIMMED: f64
 pub fn stitchcraft_engine::route::route(&[stitchcraft_engine::design::Element], &stitchcraft_engine::route::Route, &stitchcraft_engine::design::DesignSettings, &stitchcraft_core::budget::Budget) -> stitchcraft_engine::route::Routed
+pub mod stitchcraft_engine::satin_tools
+pub enum stitchcraft_engine::satin_tools::Unfit
+pub stitchcraft_engine::satin_tools::Unfit::NoArea
+pub stitchcraft_engine::satin_tools::Unfit::NoColumn
+pub stitchcraft_engine::satin_tools::Unfit::NoRails
+pub stitchcraft_engine::satin_tools::Unfit::NotAllColumns
+pub stitchcraft_engine::satin_tools::Unfit::NotCrossed
+pub stitchcraft_engine::satin_tools::Unfit::ReadOtherwise
+impl core::fmt::Display for stitchcraft_engine::satin_tools::Unfit
+pub fn stitchcraft_engine::satin_tools::Unfit::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct stitchcraft_engine::satin_tools::Cut
+pub stitchcraft_engine::satin_tools::Cut::by: alloc::collections::btree::set::BTreeSet<usize>
+pub stitchcraft_engine::satin_tools::Cut::pieces: alloc::vec::Vec<stitchcraft_engine::design::Element>
+pub const stitchcraft_engine::satin_tools::STRAY: f64
+pub fn stitchcraft_engine::satin_tools::columns(&stitchcraft_engine::design::Element, &stitchcraft_engine::design::DesignSettings, &stitchcraft_core::budget::Budget) -> core::result::Result<core::result::Result<alloc::vec::Vec<stitchcraft_engine::design::Element>, stitchcraft_engine::satin_tools::Unfit>, stitchcraft_core::budget::Exhausted>
+pub fn stitchcraft_engine::satin_tools::cut(&stitchcraft_engine::design::Element, &[stitchcraft_engine::design::Path], &stitchcraft_engine::design::DesignSettings, &mut stitchcraft_core::budget::Meter) -> core::result::Result<core::result::Result<stitchcraft_engine::satin_tools::Cut, stitchcraft_engine::satin_tools::Unfit>, stitchcraft_core::budget::Exhausted>
+pub fn stitchcraft_engine::satin_tools::line(&stitchcraft_engine::design::Element, &stitchcraft_engine::design::DesignSettings, &mut stitchcraft_core::budget::Meter) -> core::result::Result<core::result::Result<stitchcraft_engine::design::Element, stitchcraft_engine::satin_tools::Unfit>, stitchcraft_core::budget::Exhausted>
 pub mod stitchcraft_engine::testsheets
 pub mod stitchcraft_engine::testsheets::pictures
 pub enum stitchcraft_engine::testsheets::pictures::Trace

@@ -58,7 +58,7 @@ fn req_fmt_013_lengths_are_counted_from_the_stitches_that_lay_thread() {
     assert!((lengths.longest - 12.5).abs() < 1e-9, "{lengths:?}");
     // 12 mm and 0.3 mm are within the limits; 0.25 mm is lock-sized, 0.1 mm isn't.
     let outside = quality.outside.as_ref().unwrap();
-    assert_eq!(*outside, Outside { profile: "brother-pe800-5x7", min: 0.3, max: 12.0, shorter: 2, lock_sized: 1, longer: 1 });
+    assert_eq!(*outside, Outside { profile: "brother-pe800-5x7".into(), min: 0.3, max: 12.0, shorter: 2, lock_sized: 1, longer: 1 });
     let holds = |id: &str| quality.hoops.contains(&id);
     assert!(holds("brother-pe800-5x7") && holds("brother-pe800-4x4") && !holds("brother-pe800-small"), "{:?}", quality.hoops);
     assert_eq!(quality.stats.stitches, 10);

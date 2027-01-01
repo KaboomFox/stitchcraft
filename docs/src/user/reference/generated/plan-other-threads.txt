@@ -6,7 +6,8 @@ badge.svg
   size      44.0 × 44.0 mm
   stitches  124 stitches, 2 jumps, 1 trim, 1 colour change, 0 stops
   trims     the machine makes none of them: cut the jump threads by hand
-  threads   1. Prussian Blue (#0e1f7c), shown as Brother PEC 1 "Prussian Blue"
-            2. blue (#1f4e9c), shown as Brother PEC 2 "Blue"
+  time      about 1 minute of sewing at 650 stitches a minute
+  threads   1. Prussian Blue (#0e1f7c), shown as Brother PEC 1 "Prussian Blue", about 0.2 m
+            2. blue (#1f4e9c), shown as Brother PEC 2 "Blue", about 0.3 m
   shares    1. Prussian Blue (#0e1f7c): 59 stitches, 47.6 %, threaded once
             2. blue (#1f4e9c): 65 stitches, 52.4 %, threaded once

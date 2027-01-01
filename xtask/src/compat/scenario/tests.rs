@@ -40,6 +40,7 @@ fn every_scenario_checks_only_what_its_runs_export() {
             "picture",
             "route-runs",
             "route-satins",
+            "satin-tools",
             "settings",
             "stroke-to-satin",
             "tartan",
@@ -357,7 +358,8 @@ fn req_vc_013_a_document_is_checked_for_the_settings_it_keeps_and_two_files_for_
         ..Default::default()
     };
     let small = stitchcraft_plan::profiles::find("brother-pe800-small").unwrap();
-    file["document"]["unknown"] = json!({"pluginData": {"dev.stitchcraft.settings": stitchcraft_vectorcraft::settings::kept_data(&settings, small)}});
+    file["document"]["unknown"] =
+        json!({"pluginData": {"dev.stitchcraft.settings": stitchcraft_vectorcraft::settings::kept_data(&settings, &small)}});
     let kept = serde_json::to_vec(&file).unwrap();
     let table = |text: &str| toml::from_str::<toml::Table>(text).unwrap();
     assert_eq!(

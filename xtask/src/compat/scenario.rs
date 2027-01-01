@@ -419,7 +419,7 @@ fn plays(file: &[u8], page: &[u8]) -> Result<(), String> {
     let plan = stitchcraft_formats::decode(file).map_err(|e| e.to_string())?.plan;
     let playback = Playback::of(&plan, REFERENCE.trims, &mut Budget::DEFAULT.meter()).map_err(|e| e.to_string())?;
     let steps = |text: &str| text.split_once("\"steps\":[").and_then(|(_, rest)| rest.split_once(']')).map(|(steps, _)| steps.to_string());
-    let (json, page) = (playback.json(), String::from_utf8_lossy(page));
+    let (json, page) = (playback.json(REFERENCE), String::from_utf8_lossy(page));
     match (steps(&page), steps(&json)) {
         (None, _) => Err("it has no steps to play".to_string()),
         (Some(played), sewn) if Some(&played) != sewn.as_ref() => Err(format!("it doesn't play the file's {} stitches", playback.steps.len())),
@@ -1111,7 +1111,7 @@ fn sews_within(bytes: &[u8], area: [f64; 4]) -> Result<(), String> {
     let mut design = read.design;
     design.settings.origin = Some(Point::ORIGIN);
     design.settings.rotate_on_export = Turn::NONE;
-    let outcome = stitchcraft_engine::plan(&design, machine_for(None, Source::VectorCraft, bytes), &Budget::DEFAULT);
+    let outcome = stitchcraft_engine::plan(&design, &machine_for(None, Source::VectorCraft, bytes), &Budget::DEFAULT);
     let said: Vec<String> = outcome.diagnostics.iter().map(ToString::to_string).collect();
     let plan = outcome.plan.ok_or_else(|| format!("StitchCraft doesn't sew it: {}", said.join("; ")))?;
     let sewn: Vec<_> = plan.stitches().filter(|stitch| stitch.kind == StitchKind::Normal).collect();
@@ -1155,7 +1155,7 @@ fn keeps(bytes: &[u8], settings: &toml::Table) -> Result<(), String> {
     let mut wrong = Vec::new();
     for (name, value) in settings {
         let (kept, wanted) = if name == stitchcraft_vectorcraft::settings::PROFILE {
-            (read.machine.map(|machine| json!(machine.id)), toml_to_json(value.clone()))
+            (read.machine.map(|machine| json!(machine.id())), toml_to_json(value.clone()))
         } else if name == Turn::NAME {
             (Some(json!(read.design.settings.rotate_on_export.degrees())), toml_to_json(value.clone()))
         } else {
@@ -1196,7 +1196,7 @@ pub(crate) fn sewn(bytes: &[u8]) -> Result<Vec<u8>, String> {
 fn stitch_export(bytes: &[u8], format: FormatId, name: &str) -> Result<(Vec<u8>, Vec<Diagnostic>), String> {
     let profile = machine_for(None, Source::VectorCraft, bytes);
     let reading = ReadingArgs::default().reading(Source::VectorCraft);
-    let sewn = sew(Source::VectorCraft, bytes, (reading, &[]), profile, format, name);
+    let sewn = sew(Source::VectorCraft, bytes, (reading, &[]), &profile, format, name);
     let errors: Vec<String> = sewn.diagnostics.iter().filter(|d| d.severity() == Severity::Error).map(ToString::to_string).collect();
     match sewn.file {
         Some(file) if errors.is_empty() => Ok((file, sewn.diagnostics)),

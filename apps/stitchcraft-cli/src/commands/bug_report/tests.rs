@@ -64,7 +64,7 @@ fn req_cli_001_a_bundle_reproduces_its_plan_byte_for_byte() {
     assert_eq!(written["design"]["svg"].as_str().map(str::as_bytes), Some(std::fs::read(&design).unwrap().as_slice()));
     assert_eq!(
         (written["profile"].as_str(), written["format"].as_str(), written["says"].as_str()),
-        (Some(profiles::REFERENCE.id), Some("pes"), Some("the zigzag looks wrong"))
+        (Some(profiles::REFERENCE.listed_id), Some("pes"), Some("the zigzag looks wrong"))
     );
     let golden = std::fs::read(conformance("golden/plans/strokes.pes")).unwrap();
     assert_eq!(written["result"]["file"]["sha256"].as_str(), Some(hex(&Sha256::digest(&golden)).as_str()));
@@ -221,6 +221,7 @@ fn req_cli_002_a_bug_found_while_planning_writes_a_bundle() {
         laid: None,
         counted: Counted::default(),
         drawn: None,
+        fabric: None,
     };
     assert!(sewn.found_a_bug());
     assert!(
@@ -232,6 +233,7 @@ fn req_cli_002_a_bug_found_while_planning_writes_a_bundle() {
             names: Names::default(),
             laid: None,
             counted: Counted::default(),
+            fabric: None,
             drawn: None
         }
         .found_a_bug()
@@ -243,6 +245,7 @@ fn req_cli_002_a_bug_found_while_planning_writes_a_bundle() {
     assert_eq!(json(&bundle)["result"]["diagnostics"][0], "error SC-E0009: A stitch of 0.1 mm.");
     // A panic in `stitch plan`: caught, said, and bundled with the design.
     let plan = PlanArgs {
+        baste: false,
         sizes: Vec::new(),
         design: conformance("fixtures/svg/strokes.svg"),
         output: dir.join("panicked.pes"),
@@ -549,6 +552,7 @@ fn req_cli_013_a_picture_is_bundled_as_the_document_vectorcraft_traces() {
     assert!(!picture.with_extension("bug-report.json").exists());
     // A panic before a picture is traced leaves no design to bundle, so it is reported without one.
     let plan = PlanArgs {
+        baste: false,
         sizes: Vec::new(),
         design: picture,
         output: dir.join("badge.pes"),
@@ -608,11 +612,14 @@ fn req_cli_074_a_bundle_records_a_patch_and_replays_it() {
     let dir = TempDir::new("bug-report-patch");
     let design = strokes();
     let asked = crate::patch::asked("rectangle,fabric,gap=2.5,least=60x40,thread=Prussian Blue").unwrap();
-    let rules = [asked.rule(REFERENCE.palette.palette()).unwrap()];
+    let rules = [asked.rule(REFERENCE.palette.palette()).unwrap(), (crate::resize::BASTE.to_string(), "true".to_string())];
     let run = Run { rules: &rules, ..pes(Path::new("strokes.svg"), "strokes", &design) };
     let bundle = dir.join("strokes.bug-report.json");
     write(&bundle, &super::bundle(&run, borrowed(&guarded_sew(&run, Phase::Plan)))).unwrap();
-    assert_eq!(json(&bundle)["rules"], serde_json::json!([["--patch", "rectangle,width=4,gap=2.5,least=60x40,fabric;#0e1f7c Prussian Blue"]]));
+    assert_eq!(
+        json(&bundle)["rules"],
+        serde_json::json!([["--patch", "rectangle,width=4,gap=2.5,least=60x40,fabric;#0e1f7c Prussian Blue"], ["--baste", "true"]])
+    );
     assert!(replayed(&bundle).stdout.ends_with("\nreproduced\n"), "{}", replayed(&bundle).stdout);
     let without = changed(&bundle, "other.json", |v| drop(v["rules"].as_array_mut().unwrap().remove(0)));
     assert!(!replayed(&without).stdout.ends_with("\nreproduced\n"));

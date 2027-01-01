@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80mm" height="80mm" viewBox="0 0 80 80">
+  <rect id="paper" width="80" height="80" fill="#ffffff"/>
+  <circle id="ring" cx="40" cy="40" r="38" fill="#101012"/>
+  <circle id="sky" cx="40" cy="40" r="33.5" fill="#ecb834"/>
+  <circle id="sun" cx="56" cy="25" r="6" fill="#be2828"/>
+  <path id="pine" d="M34 13 L45 30 L40 30 L50 45 L44 45 L55 61 L38 61 L38 69 L30 69 L30 61 L13 61 L24 45 L18 45 L28 30 L23 30 Z" fill="#101012"/>
+</svg>

@@ -67,6 +67,16 @@ fn req_vc_046_a_circle_and_a_rectangle_go_round_what_is_selected() {
 }
 
 #[test]
+fn req_vc_046_a_line_that_vectorcraft_drew_without_a_fill_is_no_area() {
+    // A bent line: the border follows it, and not the area that a fill would have between its ends.
+    let bent = json!({"subpaths": [{"closed": false, "anchors": [{"p": [0, 0]}, {"p": [90, 0]}, {"p": [90, 90]}, {"p": [0, 90]}]}]});
+    let mut line = object(1, &bent, None, Some(NAVY));
+    let bare = ran(&[line.clone()], &json!({"gap_mm": 0.0, "width_mm": 2.0}));
+    line["fills"] = json!([{"type": "none"}]);
+    assert_eq!(ran(&[line], &json!({"gap_mm": 0.0, "width_mm": 2.0})), bare);
+}
+
+#[test]
 fn req_vc_046_a_patch_with_a_fabric_sews_as_an_applique() {
     let out = ran(&[object(1, &square(0.0), Some(GOLD), None)], &json!({"shape": "rectangle", "fabric": true}));
     assert_eq!(out["objects"][1]["effects"][0]["params"]["applique"], true);

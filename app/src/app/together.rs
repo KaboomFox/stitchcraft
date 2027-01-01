@@ -12,7 +12,7 @@ use super::{Answer, App, STEP, View, capital, note, sign, spool_button, texture}
 use crate::both::{Beside, Both, Name, Spot, around, held, turned};
 use crate::each::{self, Like};
 use crate::look::{BLUE, CLOTH, GOLD, INK, MARGIN, bold, link, picture_turned, plain_button, quiet, stitched, words};
-use crate::stitch::{Border, Change, Sewn, Spool, as_asked, longer, sized_with_its_border};
+use crate::stitch::{Border, Change, Line, Sewn, Spool, as_asked, longer, sized_with_its_border};
 
 /// How far an arrow key moves a name, in millimetres.
 const NUDGE: f32 = 2.0;
@@ -82,7 +82,7 @@ impl App {
         let Some(sewn) = self.sewn.take() else { return };
         self.adding = false;
         // What is kept is the design in its own threads: the others are put in again whenever the 2 are joined.
-        let alone = Alone { sewn: in_its_own_threads(sewn), size: self.size, border: had };
+        let alone = Alone { sewn: sewn.in_its_own_threads(), size: self.size, border: had };
         if let Some(border) = had.filter(|_| self.design.as_ref().is_some_and(sized_with_its_border)) {
             // A size asked for was the whole patch's.
             self.size = self.size.map(|size| longer(border.room([size; 2])));
@@ -108,7 +108,7 @@ impl App {
         let known = (picture.filter(|_| same_picture).cloned(), together.both.as_ref().filter(|_| same_name).map(|both| both.name.clone()));
         let (programs, name, turn) = (self.programs.clone(), together.name.clone(), together.turn);
         self.asked.clone_from(&changes);
-        let beside = Beside { design, size: self.size, turn: self.turn, changes, border: self.border };
+        let beside = Beside { design, size: self.size, turn: self.turn, changes, border: self.border, line: self.line, cloth: self.cloth.clone() };
         self.start(ctx, move || Answer::Both(programs.both(&beside, &name, known, &machine, turn).map(Box::new)));
     }
 
@@ -141,7 +141,7 @@ impl App {
         }
         self.drawn = Some(texture(ctx, &alone.sewn.picture));
         self.sewn = Some(alone.sewn);
-        if !self.changes.is_empty() {
+        if self.line || !self.changes.is_empty() {
             let changes = self.changes.clone();
             self.colour(ctx, changes);
         }
@@ -162,7 +162,7 @@ impl App {
         };
         let height = both.name.letters.map(|letters| letters.height);
         let beside = Some(each::Beside { file: both.picture.planned.file.clone(), threads: both.threads.clone(), at: both.at });
-        Some(Like { font: name.font, height, threads, turn: *turn, border: both.border, beside })
+        Some(Like { font: name.font, height, threads, turn: *turn, border: both.border, line: self.line, cloth: both.picture.cloth.clone(), beside })
     }
 
     /// The name that goes with the picture, to put with it again on another machine.
@@ -334,7 +334,8 @@ impl App {
         // How it lies when nobody drags: the box round both in the middle.
         let (middle, whole) = around(picture, name, both.at);
         // A border is as far from it on every side.
-        let whole = if self.border.is_some() { both.joined.size } else { turned(whole, turn) };
+        let is_round = matches!(both.joined.line, Some(Line::Round(..)));
+        let whole = if is_round || self.border.is_some() { both.joined.drawn() } else { turned(whole, turn) };
         let [wide, tall] = whole.map(|side| side + 2.0 * MARGIN);
         let scale = scale.unwrap_or_else(|| (room.width() / wide).min(room.height() / tall));
         let still = Dragged { origin: room.center() - Vec2::from(rotated(middle, turn)) * scale, scale, hand: both.at, at: both.at };
@@ -391,12 +392,6 @@ impl App {
         }
         true
     }
-}
-
-/// `sewn` as it was planned, before other threads were put in.
-fn in_its_own_threads(sewn: Sewn) -> Sewn {
-    let planned = sewn.planned.clone();
-    Sewn { file: planned.file, threads: planned.threads, trims: planned.trims, ..sewn }
 }
 
 #[cfg(test)]

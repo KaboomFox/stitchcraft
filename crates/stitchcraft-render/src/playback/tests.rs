@@ -1,4 +1,5 @@
 use stitchcraft_core::{Budget, Point};
+use stitchcraft_plan::profiles::REFERENCE;
 use stitchcraft_plan::{PlanBuilder, Provenance, Role, Thread};
 
 use super::*;
@@ -62,9 +63,9 @@ fn req_rnd_008_threads_that_sew_nothing_are_left_out() {
 #[test]
 fn req_rnd_008_the_json_gives_each_step_from_the_one_before() {
     assert_eq!(
-        played(&small(), TrimSupport::Command).json(),
-        "{\"minutes\":1,\"threads\":[{\"color\":\"#c80000\",\"name\":\"Red\",\"stop\":false,\"from\":0},{\"color\":\"#c80000\",\"name\":\"Red\",\"stop\":true,\"from\":3},\
-         {\"color\":\"#0000a0\",\"name\":\"dark blue\",\"stop\":false,\"from\":4}],\
+        played(&small(), TrimSupport::Command).json(REFERENCE),
+        "{\"minutes\":1,\"threads\":[{\"color\":\"#c80000\",\"name\":\"Red\",\"stop\":false,\"from\":0,\"metres\":0.07},{\"color\":\"#c80000\",\"name\":\"Red\",\"stop\":true,\"from\":3,\"metres\":0.00},\
+         {\"color\":\"#0000a0\",\"name\":\"dark blue\",\"stop\":false,\"from\":4,\"metres\":0.03}],\
          \"steps\":[-10,5,2,30,0,0,40,0,2,0,10,2,-60,-15,2]}"
     );
 }
@@ -73,11 +74,11 @@ fn req_rnd_008_the_json_gives_each_step_from_the_one_before() {
 fn req_rnd_008_the_page_holds_everything_it_needs_and_no_name_breaks_out_of_it() {
     let mut playback = played(&small(), TrimSupport::Command);
     playback.threads[0].name = "</script><b>\"\\ {{script}} \u{1F9F5}\u{2028}".to_string();
-    let page = playback.page("</title><script>alert(1)</script> {{data}} & \"mine\"");
+    let page = playback.page("</title><script>alert(1)</script> {{data}} & \"mine\"", REFERENCE);
     // Its own places are filled, and a design's text that reads like one stays the design's text.
     assert_eq!((page.matches(TITLE).count(), page.matches(PLAYER).count()), (0, 1));
     assert_eq!((page.matches(SCRIPT).count(), page.matches(DATA).count()), (1, page.matches("{{data}} &amp;").count()));
-    assert!(page.contains(&playback.json()));
+    assert!(page.contains(&playback.json(REFERENCE)));
     // The page's own 2 scripts, and no other.
     assert_eq!((page.matches("<script").count(), page.matches("</script>").count(), page.matches("<b>").count()), (2, 2, 0));
     assert!(page.contains("&lt;/title&gt;&lt;script&gt;alert(1)&lt;/script&gt;") && page.contains("&amp; &quot;mine&quot;"));
@@ -96,9 +97,9 @@ fn req_rnd_010_the_time_a_design_takes_is_counted_in_whole_minutes() {
         for place in 0..stitches {
             plan.stitch(at(place % 40, 0), TOP);
         }
-        played(&plan.finish(), TrimSupport::Command).minutes()
+        played(&plan.finish(), TrimSupport::Command).minutes(REFERENCE)
     };
-    assert_eq!([0, 1, 600, 601, 6000].map(sews), [0, 1, 1, 2, 10]);
+    assert_eq!([0, 1, 650, 651, 6500].map(sews), [0, 1, 1, 2, 10]);
 }
 
 #[test]
@@ -114,8 +115,9 @@ fn req_rnd_009_a_design_until_a_stitch_is_what_lies_on_the_fabric_by_then() {
         let until = played(&sewn_until(&small(), last), TrimSupport::Command);
         let there = last.min(5);
         assert_eq!(until.steps, whole.steps[..there], "until {last}");
-        let threads: Vec<_> = whole.threads.iter().filter(|thread| thread.from < there).cloned().collect();
-        assert_eq!(until.threads, threads, "until {last}");
+        // The last of them is sewn only so far, so less of it is taken.
+        let on = |playback: &Playback| playback.threads.iter().map(|thread| Threading { metres: 0.0, ..thread.clone() }).collect::<Vec<_>>();
+        assert_eq!(on(&until), on(&whole).into_iter().filter(|thread| thread.from < there).collect::<Vec<_>>(), "until {last}");
     }
     // A trim after the last stitch is still to come.
     assert_eq!(sewn_until(&small(), 5), small());

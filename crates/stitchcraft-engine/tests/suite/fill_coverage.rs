@@ -98,7 +98,7 @@ fn req_fill_tat_004_rows_closer_than_the_shortest_stitch_leave_their_starts_show
     let (_, brother) = sewn(&[BAR], &params);
     assert!((0.95..0.98).contains(&brother), "{brother}");
     // On a machine that sews 0.1 mm, as Ink/Stitch's default shortest stitch is, the bar is covered.
-    let fine = MachineProfile { min_stitch: Mm::from_tenths(1), ..REFERENCE.clone() };
+    let fine = MachineProfile { min_stitch: Mm::from_tenths(1), ..*REFERENCE };
     let (_, share) = sewn_on(&fine, &[BAR], &params);
     assert!(share >= 0.999, "{share}");
     // A wider part has fewer starts for its area: the rectangle on the Brother.

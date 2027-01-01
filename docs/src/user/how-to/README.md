@@ -26,11 +26,14 @@ Each guide solves one problem.
 - [Make satin columns and keep presets in VectorCraft](vectorcraft-columns-and-presets.md) with
   VectorCraft's own commands and Graphic Styles
 - [Route satin columns](route-satin-columns.md) in VectorCraft, as Ink/Stitch's Auto-Route Satin Columns
+- [Cut, make and thin satin columns](change-satin-columns.md) in VectorCraft
   routes them
 - [Route running stitches](route-running-stitches.md) in VectorCraft, as Ink/Stitch's Auto-Route Running
   Stitch routes them
 - [Make a patch](make-a-patch.md): a satin border round a whole design
 - [Sew an appliqué](sew-an-applique.md): a piece of fabric under a satin border
+- [Leave the fabric's colour unsewn](leave-the-fabric-bare.md), as the black of a logo on a black cap
+- [Hold the cloth with a basting line](hold-the-cloth.md), for a towel or a cap that doesn't go in the hoop
 - [Sew underlays first](sew-underlays-first.md) where satin columns cross, or a border lies over a fill
 
 ## Text

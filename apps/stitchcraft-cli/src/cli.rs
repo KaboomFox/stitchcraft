@@ -251,6 +251,10 @@ pub struct PlanArgs {
     /// and hold it, with a stop after each. `--size` is then the size of the whole patch.
     #[arg(long, value_name = "SHAPE", value_parser = crate::patch::option)]
     pub patch: Option<Box<crate::patch::Asked>>,
+    /// First sew a basting line: a loose line of long stitches round the design, 5 mm outside it or as far as the hoop has room, which
+    /// holds the cloth to its stabilizer. Pull it out afterwards.
+    #[arg(long)]
+    pub baste: bool,
     /// How a picture is traced.
     #[command(flatten)]
     pub tracing: TracingArgs,
@@ -409,6 +413,13 @@ pub struct LetteringArgs {
     /// May be given several times. The last value of a key counts.
     #[arg(long = "set", value_name = "KEY=VALUE", value_parser = rule)]
     pub set: Vec<(String, String)>,
+    /// First sew a basting line: a loose line of long stitches round the design, 5 mm outside it or as far as the hoop has room, which
+    /// holds the cloth to its stabilizer. Pull it out afterwards.
+    #[arg(long)]
+    pub baste: bool,
+    /// The fabric.
+    #[command(flatten)]
+    pub cloth: ClothArgs,
     /// The report.
     #[command(flatten)]
     pub report: ReportArgs,
@@ -679,6 +690,11 @@ pub struct ReadingArgs {
     /// (docs/src/user/how-to/guide-the-rows.md). May be given several times.
     #[arg(long = "guide", value_name = "POINTS", value_parser = crate::guide::guide, allow_hyphen_values = true)]
     pub guide: Vec<(String, String)>,
+    /// The colour of the fabric the design goes on, which isn't sewn wherever a picture has it: with `black`, the black letters of a
+    /// logo are left to the black cap. Nothing sews under them either. A thread's name, such as black, or a colour as #rrggbb. A shade
+    /// off counts too. A shape with settings of its own sews.
+    #[arg(long, value_name = "COLOUR", value_parser = crate::colours::fabric)]
+    pub fabric: Option<stitchcraft_plan::Rgb>,
 }
 
 impl ReadingArgs {
@@ -702,6 +718,8 @@ impl ReadingArgs {
         // So do the marks of `--keep`, and the guides of `--guide`.
         rules.extend(self.keep.iter().cloned());
         rules.extend(self.guide.iter().cloned());
+        // And the fabric's colour.
+        rules.extend(self.fabric.map(|fabric| (crate::colours::FABRIC.to_string(), fabric.to_string())));
         rules
     }
 
@@ -928,6 +946,15 @@ impl From<PreviewStyle> for Style {
     }
 }
 
+/// The fabric of a design that is made as it is, whatever its colours: words, or a machine file.
+#[derive(Debug, Clone, Default, Args)]
+pub struct ClothArgs {
+    /// The colour of the fabric the design goes on, which the picture of `--preview` lies on: a thread's name, such as black, or a colour
+    /// as #rrggbb. All of the design sews.
+    #[arg(long, value_name = "COLOUR", value_parser = crate::colours::fabric)]
+    pub fabric: Option<stitchcraft_plan::Rgb>,
+}
+
 /// `stitch convert`.
 #[derive(Debug, Args)]
 pub struct ConvertArgs {
@@ -959,6 +986,13 @@ pub struct ConvertArgs {
     /// default the reference machine, which `stitch profiles` lists first.
     #[arg(long, short)]
     pub profile: Option<String>,
+    /// First sew a basting line: a loose line of long stitches round the design, 5 mm outside it or as far as the hoop has room, which
+    /// holds the cloth to its stabilizer. Pull it out afterwards.
+    #[arg(long)]
+    pub baste: bool,
+    /// The fabric.
+    #[command(flatten)]
+    pub cloth: ClothArgs,
     /// Also draw a picture of what the file will sew (PNG).
     #[arg(long)]
     pub preview: Option<PathBuf>,
@@ -1008,6 +1042,13 @@ pub struct JoinArgs {
     /// which `stitch profiles` lists first.
     #[arg(long, short)]
     pub profile: Option<String>,
+    /// First sew a basting line: a loose line of long stitches round the design, 5 mm outside it or as far as the hoop has room, which
+    /// holds the cloth to its stabilizer. Pull it out afterwards.
+    #[arg(long)]
+    pub baste: bool,
+    /// The fabric.
+    #[command(flatten)]
+    pub cloth: ClothArgs,
     /// Also draw a picture of what the file will sew (PNG).
     #[arg(long)]
     pub preview: Option<PathBuf>,
@@ -1070,6 +1111,13 @@ pub struct NamesArgs {
     /// The file format; by default the one the machine reads.
     #[arg(long, value_enum)]
     pub format: Option<Format>,
+    /// First sew a basting line: a loose line of long stitches round the design, 5 mm outside it or as far as the hoop has room, which
+    /// holds the cloth to its stabilizer. Pull it out afterwards.
+    #[arg(long)]
+    pub baste: bool,
+    /// The fabric.
+    #[command(flatten)]
+    pub cloth: ClothArgs,
     /// Also draw one picture of all of them, beside each other (PNG).
     #[arg(long)]
     pub preview: Option<PathBuf>,

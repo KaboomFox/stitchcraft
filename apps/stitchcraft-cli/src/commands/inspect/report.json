@@ -31,6 +31,7 @@
     "shortest_mm": 0.2,
     "under_1mm": 329
   },
+  "minutes": 4,
   "name": "patch",
   "outside": {
     "lock_sized": 5,
@@ -68,24 +69,28 @@
   "threads": [
     {
       "color": "#ed171f",
+      "metres": 8.0,
       "name": "Red",
       "stop": false,
       "words": "Red"
     },
     {
       "color": "#0e1f7c",
+      "metres": 1.5,
       "name": "Prussian Blue",
       "stop": false,
       "words": "Prussian Blue"
     },
     {
       "color": "#2f7e20",
+      "metres": 0.1,
       "name": "Moss Green",
       "stop": false,
       "words": "Moss Green"
     },
     {
       "color": "#e8a900",
+      "metres": 1.9,
       "name": "Deep Gold",
       "stop": false,
       "words": "Deep Gold"

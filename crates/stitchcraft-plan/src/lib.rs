@@ -6,6 +6,7 @@
 //!
 //! - [`plan`]: the plan types; [`builder`]: building one with the needle tracked.
 //! - [`invariants`]: the L0 rules every plan must satisfy (`REQ-PLAN-…`).
+//! - [`needs`]: about how long a plan sews, and how much of each thread it takes.
 //! - [`profile`] and [`profiles`]: machine facts, and the built-in profiles.
 //! - [`palette`] and [`thread`]: thread colours and nearest-colour matching.
 //! - [`thread_state`]: the machine's state as it reads a plan, the one model the checks share.
@@ -24,6 +25,7 @@ macro_rules! reach {
 
 pub mod builder;
 pub mod invariants;
+pub mod needs;
 pub mod palette;
 pub mod plan;
 pub mod profile;

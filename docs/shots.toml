@@ -1155,6 +1155,14 @@ scale = 6.0
 alt = "An orange cat's face with blue eyes and a white muzzle, on a beige disc with a blue satin ring. Under the ring the name Biscuit is sewn in blue script letters."
 
 [[shot]]
+id = "basting-line"
+kind = "stitch"
+file = "docs/fixtures/basted-bird.pes"
+style = "realistic"
+scale = 6.0
+alt = "A green bird with a yellow beak and yellow legs. A thin line of long stitches goes round it in a rectangle, a little way outside."
+
+[[shot]]
 id = "cat-in-sizes"
 kind = "stitch"
 file = "docs/fixtures/cat-in-sizes.pes"
@@ -2495,3 +2503,94 @@ id = "likeness-badge"
 kind = "likeness"
 drawing = "badge"
 alt = "A six-sided badge 3 times side by side. The first is the drawing, white mountains and the word CAMP on green in a border of black and gold. The second is the thread, whose letters are thicker. The third is pale and marks the faults. Thin green lines run along the edges, purple lies round the letters, and the inside of the A is dark red."
+
+[[shot]]
+id = "pine-badge"
+kind = "stitch"
+file = "docs/fixtures/pine-badge.pes"
+style = "realistic"
+scale = 6.0
+alt = "A round badge. A black satin ring goes round a gold disc with a black pine tree and a red sun, all sewn, on beige fabric."
+
+[[shot]]
+id = "pine-badge-on-black"
+kind = "stitch"
+file = "docs/fixtures/pine-badge-on-black.pes"
+style = "realistic"
+scale = 6.0
+fabric = "#000000"
+alt = "The badge on black fabric. Only the gold disc and the red sun are sewn. The pine tree and the round edge are the bare black fabric."
+
+[[shot]]
+id = "satin-tools-before-cut"
+kind = "vectorcraft-render"
+plugins = ["satin", "stroke-to-satin", "satin-tools"]
+scale = 3.0
+steps = [
+  { cmd = "file.new", params = { width = 220, height = 100 } },
+  { cmd = "path.create", params = { d = "M 18 90 C 46 20 170 20 198 90" } },
+  { cmd = "paint.setFill", params = { none = true } },
+  { cmd = "paint.setStroke", params = { color = "#1a4e9c" } },
+  { cmd = "stroke.set", params = { weight = 12 } },
+  { apply = "satin" },
+  { cmd = "plugin.run", params = { id = "dev.stitchcraft.stroke-to-satin" } },
+  { cmd = "path.create", params = { d = "M 70 10 L 80 80" } },
+  { cmd = "paint.setStroke", params = { color = "#c02020" } },
+  { cmd = "stroke.set", params = { weight = 1 } },
+  { cmd = "path.create", params = { d = "M 150 10 L 140 80" } },
+  { cmd = "select.all" },
+]
+alt = "A curved satin column in VectorCraft, drawn as 2 blue rails with short rungs between them. 2 straight lines stand across it."
+
+[[shot]]
+id = "satin-tools-cut"
+kind = "vectorcraft-render"
+plugins = ["satin", "stroke-to-satin", "satin-tools"]
+scale = 3.0
+steps = [
+  { cmd = "file.new", params = { width = 220, height = 100 } },
+  { cmd = "path.create", params = { d = "M 18 90 C 46 20 170 20 198 90" } },
+  { cmd = "paint.setFill", params = { none = true } },
+  { cmd = "paint.setStroke", params = { color = "#1a4e9c" } },
+  { cmd = "stroke.set", params = { weight = 12 } },
+  { apply = "satin" },
+  { cmd = "plugin.run", params = { id = "dev.stitchcraft.stroke-to-satin" } },
+  { cmd = "path.create", params = { d = "M 70 10 L 80 80" } },
+  { cmd = "paint.setStroke", params = { color = "#c02020" } },
+  { cmd = "stroke.set", params = { weight = 1 } },
+  { cmd = "path.create", params = { d = "M 150 10 L 140 80" } },
+  { cmd = "select.all" },
+  { cmd = "plugin.run", params = { id = "dev.stitchcraft.satin-tools" } },
+  { cmd = "select.set", params = { ids = [67] } },
+  { cmd = "paint.setStroke", params = { color = "#c02020" } },
+]
+alt = "The curve as 3 satin columns, cut where the lines stood. The middle one is red and the outer ones are blue."
+
+[[shot]]
+id = "satin-tools-filled"
+kind = "vectorcraft-render"
+plugins = ["satin", "stroke-to-satin", "satin-tools"]
+scale = 3.0
+steps = [
+  { cmd = "file.new", params = { width = 216, height = 96 } },
+  { cmd = "path.create", params = { d = "M 60 8 L 74 8 L 74 74 L 156 74 L 156 88 L 60 88 Z" } },
+  { cmd = "paint.setStroke", params = { none = true } },
+  { cmd = "paint.setFill", params = { color = "#2a7a3a" } },
+  { cmd = "select.all" },
+]
+alt = "A green L in VectorCraft, a plain filled shape."
+
+[[shot]]
+id = "satin-tools-columns"
+kind = "vectorcraft-render"
+plugins = ["satin", "stroke-to-satin", "satin-tools"]
+scale = 3.0
+steps = [
+  { cmd = "file.new", params = { width = 216, height = 96 } },
+  { cmd = "path.create", params = { d = "M 60 8 L 74 8 L 74 74 L 156 74 L 156 88 L 60 88 Z" } },
+  { cmd = "paint.setStroke", params = { none = true } },
+  { cmd = "paint.setFill", params = { color = "#2a7a3a" } },
+  { cmd = "select.all" },
+  { cmd = "plugin.run", params = { id = "dev.stitchcraft.satin-tools", params = { tool = "Filled shapes to columns" } } },
+]
+alt = "The same L as 2 satin columns: green zigzag stitches across the upright and across the foot."

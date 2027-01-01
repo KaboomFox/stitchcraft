@@ -45,7 +45,7 @@ fn at_origin(elements: Vec<Element>) -> Design {
 
 /// `design` planned for the reference machine as if it had `trims`.
 fn trimming(design: &Design, trims: TrimSupport) -> PlanOutcome {
-    plan(design, &MachineProfile { trims, ..REFERENCE.clone() }, &Budget::DEFAULT)
+    plan(design, &MachineProfile { trims, ..*REFERENCE }, &Budget::DEFAULT)
 }
 
 /// `design` planned for the reference machine, which cuts no jump.

@@ -55,6 +55,7 @@
 mod background;
 mod base;
 mod edges;
+mod fabric;
 #[cfg(test)]
 pub(crate) use base::sewn_by_default as default_base_layer;
 pub(super) use base::{across, off as base_off};
@@ -70,11 +71,13 @@ mod strokes;
 mod under;
 
 pub(super) use background::{Background, background, left_out};
+pub(super) use fabric::bared;
+pub use fabric::{ALIKE as FABRIC_ALIKE, HELP as FABRIC_HELP, LABEL as FABRIC_LABEL, NAME as FABRIC_NAME};
 pub(super) use layers::{Flattened, flattened};
 pub use lines::is_part;
 pub(super) use lines::merged as lines_merged;
 pub(super) use outline::ending_near;
-pub(super) use paper::cleared;
+pub(super) use paper::{Cleared, cleared};
 pub(super) use shades::whole as letters_whole;
 pub(super) use specks::apart;
 pub use stopped::{Stopped, StoppedArea};

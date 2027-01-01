@@ -91,6 +91,8 @@ pub struct DesignSettings {          // since M3.8; read from an Ink/Stitch file
     pub min_satin_stroke_width: Mm,  // 1 mm: a satin column drawn as one path no wider is sewn as a stroke (M4.8)
     pub rotate_on_export: Turn,      // the plan turned about the hoop's centre as it is written (M8.9); none by default
     pub cap: Option<auto::Held>,     // what the cap holds the parts digitizing made to, which Expand keeps (M13.26)
+    pub basting: bool,               // whether a loose line sews round the design first (M16.11); off by default
+    pub fabric: Option<Rgb>,         // the fabric's colour, which digitizing leaves unsewn (M16.19); none by default
 }
 
 pub enum Shape {
@@ -376,6 +378,21 @@ The nightly random paths found a second gap in a run's first group. A run of one
 into the next group without a tie-in. From now on such a run ends where it is
 ([connecting groups](engine-pipeline.md#connecting-consecutive-groups)).
 
+### Sewing time and thread length
+
+`needs::minutes` and `needs::metres` tell a person about how long a plan sews and about how much of each thread it takes (`REQ-PLAN-011`).
+Whether there is time, and whether the spool is enough, is asked before the machine starts. Everything that says either reads these 2: the answers and
+reports of `stitch`, the [playback](rendering.md#the-playback) and through it the simple app.
+
+| Assumption | Value | Why it is one |
+|---|---|---|
+| Speed | The most the machine's maker says it embroiders at, `MachineProfile::speed`. 600 stitches a minute where the maker doesn't say | The makers' figures go from 400 to 1,050. The person can set less, and the machine slows where a stitch is long |
+| Thread for each needle hole | 1.5 mm | Down through the cloth and its stabilizer and up again, taken to be 0.75 mm thick together. It is less where the thread is drawn tight |
+| Thread for each start | 30 mm | Its loose end, and the end the scissors leave |
+
+The way from hole to hole is measured, also across a jump the thread makes without a cut. The bobbin's thread isn't counted, since a person fills a bobbin
+and doesn't choose it for the design. A sew-out measures all 3 ([machine testing](../plan/machine-testing.md)).
+
 ### How thick a plan sews
 
 `stitchcraft_plan::thickness` measures a plan's thread, in fills, and its needle points per mm² in the
@@ -487,6 +504,10 @@ trims ([rendering](rendering.md)). The PE800's is `None`, from machine checkpoin
 
 The other makers' machines are in `profiles/makers.rs`, a line for each with its maker, its hoops, whether it cuts its jump threads and the
 maker's page that says so (`REQ-PRF-005`). A machine with a file type of its own gets a PES or DST file where it reads one, and a Janome that reads JEF alone gets JEF. None of them has a machine-testing record yet, and their evidence starts with that.
+
+A hoop that no list has is `MachineProfile::with_hoop` of a listed machine (`REQ-PRF-006`). Its id says the size, as `brother-pe800-5x7@120x200`, and
+`profiles::find` reads it back. An id is all that a document, a report, a bug report or an agent's call keeps of a machine, so each of them has the size
+without a field for it. `listed_id` and `listed_name` are the listed profile's, and `id()` and `name()` are what code shows and keeps.
 
 A profile is a machine with one hoop, so a machine with 3 hoops has 3 profiles. `profiles::REFERENCE` is
 the reference machine's, the Brother PE800 with its 5 × 7 in hoop

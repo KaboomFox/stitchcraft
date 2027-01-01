@@ -3431,6 +3431,21 @@ What it costs:
   of the ground's colour. The cure is where the sewn edge lies (M13.137).
 - A pale tint less than 10 from grey, such as the palest blue, is still taken for paper.
 
+### The fabric's colour
+
+A logo with black letters on a black cap needn't sew them. A design's settings may name the fabric's colour (`DesignSettings::fabric`,
+`REQ-AUTO-284`, `stitchcraft_engine::auto::neighbours::fabric`). An automatic shape within 6.6 of it by CIEDE2000 isn't sewn, and what shows of it is
+cut out of the automatic areas under it. A trace that stacks its colours draws those whole, so they would sew where the fabric is to show. What
+lies over the shape stays: a red dot on a black disc on gold sews on the gold.
+
+It comes after [the paper](#the-paper-round-a-picture) and [the ground](#a-coloured-ground) are found, since both go by all that covers the
+picture's box. A coloured ground in the fabric's colour goes with the rest, whatever `auto_paper` says. A line under a black shape isn't cut, and
+shows there. Shapes with settings sew as they say.
+
+The 6.6 was chosen on 57 drawings on 2026-12-31, each sewn for the colour of one of its threads. At 10, a colour of its own was left out with it on 6 of them,
+from 6.8 away: the gloss on a button was one, and the shaded side of a red box another. The off-black #1d1d1d lies 6.5 from black, and paler greys
+are a person's to name. `SC-I0938` then says which colour is the nearest.
+
 ### An outline round a fill
 
 A tatami fill's rows end at its edge, and the thread pulls each row's end in. On a small shape with points,

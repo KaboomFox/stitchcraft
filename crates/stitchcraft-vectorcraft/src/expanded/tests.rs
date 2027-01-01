@@ -76,7 +76,7 @@ fn req_cli_025_the_parts_go_in_a_group_over_the_traced_shapes_hidden_and_locked(
     assert!(written.contains(&format!(r#""next_id": {}, "#, ids + 1)), "{written}");
     // The design settings and the cap are kept with the Design Settings filter's data.
     let kept = crate::read(written.as_bytes(), &Budget::DEFAULT).unwrap();
-    assert_eq!((kept.design.settings.cap, kept.machine.map(|machine| machine.id)), (expanded.settings.cap, Some(REFERENCE.id)));
+    assert_eq!((kept.design.settings.cap, kept.machine.map(|machine| machine.id())), (expanded.settings.cap, Some(REFERENCE.id())));
 }
 
 #[test]

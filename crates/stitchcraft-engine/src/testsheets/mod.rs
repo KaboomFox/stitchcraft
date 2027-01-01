@@ -669,8 +669,8 @@ mod tests {
     fn every_sheet_is_a_valid_plan_for_its_profile_and_fits_its_hoop() {
         for sheet in SHEETS {
             let plan = sheet.plan().unwrap();
-            assert_eq!(check(&plan, sheet.profile), Vec::new(), "{} on {}", sheet.id, sheet.profile.id);
-            assert_eq!(plan.bounds().and_then(|b| sheet.profile.check_fit(b)), None, "{} on {}", sheet.id, sheet.profile.id);
+            assert_eq!(check(&plan, sheet.profile), Vec::new(), "{} on {}", sheet.id, sheet.profile.id());
+            assert_eq!(plan.bounds().and_then(|b| sheet.profile.check_fit(b)), None, "{} on {}", sheet.id, sheet.profile.id());
             assert!(!sheet.checks.is_empty() && !sheet.title.is_empty());
         }
     }
@@ -725,7 +725,7 @@ mod tests {
             let (width, height) = (profile.hoop.width.get(), profile.hoop.height.get());
             assert_eq!(size(id), (width, height, 0.0, 0.0), "{id}");
             let sheet = find(id).unwrap();
-            assert_eq!(sheet.profile.id, profile.id, "{id}");
+            assert_eq!(sheet.profile.id(), profile.id(), "{id}");
             assert!(sheet.title.contains(&format!("the {hoop} hoop, a {width} × {height} mm frame")), "{id}: {}", sheet.title);
             assert!(sheet.checks.iter().any(|c| c.contains(&format!("{width:.1} × {height:.1} mm"))), "{id}");
         }

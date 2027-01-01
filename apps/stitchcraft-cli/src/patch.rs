@@ -119,7 +119,7 @@ pub fn round(plan: StitchPlan, patch: &Patch, profile: &MachineProfile) -> Resul
     }
     // The hoop is as wide as a machine file's coordinates go. The border is planned where the design lies, which needn't be the middle of the hoop: the whole is measured by whoever asked.
     let anywhere = Mm::new(WORKING_LIMIT_MM).unwrap_or(profile.hoop.width);
-    let mut room = profile.clone();
+    let mut room = *profile;
     (room.hoop.width, room.hoop.height) = (anywhere, anywhere);
     let design = Design::new(made, DesignSettings { origin: Some(Point::ORIGIN), ..DesignSettings::default() })?;
     let outcome = stitchcraft_engine::plan(&design, &room, &Budget::DEFAULT);

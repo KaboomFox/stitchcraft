@@ -4,11 +4,12 @@ TS-02.pes · PES (#PES0001) · "TS-02"
   size      120.0 × 70.0 mm
   stitches  93 stitches, 17 jumps, 16 trims, 2 colour changes, 1 stop
   trims     the machine makes none of them: cut the jump threads by hand
+  time      about 1 minute of sewing at 650 stitches a minute
   extent    x -60.0 to 60.0 mm, y -35.0 to 35.0 mm from where the machine starts
-  threads   1. Red (#ed171f), shown as Brother PEC 5 "Red"
-            2. Blue (#0a55a3), shown as Brother PEC 2 "Blue"
-            3. Emerald Green (#00673e), shown as Brother PEC 54 "Emerald Green"
-            4. Emerald Green (#00673e), shown as Brother PEC 54 "Emerald Green" — a stop: keep the same thread
+  threads   1. Red (#ed171f), shown as Brother PEC 5 "Red", about 0.4 m
+            2. Blue (#0a55a3), shown as Brother PEC 2 "Blue", about 0.4 m
+            3. Emerald Green (#00673e), shown as Brother PEC 54 "Emerald Green", about 0.1 m
+            4. Emerald Green (#00673e), shown as Brother PEC 54 "Emerald Green", about 0.1 m — a stop: keep the same thread
   profile   brother-pe800-5x7 (Brother PE800 with its 5 × 7 in hoop)
   lengths   75 stitches from 2.50 to 2.50 mm
             median 2.50 mm, 95 % at most 2.50 mm, 0 shorter than 1 mm

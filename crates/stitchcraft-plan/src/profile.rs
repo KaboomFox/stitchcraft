@@ -4,6 +4,12 @@
 //! stitch lengths it handles. These are *machine facts*: a value changes only with a sew-out report that
 //! justifies it (`docs/src/plan/machine-testing.md`), and each profile names its evidence. The built-in
 //! profiles are data in [`crate::profiles`].
+//!
+//! **A hoop of a person's own.** Many hoops are sold that no list has. [`MachineProfile::with_hoop`] is a machine with one, and its id says the
+//! size after the listed one's, as `brother-pe800-5x7@120x200` does (`REQ-PRF-006`). A profile is named by its id wherever one is kept or passed on:
+//! in a document, a report, a bug report and an agent's call. So a size of its own needs no other place in any of them.
+
+use std::borrow::Cow;
 
 use stitchcraft_core::units::up_to_tenth;
 use stitchcraft_core::{Code, Diagnostic, Edit, Fix, Mm, Rect, Size};
@@ -116,12 +122,14 @@ impl PaletteId {
 }
 
 /// The facts about one machine and hoop.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MachineProfile {
-    /// Stable id used on the command line, such as `brother-pe800-5x7`.
-    pub id: &'static str,
-    /// Human name, such as "Brother PE800 with its 5 × 7 in hoop", which messages put after "the".
-    pub name: &'static str,
+    /// The id of the listed profile, such as `brother-pe800-5x7`. [`MachineProfile::id`] is what names this one.
+    pub listed_id: &'static str,
+    /// The listed profile's name, such as "Brother PE800 with its 5 × 7 in hoop". [`MachineProfile::name`] is this one's.
+    pub listed_name: &'static str,
+    /// Whether the hoop is a person's own ([`MachineProfile::with_hoop`]) and not the listed one.
+    pub own_hoop: bool,
     /// Who makes the machine, such as "Brother": the words its name starts with.
     pub maker: &'static str,
     /// The sewing field of the hoop.
@@ -135,6 +143,8 @@ pub struct MachineProfile {
     pub max_stitch: Mm,
     /// The shortest stitch the machine sews without thread breaks or nests (locks excepted).
     pub min_stitch: Mm,
+    /// The most stitches a minute it embroiders at, as its maker says, for how long a design takes. `None` where the maker's pages don't say.
+    pub speed: Option<u16>,
     /// How the machine trims.
     pub trims: TrimSupport,
     /// The palette the format maps thread colours to.
@@ -147,13 +157,47 @@ impl MachineProfile {
     /// This machine, with its plans written in `format`: the colour changes and stops that format records
     /// are what a plan may have (REQ-PLAN-006). The machine's own limits stay its own.
     pub fn writing(&self, format: FormatId) -> MachineProfile {
-        MachineProfile { format, ..self.clone() }
+        MachineProfile { format, ..*self }
     }
 
-    /// The machine's name and its hoop's, as people say them: "Brother PE800" and "5 × 7 in" (REQ-PRF-005).
-    pub fn machine_and_hoop(&self) -> (&'static str, &'static str) {
-        let (machine, hoop) = self.name.split_once(" with its ").unwrap_or((self.name, ""));
-        (machine, hoop.trim_end_matches(" hoop"))
+    /// The shortest and the longest side of a hoop of a person's own, in millimetres: shorter than the smallest hoop sold, and longer than a
+    /// large sash frame.
+    pub const OWN_HOOP_MM: [f64; 2] = [10.0, 1000.0];
+
+    /// This machine with a hoop whose field is `hoop`, a person's own. `None` for a side outside [`MachineProfile::OWN_HOOP_MM`] (REQ-PRF-006).
+    /// A comfort zone that the hoop doesn't hold is dropped.
+    pub fn with_hoop(&self, hoop: Size) -> Option<MachineProfile> {
+        let [least, most] = Self::OWN_HOOP_MM;
+        let fits = [hoop.width, hoop.height].iter().all(|side| (least..=most).contains(&side.get()));
+        let comfort = self.comfort.filter(|zone| hoop.holds(zone.width.get(), zone.height.get()));
+        fits.then_some(MachineProfile { hoop, comfort, own_hoop: true, ..*self })
+    }
+
+    /// The stable id that names it on the command line, in a document and in a report, such as `brother-pe800-5x7`, or
+    /// `brother-pe800-5x7@120x200` with a hoop of 120 × 200 mm. [`crate::profiles::find`] finds it by it.
+    pub fn id(&self) -> Cow<'static, str> {
+        if self.own_hoop {
+            Cow::Owned(format!("{}@{}x{}", self.listed_id, self.hoop.width.get(), self.hoop.height.get()))
+        } else {
+            Cow::Borrowed(self.listed_id)
+        }
+    }
+
+    /// Its name for people, such as "Brother PE800 with its 5 × 7 in hoop", which messages put after "the".
+    pub fn name(&self) -> Cow<'static, str> {
+        if self.own_hoop {
+            let (machine, hoop) = self.machine_and_hoop();
+            Cow::Owned(format!("{machine} with its {hoop} hoop"))
+        } else {
+            Cow::Borrowed(self.listed_name)
+        }
+    }
+
+    /// The machine's name and its hoop's, as people say them: "Brother PE800" and "5 × 7 in" (REQ-PRF-005), or "120 × 200 mm" for a
+    /// hoop of a person's own.
+    pub fn machine_and_hoop(&self) -> (&'static str, Cow<'static, str>) {
+        let (machine, hoop) = self.listed_name.split_once(" with its ").unwrap_or((self.listed_name, ""));
+        (machine, if self.own_hoop { Cow::Owned(describe(self.hoop)) } else { Cow::Borrowed(hoop.trim_end_matches(" hoop")) })
     }
 
     /// The problems with this profile's values, empty when it is valid (REQ-PRF-001).
@@ -161,30 +205,30 @@ impl MachineProfile {
         let mut problems = Vec::new();
         let positive = |size: Size| size.width.get() > 0.0 && size.height.get() > 0.0;
         if !positive(self.hoop) {
-            problems.push(format!("{}: the hoop must have a positive width and height", self.id));
+            problems.push(format!("{}: the hoop must have a positive width and height", self.listed_id));
         }
         if let Some(comfort) = self.comfort
             && (!positive(comfort) || !self.hoop.holds(comfort.width.get(), comfort.height.get()))
         {
-            problems.push(format!("{}: the comfort zone must be positive and inside the hoop", self.id));
+            problems.push(format!("{}: the comfort zone must be positive and inside the hoop", self.listed_id));
         }
         if !(self.min_stitch.get() > 0.0 && self.min_stitch.get() < self.max_stitch.get()) {
-            problems.push(format!("{}: need 0 < min_stitch < max_stitch", self.id));
+            problems.push(format!("{}: need 0 < min_stitch < max_stitch", self.listed_id));
         }
         if let TrimSupport::LongJumps(length) = self.trims
             && length.get() <= 0.0
         {
-            problems.push(format!("{}: the trim jump length must be positive", self.id));
+            problems.push(format!("{}: the trim jump length must be positive", self.listed_id));
         }
-        let id_ok = !self.id.is_empty()
-            && self.id.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
-            && !self.id.starts_with('-')
-            && !self.id.ends_with('-');
+        let id_ok = !self.listed_id.is_empty()
+            && self.listed_id.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+            && !self.listed_id.starts_with('-')
+            && !self.listed_id.ends_with('-');
         if !id_ok {
-            problems.push(format!("`{}`: ids are lower-case words and digits joined by hyphens", self.id));
+            problems.push(format!("`{}`: ids are lower-case words and digits joined by hyphens", self.listed_id));
         }
-        if self.name.is_empty() || self.evidence.is_empty() {
-            problems.push(format!("{}: name and evidence are required", self.id));
+        if self.listed_name.is_empty() || self.evidence.is_empty() {
+            problems.push(format!("{}: name and evidence are required", self.listed_id));
         }
         problems
     }
@@ -197,7 +241,7 @@ impl MachineProfile {
         let (width, height) = (bounds.width(), bounds.height());
         let design = format!("The design is {:.1} × {:.1} mm", up_to_tenth(width), up_to_tenth(height));
         if !self.hoop.holds(width, height) {
-            let message = format!("{design}, but the {} sews at most {}.", self.name, describe(self.hoop));
+            let message = format!("{design}, but the {} sews at most {}.", self.name(), describe(self.hoop));
             let fix = if self.hoop.rotated().holds(width, height) {
                 Fix::Apply(Edit::RotateDesign90)
             } else {
@@ -209,7 +253,7 @@ impl MachineProfile {
         if comfort.holds(width, height) {
             return None;
         }
-        let message = format!("{design}, larger than the {} comfort zone of the {}.", describe(comfort), self.name);
+        let message = format!("{design}, larger than the {} comfort zone of the {}.", describe(comfort), self.name());
         let fix = if comfort.rotated().holds(width, height) {
             Fix::Apply(Edit::RotateDesign90)
         } else {

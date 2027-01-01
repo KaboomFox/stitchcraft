@@ -81,7 +81,7 @@ pub const HOOP: f64 = 400.0;
 /// hoop, sews it. The machine's stitches, trims and threads are the reference machine's.
 pub fn machine() -> MachineProfile {
     let side = Mm::new(HOOP).unwrap_or(profiles::REFERENCE.hoop.width);
-    MachineProfile { hoop: Size::new(side, side), comfort: None, ..profiles::REFERENCE.clone() }
+    MachineProfile { hoop: Size::new(side, side), comfort: None, ..*profiles::REFERENCE }
 }
 
 /// Which glyphs a run sews.

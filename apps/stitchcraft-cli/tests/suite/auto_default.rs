@@ -37,7 +37,7 @@ fn text(bytes: &[u8]) -> String {
 /// The PES file the library writes of the VectorCraft document `bytes`, read as `reading` asks, as `stitch
 /// plan` writes it under the design name `name`.
 fn sewn(bytes: &[u8], reading: Reading, name: &str) -> Vec<u8> {
-    let profile = machine_for(None, Source::VectorCraft, bytes);
+    let profile = &machine_for(None, Source::VectorCraft, bytes);
     sew(Source::VectorCraft, bytes, (reading, &[]), profile, FormatId::PesV1, name).file.unwrap()
 }
 

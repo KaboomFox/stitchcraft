@@ -1896,7 +1896,7 @@ why = "a darker colour is missed by its change of light too, a computed number t
 [[equivalent]]
 file = "apps/stitchcraft-cli/src/commands/names.rs"
 mutant = "replace < with <= in Work<'_>::alike"
-line = "let Some((patch, letters)) = patch.zip(one.reports.first()).filter(|_| wide < least[0] || tall < least[1]) else { return Ok(one) };"
+line = 'let larger = patch.filter(|_| wide < least[0] || tall < least[1]).map(|patch| format!("{patch},least={first:.1}x{second:.1}"));'
 why = "the least is the largest patch's side less a part of a millimetre, and a border drawn that large again is the one it has: it matters only for a side equal to that to the last digit"
 
 [[equivalent]]
@@ -1916,6 +1916,12 @@ file = "crates/stitchcraft-svg/src/document/mask.rs"
 mutant = "replace + with * in frame"
 line = "let corners = [(x0 - 1.0, y0 - 1.0), (x1 + 1.0, y0 - 1.0), (x1 + 1.0, y1 + 1.0), (x0 - 1.0, y1 + 1.0)];"
 why = "the frame only has to go round all the mask shows, and without its millimetre more it still does"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/neighbours/fabric.rs"
+mutant = "replace meets -> bool with true"
+line = "parts.iter().map(|part| Envelope::of(&part.outline)).any(|part| others.iter().any(|other| near(&part, 0.0, &Envelope::of(&other.outline))))"
+why = "the boxes only save work: a shape whose box meets no open area loses nothing to it, and one that loses no area keeps its drawing (`req_auto_284_a_shape_that_only_comes_near_keeps_its_drawing`)"
 
 [[equivalent]]
 file = "crates/stitchcraft-engine/src/auto/openings.rs"
