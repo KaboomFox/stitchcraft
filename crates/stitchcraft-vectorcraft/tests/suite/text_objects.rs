@@ -78,7 +78,7 @@ fn kept<T>(values: Vec<T>) -> &'static [T] {
 /// The plug-in's default font, drawn here.
 fn fonts() -> BuiltIn {
     let files: Vec<(&'static str, &'static [u8])> = vec![("font.json", kept(SETTINGS.as_bytes().to_vec())), ("ltr.svg", kept(glyphs().into_bytes()))];
-    BuiltIn::new(kept(vec![Folder { name: "small_font", files: kept(files) }]))
+    BuiltIn::new(kept(vec![Folder::whole("small_font", kept(files))]))
 }
 
 const AUTO: Reading = Reading { auto: true, marked_as_drawn: false, sort_colours: false };
@@ -421,7 +421,7 @@ fn req_vc_030_bold_point_type_sews_in_the_bold_font_held_where_it_sews_at_its_si
     // tall, and 72 points 17.78 mm.
     let files: Vec<(&'static str, &'static [u8])> = vec![("font.json", kept(SETTINGS.as_bytes().to_vec())), ("ltr.svg", kept(glyphs().into_bytes()))];
     let files = kept(files);
-    let both = || BuiltIn::new(kept(vec![Folder { name: "small_font", files }, Folder { name: "barstitch_bold", files }]));
+    let both = || BuiltIn::new(kept(vec![Folder::whole("small_font", files), Folder::whole("barstitch_bold", files)]));
     let styled = |points: f64, style: Value| {
         let mut object = text(7, "ab", 72.0, 144.0, json!({}), &[]);
         object["kind"]["runs"][0]["style"]["size"] = json!(points);

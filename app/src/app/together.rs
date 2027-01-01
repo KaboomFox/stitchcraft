@@ -12,7 +12,7 @@ use super::{Answer, App, STEP, View, capital, note, sign, spool_button, texture}
 use crate::both::{Beside, Both, Name, Spot, around, held, turned};
 use crate::each::{self, Like};
 use crate::look::{BLUE, CLOTH, GOLD, INK, MARGIN, bold, link, picture_turned, plain_button, quiet, stitched, words};
-use crate::stitch::{Border, Change, Line, Sewn, Spool, as_asked, longer, sized_with_its_border};
+use crate::stitch::{Border, Change, Face, Line, Sewn, Spool, as_asked, longer, sized_with_its_border};
 
 /// How far an arrow key moves a name, in millimetres.
 const NUDGE: f32 = 2.0;
@@ -70,9 +70,9 @@ impl App {
         self.start_names(ctx);
     }
 
-    /// Puts `words` in the letters of `font` with the picture that is open.
-    pub(super) fn put_name(&mut self, ctx: &egui::Context, words: String, font: &'static str) {
-        let name = Name { words, font, height: None, spot: Spot::Below, thread: None };
+    /// Puts `words` in the letters `face` with the picture that is open.
+    pub(super) fn put_name(&mut self, ctx: &egui::Context, words: String, face: Face) {
+        let name = Name { words, face, height: None, spot: Spot::Below, thread: None };
         self.put_beside(ctx, name, 0, self.border);
     }
 
@@ -162,7 +162,7 @@ impl App {
         };
         let height = both.name.letters.map(|letters| letters.height);
         let beside = Some(each::Beside { file: both.picture.planned.file.clone(), threads: both.threads.clone(), at: both.at });
-        Some(Like { font: name.font, height, threads, turn: *turn, border: both.border, line: self.line, cloth: both.picture.cloth.clone(), beside })
+        Some(Like { face: name.face, height, threads, turn: *turn, border: both.border, line: self.line, cloth: both.picture.cloth.clone(), beside })
     }
 
     /// The name that goes with the picture, to put with it again on another machine.

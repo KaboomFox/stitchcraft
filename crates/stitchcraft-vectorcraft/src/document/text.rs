@@ -32,11 +32,11 @@ use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Mm, Point, Severity,
 use stitchcraft_engine::design::Element;
 use stitchcraft_svg::font::Font;
 use stitchcraft_svg::lettering::objects::{self, Anchor, Line, TextObject};
-use stitchcraft_svg::lettering::{self, Lettering, Set};
+use stitchcraft_svg::lettering::{self, Lettering};
 
 use super::{Around, Ours, Reader, called, exhausted, ours, quoted};
 use crate::effect_name;
-use crate::lettering::{FONT, LETTERING, LISTED_FONT, found_for};
+use crate::lettering::{FONT, LETTERING, LISTED_FONT, fonts_here, found_for, one_thread};
 use crate::values::{sews, text};
 use crate::wire::{Kind, Node, Run};
 
@@ -51,9 +51,6 @@ const DEFAULT_POINTS: f64 = 12.0;
 
 /// The distance between the lines of a text that sets none, in its sizes: VectorCraft's automatic leading.
 const AUTO_LEADING: f64 = 1.2;
-
-/// The most fonts a message names: a folder of fonts can hold hundreds.
-const NAMED: usize = 8;
 
 /// The object replacement character, which is the text of a run that is an inline graphic.
 const INLINE: char = '\u{FFFC}';
@@ -258,15 +255,11 @@ impl Reader<'_> {
                 None
             }
             None => {
-                let names = self.fonts.names();
-                let more = names.len().saturating_sub(NAMED);
-                let listed = names.iter().take(NAMED).cloned().collect::<Vec<_>>().join(", ");
-                let there = match (names.is_empty(), more) {
-                    (true, _) => "No embroidery font is here.".to_string(),
-                    (false, 0) => format!("The fonts here are {listed}."),
-                    (false, more) => format!("The fonts here are {listed}, and {more} more."),
-                };
-                let message = format!("{who} is not stitched: its Lettering effect names the font {}, which is not here. {there}", quoted(named));
+                let message = format!(
+                    "{who} is not stitched: its Lettering effect names the font {}, which is not here. {}",
+                    quoted(named),
+                    fonts_here(&self.fonts.names())
+                );
                 let hint = "Choose a font that is here in the effect's dialog. For `stitch`, set `STITCHCRAFT_FONTS` to the folder that holds the font's folder.";
                 self.unlettered(label, message, hint);
                 None
@@ -322,11 +315,4 @@ impl Place {
 /// every glyph, and `stitch lettering` prints it for whoever looks at a font.
 fn worth_saying(said: &Diagnostic) -> bool {
     said.severity() != Severity::Info
-}
-
-/// Whether every element of `set` sews in one thread, as a font of one colour's do: the text's own colour
-/// is then the thread's.
-fn one_thread(set: &Set) -> bool {
-    let mut colours = set.design.elements().iter().map(|element| element.thread.color);
-    colours.next().is_none_or(|first| colours.all(|colour| colour == first))
 }

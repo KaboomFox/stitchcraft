@@ -421,6 +421,11 @@ Options:
           
           [default: 0]
 
+      --bend <DEGREES>
+          Bends the text along an arc that turns this many degrees from its first letter to its last: 90 arches it up, -90 hangs it down, and 360 sets it all round a circle
+          
+          [default: 0]
+
       --path <FILE>
           Set the text along a path of this SVG file, in the file's place on its page: the path labelled `batch lettering`, as Ink/Stitch's batch lettering takes it, or else the file's first path that paints. The text follows the path's first subpath
 
@@ -848,6 +853,11 @@ Options:
 
       --height <MM>
           The capitals' height in millimetres, as `stitch lettering --height` takes it
+
+      --bend <DEGREES>
+          Bends each name along an arc, as `stitch lettering --bend` does
+          
+          [default: 0]
 
       --fit
           Set a name smaller that the hoop doesn't hold, with the design and the border that go with it. The others keep their size, and the report says which are smaller

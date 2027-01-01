@@ -17,7 +17,9 @@ use std::rc::Rc;
 
 use serde_json::Value;
 use stitchcraft_core::{Budget, Diagnostic};
+use stitchcraft_svg::font::packed::{self, Packed};
 use stitchcraft_svg::font::{self, Font};
+use stitchcraft_svg::lettering::Set;
 use stitchcraft_svg::lettering::pictures::{Choice, Found};
 
 /// The name of StitchCraft's Lettering effect (`plugin.dev.stitchcraft.lettering`): a text object that has
@@ -113,14 +115,22 @@ fn found_of(font: Option<Result<Rc<Font>, Diagnostic>>, fonts: &dyn Fonts) -> Fo
     }
 }
 
-/// A font's folder, held as bytes: its name, and its files by their paths in it, as the font reader takes
-/// them ([`font::read`]).
+/// A font's folder, held as bytes: its name, and the font, packed so that a text costs the reading of its own glyphs
+/// ([`stitchcraft_svg::font::packed`], `REQ-FONT-075`).
 #[derive(Clone, Copy, Debug)]
 pub struct Folder {
     /// The folder's name.
     pub name: &'static str,
-    /// Its files, each by its path in the folder with `/` between its parts.
-    pub files: &'static [(&'static str, &'static [u8])],
+    /// What it holds.
+    pub font: Packed,
+}
+
+impl Folder {
+    /// A folder whose `files` are kept as they are, each by its path in the folder with `/` between its parts, as the font reader takes
+    /// them ([`font::read`]).
+    pub const fn whole(name: &'static str, files: &'static [(&'static str, &'static [u8])]) -> Folder {
+        Folder { name, font: Packed { files, glyph_files: &[], labels: &[], pairs: &[] } }
+    }
 }
 
 /// A font a host has read and keeps: the whole font, or the font as far as the texts so far need it
@@ -156,8 +166,13 @@ impl Kept {
             Some(text) => font::read_for(folder, files, text, budget),
             None => font::read(folder, files, budget),
         }?;
+        Ok(Kept::of(font, text))
+    }
+
+    /// `font`, read for the characters `text`, or whole for `None`, to keep.
+    fn of(font: Font, text: Option<String>) -> Kept {
         let characters = text.iter().flat_map(|text| text.chars()).collect();
-        Ok(Kept { text, characters, font: Rc::new(font) })
+        Kept { text, characters, font: Rc::new(font) }
     }
 
     /// The font.
@@ -187,7 +202,8 @@ impl BuiltIn {
             Err(read_for) => read_for,
         };
         let folder = self.folders.get(index)?;
-        Some(Kept::read(folder.name, folder.files, read_for, budget).map(|kept| {
+        Some(packed::read(folder.name, &folder.font, read_for.as_deref(), budget).map(|font| {
+            let kept = Kept::of(font, read_for);
             let font = kept.font();
             self.read.insert(index, kept);
             font
@@ -222,12 +238,12 @@ impl Fonts for BuiltIn {
 
 /// The name the `font.json` of `folder` gives its font, if it gives one.
 fn settings_of(folder: &Folder) -> Option<String> {
-    let (_, bytes) = folder.files.iter().find(|(path, _)| *path == font::SETTINGS)?;
+    let (_, bytes) = folder.font.files.iter().find(|(path, _)| *path == font::SETTINGS)?;
     font_name(bytes)
 }
 
-/// The font a Lettering effect asks for by its record's `params`: the one named by hand, or else the one chosen from the list.
-pub(crate) fn asked(params: &Value) -> String {
+/// The font that `params` ask for, a Lettering effect's or the Letters generator's: the one named by hand, or else the one chosen from the list.
+pub fn asked(params: &Value) -> String {
     let named = |key: &str| params.get(key).and_then(crate::values::text).filter(|name| !name.trim().is_empty());
     named(FONT).or_else(|| named(LISTED_FONT)).unwrap_or_default()
 }
@@ -249,6 +265,26 @@ pub fn is_named(asked: &str, folder: &str, name: Option<&str>) -> bool {
     };
     let same = |other: &str| other.trim().to_lowercase() == asked.to_lowercase();
     same(folder) || name.is_some_and(same)
+}
+
+/// The most fonts a message names: a folder of fonts can hold hundreds.
+const NAMED: usize = 8;
+
+/// Which fonts there are, of those `names` names: what a message says after the font that isn't among them.
+pub fn fonts_here(names: &[String]) -> String {
+    let more = names.len().saturating_sub(NAMED);
+    let listed = names.iter().take(NAMED).cloned().collect::<Vec<_>>().join(", ");
+    match (names.is_empty(), more) {
+        (true, _) => "No embroidery font is here.".to_string(),
+        (false, 0) => format!("The fonts here are {listed}."),
+        (false, more) => format!("The fonts here are {listed}, and {more} more."),
+    }
+}
+
+/// Whether `set` sews in one thread: a host then gives it the colour a person chose, and a font of several colours keeps its own.
+pub fn one_thread(set: &Set) -> bool {
+    let mut colours = set.design.elements().iter().map(|element| element.thread.color);
+    colours.next().is_none_or(|first| colours.all(|colour| colour == first))
 }
 
 /// A font as a message names it: its `name` with its folder's after it, or its folder's alone.
@@ -291,7 +327,7 @@ mod tests {
     #[test]
     fn req_vc_026_fonts_held_as_bytes_are_read_when_asked_for_and_kept() {
         const FILES: [(&str, &[u8]); 2] = [("font.json", SETTINGS), ("ltr.svg", GLYPHS.as_bytes())];
-        const FOLDERS: [Folder; 2] = [Folder { name: "test", files: &FILES }, Folder { name: "bare", files: &[] }];
+        const FOLDERS: [Folder; 2] = [Folder::whole("test", &FILES), Folder::whole("bare", &[])];
         let mut fonts = BuiltIn::new(&FOLDERS);
         assert_eq!(fonts.names(), ["Test Font (`test`)", "`bare`"]);
         assert!(fonts.font("other", &Budget::DEFAULT).is_none());
@@ -313,7 +349,7 @@ mod tests {
         const BOTH: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="100mm" height="100mm" viewBox="0 0 100 100"><g inkscape:groupmode="layer" inkscape:label="GlyphLayer-a"><path id="pa" d="M 1,60 L 5,70" style="fill:none;stroke:#000000;stroke-width:0.4"/></g><g inkscape:groupmode="layer" inkscape:label="GlyphLayer-b"><path id="pb" d="M 1,60 L 5,70" style="fill:none;stroke:#000000;stroke-width:0.4"/></g></svg>"#;
         const FILES: [(&str, &[u8]); 2] = [("font.json", SETTINGS), ("ltr.svg", BOTH.as_bytes())];
         // The second folder holds no font: asking for the first by its folder's name never reads it.
-        const FOLDERS: [Folder; 2] = [Folder { name: "test", files: &FILES }, Folder { name: "other", files: &[("font.json", b"{")] }];
+        const FOLDERS: [Folder; 2] = [Folder::whole("test", &FILES), Folder::whole("other", &[("font.json", b"{")])];
         let glyphs = |font: &Font| font.variants[0].glyphs.keys().cloned().collect::<Vec<_>>();
         let mut fonts = BuiltIn::new(&FOLDERS);
         let first = fonts.font_for("test", "a", &Budget::DEFAULT).unwrap().unwrap();
@@ -369,8 +405,7 @@ mod tests {
         assert_eq!(choices(|folder| folder == "barstitch_bold").iter().map(|choice| choice.font.as_str()).collect::<Vec<_>>(), ["barstitch_bold"]);
         assert!(choices(|_| false).is_empty());
         // Fonts held as bytes offer those of them the table names.
-        const FOLDERS: [Folder; 3] =
-            [Folder { name: "barstitch_bold", files: &[] }, Folder { name: "test", files: &[] }, Folder { name: "small_font", files: &[] }];
+        const FOLDERS: [Folder; 3] = [Folder::whole("barstitch_bold", &[]), Folder::whole("test", &[]), Folder::whole("small_font", &[])];
         let offered = BuiltIn::new(&FOLDERS).choices();
         assert_eq!(offered.iter().map(|choice| choice.font.as_str()).collect::<Vec<_>>(), ["small_font", "barstitch_bold"]);
         // Of the light font alone, only it is offered.

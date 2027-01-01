@@ -34,6 +34,7 @@ fn every_scenario_checks_only_what_its_runs_export() {
             "graphic-style",
             "install-and-list",
             "lettering",
+            "letters",
             "missing-plugin",
             "open",
             "patch-border",

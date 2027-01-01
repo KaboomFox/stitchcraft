@@ -41,6 +41,7 @@ Each guide solves one problem.
 - [Set text in an embroidery font](set-text-in-a-font.md) with `stitch lettering`
 - [Set text in a font file](letter-in-a-font-file.md), TrueType or OpenType, with `stitch lettering --font`
 - [Sew a font's sample](sample-a-font.md) before you letter in it, with `stitch font sample`
+- [Draw a name in VectorCraft as it sews](draw-a-name-in-vectorcraft.md), straight or bent
 - [Letter in VectorCraft](letter-in-vectorcraft.md): a text object sews in an embroidery font
 - [Letter a picture](letter-a-picture.md): an embroidery font in place of the letters a picture was traced with
 

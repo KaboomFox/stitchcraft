@@ -43,12 +43,12 @@
 
 use serde_json::{Map, Value};
 use stitchcraft_core::{Code, Diagnostic, Fix, Point};
-use stitchcraft_engine::design::{Design, Element, Shape, within_working_limit};
+use stitchcraft_engine::design::{Design, DesignSettings, Element, Shape, within_working_limit};
 use stitchcraft_engine::generate::stitch_type_of;
 use stitchcraft_engine::generators::satin::SATIN_COLUMN;
 use stitchcraft_engine::registry::PARAMETERS;
 use stitchcraft_engine::testsheets::{SHEETS, TestSheet};
-use stitchcraft_params::{ParamSet, ParamSpec, StitchType, find_for};
+use stitchcraft_params::{ParamSet, ParamSpec, StitchType, find_for, toggle};
 use stitchcraft_plan::Rgb;
 use stitchcraft_vectorcraft::filter::{self, Given, Json, Out, Record, gradient, solid, stroke};
 use stitchcraft_vectorcraft::{effect_error, left_off, param_text};
@@ -118,17 +118,17 @@ fn objects(sheet: &TestSheet, given: &Given) -> Result<Vec<Out>, Diagnostic> {
     let mut made = Made::default();
     let mut out: Vec<Out> = given.objects.iter().map(Out::given).collect();
     for element in design.elements() {
-        out.push(object(sheet, element, &design, &mut made)?);
+        out.push(object(element, &design.settings, &mut made).map_err(|why| bug(sheet, &why))?);
     }
     Ok(out)
 }
 
-/// What the objects of a sheet share, made once as the first object that needs it is drawn: the settings
+/// What the objects of a sheet, or of any design drawn, share, made once as the first object that needs it is drawn: the settings
 /// of each effect they use, as its manifest declares them, each effect record of an element's settings, and
 /// each solid paint. A sheet of many small shapes repeats few of them, as TS-13F's 179 objects have 2
 /// threads and 15 records, and making them again for each object took TS-13F past a light filter's work.
 #[derive(Default)]
-struct Made {
+pub(crate) struct Made {
     declared: Vec<(Module, Vec<(&'static str, Schema)>)>,
     records: Vec<(Module, ParamSet, Record)>,
     paints: Vec<(Rgb, Json)>,
@@ -169,8 +169,7 @@ impl Made {
 /// more than 10 m from the origin there, farther than a design's points lie ([`within_working_limit`]), and
 /// `SC-E0009` for a sheet the filter doesn't draw, or that can't be drawn, which is a bug.
 pub fn placed(sheet: &TestSheet, centre: Option<Point>) -> Result<Design, Diagnostic> {
-    let bug = |why: String| Diagnostic::new(Code::InternalCheckFailed, format!("The test sheet {} can't be drawn: {why}.", sheet.id));
-    let design = sheet.design().ok_or_else(|| bug("it is drawn stitch by stitch".into()))?.map_err(|e| bug(e.to_string()))?;
+    let design = sheet.design().ok_or_else(|| bug(sheet, "it is drawn stitch by stitch"))?.map_err(|e| bug(sheet, &e.to_string()))?;
     let (Some(centre), Some(bounds)) = (centre, design.bounds()) else { return Ok(design) };
     let middle = bounds.center();
     let step = sheet.step();
@@ -188,18 +187,22 @@ pub fn placed(sheet: &TestSheet, centre: Option<Point>) -> Result<Design, Diagno
     design.moved([dx, dy])
 }
 
-/// `element` of `sheet`'s `design` as an object: its path, its thread as the paint its family sews with, and
+/// `SC-E0009` for a `sheet` of which `why` says what can't be drawn, which is a bug.
+fn bug(sheet: &TestSheet, why: &str) -> Diagnostic {
+    Diagnostic::new(Code::InternalCheckFailed, format!("The test sheet {} can't be drawn: {why}.", sheet.id))
+}
+
+/// `element` of a design with `settings` as an object: its path, its thread as the paint its family sews with, and
 /// its settings as its family's effect record, or the Auto effect's for an automatic element, each made
-/// once for the sheet and kept in `made`.
-fn object(sheet: &TestSheet, element: &Element, design: &Design, made: &mut Made) -> Result<Out, Diagnostic> {
-    let bug =
-        |why: String| Diagnostic::new(Code::InternalCheckFailed, format!("The test sheet {}'s {} can't be drawn: {why}.", sheet.id, element.id));
+/// once for the design and kept in `made`. Or why no object holds it, after its id.
+pub(crate) fn object(element: &Element, settings: &DesignSettings, made: &mut Made) -> Result<Out, String> {
+    let held = |why: String| format!("{}: {why}", element.id);
     let effect = if element.automatic {
         Module::Auto
     } else {
-        Module::Family(stitch_type_of(element, &design.settings).map(StitchType::family).ok_or_else(|| bug("it names no stitch".into()))?)
+        Module::Family(stitch_type_of(element, settings).map(StitchType::family).ok_or_else(|| held("it names no stitch".into()))?)
     };
-    let record = made.record(effect, &element.params).map_err(bug)?;
+    let record = made.record(effect, &element.params).map_err(held)?;
     let path = element.shape.path();
     let out = Out::default().with_name(element.id.to_string()).with_path(path, path.subpaths.len() > 1);
     // A linear gradient fill's paint is its gradient, which it sews.
@@ -253,9 +256,12 @@ fn value(schema: &Schema, text: &str) -> Option<Value> {
     match schema {
         Schema::Number { min, max, .. } => text.trim().parse::<f64>().ok().filter(|v| (*min..=*max).contains(v)).map(Value::from),
         Schema::Int { min, max, .. } => text.trim().parse::<i64>().ok().filter(|v| (*min..=*max).contains(v)).map(Value::from),
-        Schema::Bool { .. } => text.trim().parse::<bool>().ok().map(Value::Bool),
+        // An embroidery font writes a toggle as Ink/Stitch does, `True`.
+        Schema::Bool { .. } => toggle(text).map(Value::Bool),
         Schema::Choice { options, .. } => options.contains(&text).then(|| Value::from(text)),
         Schema::Text { max_length, .. } => (text.chars().count() <= *max_length).then(|| Value::from(text)),
+        // No setting of an element is a colour.
+        Schema::Color { .. } => None,
     }
 }
 

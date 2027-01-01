@@ -747,6 +747,19 @@ under the same licence. A module with the font's files unchanged in it is a coll
 terms, and a collection is no adaptation, and whether a sewn design is one is for the owner to decide before such a font
 joins. Geneva Rounded, for one, is under CC BY-SA 2.5 and would add 716 KB.
 
+### Fonts packed for the plug-ins
+
+From M17.10 the fonts in a module are packed (`stitchcraft_svg::font::packed`, `REQ-FONT-075`). The Letters generator draws a name while a person types it, with a 200th of the instructions that an export has, and
+finding 4 letters in the XML of Small Font's glyph file takes more than that.
+
+- The build script reads each glyph file once and writes its glyphs as numbers, each found by its label. A glyph file is packed when every glyph comes back unchanged. Any other is kept
+  whole and read as before.
+- The kerning is kept as numbers by the first glyph of the pair, and the glyphs' names once beside it. A pair whose glyphs a text doesn't need is passed over by its
+  number. Venezia has 103,003 pairs, and looking at their names was most of what a name in it cost.
+- The columns of a font are mostly set alike. Settings written alike are read once, and the copies share them.
+
+A test reads each font built in both ways and compares them whole. `stitch` reads its fonts from their folders. The modules got smaller, too: the PES exporter is 18.0 MB, from 25.3.
+
 ### What reading a font costs
 
 Measured on 2026-11-16 with callgrind, on the native debug build of `stitch`, in instructions:

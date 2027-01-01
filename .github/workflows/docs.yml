@@ -83,6 +83,11 @@ jobs:
       - name: VectorCraft's pinned release, from the Actions cache when a run kept it
         id: archive
         uses: ./.github/actions/vectorcraft-archive
+      # StitchCraft Letters draws in the fonts built into it.
+      - name: The embroidery fonts, built into the plug-ins (pinned by SHA-256)
+        uses: ./.github/actions/fonts
+        with:
+          build-in: "true"
       - name: VectorCraft's pictures are current
         run: cargo xtask shots --vectorcraft --check
       # Only an archive whose SHA-256 matched is ever at that path (.github/actions/vectorcraft-archive).

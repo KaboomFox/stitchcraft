@@ -426,6 +426,8 @@ fn control(schema: &Schema) -> &'static str {
     match schema {
         Schema::Number { .. } | Schema::Int { .. } | Schema::Text { .. } => "text_field",
         Schema::Bool { .. } => "check_box",
+        // A colour is a button that opens a picker.
+        Schema::Color { .. } => "button",
         Schema::Choice { .. } => "combo_box",
     }
 }

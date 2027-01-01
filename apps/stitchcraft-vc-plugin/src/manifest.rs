@@ -17,8 +17,8 @@
 //! - a list or a pair whose default is one value as that value, which stands for the whole list or for
 //!   both sides, as one value does in Ink/Stitch;
 //! - an optional length that 0 leaves unset as a number from 0, 0 being unset, as in Ink/Stitch;
-//! - a tartan's sett as text ([`TEXTS`]), which StitchCraft Tartan writes (M10.7). VectorCraft 0.12 and
-//!   0.13 refuse a manifest with a text, so the fill effect installs from 0.14.
+//! - a tartan's sett as text ([`TEXTS`]), which StitchCraft Tartan writes (M10.7), and the inset of a satin column's zigzag underlay, which StitchCraft
+//!   Letters writes (M17.10). VectorCraft 0.12 and 0.13 refuse a manifest with a text, so the fill and satin effects install from 0.14.
 //!
 //! The rest keep their defaults in VectorCraft: the other texts, seeds, and settings left empty to take
 //! another's value. A choice leaves out the options whose stitches a text spells out, such as the custom
@@ -129,9 +129,11 @@ pub mod limits {
     pub const MAX_TEXT: usize = 4_096;
 }
 
-/// The texts the dialogs hold, as text fields: a tartan's sett, which StitchCraft Tartan writes. The other
-/// texts keep their defaults in VectorCraft.
-pub const TEXTS: [&str; 1] = [SETT];
+/// The settings the dialogs hold as text fields: a tartan's sett, which StitchCraft Tartan writes, and how far in a satin column's zigzag underlay
+/// lies, which embroidery fonts set and which means another length when it is empty. The other texts keep their defaults in VectorCraft.
+pub const TEXTS: [&str; 2] = [SETT, "zigzag_underlay_inset_mm"];
+/// The most characters of a length, or of 2 for the sides of a satin column.
+const MAX_PAIR_CHARS: usize = 32;
 
 /// Who the plug-ins are by.
 const AUTHOR: &str = "StitchCraft contributors";
@@ -241,6 +243,11 @@ pub enum Schema {
         #[serde(rename = "maxLength")]
         max_length: usize,
     },
+    /// A colour picked from a button, from VectorCraft 0.25. The plug-in is given a colour as paints hold one.
+    Color {
+        /// Its value when the user leaves it, as `#rrggbb`.
+        default: &'static str,
+    },
 }
 
 impl Schema {
@@ -252,7 +259,7 @@ impl Schema {
             Schema::Int { min, max, default } => Value::from(*default.clamp(min, max)),
             Schema::Bool { default } => Value::Bool(*default),
             Schema::Choice { default, .. } => Value::from(*default),
-            Schema::Text { default, .. } => Value::from(*default),
+            Schema::Text { default, .. } | Schema::Color { default } => Value::from(*default),
         }
     }
 }
@@ -524,6 +531,24 @@ pub fn lettering() -> Manifest {
     }
 }
 
+/// The manifest of the Letters generator ([`crate::letters`]): art drawn from its dialog alone, from VectorCraft 0.25, which can be opened and changed
+/// again.
+pub fn letters() -> Manifest {
+    Manifest {
+        id: plugin_id(crate::letters::LETTERS),
+        name: "StitchCraft Letters",
+        version: env!("CARGO_PKG_VERSION"),
+        kind: "generator",
+        author: AUTHOR,
+        description: "Draws a name or a few words in an embroidery font, as they sew. Object › Plug-ins › Edit Generated Art changes them later. \
+                      StitchCraft Satin, Stroke and Fill must be installed.",
+        params: crate::letters::options(),
+        extensions: Vec::new(),
+        place: false,
+        budget: BudgetClass::Light,
+    }
+}
+
 /// The manifest of the Test Sheet filter, which draws a test sheet into the document ([`crate::testsheet`]).
 pub fn testsheet() -> Manifest {
     Manifest {
@@ -716,6 +741,10 @@ pub fn schema(spec: &ParamSpec, siblings: &[ParamSpec]) -> Option<Schema> {
             [percent] => number(min, max, *percent),
             _ => None,
         },
+        // Empty means another length than 0, which no number says.
+        (Kind::LengthPair { .. }, Parsed::LengthPair(None)) if TEXTS.contains(&spec.key) => {
+            Some(Schema::Text { default: "", max_length: MAX_PAIR_CHARS })
+        }
         (Kind::LengthPair { min, max, .. }, Parsed::LengthPair(Some([a, b]))) if a == b => number(min, max, a.get()),
         (Kind::PercentPair { min, max, .. }, Parsed::PercentPair(Some([a, b]))) if a == b => number(min, max, a),
         _ => None,
@@ -757,8 +786,8 @@ pub fn validate(json: &[u8]) -> Result<(), String> {
         }
     }
     let kind = text("kind")?;
-    if !matches!(kind, "filter" | "effect" | "exporter" | "importer") {
-        return Err("`kind` must be \"filter\", \"effect\", \"exporter\" or \"importer\"".into());
+    if !matches!(kind, "filter" | "effect" | "exporter" | "importer" | "generator") {
+        return Err("`kind` must be \"filter\", \"effect\", \"exporter\", \"importer\" or \"generator\"".into());
     }
     valid_extensions(kind, manifest.get("extensions"))?;
     valid_budget(kind, manifest.get("budget"))?;
@@ -907,7 +936,12 @@ fn valid_spec(spec: &Value) -> Result<(), String> {
                 _ => Err(format!("`maxLength` must be 1–{}, and the default a text no longer", limits::MAX_TEXT)),
             }
         }
-        _ => Err("`type` must be number, int, bool, choice or string".into()),
+        Some("color") => match spec.get("default").map(Value::as_str) {
+            None => Ok(()),
+            Some(Some(hex)) if hex.starts_with('#') && stitchcraft_plan::palette::named(hex).is_some() => Ok(()),
+            Some(_) => Err("`default` must be a colour as #rrggbb".into()),
+        },
+        _ => Err("`type` must be number, int, bool, choice, string or color".into()),
     }
 }
 

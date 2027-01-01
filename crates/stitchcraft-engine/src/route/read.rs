@@ -19,7 +19,7 @@
 //! its subpaths, as Ink/Stitch takes a stroke's shape.
 
 use stitchcraft_core::{Code, Diagnostic, Exhausted, Meter, Point, Severity};
-use stitchcraft_params::Family;
+use stitchcraft_params::{Family, ParamSet, StitchType};
 
 use crate::design::{DesignSettings, Element, Shape};
 use crate::generate::stitch_type_of;
@@ -100,8 +100,9 @@ pub(super) fn routables(
     meter: &mut Meter,
 ) -> Result<Vec<Routable>, Exhausted> {
     let mut taken = Vec::new();
+    let mut last = None;
     for (index, element) in elements.iter().enumerate() {
-        match read(index, element, settings, said, meter)? {
+        match read(index, element, settings, (said, &mut last), meter)? {
             Ok(routable) => taken.push(routable),
             Err(why) => said.push(left(element, why)),
         }
@@ -109,13 +110,16 @@ pub(super) fn routables(
     Ok(taken)
 }
 
+/// Settings read as a satin column's, and what they read as.
+type Read = (ParamSet, StitchType, SatinParams);
+
 /// `element`, the `index`th, read as the route takes it; or why it is left as it is, the end of a
-/// sentence. What its reading says goes to `said`.
+/// sentence. What its reading says goes to `said`. A letter's columns are mostly set alike, so the settings read `last` are kept for the next.
 fn read(
     index: usize,
     element: &Element,
     settings: &DesignSettings,
-    said: &mut Vec<Diagnostic>,
+    (said, last): (&mut Vec<Diagnostic>, &mut Option<Read>),
     meter: &mut Meter,
 ) -> Result<Result<Routable, &'static str>, Exhausted> {
     reach!("REQ-ROUTE-007");
@@ -126,10 +130,14 @@ fn read(
     let Some(stitch_type) = stitch_type_of(element, settings) else { return Ok(Err("its settings don't read")) };
     let mut own = Vec::new();
     if stitch_type.family() == Family::Satin {
-        let params = match SatinParams::from_set_as(&element.params, stitch_type) {
-            Ok(read) => read.params,
-            Err(_) => return Ok(Err("its settings don't read")),
+        let params = match last {
+            Some((set, as_type, params)) if *as_type == stitch_type && *set == element.params => params.clone(),
+            _ => match SatinParams::from_set_as(&element.params, stitch_type) {
+                Ok(read) => read.params,
+                Err(_) => return Ok(Err("its settings don't read")),
+            },
         };
+        *last = Some((element.params.clone(), stitch_type, params.clone()));
         let rails = satin::rails(path, *width, *join, &mut own, meter)?;
         // The error that says why there are no rails is left to `SC-I1002`, as the element is left as it is.
         said.extend(own.into_iter().filter(|said| said.code.severity() != Severity::Error).map(|said| said.with_element(element.id.clone())));

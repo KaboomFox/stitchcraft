@@ -64,16 +64,33 @@ const ROWS: [(Setting, &str, &str, f64, f64); 9] = [
     (WIDEN_PERCENT, "Widen columns", "%", 0.0, WIDEST),
 ];
 
-/// The effect's dialog: the font from the list, lettering's settings by Ink/Stitch's names, and the font by name. Each setting has lettering's
-/// own default and help ([`SETTINGS`]). A setting takes a number, a toggle or one of its values, as its
-/// `takes` says.
+/// The effect's dialog: the font from the list, lettering's settings by Ink/Stitch's names, and the font by name.
 pub(crate) fn options() -> Vec<(&'static str, Param)> {
     let listed = "The embroidery font the text sews in. The text keeps its own look in VectorCraft, and the export sews it in this font. The \
                   help page shows each font sewn, and the sizes it sews at.";
-    let other = "An embroidery font that isn't in the list, by its name or its folder's. Leave it empty to use the list: a font named here is \
-                 used in its place. The exporters hold the fonts they were built with, and an export names them when it doesn't find this one.";
-    let mut rows = vec![(LISTED_FONT, own(Schema::Choice { options: LISTED.to_vec(), default: LISTED[0] }, "Font", listed, PAGE))];
-    for (setting, label, unit, min, max) in ROWS {
+    let mut rows = vec![(LISTED_FONT, listed_fonts(listed))];
+    rows.extend(settings_rows());
+    // Last, because few need it.
+    rows.push((FONT, other_font()));
+    rows
+}
+
+/// The row of the fonts listed, with `help`.
+pub(crate) fn listed_fonts(help: &str) -> Param {
+    own(Schema::Choice { options: LISTED.to_vec(), default: LISTED[0] }, "Font", help, PAGE)
+}
+
+/// The row of a font named by hand, which wins over the list.
+pub(crate) fn other_font() -> Param {
+    let help = "An embroidery font that isn't in the list, by its name or its folder's. Leave it empty to use the list: a font named here is \
+                used in its place. StitchCraft's plug-ins hold the fonts they were built with, and name them when they don't find this one.";
+    own(Schema::Text { default: "", max_length: MAX_FONT_CHARS }, "Another font", help, PAGE)
+}
+
+/// The rows of lettering's settings, each with lettering's own default and help ([`SETTINGS`]). A setting takes a number, a toggle or
+/// one of its values, as its `takes` says.
+pub(crate) fn settings_rows() -> Vec<(&'static str, Param)> {
+    let row = |(setting, label, unit, min, max): (Setting, &'static str, &'static str, f64, f64)| {
         debug_assert!(SETTINGS.contains(&setting));
         let schema = match setting.takes {
             "true|false" => Schema::Bool { default: setting.default == "true" },
@@ -82,11 +99,14 @@ pub(crate) fn options() -> Vec<(&'static str, Param)> {
         };
         let mut param = own(schema, label, &format!("{}.", setting.does), PAGE);
         param.ui.unit = Some(unit).filter(|unit| !unit.is_empty());
-        rows.push((setting.name, param));
-    }
-    // Last, because few need it.
-    rows.push((FONT, own(Schema::Text { default: "", max_length: MAX_FONT_CHARS }, "Another font", other, PAGE)));
-    rows
+        (setting.name, param)
+    };
+    ROWS.into_iter().map(row).collect()
+}
+
+/// The names of lettering's settings, which are its rows' ([`settings_rows`]).
+pub(crate) fn settings_names() -> impl Iterator<Item = &'static str> {
+    ROWS.iter().map(|(setting, ..)| setting.name)
 }
 
 /// The effect's run: the geometry of `input`, unchanged, whatever `params` say. The text sews when the
@@ -142,7 +162,7 @@ mod tests {
                 }
                 Schema::Bool { default } => assert_eq!((*name, *default), ("back_and_forth", true)),
                 Schema::Text { default, max_length } => assert_eq!((*name, *default, *max_length), ("font", "", 128)),
-                Schema::Int { .. } => panic!("{name}"),
+                Schema::Int { .. } | Schema::Color { .. } => panic!("{name}"),
             }
         }
         // Back and forth is a toggle, the dialog's one, where a choice of `true` and `false` would read the same.
@@ -164,7 +184,7 @@ mod tests {
         assert_eq!((LISTED.len(), folders[0]), (folders.len(), DEFAULT_FONT));
         // Built without fonts there is none to compare, and CI builds with them.
         for (font, listed) in crate::fonts::FONTS.iter().zip(LISTED) {
-            let settings = font.files.iter().find(|(path, _)| *path == stitchcraft_svg::font::SETTINGS).unwrap().1;
+            let settings = font.font.files.iter().find(|(path, _)| *path == stitchcraft_svg::font::SETTINGS).unwrap().1;
             assert!(is_named(listed, "", font_name(settings).as_deref()), "{listed} isn't the name of {}", font.name);
         }
     }

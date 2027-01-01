@@ -235,6 +235,7 @@ impl Work<'_> {
         let args = self.args;
         let mut words = vec!["lettering".to_string(), format!("--font={}", args.font.display())];
         words.extend(height.map(|height| format!("--height={height}")));
+        words.extend((args.bend != 0.0).then(|| format!("--bend={}", args.bend)));
         words.extend(args.fit.then(|| "--fit".to_string()));
         words.extend(args.turn.map(|turn| format!("--turn={}", turn.degrees())));
         words.extend(args.thread.iter().map(|thread| format!("--thread={thread}")));

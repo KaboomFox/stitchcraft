@@ -225,7 +225,7 @@ fn req_vc_015_a_linear_gradient_fill_is_drawn_with_its_gradient_and_sews_as_it()
     use stitchcraft_engine::design::{Gradient, GradientStop};
     use stitchcraft_plan::Rgb;
     let is_fill = |element: &&Element| matches!(element.shape, Shape::Fill { .. }) && !element.automatic;
-    let (sheet, mut element, settings) = sheets()
+    let (_, mut element, settings) = sheets()
         .find_map(|sheet| {
             let design = placed(sheet, None).ok()?;
             let element = design.elements().iter().find(is_fill)?.clone();
@@ -244,7 +244,7 @@ fn req_vc_015_a_linear_gradient_fill_is_drawn_with_its_gradient_and_sews_as_it()
     }
     element.params.set("fill_method", "linear_gradient_fill");
     let one = Design::new(vec![element.clone()], settings).unwrap();
-    let out = serde_json::to_value(object(sheet, &element, &one, &mut Made::default()).unwrap()).unwrap();
+    let out = serde_json::to_value(object(&element, &one.settings, &mut Made::default()).unwrap()).unwrap();
     assert_eq!((out["fills"][0]["type"].as_str(), out["fills"][0]["gradient"]["kind"].as_str()), (Some("gradient"), Some("Linear")));
     assert_eq!(sewn(&document(&[kept(&out, 10)])), planned(&one));
 }

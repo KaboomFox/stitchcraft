@@ -380,6 +380,11 @@ pub fn solid(color: Rgb) -> Json {
     Json::made(json!({"type": "solid", "color": {"model": "rgb", "r": c(color.r), "g": c(color.g), "b": c(color.b)}}))
 }
 
+/// The colour of a dialog's colour row, given as paints hold one: `None` for a value that is none.
+pub fn color_of(value: &Value) -> Option<Rgb> {
+    color::rgb(&serde_json::from_value(value.clone()).ok()?)
+}
+
 /// A linear gradient paint of `gradient`, as a filter gives one (M10.12): `Linear`, each stop's offset,
 /// colour as [`solid`] writes one and opacity, and the gradient's start and end in points as its `geom`,
 /// which the reader places where they were (`src/gradient.rs`).

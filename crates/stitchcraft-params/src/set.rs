@@ -15,6 +15,7 @@
 //! stitch type uses it, and a path keeps a satin's settings when its stroke goes back to running stitch.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use stitchcraft_core::{Code, Diagnostic};
 
@@ -22,10 +23,11 @@ use crate::kinds::ParamKind;
 use crate::spec::{ParamGroup, ParamSpec};
 use crate::stitch_type::{Family, StitchType};
 
-/// One element's parameters as its design stores them: keys and their text.
+/// One element's parameters as its design stores them: keys and their text. A copy shares them until one of the 2 is changed, since the
+/// objects of a letter or a drawing are copied often and mostly set alike.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ParamSet {
-    values: BTreeMap<String, String>,
+    values: Arc<BTreeMap<String, String>>,
 }
 
 impl ParamSet {
@@ -36,7 +38,7 @@ impl ParamSet {
 
     /// Sets `key` to `text`; returns the text it had.
     pub fn set(&mut self, key: impl Into<String>, text: impl Into<String>) -> Option<String> {
-        self.values.insert(key.into(), text.into())
+        Arc::make_mut(&mut self.values).insert(key.into(), text.into())
     }
 
     /// The text of `key`, if the design sets it.
@@ -51,13 +53,13 @@ impl ParamSet {
 
     /// Takes `key` out; returns the text it had.
     pub fn remove(&mut self, key: &str) -> Option<String> {
-        self.values.remove(key)
+        if self.values.contains_key(key) { Arc::make_mut(&mut self.values).remove(key) } else { None }
     }
 }
 
 impl<K: Into<String>, V: Into<String>> FromIterator<(K, V)> for ParamSet {
     fn from_iter<I: IntoIterator<Item = (K, V)>>(items: I) -> Self {
-        ParamSet { values: items.into_iter().map(|(k, v)| (k.into(), v.into())).collect() }
+        ParamSet { values: Arc::new(items.into_iter().map(|(k, v)| (k.into(), v.into())).collect()) }
     }
 }
 

@@ -7,6 +7,8 @@
 //! module, which uses the pure-Rust `libm` crate on every target. `clippy.toml` forbids the `f64`
 //! methods elsewhere (`docs/src/design/determinism.md`).
 
+use std::ops::RangeInclusive;
+
 /// Sine of `x` radians.
 pub fn sin(x: f64) -> f64 {
     libm::sin(x)
@@ -38,8 +40,30 @@ pub fn atan2(y: f64, x: f64) -> f64 {
 }
 
 /// `sqrt(x² + y²)` without intermediate overflow.
+///
+/// **The usual lengths are worked out here,** with `f64::sqrt`, which IEEE 754 rounds correctly and every processor has. `libm` works a square root out
+/// step by step where it can't name the instruction, as in WebAssembly, and there a fifth of what drawing a word costs went into the distances
+/// between points. The sum under the root is `libm`'s to the last bit, so the result is too, and a test compares them. Numbers outside `USUAL` go to `libm`.
 pub fn hypot(x: f64, y: f64) -> f64 {
-    libm::hypot(x, y)
+    let (x, y) = (x.abs(), y.abs());
+    if !(USUAL.contains(&x) && USUAL.contains(&y)) {
+        return libm::hypot(x, y);
+    }
+    let ([long, long_off], [short, short_off]) = (squared(x.max(y)), squared(x.min(y)));
+    (short_off + long_off + short + long).sqrt()
+}
+
+/// The least and the most of the numbers [`hypot`] squares itself: neither square nor what is lost of it comes near the ends of what a number holds,
+/// and the smaller is never so much smaller than the larger that `libm` leaves its square out.
+const USUAL: RangeInclusive<f64> = 1e-9..=1e9;
+
+/// The square of `x`, and what rounding it lost, exactly, by splitting `x` in 2 halves of 26 bits (T. J. Dekker, 1971).
+fn squared(x: f64) -> [f64; 2] {
+    let shifted = x * 134_217_729.0;
+    let high = x - shifted + shifted;
+    let low = x - high;
+    let square = x * x;
+    [square, high * high - square + 2.0 * high * low + low * low]
 }
 
 /// `e` raised to the power `x`.
@@ -73,6 +97,24 @@ mod tests {
 
     /// Reference bits recorded from `libm`. If a dependency upgrade changes any of them, every machine
     /// file and golden image could change: this test makes that a deliberate, reviewed decision.
+    #[test]
+    fn a_length_worked_out_here_is_libm_s_to_the_last_bit() {
+        let mut random = crate::rng::SplitMix64::for_element("lengths", None);
+        let mut number = || {
+            let size = random.next_in(-31.0, 31.0);
+            libm::exp2(size) * random.next_in(-1.0, 1.0)
+        };
+        for _ in 0..200_000 {
+            let (x, y) = (number(), number());
+            assert_eq!(hypot(x, y).to_bits(), libm::hypot(x, y).to_bits(), "{x:e} and {y:e}");
+        }
+        let edges = [0.0, -0.0, 1e-9, 9.99e-10, 1.0, 1e9, 1.01e9, f64::MIN_POSITIVE, f64::MAX, f64::INFINITY, f64::NEG_INFINITY];
+        for (x, y) in edges.iter().flat_map(|x| edges.map(|y| (*x, y))) {
+            assert_eq!(hypot(x, y).to_bits(), libm::hypot(x, y).to_bits(), "{x:e} and {y:e}");
+        }
+        assert!(hypot(f64::NAN, 1.0).is_nan());
+    }
+
     #[test]
     fn results_are_frozen_bit_for_bit() {
         let cases: [(&str, f64, u64); 9] = [

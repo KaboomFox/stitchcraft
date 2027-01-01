@@ -31,6 +31,7 @@
 
 mod glyphs;
 pub mod licence;
+pub mod packed;
 mod settings;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -128,10 +129,15 @@ pub struct Font {
 pub struct LicenceFile {
     /// Its path in the font's folder.
     pub path: String,
-    /// The licence it names first.
-    pub licence: Licence,
     /// Its text, with any bytes that are no UTF-8 replaced.
     pub text: String,
+}
+
+impl LicenceFile {
+    /// The licence it names first, searched for in its text each time: setting a text doesn't ask.
+    pub fn licence(&self) -> Licence {
+        Licence::of(&self.text)
+    }
 }
 
 /// A direction of a font, with its glyphs.
@@ -244,23 +250,40 @@ fn needed(name: &str, used: &BTreeSet<char>) -> bool {
     stem.chars().all(|c| used.contains(&c))
 }
 
+/// The characters `text` can ask glyphs for: its own as written and in Unicode's NFC, in upper and in
+/// lower case, as a font's `letter_case` may turn them.
+fn used_by(text: &str) -> BTreeSet<char> {
+    let written = text.chars().chain(text.nfc());
+    written.flat_map(|c| std::iter::once(c).chain(c.to_uppercase()).chain(c.to_lowercase())).collect()
+}
+
 /// [`read`], or [`read_for`] the text `only`.
 fn read_glyphs(folder: &str, files: &[(&str, &[u8])], only: Option<&str>, budget: &Budget) -> Result<Font, Diagnostic> {
-    let files: BTreeMap<&str, &[u8]> = files.iter().copied().collect();
+    read_with(folder, files, only, budget, None)
+}
+
+/// [`read_glyphs`], with the glyph files and the kerning that `packed` holds.
+fn read_with(
+    folder: &str,
+    files: &[(&str, &[u8])],
+    only: Option<&str>,
+    budget: &Budget,
+    packed: Option<&packed::Packed>,
+) -> Result<Font, Diagnostic> {
+    let held: BTreeMap<&str, &packed::GlyphFile> = packed.iter().flat_map(|font| font.glyph_files).map(|file| (file.path, file)).collect();
+    let files: BTreeMap<&str, &[u8]> = files.iter().copied().chain(held.keys().map(|path| (*path, &[][..]))).collect();
     let mut meter = budget.meter();
     let mut warnings = Vec::new();
-    let settings = read_settings(folder, &files, budget, &mut meter, &mut warnings)?;
+    let mut settings = read_settings(folder, &files, budget, &mut meter, &mut warnings)?;
     let licence = files.iter().find(|(path, _)| licence::is_licence_file(path)).map(|(path, bytes)| {
         let text = String::from_utf8_lossy(bytes).into_owned();
-        LicenceFile { path: (*path).to_string(), licence: Licence::of(&text), text }
+        LicenceFile { path: (*path).to_string(), text }
     });
-    // The characters a text can ask glyphs for: its own as written and in Unicode's NFC, in upper and in
-    // lower case, as a font's `letter_case` may turn them.
-    let used: Option<BTreeSet<char>> = only.map(|text| {
-        let written = text.chars().chain(text.nfc());
-        written.flat_map(|c| std::iter::once(c).chain(c.to_uppercase()).chain(c.to_lowercase())).collect()
-    });
+    let used: Option<BTreeSet<char>> = only.map(used_by);
     let wanted = |name: &str| used.as_ref().is_none_or(|used| name == settings.default_glyph || needed(name, used));
+    let kerning = packed.map_or_else(|| Some(BTreeMap::new()), |font| font.kerning(&wanted));
+    let kerning =
+        kerning.ok_or_else(|| unreadable(format!("The kerning packed for the font `{folder}` doesn't read."), "Build the program again."))?;
     let mut variants = Vec::new();
     for direction in Direction::ALL {
         let paths = glyph_files(direction, &files, &mut warnings);
@@ -270,7 +293,13 @@ fn read_glyphs(folder: &str, files: &[(&str, &[u8])], only: Option<&str>, budget
         let mut variant = Variant { direction, files: Vec::new(), glyphs: BTreeMap::new() };
         for path in paths {
             let bytes = files.get(path).copied().unwrap_or_default();
-            read_glyph_file(folder, path, bytes, &wanted, (budget, &mut meter), &mut variant, &mut warnings)?;
+            match held.get(path) {
+                Some(file) if !file.read_into(&wanted, &mut variant) => {
+                    return Err(unreadable(format!("The glyphs of `{path}` packed for the font `{folder}` don't read."), "Build the program again."));
+                }
+                Some(_) => {}
+                None => read_glyph_file(folder, path, bytes, &wanted, (budget, &mut meter), &mut variant, &mut warnings)?,
+            }
             variant.files.push(path.to_string());
         }
         variants.push(variant);
@@ -290,6 +319,7 @@ fn read_glyphs(folder: &str, files: &[(&str, &[u8])], only: Option<&str>, budget
         );
         warnings.push(Diagnostic::new(Code::FontReadAsInkStitch, message));
     }
+    settings.kerning_pairs.extend(kerning);
     Ok(Font { folder: folder.to_string(), settings, licence, variants, warnings })
 }
 

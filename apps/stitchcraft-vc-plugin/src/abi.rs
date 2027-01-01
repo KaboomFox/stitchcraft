@@ -8,7 +8,61 @@
 //! Contract (VectorCraft `docs/plugins.md`): no imports; `vc_abi_version() -> 1`; `vc_manifest()` and
 //! `vc_run()` return `(len << 32) | ptr` of UTF-8 JSON, or a negative code; `vc_alloc` blocks are never
 //! freed because every run gets a fresh instance.
+//!
+//! **Memory.** For the same reason the StitchCraft Letters module frees nothing else either (`crate::memory`): VectorCraft counts its instructions, and
+//! keeping lists of free blocks took half of those a name has.
 #![allow(unsafe_code)]
+
+/// The allocator of the StitchCraft Letters module.
+#[cfg(all(target_arch = "wasm32", feature = "letters"))]
+struct Memory(crate::memory::OneRun);
+
+// SAFETY: a module for wasm32-unknown-unknown has one thread.
+#[cfg(all(target_arch = "wasm32", feature = "letters"))]
+unsafe impl Sync for Memory {}
+
+#[cfg(all(target_arch = "wasm32", feature = "letters"))]
+#[global_allocator]
+static MEMORY: Memory = Memory(crate::memory::OneRun::new());
+
+// SAFETY: a block lies in memory that `memory_grow` gave, starts at a multiple of its alignment, and no other block lies on it until it is given
+// back (`crate::memory`). Nothing here allocates or panics.
+#[cfg(all(target_arch = "wasm32", feature = "letters"))]
+unsafe impl std::alloc::GlobalAlloc for Memory {
+    /// # Safety
+    ///
+    /// As [`std::alloc::GlobalAlloc::alloc`].
+    unsafe fn alloc(&self, layout: std::alloc::Layout) -> *mut u8 {
+        self.0
+            .take(layout.size(), layout.align(), |pages| crate::memory::given(core::arch::wasm32::memory_grow::<0>(pages)))
+            .map_or(std::ptr::null_mut(), |block| block as *mut u8)
+    }
+
+    /// # Safety
+    ///
+    /// As [`std::alloc::GlobalAlloc::dealloc`].
+    unsafe fn dealloc(&self, block: *mut u8, layout: std::alloc::Layout) {
+        self.0.give_back(block as usize, layout.size());
+    }
+
+    /// # Safety
+    ///
+    /// As [`std::alloc::GlobalAlloc::realloc`].
+    unsafe fn realloc(&self, block: *mut u8, layout: std::alloc::Layout, size: usize) -> *mut u8 {
+        if self.0.resize(block as usize, layout.size(), size) {
+            return block;
+        }
+        let new = self
+            .0
+            .take(size, layout.align(), |pages| crate::memory::given(core::arch::wasm32::memory_grow::<0>(pages)))
+            .map_or(std::ptr::null_mut(), |block| block as *mut u8);
+        if !new.is_null() {
+            // SAFETY: a block that can't be resized grows, so both blocks hold the old one's bytes, and they don't overlap.
+            unsafe { std::ptr::copy_nonoverlapping(block, new, layout.size()) };
+        }
+        new
+    }
+}
 
 /// The plug-in ABI version this module implements.
 #[unsafe(no_mangle)]

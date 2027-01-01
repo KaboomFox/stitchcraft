@@ -209,7 +209,8 @@ mod tests {
         let (folder, all) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
         std::fs::write(folder.path().join("cat.png"), b"photo").unwrap();
         let (font, _) = crate::stitch::letterings().next().unwrap();
-        let name = crate::both::Name { words: "Rex".into(), font, height: Some(15.0), spot: crate::both::Spot::Above, thread: Some(red()) };
+        let name =
+            crate::both::Name { words: "Rex".into(), face: font.into(), height: Some(15.0), spot: crate::both::Spot::Above, thread: Some(red()) };
         let border = Some(Border::of(Edge::AroundIt));
         let design = Design::File(folder.path().join("cat.png"));
         let chosen =
@@ -231,7 +232,7 @@ mod tests {
         let (font, _) = crate::stitch::letterings().next().unwrap();
         for words in ["One", "Two", "Three", "Four", "Christopher and Alexander"] {
             let chosen = Chosen {
-                design: Design::Words(words.into(), font),
+                design: Design::Words(words.into(), font.into()),
                 size: None,
                 turn: 0,
                 border: None,
@@ -253,7 +254,7 @@ mod tests {
         press(&mut harness, "Back");
         press(&mut harness, "See all");
         press(&mut harness, "One");
-        assert_eq!(harness.state().design, Some(Design::Words("One".into(), font)));
+        assert_eq!(harness.state().design, Some(Design::Words("One".into(), font.into())));
     }
 
     #[test]

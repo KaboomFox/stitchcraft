@@ -59,7 +59,7 @@ Counted when this page was written: 2 requirement(s) of level L4, checked by a s
 
 ### vectorcraft
 
-48 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
+49 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
 
 - **A-VECTORCRAFT-1** VectorCraft keeps ABI v1 and its `.vectorcraft` format as documented, also in the versions between 2 that the compatibility gate tests.
 - **A-VECTORCRAFT-2** A picture traced by VectorCraft's command line is VectorCraft's work. Cases check the stitches made from a trace, not the trace.
@@ -96,7 +96,7 @@ Counted when this page was written: 2 requirement(s) of level L4, checked by a s
 
 ### fonts
 
-72 active requirement(s), 1 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
+74 active requirement(s), 1 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
 
 - **A-FONTS-1** The corpus's fonts stand for the fonts users letter with.
 - **A-FONTS-2** A glyph planned alone sews as it does in a word, but for the jumps that join it to its neighbours.

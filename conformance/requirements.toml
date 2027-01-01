@@ -1227,6 +1227,24 @@ milestone = "M16"
 status = "active"
 
 [[req]]
+id = "REQ-FONT-074"
+area = "fonts"
+level = "L1"
+statement = "A text set in an embroidery font with `bend` more than 0 is set along an arc whose ends stand that many degrees apart, its middle highest, and along the arc turned over for less than 0. The arc is as long as the text's longest line set straight, and its middle lies where that line's middle did. Each line is centred on it. 0 sets the text as if it weren't given. More than 360 either way is refused with SC-E1108."
+rationale = "Names on patches and round logos are bent, and drawing a path for one is work a person needn't do."
+milestone = "M17"
+status = "active"
+
+[[req]]
+id = "REQ-FONT-075"
+area = "fonts"
+level = "L1"
+statement = "A font packed for a program that holds it as bytes reads as its folder does, whole or for a text: the same settings, glyphs, warnings and kerning, but the pairs of glyphs the text doesn't need. A glyph file is packed only when each of its glyphs comes back from the packed form unchanged and reading it said nothing. Any other is kept whole."
+rationale = "A plug-in reads its fonts on every run, within the instructions VectorCraft gives it, and a name needs 5 glyphs of a file of 200."
+milestone = "M17"
+status = "active"
+
+[[req]]
 id = "REQ-FONT-073"
 area = "fonts"
 level = "L2"
@@ -3699,6 +3717,15 @@ milestone = "M17"
 status = "active"
 
 [[req]]
+id = "REQ-VC-049"
+area = "vectorcraft"
+level = "L2"
+statement = "The Letters generator (`<ns>.letters`, VectorCraft 0.25) draws up to 3 lines of words typed in its dialog in an embroidery font built in, as the elements lettering sets with the same settings, each an object with its stitch family's effect, in the thread chosen unless the font has several colours. The letters' left edge is 10 mm in from the page's, however their lines are aligned, and the first line's baseline 40 mm down, or lower where their top would come nearer than 10 mm to the page's. `bend` bends the text (REQ-FONT-074). A setting of a glyph past its row's range is the number the planner takes it for, and one the effects have no row for is left out. A character the font lacks, a size typed that the font doesn't sew at, no text and a font that isn't there draw nothing and say why. At the size the dialog opens at, a font sewn only smaller or larger is drawn at the nearest size it sews at."
+rationale = "A person chooses letters by looking at them. A live effect gets no text, and a generator is given its own dialog alone."
+milestone = "M17"
+status = "active"
+
+[[req]]
 id = "REQ-VC-048"
 area = "vectorcraft"
 level = "L2"
@@ -4439,7 +4466,7 @@ status = "active"
 id = "REQ-CLI-079"
 area = "cli"
 level = "L1"
-statement = "`stitch names` makes one machine file for each name given and each line of `--list`, a text file, in the folder `--folder`, which it makes when there is none. A name given twice is made once. Each file is what `stitch lettering` makes of the name with the same `--font`, `--height`, `--thread` and `--turn`. With `--design` it is what `stitch join` makes of that design and the name, with the same `--place`, `--gap` and `--at`, `--design-thread` changes a thread of the design, and with `--patch` it has the border of REQ-CLI-075. The file type is the one the machine of `--profile` reads. A file is called what its name is, without the characters that a system refuses, and numbered where 2 would be called alike. What is warned of several names is said once, with the names it is said of. The report has every file, and what was said of each. `--preview` draws all of them in one picture."
+statement = "`stitch names` makes one machine file for each name given and each line of `--list`, a text file, in the folder `--folder`, which it makes when there is none. A name given twice is made once. Each file is what `stitch lettering` makes of the name with the same `--font`, `--height`, `--bend`, `--thread` and `--turn`. With `--design` it is what `stitch join` makes of that design and the name, with the same `--place`, `--gap` and `--at`, `--design-thread` changes a thread of the design, and with `--patch` it has the border of REQ-CLI-075. The file type is the one the machine of `--profile` reads. A file is called what its name is, without the characters that a system refuses, and numbered where 2 would be called alike. What is warned of several names is said once, with the names it is said of. The report has every file, and what was said of each. `--preview` draws all of them in one picture."
 rationale = "The shirts of a team, or gifts for a family, are one design with a name each. A person made each file by hand, and an agent ran 2 commands for each. The letters of a font have the same faults in every name, so a list of 30 would say each 30 times."
 milestone = "M17"
 status = "active"

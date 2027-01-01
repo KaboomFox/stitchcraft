@@ -329,7 +329,7 @@ impl App {
     fn sew_ours(&mut self, ctx: &egui::Context, machine: Machine) {
         let Some(folder) = &self.ours else { return };
         let ours = OURS.iter().map(|(name, _)| Design::File(file_of(folder, name)));
-        let name = letterings().next().map(|(font, _)| Design::Words(names::SAMPLE.to_string(), font));
+        let name = letterings().next().map(|(font, _)| Design::Words(names::SAMPLE.to_string(), font.into()));
         self.gallery.sew(ctx, &self.programs, ours.chain(name).collect(), machine);
     }
 
@@ -1617,7 +1617,7 @@ mod tests {
     use egui_kittest::kittest::{NodeT as _, Queryable as _};
 
     use super::*;
-    use crate::stitch::Planned;
+    use crate::stitch::{Bow, Face, Planned};
 
     pub(super) fn red() -> Spool {
         Spool { rgb: [200, 0, 0], name: "Carmine".into(), named: Some("Carmine".into()) }
@@ -2055,7 +2055,7 @@ mod tests {
         harness.run_steps(3);
         assert!(harness.state().typed.changed.is_none(), "and are sewn after it");
         press(&mut harness, "Handwriting");
-        assert_eq!(harness.state().design, Some(Design::Words("Zoë: Lou".into(), "pacificlo")));
+        assert_eq!(harness.state().design, Some(Design::Words("Zoë: Lou".into(), "pacificlo".into())));
         // It came turned, because it is long, and its letters can be from 10 to 25 mm tall.
         let letters = Letters { height: 20.0, heights: [10.0, 25.0], lacking: false };
         answer(&mut harness, Sewn { size: [30.0, 100.0], turn: 90, letters: Some(letters), ..sewn() });
@@ -2073,7 +2073,11 @@ mod tests {
         // Back leads to the letterings, with the name still there.
         press(&mut harness, "Back");
         assert!(harness.state().view == View::Names && harness.state().typed.words().as_deref() == Some("Zoë: Lou"));
+        // An arch is chosen before the letters, and goes with them.
+        press(&mut harness, "Arched up");
+        assert!(harness.state().typed.bow == Bow::Up);
         press(&mut harness, "Plain");
+        assert!(matches!(harness.state().design, Some(Design::Words(_, Face { bow: Bow::Up, .. }))));
         answer(&mut harness, sewn());
         assert_eq!(harness.state().file_name(), "Zoë Lou");
         press(&mut harness, "Save to USB stick");

@@ -266,7 +266,8 @@ pub fn e2e(reference: Option<&str>, cli: Option<&Path>) -> Result<(), String> {
         println!("compat: every scenario passes with {}", cli.display());
         Ok(())
     } else {
-        Err(format!("{} scenario checks failed", level.failures.len()))
+        // A run that couldn't start has said nothing yet, and its one failure is why.
+        Err(format!("{} scenario checks failed, the first of them: {}", level.failures.len(), level.failures.first().map_or("", String::as_str)))
     }
 }
 
@@ -446,6 +447,7 @@ mod tests {
                 "satin-tools",
                 "tartan",
                 "lettering",
+                "letters",
                 "open",
                 "playback"
             ]
@@ -454,8 +456,28 @@ mod tests {
         assert_eq!(
             kinds,
             [
-                "effect", "effect", "effect", "effect", "effect", "exporter", "exporter", "exporter", "exporter", "exporter", "filter", "filter",
-                "filter", "filter", "filter", "filter", "filter", "filter", "effect", "importer", "exporter"
+                "effect",
+                "effect",
+                "effect",
+                "effect",
+                "effect",
+                "exporter",
+                "exporter",
+                "exporter",
+                "exporter",
+                "exporter",
+                "filter",
+                "filter",
+                "filter",
+                "filter",
+                "filter",
+                "filter",
+                "filter",
+                "filter",
+                "effect",
+                "generator",
+                "importer",
+                "exporter"
             ]
         );
         assert_eq!(

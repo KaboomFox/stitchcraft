@@ -1924,6 +1924,12 @@ line = "parts.iter().map(|part| Envelope::of(&part.outline)).any(|part| others.i
 why = "the boxes only save work: a shape whose box meets no open area loses nothing to it, and one that loses no area keeps its drawing (`req_auto_284_a_shape_that_only_comes_near_keeps_its_drawing`)"
 
 [[equivalent]]
+file = "apps/stitchcraft-vc-plugin/src/letters.rs"
+mutant = "replace match guard *each == wide && *own == element.params with false in drawn"
+line = "Some((each, own, its)) if *each == wide && *own == element.params => its.clone(),"
+why = "the settings kept from the last column only save the work of making them again, and made again they are the same"
+
+[[equivalent]]
 file = "crates/stitchcraft-engine/src/auto/openings.rs"
 mutant = "replace && with || in opened"
 line = "let wide = |element: &Element| cuts.is_some() && made.contains(&element.id) && feet::on(element);"

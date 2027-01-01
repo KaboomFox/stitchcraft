@@ -74,6 +74,16 @@ or take them away when negative. They are millimetres at a scale of 100 percent 
 the text. `--align` takes `left`, `center`, `right`, `block` or `letterspacing`. A block spreads the words
 of each line as wide as the widest line.
 
+## Bend the text
+
+`--bend` sets the text along an arc, with its middle highest. 90 is a gentle arch and 180 half a circle. A number below 0 bends it the other way:
+
+```sh
+stitch lettering "Hello" --font fonts/small_font --scale 300 --bend 90 -o arch.pes
+```
+
+VectorCraft [draws such a name as you type](draw-a-name-in-vectorcraft.md#bend-a-name). For any other curve, draw a path.
+
 ## Set the text along a path
 
 Draw the path in an SVG file, give it a stroke, and name the file with `--path`:

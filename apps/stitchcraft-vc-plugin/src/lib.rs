@@ -44,8 +44,11 @@ pub mod effect;
 pub mod export;
 pub mod fonts;
 pub mod lettering;
+pub mod letters;
 pub mod machine;
 pub mod manifest;
+#[cfg(any(test, all(target_arch = "wasm32", feature = "letters")))]
+mod memory;
 pub mod open;
 pub mod patch_border;
 pub mod preview;
@@ -105,11 +108,13 @@ pub enum Module {
     /// The Lettering effect, which keeps the embroidery font a text object sews in, and how its text is set
     /// (`REQ-VC-027`).
     Lettering,
+    /// The Letters generator, which draws words in an embroidery font as they sew ([`letters`]).
+    Letters,
 }
 
 /// What this build of the module is, by its features: the first of `fill`, `satin`, `stroke`, `auto`, `pes`,
 /// `dst`, `jef`, `exp`, `vp3`, `settings`, `stroke-to-satin`, `testsheet`, `route-satins`, `route-runs`, `patch-border`, `satin-tools`, `tartan`, `lettering`,
-/// `open` and `playback`, or *hello* without any.
+/// `letters`, `open` and `playback`, or *hello* without any.
 pub const MODULE: Module = if cfg!(feature = "fill") {
     Module::Family(Family::Fill)
 } else if cfg!(feature = "satin") {
@@ -146,6 +151,8 @@ pub const MODULE: Module = if cfg!(feature = "fill") {
     Module::Tartan
 } else if cfg!(feature = "lettering") {
     Module::Lettering
+} else if cfg!(feature = "letters") {
+    Module::Letters
 } else if cfg!(feature = "open") {
     Module::Open
 } else if cfg!(feature = "playback") {
@@ -175,7 +182,7 @@ impl Module {
             .chain([Module::Auto])
             .chain(exporters)
             .chain(filters)
-            .chain([Module::Lettering, Module::Open, Module::Playback])
+            .chain([Module::Lettering, Module::Letters, Module::Open, Module::Playback])
             .collect()
     }
 
@@ -196,6 +203,7 @@ impl Module {
             Module::SatinTools => satin_tools::SATIN_TOOLS,
             Module::Tartan => tartan::TARTAN,
             Module::Lettering => stitchcraft_vectorcraft::lettering::LETTERING,
+            Module::Letters => letters::LETTERS,
             Module::Open => open::OPEN,
             Module::Playback => export::PLAYBACK,
         }
@@ -217,6 +225,7 @@ impl Module {
             Module::SatinTools => manifest::satin_tools(),
             Module::Tartan => manifest::tartan(),
             Module::Lettering => manifest::lettering(),
+            Module::Letters => manifest::letters(),
             Module::Open => manifest::open(),
             Module::Playback => manifest::playback(),
         }
@@ -240,6 +249,7 @@ impl Module {
             Module::SatinTools => satin_tools::run(input, params),
             Module::Tartan => tartan::run(input, params),
             Module::Lettering => lettering::run(input, params),
+            Module::Letters => letters::run(input, params),
             Module::Open => open::run(input),
             Module::Playback => export::play(input, params),
         }
@@ -272,6 +282,7 @@ mod tests {
         feature = "satin-tools",
         feature = "tartan",
         feature = "lettering",
+        feature = "letters",
         feature = "open",
         feature = "playback"
     )))]
@@ -335,6 +346,7 @@ mod tests {
                 "satin-tools",
                 "tartan",
                 "lettering",
+                "letters",
                 "open",
                 "playback"
             ]

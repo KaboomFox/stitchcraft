@@ -17,7 +17,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde_json::{Value, json};
 
 use crate::both::{Name, Spot};
-use crate::stitch::{Border, Change, Cloth, Design, Picture, Spool, letterings};
+use crate::stitch::{Border, Bow, Change, Cloth, Design, Face, Picture, Spool, letterings};
 
 /// How many are kept.
 const MOST: usize = 40;
@@ -95,7 +95,7 @@ pub fn keep(all: &Path, title: &str, chosen: &Chosen, picture: &Picture, before:
     let part = all.join(format!("{PART}{name}"));
     std::fs::create_dir_all(part.join(DESIGN))?;
     let design = match &chosen.design {
-        Design::Words(words, font) => json!({ "words": words, "font": font }),
+        Design::Words(words, face) => json!({ "words": words, "font": face.font, "bow": face.bow.kept() }),
         Design::File(file) => {
             let called = file.file_name().unwrap_or(OsStr::new("design"));
             std::fs::copy(file, part.join(DESIGN).join(called))?;
@@ -114,7 +114,8 @@ pub fn keep(all: &Path, title: &str, chosen: &Chosen, picture: &Picture, before:
         "changes": chosen.changes.iter().map(|change| json!({ "from": change.from, "to": spool(&change.to) })).collect::<Vec<_>>(),
         "beside": chosen.name.as_ref().map(|(name, turn)| json!({
             "words": name.words,
-            "font": name.font,
+            "font": name.face.font,
+            "bow": name.face.bow.kept(),
             "height": name.height,
             "spot": match name.spot {
                 Spot::Above => json!("above"),
@@ -143,7 +144,11 @@ pub fn keep(all: &Path, title: &str, chosen: &Chosen, picture: &Picture, before:
 pub fn chosen(folder: &Path) -> Option<Chosen> {
     let work = record(folder)?;
     let text = |value: &Value| value.as_str().map(str::to_string);
-    let font = |value: &Value| letterings().map(|(font, _)| font).find(|font| value == font);
+    // A work kept before words could be bent says nothing of it.
+    let face = |of: &Value| {
+        let font = letterings().map(|(font, _)| font).find(|font| of.get("font").is_some_and(|value| value == font))?;
+        Some(Face { font, bow: of.get("bow").and_then(Value::as_str).and_then(Bow::read).unwrap_or_default() })
+    };
     let number = |value: &Value| value.as_f64().map(|number| number as f32).filter(|number| number.is_finite());
     let turn = |value: &Value| value.as_u64().and_then(|turn| u16::try_from(turn).ok()).filter(|turn| turn % 90 == 0 && *turn < 360);
     let rgb = |value: &Value| {
@@ -154,7 +159,7 @@ pub fn chosen(folder: &Path) -> Option<Chosen> {
         |value: &Value| Some(Spool { rgb: rgb(value.get("rgb")?)?, name: text(value.get("name")?)?, named: value.get("named").and_then(text) });
     let design = work.get("design")?;
     let design = match design.get("words") {
-        Some(words) => Design::Words(text(words)?, font(design.get("font")?)?),
+        Some(words) => Design::Words(text(words)?, face(design)?),
         None => {
             // Its name alone: a path would lead out of the folder.
             let called = PathBuf::from(design.get("file")?.as_str()?);
@@ -172,7 +177,7 @@ pub fn chosen(folder: &Path) -> Option<Chosen> {
             };
             let name = Name {
                 words: text(beside.get("words")?)?,
-                font: font(beside.get("font")?)?,
+                face: face(beside)?,
                 height: beside.get("height").and_then(number),
                 spot,
                 thread: beside.get("thread").and_then(spool),
@@ -213,7 +218,13 @@ mod tests {
     /// Everything a person can choose for the picture in `file`.
     fn all_of_it(file: PathBuf) -> Chosen {
         let (font, _) = letterings().last().unwrap();
-        let name = Name { words: "Rex\nthe dog".into(), font, height: Some(12.5), spot: Spot::At([3.25, -40.5]), thread: Some(spool()) };
+        let name = Name {
+            words: "Rex\nthe dog".into(),
+            face: Face { font, bow: Bow::Down },
+            height: Some(12.5),
+            spot: Spot::At([3.25, -40.5]),
+            thread: Some(spool()),
+        };
         Chosen {
             design: Design::File(file),
             size: Some(80.5),
@@ -247,11 +258,11 @@ mod tests {
     fn words_with_nothing_chosen_are_kept_and_each_side_of_a_picture() {
         let all = tempfile::tempdir().unwrap();
         let (font, _) = letterings().next().unwrap();
-        let words = Design::Words("Anna".into(), font);
+        let words = Design::Words("Anna".into(), Face { font, bow: Bow::Up });
         let plain = Chosen { design: words, size: None, turn: 0, border: None, line: false, cloth: None, changes: Vec::new(), name: None };
         assert_eq!(chosen(&keep(all.path(), "Anna", &plain, &picture(), None).unwrap()).unwrap(), plain);
         for spot in [Spot::Above, Spot::On, Spot::Below] {
-            let name = Name { words: "Rex".into(), font, height: None, spot, thread: None };
+            let name = Name { words: "Rex".into(), face: font.into(), height: None, spot, thread: None };
             let with = Chosen { name: Some((name, 0)), ..plain.clone() };
             assert_eq!(chosen(&keep(all.path(), "Anna", &with, &picture(), None).unwrap()).unwrap(), with);
         }
@@ -262,7 +273,7 @@ mod tests {
         let all = tempfile::tempdir().unwrap();
         let (font, _) = letterings().next().unwrap();
         let of = |words: &str| Chosen {
-            design: Design::Words(words.into(), font),
+            design: Design::Words(words.into(), font.into()),
             size: None,
             turn: 0,
             border: None,

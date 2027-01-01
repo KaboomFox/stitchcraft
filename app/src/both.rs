@@ -12,7 +12,7 @@ use serde_json::Value;
 
 use crate::look::{CLOTH, MARGIN};
 use crate::stitch::{
-    Border, Change, Cloth, Design, Machine, Picture, Programs, Sewn, Spool, TOO_LONG, Trouble, after, as_asked, folder, lacking, longer, read,
+    Border, Change, Cloth, Design, Face, Machine, Picture, Programs, Sewn, Spool, TOO_LONG, Trouble, after, as_asked, folder, lacking, longer, read,
 };
 
 /// `stitch`'s code for a design that sews thick.
@@ -48,8 +48,8 @@ pub enum Spot {
 pub struct Name {
     /// The words.
     pub words: String,
-    /// The folder of their font.
-    pub font: &'static str,
+    /// The letters it is set in.
+    pub face: Face,
     /// How tall the capitals are. Without a height they are as tall as the font is made for, and no wider than the picture.
     pub height: Option<f32>,
     /// Where it lies.
@@ -205,7 +205,7 @@ impl Programs {
             None => self.sew_with(&beside.design, machine, beside.turn, beside.size, (None, beside.cloth.as_ref()))?,
         };
         let too_long = |trouble: Trouble| if trouble.is_too_large() { Trouble { plain: TOO_LONG, ..trouble } } else { trouble };
-        let letter = |height: Option<f32>| self.letter(&name.words, name.font, machine, 0, height).map_err(too_long);
+        let letter = |height: Option<f32>| self.letter(&name.words, name.face, machine, 0, height).map_err(too_long);
         let mut sewn = match known.1 {
             Some(sewn) => sewn,
             None => letter(name.height)?,

@@ -1,13 +1,13 @@
 # Level B: VectorCraft installs each of StitchCraft's modules and lists it as the plug-in it is: a stitch
-# family's live effect, the Auto effect, a machine format's exporter, the importer of machine files, or a filter: Design Settings, Stroke to
+# family's live effect, the Auto effect, a machine format's exporter, the importer of machine files, a generator, Letters, or a filter: Design Settings, Stroke to
 # Satin, Auto-Route Satin Columns and Auto-Route Running Stitch, which ask for a heavy budget the run allows,
 # Test Sheet and Tartan (docs/src/design/compatibility-gate.md).
-description = "VectorCraft installs each of StitchCraft's modules, and lists each stitch family's live effect, the Auto effect, each machine format's exporter, each filter and the importer."
-requirements = ["REQ-VC-002", "REQ-VC-011", "REQ-VC-013", "REQ-VC-014", "REQ-VC-015", "REQ-VC-016", "REQ-VC-018", "REQ-VC-020", "REQ-VC-021", "REQ-VC-043"]
+description = "VectorCraft installs each of StitchCraft's modules, and lists each stitch family's live effect, the Auto effect, each machine format's exporter, each filter, the generator and the importer."
+requirements = ["REQ-VC-002", "REQ-VC-011", "REQ-VC-013", "REQ-VC-014", "REQ-VC-015", "REQ-VC-016", "REQ-VC-018", "REQ-VC-020", "REQ-VC-021", "REQ-VC-043", "REQ-VC-049"]
 
 [[run]]
-plugins = ["stroke", "satin", "fill", "auto", "pes", "dst", "jef", "exp", "vp3", "settings", "stroke-to-satin", "testsheet", "route-satins", "route-runs", "patch-border", "satin-tools", "tartan", "lettering", "open"]
+plugins = ["stroke", "satin", "fill", "auto", "pes", "dst", "jef", "exp", "vp3", "settings", "stroke-to-satin", "testsheet", "route-satins", "route-runs", "patch-border", "satin-tools", "tartan", "lettering", "letters", "open"]
 steps = [{ cmd = "plugin.list" }]
 
 [expect]
-listed = ["stroke", "satin", "fill", "auto", "pes", "dst", "jef", "exp", "vp3", "settings", "stroke-to-satin", "testsheet", "route-satins", "route-runs", "patch-border", "satin-tools", "tartan", "lettering", "open"]
+listed = ["stroke", "satin", "fill", "auto", "pes", "dst", "jef", "exp", "vp3", "settings", "stroke-to-satin", "testsheet", "route-satins", "route-runs", "patch-border", "satin-tools", "tartan", "lettering", "letters", "open"]

@@ -39,7 +39,7 @@ pub fn run(root: &Path, folder: &str, glyphs: &BTreeMap<String, usize>, outcome:
         Ok(font) => font,
         Err(e) => return outcome.failures.push(format!("{folder}: {e}")),
     };
-    let licence = font.licence.as_ref().map_or(Licence::Other, |file| file.licence);
+    let licence = font.licence.as_ref().map_or(Licence::Other, |file| file.licence());
     if licence != Licence::Ofl {
         outcome.failures.push(format!("{folder} is under {}, where the case reads a font under the OFL", licence.name()));
     }
