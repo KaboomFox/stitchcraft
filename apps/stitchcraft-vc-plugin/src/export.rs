@@ -48,7 +48,7 @@ use stitchcraft_formats::{Encoded, read_back};
 use stitchcraft_params::find;
 use stitchcraft_plan::palette::{Palette, words};
 use stitchcraft_plan::profiles::REFERENCE;
-use stitchcraft_plan::{FormatId, StitchPlan, Thread, TrimSupport};
+use stitchcraft_plan::{FormatId, MachineProfile, Rgb, StitchPlan, Thread, TrimSupport};
 use stitchcraft_render::{Playback, Settings, Style};
 use stitchcraft_vectorcraft::{AUTO_BY_DEFAULT, base64};
 
@@ -211,7 +211,7 @@ fn sewn(
     wanted: Wanted<'_>,
 ) -> Result<(Vec<u8>, Vec<Diagnostic>), Vec<Diagnostic>> {
     let read = stitchcraft_vectorcraft::read_in(input, &Budget::DEFAULT, reading, &mut crate::fonts::built_in()).map_err(|unread| vec![unread])?;
-    let profile = asked.profile(read.machine).map_err(|refused| vec![refused])?;
+    let profile = &asked.profile(read.machine).map_err(|refused| vec![refused])?;
     let format = format.unwrap_or(profile.format);
     // Planned for the format it is written in, whose limits the file then keeps.
     let outcome = stitchcraft_engine::plan(&read.design, &profile.writing(format), &Budget::DEFAULT);
@@ -221,7 +221,7 @@ fn sewn(
     if !format.stores_colors() && wanted.made != Made::Page {
         said.splice(0..0, threads(&plan, format, profile.palette.palette()));
     }
-    written(&plan, format, wanted, said, profile.trims)
+    written(&plan, format, wanted, said, (profile, read.design.settings.fabric))
 }
 
 /// How many threads one message names, so that VectorCraft shows each whole ([`MAX_WARNING_CHARS`]).
@@ -250,13 +250,13 @@ fn threads(plan: &StitchPlan, format: FormatId, palette: &Palette) -> Vec<Diagno
 /// The file of `format`, named `name`, that `plan` is written as, every thread of it, those of an element
 /// sewn in several among them (`REQ-THREAD-003`), and read back, with `said` and what writing it says; or
 /// everything said, which then holds an error and leaves the file unwritten. A picture or a page `wanted` in
-/// the file's place is made of the file read back, on a machine that cuts as `trims` says.
+/// the file's place is made of the file read back, sewn by `machine`, the picture on cloth of the colour `fabric` when it is named.
 fn written(
     plan: &StitchPlan,
     format: FormatId,
     wanted: Wanted<'_>,
     mut said: Vec<Diagnostic>,
-    trims: TrimSupport,
+    (machine, fabric): (&MachineProfile, Option<Rgb>),
 ) -> Result<(Vec<u8>, Vec<Diagnostic>), Vec<Diagnostic>> {
     let file = match stitchcraft_formats::encode(plan, format, wanted.name) {
         Ok(Encoded { bytes, notes }) => {
@@ -271,9 +271,9 @@ fn written(
     // The picture is of the file read back, so a file that can't be read back has none.
     let made = |back: StitchPlan| match wanted.made {
         Made::File => Ok(None),
-        Made::Picture => drawn(&back, trims).map(Some),
-        Made::Page => Playback::of(&back, trims, &mut Budget::DEFAULT.meter())
-            .map(|playback| Some(playback.page(wanted.name).into_bytes()))
+        Made::Picture => drawn(&back, machine.trims, fabric).map(Some),
+        Made::Page => Playback::of(&back, machine.trims, &mut Budget::DEFAULT.meter())
+            .map(|playback| Some(playback.page(wanted.name, machine).into_bytes()))
             .map_err(|e| e.diagnostic()),
     };
     let out = match read_back(&file, plan).and_then(made) {
@@ -289,9 +289,10 @@ fn written(
 /// The picture `stitch export --preview` draws of the file read back, `back`, on a machine that cuts as
 /// `trims` says: the realistic style at the default scale, as a PNG file (`picture` in
 /// `apps/stitchcraft-cli/src/commands/plan.rs`).
-fn drawn(back: &StitchPlan, trims: TrimSupport) -> Result<Vec<u8>, Diagnostic> {
+fn drawn(back: &StitchPlan, trims: TrimSupport, fabric: Option<Rgb>) -> Result<Vec<u8>, Diagnostic> {
     let settings = Settings::new(Style::Realistic, Settings::DEFAULT_SCALE)
         .ok_or(Diagnostic::new(Code::InternalCheckFailed, "The picture's default settings are out of range."))?;
+    let settings = fabric.map_or(settings, |fabric| settings.on(fabric));
     stitchcraft_render::preview(back, trims, settings, &mut Budget::DEFAULT.meter()).map(|image| image.png).map_err(|e| e.diagnostic())
 }
 
@@ -662,20 +663,20 @@ mod tests {
         // exporter writes the plan a document of one would give.
         let plan = crate::testing::three_threads_plan();
         for format in FormatId::ALL {
-            let (bytes, said) = written(&plan, *format, GRADIENT, Vec::new(), REFERENCE.trims).unwrap();
+            let (bytes, said) = written(&plan, *format, GRADIENT, Vec::new(), (REFERENCE, None)).unwrap();
             assert_eq!(said, Vec::new(), "{format:?}");
             let back = stitchcraft_formats::decode(&bytes).unwrap().plan;
             assert_eq!((back.blocks.len(), back.stats().color_changes, back.stats().stops), (3, 2, 0), "{format:?}");
         }
         // A PES file names each thread by a Brother colour of its own.
-        let (pes, _) = written(&plan, FormatId::PesV1, GRADIENT, Vec::new(), REFERENCE.trims).unwrap();
+        let (pes, _) = written(&plan, FormatId::PesV1, GRADIENT, Vec::new(), (REFERENCE, None)).unwrap();
         let threads: Vec<_> = stitchcraft_formats::decode(&pes).unwrap().plan.blocks.iter().map(|block| block.thread.color).collect();
         assert!(threads[0] != threads[1] && threads[1] != threads[2] && threads[0] != threads[2], "{threads:?}");
         // What was said before goes on, and an error leaves the file unwritten.
         let said = vec![Diagnostic::new(Code::FillPartsApart, "In parts.")];
-        assert_eq!(written(&plan, FormatId::Dst, GRADIENT, said.clone(), REFERENCE.trims).map(|(_, said)| said), Ok(said));
+        assert_eq!(written(&plan, FormatId::Dst, GRADIENT, said.clone(), (REFERENCE, None)).map(|(_, said)| said), Ok(said));
         let error = vec![Diagnostic::new(Code::NothingToStitch, "Nothing.")];
-        assert_eq!(written(&plan, FormatId::Dst, GRADIENT, error.clone(), REFERENCE.trims), Err(error));
+        assert_eq!(written(&plan, FormatId::Dst, GRADIENT, error.clone(), (REFERENCE, None)), Err(error));
     }
 
     #[test]
@@ -711,7 +712,7 @@ mod tests {
         let back = stitchcraft_formats::decode(&unbase64(file["dataBase64"].as_str().unwrap())).unwrap().plan;
         let played = |plan: &StitchPlan| Playback::of(plan, REFERENCE.trims, &mut Budget::DEFAULT.meter()).unwrap();
         let steps = |json: &str| json.split("\"steps\":").nth(1).unwrap().split(']').next().unwrap().to_string();
-        assert_eq!(steps(&page), steps(&played(&back).json()));
+        assert_eq!(steps(&page), steps(&played(&back).json(REFERENCE)));
         assert_eq!(out["warnings"], file["warnings"]);
         // Refused as an export is: a hoop its machine doesn't have.
         let refused = |out: Result<Vec<u8>, RunError>| serde_json::from_slice::<Value>(&out.unwrap()).unwrap()["error"].clone();

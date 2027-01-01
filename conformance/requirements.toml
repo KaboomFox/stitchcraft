@@ -94,6 +94,15 @@ statement = "A stop ends a run of stitches, as a jump and a trim do: the machine
 milestone = "M13"
 status = "active"
 
+[[req]]
+id = "REQ-PLAN-011"
+area = "plan"
+level = "L2"
+statement = "What a plan takes is told as about so much. Its minutes are its stitches at the most a minute the machine's maker says it embroiders at (`MachineProfile::speed`), or 600 where the maker doesn't say or no machine is named, each minute begun counted whole, without the time to change threads. The metres of each thread the machine asks for are the way from needle hole to needle hole, a thread carried loose included, 1.5 mm for each hole and 30 mm each time the thread starts after a thread change or a cut. `stitch` says both of each file it writes or inspects, its reports hold them as `minutes` and each thread's `metres`, and the playback's page and numbers give the same."
+rationale = "Whether there is time for a design, and whether the thread on the spool will do, is asked before it sews. A machine embroiders at 400 stitches a minute or at 1,050, so one speed for all would be wrong by more than half. The 1.5 mm and the 30 mm are assumptions until a sew-out measures them."
+milestone = "M17"
+status = "active"
+
 # ── Machine profiles ───────────────────────────────────────────────────────────────────────────────
 
 [[req]]
@@ -120,6 +129,15 @@ level = "L2"
 statement = "Every profile but the reference machine's says in its evidence that it hasn't sewn yet, and names the maker's page or manual its hoop is from with the day it was read. It cuts jump threads only where the maker says that the machine does. A machine's profiles differ in the hoop alone, and each is named after the machine and its hoop, as \"Brother PE900 with its 5 × 7 in hoop\", with its maker's name first. A machine whose own file type StitchCraft can't write is given one it reads besides, and its evidence names who says so."
 rationale = "A person looks for their own machine by its name. Its values are facts someone else measured, and a person who relies on them has to be able to check them. A thread that is planned for and then cut does no harm, and one that was to be cut and hangs loose does."
 milestone = "M16"
+status = "active"
+
+[[req]]
+id = "REQ-PRF-006"
+area = "profile"
+level = "L2"
+statement = "A listed profile's id with `@`, a width, `x` and a height after it, in millimetres, names that machine with a hoop of that size, to a tenth of a millimetre. Each side is 10 to 1000 mm, and any other text names no profile. Its name says the size in the place of the hoop's, all else is the listed profile's, and a comfort zone that the hoop doesn't hold is dropped. The id it gives names it again. `stitch profiles`, the usage error for an unknown profile and an agent's instructions say how such an id is written."
+rationale = "Hoops are sold that no list has, and a design planned for another could sew into the frame. An id is what a document, a report and an agent keep of a machine."
+milestone = "M17"
 status = "active"
 
 # ── Formats (L1) ───────────────────────────────────────────────────────────────────────────────────
@@ -428,7 +446,7 @@ status = "active"
 id = "REQ-RND-010"
 area = "render"
 level = "L2"
-statement = "A playback's page prints the design at its real size, on A4 and US letter paper, with 2 lines that cross at the hoop's centre and reach out of the design, a line to measure the print by, the threads in order, and about how long it sews at 600 stitches a minute (`Playback::minutes`). A design larger than a sheet comes on several, with lines to join them at."
+statement = "A playback's page prints the design at its real size, on A4 and US letter paper, with 2 lines that cross at the hoop's centre and reach out of the design, a line to measure the print by, the threads in order, and about how long it sews on its machine (`Playback::minutes`, REQ-PLAN-011). A design larger than a sheet comes on several, with lines to join them at."
 rationale = "A print laid on the cloth shows where the design goes, before the cloth is in the hoop."
 milestone = "M16"
 status = "active"
@@ -2254,6 +2272,33 @@ milestone = "M13"
 status = "active"
 
 [[req]]
+id = "REQ-SAT-043"
+area = "satin/tools"
+level = "L1"
+statement = "`satin_tools::columns` makes a filled shape into the satin columns that automatic digitizing sews it with when `auto_stitch` asks for them, without a base layer. Each is drawn with 2 rails and rungs, isn't automatic, and keeps the settings that digitizing gave it except its own rules and `short_stitch_inset`. A shape of which a part sews as a fill, or none as a column, gives no column."
+rationale = "A stem or a letter comes as a filled shape in most drawings, and a person wants the rails to move."
+milestone = "M17"
+status = "active"
+
+[[req]]
+id = "REQ-SAT-042"
+area = "satin/tools"
+level = "L1"
+statement = "`satin_tools::line` makes a satin column into the line through the middles of its stitches, within 0.05 mm, as wide as the middle one of their widths, with the column's settings."
+rationale = "A column drawn as a line gets wider or thinner in one step."
+milestone = "M17"
+status = "active"
+
+[[req]]
+id = "REQ-SAT-041"
+area = "satin/tools"
+level = "L1"
+statement = "`satin_tools::cut` cuts a satin column wherever a line crosses its centre line, at the stitch nearest the crossing, into pieces in the column's order. Each piece has the column's settings and sews its pairs there, and only the column's own ends are round. It says which lines crossed. A line that crosses no centre line, or crosses it at an end, cuts nothing."
+rationale = "A person cuts a column to turn, recolour or part its stitches."
+milestone = "M17"
+status = "active"
+
+[[req]]
 id = "REQ-SAT-040"
 area = "satin/underlay"
 level = "L2"
@@ -2269,6 +2314,15 @@ level = "L2"
 statement = "A satin column with applique set, drawn as one closed line, sews in 3 steps in its thread. First comes a placement line, as a running stitch round the shape, then a tack-down line along the same line, with a trim and a stop after each. The column comes last, covering both. The 2 lines run applique_inset_mm inside the column's middle line, or a quarter of its width where that is empty. They sew before the first element drawn wholly within the column's outer edge, so that nothing drawn on the fabric is under it. An E-stitch, an S-stitch and a zigzag satin do the same. A column that isn't one closed line, or that no such line fits in, sews without them and says so (SC-W0220). SC-I0221 says what to do at the stops."
 rationale = "Fabric has to be placed, held and cut while the machine waits. Drawn by hand that takes 3 objects of one outline and 2 stops, and each change to the shape is made 3 times."
 milestone = "M17"
+status = "active"
+
+[[req]]
+id = "REQ-BASTE-001"
+area = "plan/assembly"
+level = "L2"
+statement = "A design whose settings ask for a basting line sews it first: once round a rectangle outside everything the design sews, with one stitch over again at its end. It lies 5 mm outside the design, or as far as the hoop has room for on its nearest side, and no nearer than 1.5 mm. Its stitches are as even as each side allows, up to 6 mm long and no longer than the machine sews, without lock stitches, in the design's first thread. After it the thread is cut, and a machine that makes no cuts stops. No other stitch changes or moves. Where the hoop has no room it is left out, and SC-W0704 says so."
+rationale = "A towel or a cap is laid on a hooped stabilizer, and dense stitches push it about. Loose stitches round the design hold it, and come out by hand."
+milestone = "M16"
 status = "active"
 
 [[req]]
@@ -3424,7 +3478,7 @@ status = "active"
 id = "REQ-VC-013"
 area = "vectorcraft"
 level = "L2"
-statement = "From VectorCraft 0.16, StitchCraft's Design Settings filter keeps a document's design settings and machine with it, as data VectorCraft keeps with a document for a filter: Ink/Stitch's 3 design settings, `collapse_len_mm`, `min_stitch_len_mm` and `min_satin_stroke_width_mm`, and the machine profile. It changes no object. `stitch export` and the exporters plan the document with its settings, and for its machine unless `--profile` or the export's dialog names another. From M8.9 it keeps the turn on export too, Ink/Stitch's `rotate_on_export` (REQ-ASM-005), which its dialog offers as none, left or right. A setting that does not read keeps its default, and a machine StitchCraft doesn't have leaves the reference machine, each with `SC-W0812`. A VectorCraft before 0.16 doesn't keep a filter's data, and there the filter declines with `SC-E0813`. A live effect is not given them, and its preview keeps the defaults and the reference machine."
+statement = "From VectorCraft 0.16, StitchCraft's Design Settings filter keeps a document's design settings and machine with it, as data VectorCraft keeps with a document for a filter: Ink/Stitch's 3 design settings, `collapse_len_mm`, `min_stitch_len_mm` and `min_satin_stroke_width_mm`, and the machine profile. It changes no object. `stitch export` and the exporters plan the document with its settings, and for its machine unless `--profile` or the export's dialog names another. From M8.9 it keeps the turn on export too, Ink/Stitch's `rotate_on_export` (REQ-ASM-005), which its dialog offers as none, left or right. From M16.11 it keeps whether a basting line sews (REQ-BASTE-001), off unless it is ticked. A setting that does not read keeps its default, and a machine StitchCraft doesn't have leaves the reference machine, each with `SC-W0812`. A VectorCraft before 0.16 doesn't keep a filter's data, and there the filter declines with `SC-E0813`. A live effect is not given them, and its preview keeps the defaults and the reference machine."
 rationale = "Ink/Stitch keeps its design settings in the SVG file, and a VectorCraft document had nowhere to keep them until 0.16 gave each filter data of its own in the document. A design is planned for one machine and hoop, which belongs with it as much as its settings do. So the file VectorCraft exports and the one `stitch export` writes of the saved document are the same, whoever exports it."
 milestone = "M6"
 status = "active"
@@ -3645,6 +3699,15 @@ milestone = "M17"
 status = "active"
 
 [[req]]
+id = "REQ-VC-048"
+area = "vectorcraft"
+level = "L2"
+statement = "StitchCraft Design Settings has `my own size` last among its hoops, with a row for the width and one for the height that the machine sews in it, shown only then, each 10 to 1000 mm. The document keeps the machine named with that hoop (REQ-PRF-006), and each export plans for it. An exporter's menu of hoops doesn't offer it."
+rationale = "A person tells the document once which hoop they have, and VectorCraft lets a menu have 64 options."
+milestone = "M17"
+status = "active"
+
+[[req]]
 id = "REQ-VC-041"
 area = "vectorcraft"
 level = "L2"
@@ -3668,6 +3731,15 @@ area = "vectorcraft"
 level = "L2"
 statement = "StitchCraft Satin starts with underlay_by_width on, so that a satin column drawn in VectorCraft and left as it starts, by hand or by an agent's effect.apply, has the underlay of its width (REQ-SAT-040). Every other parameter starts at the registry's default. A record that StitchCraft writes for an element that doesn't set it says that it is off, and a document's record without it sews without it. The auto preview leaves that underlay out, which lies under the satin, and the exact one shows it."
 rationale = "The dialog shows what a new column gets, and a design made before, or in Ink/Stitch, sews as it did."
+milestone = "M17"
+status = "active"
+
+[[req]]
+id = "REQ-VC-047"
+area = "vectorcraft"
+level = "L2"
+statement = "The Satin Tools filter (`<ns>.satin-tools`) does what its dialog names: it cuts the selected satin columns where a selected line crosses them (REQ-SAT-041) and deletes the lines that cut, makes filled shapes into columns in the fill's colour (REQ-SAT-043), or makes columns into lines (REQ-SAT-042). A line that cuts has a stroke, no fill that paints and no satin effect. The first piece keeps the object's id, and the others follow it with its opacity and its name. What the tool doesn't fit stays as it is, and when it fits nothing the filter declines with SC-E0830."
+rationale = "Ink/Stitch has the 3 as tools of its own, and a person who draws satin by hand uses them all the time."
 milestone = "M17"
 status = "active"
 
@@ -4333,6 +4405,24 @@ area = "cli"
 level = "L1"
 statement = "`stitch plan --sizes`, and `stitch export`, write a machine file for each size given, called as `--output` is with the size after its name. Each file is what `--size` makes of that size with the other options the same. A size given twice is made once. Nothing is written until the hoop fits every one, and SC-E0701 says of each that doesn't fit how large it is. The report has every file, and what was said of each. `--preview` draws all of them in one picture. `--size`, `--traced` and `--cutout` don't go with it."
 rationale = "A logo goes on a cap, a shirt and a bag. A finished design made half as large has its stitches twice as close, so each size is planned anew."
+milestone = "M16"
+status = "active"
+
+[[req]]
+id = "REQ-CLI-084"
+area = "cli"
+level = "L1"
+statement = "`--fabric` names the colour of the fabric that a design goes on (REQ-AUTO-284), for each command that reads a design: a thread that Brother's palette has, by its name in any case, or a colour as `#rrggbb`. Any other text is a usage error. It goes before the colour that a VectorCraft document keeps, which is read without the option. The picture of `--preview` lies on fabric of that colour. `stitch lettering`, `stitch convert`, `stitch join` and `stitch names` take `--fabric` for that picture alone, and sew all of the design."
+rationale = "A person knows what they sew on. A picture doesn't."
+milestone = "M16"
+status = "active"
+
+[[req]]
+id = "REQ-CLI-083"
+area = "cli"
+level = "L1"
+statement = "`--baste` gives what `stitch plan`, `stitch export`, `stitch lettering`, `stitch convert`, `stitch join` and `stitch names` make the basting line of REQ-BASTE-001. A finished design gets it round its stitches, wherever its file has them. With `stitch names` it goes round each design with its border, and the borders are as large as without it. A VectorCraft document that asks for its own has it without the option. A bug report records it."
+rationale = "What a person sews on is the same whatever the design is made of, a picture, a name or a bought file."
 milestone = "M16"
 status = "active"
 
@@ -5600,6 +5690,15 @@ level = "L2"
 statement = "An open end of a line drawn with a round cap, where the cap shows, is a round end (REQ-SAT-038) of the satin column that sews the line: no needle point lies outside the half circle that the cap draws, less what the needle lies inside every edge (REQ-AUTO-270). An end cut away under what hides it (REQ-AUTO-258), a butt or a square cap and a closed line get none. A line that sews a column for each leg (REQ-AUTO-178) has its round ends on its first and its last leg. A `round_ends` set on the line goes before its caps."
 rationale = "A sun's rays, a clock's hands and the marks beside a pair of hands sewed as blocks (seen 2026-12-07 on the sun of M13.78). Measured 2026-12-30 on 480 openly licensed drawings at 40, 90 and 120 mm: 2.1, 4.6 and 4.7 % less thread lies outside what was drawn, and as much cloth stays bare."
 milestone = "M13"
+status = "active"
+
+[[req]]
+id = "REQ-AUTO-284"
+area = "auto"
+level = "L2"
+statement = "When a design's settings name the fabric's colour (`DesignSettings::fabric`), an automatic shape whose colour is at most 6.6 from it (CIEDE2000) isn't sewn, and what shows of it under the shapes drawn over it is cut out of every automatic area drawn below it. An area with nothing left isn't sewn. A shape with settings of its own sews as they say. The picture's paper and background (REQ-AUTO-009, REQ-AUTO-264) are found before, by all of the picture. SC-I0938 says how many shapes were left out, that nothing has the colour and which is the nearest, or that finding it needed more than the work budget, and then all of the picture sews."
+rationale = "The black of a logo on a black cap sews as stitches that nobody sees, stiff to wear and in another black. 3 drawings with black parts on 2026-12-31: 8,041 stitches became 5,473, 5,138 became 4,719 and 11,895 became 2,645."
+milestone = "M16"
 status = "active"
 
 [[req]]

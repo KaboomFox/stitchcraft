@@ -23,7 +23,7 @@
 use std::fmt;
 
 use stitchcraft_plan::Rgb;
-use stitchcraft_plan::palette::{Palette, PaletteEntry};
+use stitchcraft_plan::palette::{self, Palette, PaletteEntry};
 
 /// How many of the nearest names a name that is no thread is answered with.
 const NEAREST_NAMES: usize = 3;
@@ -111,6 +111,17 @@ pub fn given(colours: &[Colour], option: &str, palette: &Palette, pixel: &mut Pi
         Ok(Given { entry: nearest(option, colour, rgb, palette)?, rgb, by_name: false })
     };
     colours.iter().map(&mut read).collect()
+}
+
+/// The key the fabric's colour has among the rules' settings, which is no rule's (`REQ-CLI-084`).
+pub const FABRIC: &str = "--fabric";
+
+/// The fabric's colour as `--fabric` takes it ([`palette::named`]), or why it is none, with the threads named most like it.
+pub fn fabric(text: &str) -> Result<Rgb, String> {
+    let unread = || match unknown(FABRIC, text, &palette::BROTHER_PEC) {
+        Unchosen::Usage(why) => why,
+    };
+    palette::named(text).ok_or_else(unread)
 }
 
 /// The entries that `given` name, each once, in the order first named.

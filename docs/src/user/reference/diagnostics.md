@@ -100,6 +100,7 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-E0701`](#sc-e0701) | Error | Design does not fit the hoop |
 | [`SC-W0702`](#sc-w0702) | Warning | Design is larger than the comfort zone |
 | [`SC-I0703`](#sc-i0703) | Info | Stitches longer than the machine's longest stitch; split |
+| [`SC-W0704`](#sc-w0704) | Warning | No room in the hoop for a basting line; left out |
 | [`SC-E0801`](#sc-e0801) | Error | SVG could not be read |
 | [`SC-W0802`](#sc-w0802) | Warning | SVG feature ignored |
 | [`SC-I0805`](#sc-i0805) | Info | Object left out, as the file asks |
@@ -110,6 +111,8 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-E0828`](#sc-e0828) | Error | HEIC photo not opened on this computer |
 | [`SC-E0821`](#sc-e0821) | Error | VectorCraft tartan's sett not set |
 | [`SC-E0824`](#sc-e0824) | Error | Hoop of another machine |
+| [`SC-E0829`](#sc-e0829) | Error | Fabric's colour not known |
+| [`SC-E0830`](#sc-e0830) | Error | VectorCraft satin column not changed |
 | [`SC-W0804`](#sc-w0804) | Warning | Element geometry invalid or out of range |
 | [`SC-W0803`](#sc-w0803) | Warning | VectorCraft file from a newer format version; read best-effort |
 | [`SC-E0806`](#sc-e0806) | Error | VectorCraft file could not be read |
@@ -165,6 +168,7 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-I0935`](#sc-i0935) | Info | Small letters sewn as lines |
 | [`SC-I0936`](#sc-i0936) | Info | Small letters sewn in one shade |
 | [`SC-I0937`](#sc-i0937) | Info | Fills not turned apart |
+| [`SC-I0938`](#sc-i0938) | Info | The fabric's colour not sewn |
 | [`SC-I0939`](#sc-i0939) | Info | Threads between letters for the machine to cut |
 | [`SC-E1001`](#sc-e1001) | Error | Nothing to route |
 | [`SC-I1002`](#sc-i1002) | Info | Element left out of the route |
@@ -1274,6 +1278,16 @@ sags; the machine may refuse it.
 To choose where the needle goes down instead, add nodes (manual stitch) or set
 `max_stitch_length_mm`.
 
+## SC-W0704
+
+**Warning** — No room in the hoop for a basting line; left out
+
+A basting line was asked for, and the hoop has no room for it: the line sews outside the design, and the
+design reaches almost to the edge of the hoop. The design sews without the line.
+
+Sew the design a little smaller, choose a larger hoop, or pin the cloth to its stabilizer outside the
+design.
+
 ## SC-E0801
 
 **Error** — SVG could not be read
@@ -1429,6 +1443,27 @@ lists every machine's hoops, since a menu there can't depend on another. The mac
 chosen, so nothing was changed or written: a design planned for another hoop could sew into the frame.
 
 The message names both, and the hint the machine's hoops. Choose one of them, or `usual`, the largest.
+
+## SC-E0829
+
+**Error** — Fabric's colour not known
+
+StitchCraft Design Settings in VectorCraft takes the colour of the fabric as text. What was typed names no colour, so
+none of the settings was kept, and the document is as it was.
+
+Type the name of a thread, such as black, white or red, or a colour as #rrggbb. Leave it empty to have every
+colour sewn.
+
+## SC-E0830
+
+**Error** — VectorCraft satin column not changed
+
+StitchCraft Satin Tools changed nothing, because nothing selected fits the tool chosen in its dialog. To cut a satin
+column it needs one, and a line drawn across it from side to side. It makes columns of filled shapes that are narrow enough
+for satin all over, and lines of satin columns.
+
+Select what the message names, and check that the satin effect is on the path itself and not on its group. A shape wider
+than 7 mm sews better as a fill.
 
 ## SC-W0804
 
@@ -2267,6 +2302,17 @@ budget allows, so every fill sews at the angle its shape sets, level unless `aut
 
 Nothing needs doing: the design sews as it would with `auto_turn_fills` off. A picture traced in fewer colours
 has fewer shapes and needs less work.
+
+## SC-I0938
+
+**Info** — The fabric's colour not sewn
+
+The design says what colour its fabric has. The shapes of the picture in that colour, or a shade off it, aren't sewn, and
+nothing sews under them: the fabric shows there. It also says so when nothing in the picture has the colour, or
+when finding it needed more work than the budget allows. Then all of the picture sews.
+
+Nothing needs doing when the design goes on fabric of that colour. To sew the whole picture, leave `--fabric`
+out, and the fabric's colour in StitchCraft Design Settings.
 
 ## SC-I0939
 

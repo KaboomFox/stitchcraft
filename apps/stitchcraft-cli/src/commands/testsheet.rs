@@ -48,8 +48,8 @@ pub fn run(args: &TestsheetArgs) -> Outcome {
     let Some(sheet) = testsheets::find(id) else {
         return Outcome::usage(format!("there is no test sheet `{id}`; `stitch testsheet --list` shows them"));
     };
-    let profile = match asked_profile(args.profile.as_deref()) {
-        Ok(asked) => asked.unwrap_or(sheet.profile),
+    let profile = &match asked_profile(args.profile.as_deref()) {
+        Ok(asked) => asked.unwrap_or(*sheet.profile),
         Err(outcome) => return outcome,
     };
     let format = match output_format(args.format, output) {
@@ -61,7 +61,7 @@ pub fn run(args: &TestsheetArgs) -> Outcome {
     }
     report.say("sheet", json!(sheet.id));
     report.say("title", json!(sheet.title));
-    report.say("profile", json!(profile.id));
+    report.say("profile", json!(profile.id()));
     report.say("checks", json!(sheet.checks));
 
     let plan = match sheet.plan() {
@@ -89,7 +89,7 @@ pub fn run(args: &TestsheetArgs) -> Outcome {
     };
     let said = render_diagnostics(&diagnostics);
     let stdout = summary(sheet, profile, format, output, (&plan, &back), &bytes);
-    report.sews((output, format, &bytes), (&plan, &back));
+    report.sews((output, format, &bytes), (&plan, &back), Some(profile));
     if let Err(unwritten) = report.write(&[(output, &bytes)], &diagnostics, &said) {
         return unwritten;
     }
@@ -121,7 +121,7 @@ fn summary(
     let mut out = String::new();
     let _ = writeln!(out, "{} · {}", sheet.id, sheet.title);
     describe_file(&mut out, output, format, bytes);
-    let _ = writeln!(out, "  profile   {} ({})", profile.id, profile.name);
+    let _ = writeln!(out, "  profile   {} ({})", profile.id(), profile.name());
     describe_plan(&mut out, back, Some(profile));
     describe_threads(&mut out, plan, format.palette().map(|id| Entries::Written(id.palette())));
     let _ = writeln!(out, "after sewing, check:");
@@ -162,8 +162,8 @@ mod tests {
         assert!(out.stdout.contains("size      120.0 × 120.0 mm"));
         // The file's counts: the sheet's plan ends with a trim, which a PES file has no record for. The
         // PE800 makes none of the trims (MC-1).
-        assert!(out.stdout.contains("stitches  274 stitches, 7 jumps, 6 trims, 0 colour changes, 0 stops\n  trims     the machine makes none of them: cut the jump threads by hand\n"), "{}", out.stdout);
-        assert!(out.stdout.contains("  threads   1. Black (#000000), shown as Brother PEC 20 \"Black\"\n"));
+        assert!(out.stdout.contains("stitches  274 stitches, 7 jumps, 6 trims, 0 colour changes, 0 stops\n  trims     the machine makes none of them: cut the jump threads by hand\n  time      about 1 minute of sewing at 650 stitches a minute\n"), "{}", out.stdout);
+        assert!(out.stdout.contains("  threads   1. Black (#000000), shown as Brother PEC 20 \"Black\", about 1.2 m\n"));
         assert!(out.stdout.contains("after sewing, check:\n  - The F reads normally"));
     }
 
@@ -194,10 +194,10 @@ mod tests {
         let codes = |found: Vec<Diagnostic>| found.iter().map(|d| d.code).collect::<Vec<_>>();
         assert_eq!(checked(&plan, sheet.profile).map(codes).unwrap(), []);
         // 120 mm across, past a comfort zone of 100 mm.
-        let zoned = MachineProfile { comfort: Some(Size::new(Mm::from_tenths(1000), Mm::from_tenths(1000))), ..sheet.profile.clone() };
+        let zoned = MachineProfile { comfort: Some(Size::new(Mm::from_tenths(1000), Mm::from_tenths(1000))), ..*sheet.profile };
         assert_eq!(checked(&plan, &zoned).map(codes).unwrap(), [Code::OutsideComfortZone]);
         // A machine that sews no stitch of the sheet's: every one breaks the plan's rules.
-        let short = MachineProfile { max_stitch: Mm::from_tenths(4), ..sheet.profile.clone() };
+        let short = MachineProfile { max_stitch: Mm::from_tenths(4), ..*sheet.profile };
         let broken = codes(checked(&plan, &short).unwrap_err());
         assert!(!broken.is_empty() && broken.iter().all(|code| *code == Code::InternalCheckFailed), "{broken:?}");
     }
@@ -226,7 +226,9 @@ mod tests {
     fn stops_are_listed_as_threads_the_machine_asks_for() {
         let dir = TempDir::new("testsheet");
         let out = run(&args("TS-02", dir.join("TS-02.pes"), None));
-        assert!(out.stdout.contains("4. Emerald Green (#00673e), shown as Brother PEC 54 \"Emerald Green\" — a stop: keep the same thread"));
+        assert!(
+            out.stdout.contains("4. Emerald Green (#00673e), shown as Brother PEC 54 \"Emerald Green\", about 0.1 m — a stop: keep the same thread")
+        );
         assert!(out.stdout.contains("2 colour changes, 1 stop\n"));
     }
 

@@ -293,7 +293,7 @@ pub(crate) mod tests {
     }
 
     fn thread(rgb: [u8; 3], words: &str, places: &[usize]) -> Thread {
-        Thread { rgb, words: words.into(), places: places.to_vec() }
+        Thread { rgb, words: words.into(), places: places.to_vec(), metres: 1.0 }
     }
 
     pub(crate) fn playback() -> Playback {

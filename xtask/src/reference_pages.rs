@@ -63,10 +63,11 @@ fn profiles() -> String {
         "A profile holds the facts about one machine and hoop that decide what StitchCraft may ask of it. Its values are \
          machine facts: they change only with a sew-out report that justifies them, and each profile says where its values \
          come from. The reference machine's profiles come first. The others are from the makers' pages, and their machines haven't sewn \
-         StitchCraft's files yet. `stitch profiles` prints the same list.\n",
+         StitchCraft's files yet. `stitch profiles` prints the same list. A [hoop that isn't \
+         listed](../how-to/fit-the-hoop.md#a-hoop-that-isnt-listed) is named by its size.\n",
     );
     for p in BUILTIN {
-        let _ = writeln!(out, "\n## `{}`\n\n{}\n", p.id, p.name);
+        let _ = writeln!(out, "\n## `{}`\n\n{}\n", p.id(), p.name());
         let _ = writeln!(out, "| Fact | Value |\n|---|---|");
         let _ = writeln!(out, "| Hoop (sewing field) | {} × {} |", p.hoop.width.get(), mm(p.hoop.height.get()));
         if let Some(c) = p.comfort {
@@ -171,7 +172,7 @@ fn test_sheets() -> Result<String, String> {
             let note = trims_unmade(&back, profile).map(|note| format!(" · trims: {note}")).unwrap_or_default();
             let _ = writeln!(out, "{:.1} × {:.1} mm · {}{note}\n", b.width(), b.height(), counts(&back));
         }
-        let _ = writeln!(out, "Hoop: the {}, profile [`{}`](profiles.md#{}).\n", profile.name, profile.id, profile.id);
+        let _ = writeln!(out, "Hoop: the {}, profile [`{}`](profiles.md#{}).\n", profile.name(), profile.id(), profile.id());
         match (filtered.contains(&sheet.id), sheet.digitized()) {
             (true, false) => out.push_str("Drawn as a design, which VectorCraft's Test Sheet filter draws too.\n\n"),
             (true, true) => out.push_str(

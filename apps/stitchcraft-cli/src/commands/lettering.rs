@@ -37,10 +37,11 @@ use crate::{craft_fonts, files, resize, rethread};
 
 /// Runs `stitch lettering`.
 pub fn run(args: &LetteringArgs) -> Outcome {
-    let (format, profile) = match output_format(args.format, &args.output).and_then(|format| Ok((format, asked_profile(args.profile.as_deref())?))) {
-        Ok((format, profile)) => (format, profile.unwrap_or(profiles::REFERENCE)),
+    let (format, profile) = &match output_format(args.format, &args.output).and_then(|format| Ok((format, asked_profile(args.profile.as_deref())?))) {
+        Ok((format, profile)) => (format, profile.unwrap_or(*profiles::REFERENCE)),
         Err(outcome) => return outcome,
     };
+    let format = *format;
     let mut report = Report::new(args.report.report.as_deref());
     let writes: Vec<&Path> = std::iter::once(args.output.as_path()).chain(args.preview.as_deref()).collect();
     if let Err(outcome) = distinct(&[], &report.among(&writes)) {
@@ -48,7 +49,7 @@ pub fn run(args: &LetteringArgs) -> Outcome {
     }
     report.say("text", json!(args.text));
     report.say("font", json!(report::text(&args.font)));
-    report.say("profile", json!(profile.id));
+    report.say("profile", json!(profile.id()));
     if !args.font.is_dir() {
         return match font_file(&args.font, std::env::var_os(craft_fonts::DIR), &report) {
             Ok((name, bytes)) => outlined(args, &name, bytes, (format, profile), report),
@@ -194,6 +195,7 @@ fn written(
         Ok(design) => design,
         Err(refused) => return report.refuse(String::new(), &[refused]),
     };
+    design.settings.basting = args.baste;
     if let Some(turn) = args.turn {
         design.settings.rotate_on_export = turn;
     }
@@ -206,7 +208,7 @@ fn written(
         let said = if fold { per_glyph(sewn.diagnostics) } else { sewn.diagnostics };
         return report.refuse(String::new(), &said);
     };
-    let image = match args.preview.as_ref().map(|path| (path, picture(&back, profile.trims))) {
+    let image = match args.preview.as_ref().map(|path| (path, picture(&back, profile.trims, args.cloth.fabric))) {
         Some((path, Ok(image))) => Some((path, image)),
         Some((_, Err(undrawn))) => {
             diagnostics.push(undrawn);
@@ -223,7 +225,7 @@ fn written(
     let mut stdout = String::new();
     let _ = writeln!(stdout, "{} · {described}", args.text);
     describe_file(&mut stdout, &args.output, format, &machine_file);
-    let _ = writeln!(stdout, "  profile   {} ({})", profile.id, profile.name);
+    let _ = writeln!(stdout, "  profile   {} ({})", profile.id(), profile.name());
     let _ = writeln!(stdout, "  {size_label:<9} {size}");
     if let Some(path) = path {
         let _ = writeln!(stdout, "  path      {path}");
@@ -236,7 +238,7 @@ fn written(
     let mut written: Vec<(&Path, &[u8])> = vec![(&args.output, &machine_file)];
     written.extend(image.as_ref().map(|(path, image)| (path.as_path(), image.png.as_slice())));
     let said = render_diagnostics(&diagnostics);
-    report.sews((&args.output, format, &machine_file), (&plan, &back));
+    report.sews((&args.output, format, &machine_file), (&plan, &back), Some(profile));
     if let Some((path, image)) = &image {
         report.say("preview", json!({ "path": report::text(path), "width": image.width, "height": image.height }));
     }

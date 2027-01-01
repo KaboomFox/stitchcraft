@@ -405,7 +405,7 @@ mod tests {
         // Written as DST, which records 999, the PES machine's plan keeps them.
         let dst = PROFILE.writing(FormatId::Dst);
         assert_eq!(check(&plan, &dst), Vec::new());
-        assert_eq!(dst, MachineProfile { format: FormatId::Dst, ..PROFILE.clone() }, "only the format changes");
+        assert_eq!(dst, MachineProfile { format: FormatId::Dst, ..PROFILE }, "only the format changes");
     }
 
     #[test]

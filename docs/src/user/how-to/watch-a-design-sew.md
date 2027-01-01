@@ -41,10 +41,25 @@ Press **Print at real size** on the page, or print the page from the browser's m
 3. The 2 dashed lines cross at the middle of the hoop. Mark the middle and the ends of the lines on the cloth.
 4. Put the cloth in the hoop with your mark in its middle.
 
-The print also has the size, the threads in order, and about how long the design sews. The time is an estimate at 600 stitches a minute, without the time to
-change threads. A design larger than a sheet comes on several, with lines to cut and join them at. A4 and US letter paper both work.
+The print also has the size, the threads in order, and [how long the design sews](#how-long-it-sews-and-how-much-thread-it-takes). A design larger than a sheet comes on several, with lines to cut and join them at. A4 and US letter paper both work.
 
 `--title "For the quilt"` puts a name on the page.
+
+## How long it sews, and how much thread it takes
+
+Each command that makes or reads a machine file says both, and so do the page and its print:
+
+```text
+time      about 4 minutes of sewing at 650 stitches a minute
+threads   1. Red (#ed171f), shown as Brother PEC 5 "Red", about 8.0 m
+          2. Prussian Blue (#0e1f7c), shown as Brother PEC 1 "Prussian Blue", about 1.5 m
+```
+
+- The time goes by the machine you name with [`--profile`](fit-the-hoop.md), or choose in the simple app. It is taken to sew as fast as its maker says it embroiders. One set slower takes longer, and so do long stitches.
+- `stitch profiles` lists each machine's speed. Some makers don't say it. For those, 600 stitches a minute are assumed.
+- The time to change threads isn't in it.
+- The length is the thread from the spool, with the cloth it goes through and the ends that are cut off. The thread on the bobbin isn't in it.
+- A thread that goes on twice has a line for each time. Add them up to see whether a spool is enough.
 
 ## A picture of one moment
 
@@ -56,10 +71,11 @@ stitch preview cat.pes --until 6200 -o half.png
 
 ## In the simple app, in VectorCraft and with an agent
 
-In the simple app, press **Watch it sew** under the design. **Pause** stops it, and the slider goes to any stitch.
+The simple app shows the time under the design's size, and beside each thread how many yards it takes. Press **Watch it sew** under the design. **Pause** stops it, and the slider goes to any stitch.
 **Print it at this size** opens the page in your browser, where you print it.
 
 In VectorCraft, choose **File › Export › Export As** and **Playback and page to print (StitchCraft)**. It writes the same page of the
-[document](embroider-a-vectorcraft-design.md), with the options a machine file has.
+[document](embroider-a-vectorcraft-design.md), with the options a machine file has. The time and each thread's length are on it.
 
-An agent has the command as the tool `preview` of [`stitch mcp`](use-stitch-from-a-program.md). Ask it to show you how the design sews.
+An agent has the command as the tool `preview` of [`stitch mcp`](use-stitch-from-a-program.md). Ask it to show you how the design sews, or how long it takes. The report
+of each tool that makes a file has `minutes`, and `metres` for each thread.

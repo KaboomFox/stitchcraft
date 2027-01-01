@@ -18,24 +18,25 @@ use std::fmt::Write as _;
 use std::path::Path;
 
 use serde_json::json;
-use stitchcraft_core::Diagnostic;
+use stitchcraft_core::{Diagnostic, Point, Rect};
+use stitchcraft_engine::baste::basted;
 use stitchcraft_formats::{Encoded, read_back};
 use stitchcraft_plan::profiles::REFERENCE;
-use stitchcraft_plan::{FormatId, MachineProfile, StitchPlan, TrimSupport};
+use stitchcraft_plan::{FormatId, MachineProfile, Rgb, StitchPlan, TrimSupport};
 
 use super::plan::picture;
 use super::report::{self, Report};
 use super::{Entries, Outcome, Status, asked_profile, describe_file, describe_plan, describe_threads, distinct, output_format};
 use super::{reader_warnings, render_diagnostics};
 use crate::cli::ConvertArgs;
-use crate::join::{scaled, turned};
+use crate::join::{scaled, sewn_box, turned};
 use crate::patch;
 use crate::rethread;
 
 /// Runs `stitch convert`.
 pub fn run(args: &ConvertArgs) -> Outcome {
-    let profile = match asked_profile(args.profile.as_deref()) {
-        Ok(asked) => asked.unwrap_or(REFERENCE),
+    let profile = &match asked_profile(args.profile.as_deref()) {
+        Ok(asked) => asked.unwrap_or(*REFERENCE),
         Err(outcome) => return outcome,
     };
     let changes = match rethread::on(&args.thread, profile.palette.palette()) {
@@ -81,14 +82,21 @@ pub fn run(args: &ConvertArgs) -> Outcome {
             Err(refused) => return report.refuse(warnings, &[refused]),
         };
     }
-    decoded.plan = plan;
     diagnostics.extend(unsewn);
+    if args.baste {
+        // A finished design lies wherever its file has it, and the machine sews it in the middle of the hoop.
+        let middle = sewn_box(&plan).map_or(Point::ORIGIN, Rect::center);
+        let (with, said) = basted(plan, profile, middle);
+        plan = with;
+        diagnostics.extend(said);
+    }
+    decoded.plan = plan;
     // The design's name goes into the file's label; a file without one is named after the output.
     let stem = args.output.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
     let name = if decoded.name.is_empty() { stem } else { decoded.name.clone() };
     let headline = format!("{} · {} → {}", args.file.display(), decoded.format, format.name());
     let made = Made { plan: &decoded.plan, name: &name, headline, warnings, diagnostics, profile: None };
-    written(made, (&args.output, format), (args.preview.as_deref(), profile.trims), report)
+    written(made, (&args.output, format), (args.preview.as_deref(), profile.trims, args.cloth.fabric), report)
 }
 
 /// A finished plan made of machine files, to be written as one.
@@ -107,12 +115,12 @@ pub(super) struct Made<'a> {
     pub profile: Option<&'a MachineProfile>,
 }
 
-/// `made` written to `output` in `format`, drawn to `preview` as a machine that cuts as `trims` says leaves it, and summed up from the
-/// file read back.
+/// `made` written to `output` in `format`, drawn to `preview` on cloth of the colour `fabric` as a machine that cuts as `trims` says
+/// leaves it, and summed up from the file read back.
 pub(super) fn written(
     mut made: Made<'_>,
     (output, format): (&Path, FormatId),
-    (preview, trims): (Option<&Path>, TrimSupport),
+    (preview, trims, fabric): (Option<&Path>, TrimSupport, Option<Rgb>),
     mut report: Report<'_>,
 ) -> Outcome {
     let Encoded { bytes, notes } = match stitchcraft_formats::encode(made.plan, format, made.name) {
@@ -127,7 +135,7 @@ pub(super) fn written(
         Ok(back) => back,
         Err(bug) => return report.refuse(made.warnings, &[bug]),
     };
-    let image = match preview.map(|path| (path, picture(&back, trims))) {
+    let image = match preview.map(|path| (path, picture(&back, trims, fabric))) {
         Some((path, Ok(image))) => Some((path, image)),
         Some((_, Err(undrawn))) => return report.refuse(made.warnings, &[undrawn]),
         None => None,
@@ -138,7 +146,7 @@ pub(super) fn written(
     describe_file(&mut out, output, format, &bytes);
     describe_plan(&mut out, &back, made.profile);
     describe_threads(&mut out, made.plan, format.palette().map(|id| Entries::Written(id.palette())));
-    report.sews((output, format, &bytes), (made.plan, &back));
+    report.sews((output, format, &bytes), (made.plan, &back), made.profile);
     let mut files: Vec<(&Path, &[u8])> = vec![(output, &bytes)];
     if let Some((path, image)) = &image {
         let _ = writeln!(out, "  preview   {} ({} × {} pixels)", path.display(), image.width, image.height);
@@ -162,7 +170,7 @@ mod tests {
     use stitchcraft_testkit::temp::TempDir;
 
     use super::*;
-    use crate::cli::{Format, ReportArgs};
+    use crate::cli::{ClothArgs, Format, ReportArgs};
 
     /// `path` under `conformance/`.
     fn conformance(path: &str) -> PathBuf {
@@ -171,6 +179,8 @@ mod tests {
 
     fn plain(file: PathBuf, output: PathBuf) -> ConvertArgs {
         ConvertArgs {
+            baste: false,
+            cloth: ClothArgs::default(),
             file,
             output,
             format: None,

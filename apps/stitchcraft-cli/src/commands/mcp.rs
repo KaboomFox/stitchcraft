@@ -28,7 +28,6 @@ use std::path::{Path, PathBuf};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use stitchcraft_core::Budget;
-use stitchcraft_plan::MachineProfile;
 use stitchcraft_render::{Settings, Style};
 
 use super::{Outcome, Status};
@@ -63,7 +62,7 @@ const INVALID_PARAMS: i64 = -32602;
 const INSTRUCTIONS: &str = "StitchCraft plans machine embroidery. Plan a design with the plan tool: its answer has the machine file's size, \
      stitches and threads, everything said about the design, and a picture of how it sews. Look at the picture before you say the \
      design is good. To put a problem right, the objects tool shows which object it is of, and draws an object or an area close up. To let the person watch a design sew stitch by stitch, give the preview tool an output that ends in .html, and tell them to open that page in a browser. It also prints the design at its real size, to lay on the cloth. The folders tool lists the files there are and where you may write. The describe tool lists the embroidery parameters and the machines, and explain says what a diagnostic code means. \
-     Give paths in full.";
+     When the person says what colour their fabric is and the picture has that colour too, offer to leave it unsewn, with fabric of the plan tool. Give paths in full.";
 
 /// What it is told of machines, before the name of the one a plan is for when none is given (REQ-CLI-052).
 const WHICH_MACHINE: &str = "Before the first plan, ask which embroidery machine the person has, unless they said so or the document \
@@ -80,7 +79,9 @@ const WITH_VECTORCRAFT: &str = "You also have the tools of VectorCraft, a drawin
 /// All that an agent is told when it connects.
 fn instructions(with_vectorcraft: bool) -> String {
     let besides = if with_vectorcraft { format!(" {WITH_VECTORCRAFT}") } else { String::new() };
-    format!("{INSTRUCTIONS} {WHICH_MACHINE} {}.{besides}", stitchcraft_plan::profiles::REFERENCE.name)
+    let own = super::profiles::own_hoop();
+    // An agent gives the id as `profile`, and finds here how to say a hoop that the list hasn't.
+    format!("{INSTRUCTIONS} {WHICH_MACHINE} {}. The profile can say another size, {own}.{besides}", stitchcraft_plan::profiles::REFERENCE.name())
 }
 
 /// The folders and the program a call may use.
@@ -307,7 +308,7 @@ fn drawn(file: &Path, report: Option<&Value>) -> Option<Vec<u8>> {
     }
     let decoded = stitchcraft_formats::decode(&bytes).ok()?;
     let named = report.and_then(|report| report["profile"].as_str()).and_then(stitchcraft_plan::profiles::find);
-    let machine: &MachineProfile = named.unwrap_or(stitchcraft_plan::profiles::REFERENCE);
+    let machine = &named.unwrap_or(*stitchcraft_plan::profiles::REFERENCE);
     let longest = decoded.plan.bounds().map_or(1.0, |bounds| bounds.width().max(bounds.height()).max(1.0));
     let scale = SCALES.into_iter().find(|scale| f64::from(*scale) * longest <= LONGEST_SIDE)?;
     let settings = Settings::new(Style::Realistic, scale)?;

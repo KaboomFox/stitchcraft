@@ -94,7 +94,7 @@ pub fn run_with(args: &ExpandArgs, models: &Provider) -> Outcome {
             return Outcome { stdout: String::new(), stderr: format!("stitch: cannot read {}: {e}\n", args.design.display()), status: Status::Io };
         }
     };
-    let tracing_for = asked.unwrap_or(stitchcraft_plan::profiles::REFERENCE);
+    let tracing_for = &asked.unwrap_or(*stitchcraft_plan::profiles::REFERENCE);
     let bytes = match if picture { phone::opened(bytes) } else { Ok(bytes) } {
         Ok(bytes) => bytes,
         Err(unopened) => return report.refuse(String::new(), &[unopened]),
@@ -113,8 +113,8 @@ pub fn run_with(args: &ExpandArgs, models: &Provider) -> Outcome {
     } else {
         (Source::of(&args.design), bytes, Vec::new())
     };
-    let profile = plan::machine_for(asked, source, &document);
-    report.say("profile", json!(profile.id));
+    let profile = &plan::machine_for(asked, source, &document);
+    report.say("profile", json!(profile.id()));
     let reading = Reading { auto: true, ..args.reading.reading(source) };
     let (design, mut said) =
         match plan::read_design(source, &document, (reading, &args.reading.rules_of((source, reading.auto), &traced_said, cut_out))) {

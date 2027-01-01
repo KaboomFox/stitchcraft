@@ -115,6 +115,15 @@ impl Cleared {
         Cleared { design: Some(design), kept, open: Vec::new(), said }
     }
 
+    /// What is left of `design`, which this is made of, once `bared` takes more shapes out of it, as one.
+    pub(in crate::auto) fn then(self, design: &Design, bared: impl FnOnce(&Design) -> Cleared) -> Cleared {
+        let next = bared(self.design.as_ref().unwrap_or(design));
+        let kept = next.kept.iter().filter_map(|at| self.kept.get(*at)).copied().collect();
+        // The places of the shapes that stay open are among those left then.
+        let open = next.kept.iter().enumerate().filter(|(_, was)| self.open.contains(was)).map(|(at, _)| at).collect();
+        Cleared { design: next.design.or(self.design), kept, open, said: self.said.into_iter().chain(next.said).collect() }
+    }
+
     /// What is known of each shape of the design, `all`, for the shapes left of it.
     pub(in crate::auto) fn of<T>(&self, all: Vec<T>) -> Vec<T> {
         all.into_iter().enumerate().filter(|(at, _)| self.kept.binary_search(at).is_ok()).map(|(_, known)| known).collect()

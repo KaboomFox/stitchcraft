@@ -153,6 +153,7 @@ fn req_cli_015_marks_that_dont_fit_the_picture_and_a_picture_that_doesnt_read_ar
 
 fn plan_args(dir: &TempDir, subject: SubjectArgs) -> PlanArgs {
     PlanArgs {
+        baste: false,
         sizes: Vec::new(),
         design: dir.join("picture.png"),
         output: dir.join("picture.pes"),

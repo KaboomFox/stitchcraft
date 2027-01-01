@@ -104,7 +104,7 @@ mod tests {
         let ours: BTreeSet<&str> = grammar.get_subcommands().map(clap::Command::get_name).collect();
         assert_eq!(named(&all["commands"], "name"), ours);
         assert_eq!(named(&all["diagnostics"], "code"), Code::ALL.iter().map(|code| code.id()).collect());
-        assert_eq!(named(&all["profiles"], "id"), BUILTIN.iter().map(|profile| profile.id).collect());
+        assert_eq!(named(&all["profiles"], "id"), BUILTIN.iter().map(|profile| profile.listed_id).collect());
         let keys: BTreeSet<&str> = PARAMETERS.iter().flat_map(|group| group.specs.iter().map(|spec| spec.key)).collect();
         assert_eq!(all["parameters"]["properties"].as_object().unwrap().keys().map(String::as_str).collect::<BTreeSet<_>>(), keys);
         let statuses: Vec<u64> = all["exit_statuses"].as_array().unwrap().iter().map(|one| one["status"].as_u64().unwrap()).collect();

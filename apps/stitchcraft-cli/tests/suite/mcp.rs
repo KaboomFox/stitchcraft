@@ -126,7 +126,8 @@ fn req_cli_052_the_server_says_who_it_is_in_the_version_a_client_speaks() {
     );
     assert_eq!((&answers[2]["result"], &answers[3]["error"]["code"]), (&json!({}), &json!(-32602)));
     let told = answers[0]["result"]["instructions"].as_str().unwrap();
-    assert!(told.contains("ask which embroidery machine the person has") && told.ends_with("Brother PE800 with its 5 × 7 in hoop."), "{told}");
+    assert!(told.contains("ask which embroidery machine the person has") && told.contains("Brother PE800 with its 5 × 7 in hoop."), "{told}");
+    assert!(told.contains("as in brother-pe800-5x7@120x200"), "and a hoop that isn't listed: {told}");
 }
 
 #[test]
@@ -190,7 +191,7 @@ fn req_cli_069_an_agent_joins_a_design_it_may_only_read_with_one_it_made() {
 }
 
 /// A font of one letter, an `a` that is a line, as a folder of Ink/Stitch's font format.
-const LETTER: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" width="100mm" height="100mm" viewBox="0 0 100 100"><sodipodi:namedview id="base"><sodipodi:guide position="0,30" orientation="0,1" inkscape:label="baseline"/></sodipodi:namedview><g inkscape:groupmode="layer" inkscape:label="GlyphLayer-a"><path id="pa" d="M 0,60 L 4,70" style="fill:none;stroke:#000000;stroke-width:0.4"/></g></svg>"##;
+pub const LETTER: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" width="100mm" height="100mm" viewBox="0 0 100 100"><sodipodi:namedview id="base"><sodipodi:guide position="0,30" orientation="0,1" inkscape:label="baseline"/></sodipodi:namedview><g inkscape:groupmode="layer" inkscape:label="GlyphLayer-a"><path id="pa" d="M 0,60 L 4,70" style="fill:none;stroke:#000000;stroke-width:0.4"/></g></svg>"##;
 
 #[test]
 fn req_cli_079_an_agent_makes_a_file_for_each_name_sees_them_all_and_reads_each_back() {

@@ -86,14 +86,14 @@ pub fn run(args: &PlanArgs, models: &Provider) -> Outcome {
     }
     // Without a profile asked for, the design's own machine, which each report names.
     let own = made.first().and_then(|one| one.reports.first()?["profile"].as_str().map(str::to_string));
-    let profile = match asked_profile(args.profile.as_deref().or(own.as_deref())) {
-        Ok(asked) => asked.unwrap_or(REFERENCE),
+    let profile = &match asked_profile(args.profile.as_deref().or(own.as_deref())) {
+        Ok(asked) => asked.unwrap_or(*REFERENCE),
         Err(outcome) => return outcome,
     };
-    report.say("profile", profile.id.into());
-    report.say("sizes", made.iter().map(|one| Value::Object(one.facts(format))).collect());
+    report.say("profile", profile.id().into());
+    report.say("sizes", made.iter().map(|one| Value::Object(one.facts(format, profile))).collect());
     let folder = args.output.parent().filter(|folder| !folder.as_os_str().is_empty()).unwrap_or(Path::new("."));
-    let all = All { made: &made, folder, preview: args.preview.as_deref(), profile, called: ["size", "sizes"] };
+    let all = All { made: &made, folder, preview: args.preview.as_deref(), profile, fabric: args.reading.fabric, called: ["size", "sizes"] };
     all.written(&report, |_| String::new())
 }
 

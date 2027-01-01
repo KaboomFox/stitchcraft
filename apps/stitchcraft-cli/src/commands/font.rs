@@ -49,10 +49,11 @@ struct Written {
 
 /// Runs `stitch font sample`.
 fn run_sample(args: &SampleArgs) -> Outcome {
-    let (format, profile) = match output_format(args.format, &args.output).and_then(|format| Ok((format, asked_profile(args.profile.as_deref())?))) {
-        Ok((format, profile)) => (format, profile.unwrap_or(profiles::REFERENCE)),
+    let (format, profile) = &match output_format(args.format, &args.output).and_then(|format| Ok((format, asked_profile(args.profile.as_deref())?))) {
+        Ok((format, profile)) => (format, profile.unwrap_or(*profiles::REFERENCE)),
         Err(outcome) => return outcome,
     };
+    let format = *format;
     let writes: Vec<&Path> = [Some(args.output.as_path()), args.preview.as_deref(), args.report.as_deref()].into_iter().flatten().collect();
     if let Err(outcome) = distinct(&[], &writes) {
         return outcome;
@@ -77,7 +78,7 @@ fn run_sample(args: &SampleArgs) -> Outcome {
         said.extend(lettering::per_glyph(diagnostics));
         if let (Some(bytes), Some(back)) = (file, back) {
             planned.push(Some((path.clone(), bytes.len(), hex(&Sha256::digest(&bytes)), back.stats(), back.bounds())));
-            let preview = args.preview.as_deref().map(|preview| (numbered(preview, number), picture(&back, profile.trims)));
+            let preview = args.preview.as_deref().map(|preview| (numbered(preview, number), picture(&back, profile.trims, None)));
             let preview = match preview {
                 Some((path, Ok(image))) => Some((path, image.png)),
                 Some((_, Err(undrawn))) => {
@@ -194,7 +195,7 @@ fn summary(name: &str, (profile, format): (&MachineProfile, FormatId), sample: &
     let mut out = String::new();
     let [least, greatest] = sample.heights;
     let _ = writeln!(out, "sample of {name}");
-    let _ = writeln!(out, "  profile   {} ({})", profile.id, profile.name);
+    let _ = writeln!(out, "  profile   {} ({})", profile.id(), profile.name());
     let _ = writeln!(out, "  heights   {least:.1} and {greatest:.1} mm");
     let _ = writeln!(out, "  kerning   {} pairs sewn of {} found", sample.pairs.len(), sample.pairs_found);
     let measured = sample.glyphs.len() / 2;
@@ -285,7 +286,7 @@ fn report(name: &str, (profile, format): (&MachineProfile, FormatId), sample: &S
     };
     let report = json!({
         "font": name,
-        "profile": profile.id,
+        "profile": profile.id(),
         "heights_mm": sample.heights.map(round),
         "on_sheets": sample.on_sheets,
         "kerning_pairs": {

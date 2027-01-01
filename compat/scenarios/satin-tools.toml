@@ -1,0 +1,33 @@
+# Level B: a line 3 mm wide with the satin effect, made into a column drawn with rails by Stroke to Satin and then cut by StitchCraft's Satin
+# Tools where a second line crosses it (docs/src/design/vectorcraft-integration.md). Coordinates are points: the column runs from 5 to 25 mm
+# across at 6.5 mm down, and the line that cuts it stands 12 mm across.
+description = "A satin column and a line drawn across it become 2 satin columns by Satin Tools, which export as `stitch export` sews them."
+requirements = ["REQ-VC-047"]
+
+[[run]]
+plugins = ["satin", "stroke-to-satin", "satin-tools", "pes"]
+steps = [
+  { cmd = "path.create", params = { d = "M 14.173 18.425 L 70.866 18.425" } },
+  { cmd = "select.all" },
+  { cmd = "paint.setFill", params = { none = true } },
+  { cmd = "paint.setStroke", params = { color = "#1a4e9c" } },
+  { cmd = "stroke.set", params = { weight = 8.504 } },
+  { apply = "satin" },
+  { cmd = "plugin.run", params = { id = "dev.stitchcraft.stroke-to-satin" } },
+  { export = "column.vectorcraft" },
+  { export = "column.png" },
+  { export = "column.pes" },
+  { cmd = "path.create", params = { d = "M 34.016 5 L 34.016 32" } },
+  { cmd = "select.all" },
+  { cmd = "plugin.run", params = { id = "dev.stitchcraft.satin-tools" } },
+  { export = "cut.vectorcraft" },
+  { export = "cut.png" },
+  { export = "cut.pes" },
+]
+
+[expect]
+elements = [
+  { file = "column.vectorcraft", element = "satin", count = 1, thread = "#1a4e9c" },
+  { file = "cut.vectorcraft", element = "satin", count = 2, thread = "#1a4e9c" },
+]
+exported = [["cut.vectorcraft", "cut.pes"]]

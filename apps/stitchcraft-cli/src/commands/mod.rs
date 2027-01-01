@@ -32,7 +32,7 @@ use sha2::{Digest, Sha256};
 use stitchcraft_core::{Code, Diagnostic, Fix, Severity};
 use stitchcraft_formats::Decoded;
 use stitchcraft_plan::palette::{Palette, PaletteEntry, words};
-use stitchcraft_plan::{FormatId, MachineProfile, StitchPlan, Thread, TrimSupport};
+use stitchcraft_plan::{FormatId, MachineProfile, StitchPlan, Thread, TrimSupport, needs};
 
 use crate::cli::Command;
 use crate::files::{self, Unwritten};
@@ -231,9 +231,12 @@ pub fn write_files(files: &[(&Path, &[u8])], said: &str) -> Result<(), Outcome> 
 
 /// The machine profile `--profile` names, `id`, when it names one; the usage error when StitchCraft has no
 /// profile of that name.
-pub fn asked_profile(id: Option<&str>) -> Result<Option<&'static MachineProfile>, Outcome> {
+pub fn asked_profile(id: Option<&str>) -> Result<Option<MachineProfile>, Outcome> {
     id.map(|id| {
-        stitchcraft_plan::profiles::find(id).ok_or_else(|| Outcome::usage(format!("there is no profile `{id}`; `stitch profiles` shows them")))
+        stitchcraft_plan::profiles::find(id).ok_or_else(|| {
+            let own = profiles::own_hoop();
+            Outcome::usage(format!("there is no profile `{id}`; `stitch profiles` shows them, and {own}"))
+        })
     })
     .transpose()
 }
@@ -270,7 +273,7 @@ pub fn unhex(text: &str) -> Option<Vec<u8>> {
     digits.chunks(2).map(|pair| std::str::from_utf8(pair).ok().and_then(|pair| u8::from_str_radix(pair, 16).ok())).collect()
 }
 
-/// The plan's size and counts, as report lines (`  size      …`, `  stitches  …`). When it has trims and
+/// The plan's size and counts, and about how long it sews, as report lines (`  size      …`, `  stitches  …`, `  time      …`). When it has trims and
 /// the `machine` it is for makes none, a line that says so: PES flags every jump as a trim
 /// (`REQ-FMT-010`), and such a machine, the reference PE800 among them (MC-1), sews on over each.
 pub fn describe_plan(out: &mut String, plan: &StitchPlan, machine: Option<&MachineProfile>) {
@@ -281,6 +284,13 @@ pub fn describe_plan(out: &mut String, plan: &StitchPlan, machine: Option<&Machi
     if let Some(note) = machine.and_then(|machine| trims_unmade(plan, machine)) {
         let _ = writeln!(out, "  trims     {note}");
     }
+    let minutes = needs::minutes(plan.stats().stitches, machine);
+    let _ = writeln!(
+        out,
+        "  time      about {minutes} {} of sewing at {} stitches a minute",
+        if minutes == 1 { "minute" } else { "minutes" },
+        needs::speed(machine)
+    );
 }
 
 /// When `plan` has trims that `machine` doesn't make, what that means for the person sewing it.
@@ -315,14 +325,14 @@ pub fn thread_name(thread: &Thread) -> String {
 }
 
 /// The threads the machine asks for, one line each, with the palette entry a machine shows for each: the
-/// entry the file has, or is written with, as `entries` says.
+/// entry the file has, or is written with, as `entries` says, and with about how much of it is sewn.
 pub fn describe_threads(out: &mut String, plan: &StitchPlan, entries: Option<Entries<'_>>) {
     let colors = plan.color_entries();
     let assigned = match entries {
         Some(Entries::Written(palette)) => palette.assign_plan(plan),
         Some(Entries::Held(_)) | None => None,
     };
-    for (i, entry) in colors.iter().enumerate() {
+    for ((i, entry), metres) in colors.iter().enumerate().zip(needs::metres(plan)) {
         let thread = entry.thread;
         let name = thread_name(thread);
         let mut line = format!("{}. {name} ({})", i + 1, thread.color);
@@ -343,11 +353,17 @@ pub fn describe_threads(out: &mut String, plan: &StitchPlan, entries: Option<Ent
             }
             None => {}
         }
+        let _ = write!(line, ", about {}", long(metres));
         if entry.stop {
             line.push_str(" — a stop: keep the same thread");
         }
         let _ = writeln!(out, "  {:<10}{line}", if i == 0 { "threads" } else { "" });
     }
+}
+
+/// `metres` of thread as people say them: to a tenth under 10 m, and whole from there.
+fn long(metres: f64) -> String {
+    if metres < 9.95 { format!("{:.1} m", metres.max(0.1)) } else { format!("{metres:.0} m") }
 }
 
 /// `text` another program wrote, or a bug-report bundle holds, as it can be printed: each character a
@@ -399,6 +415,11 @@ mod tests {
     use std::path::PathBuf;
 
     use super::*;
+
+    #[test]
+    fn a_thread_s_length_has_a_tenth_under_10_metres_and_is_never_nothing() {
+        assert_eq!([0.0, 0.44, 9.94, 9.95, 12.6].map(long), ["0.1 m", "0.4 m", "9.9 m", "10 m", "13 m"]);
+    }
 
     #[test]
     fn req_auto_036_the_rules_of_many_shapes_are_counted_in_one_line() {
@@ -455,7 +476,7 @@ mod tests {
             b.stitch(Point::new(2.0, 0.0).unwrap(), Provenance::plan(Role::Top));
             b.finish()
         };
-        let obeying = MachineProfile { trims: TrimSupport::Command, ..REFERENCE.clone() };
+        let obeying = MachineProfile { trims: TrimSupport::Command, ..*REFERENCE };
         // The PE800 makes no trim (MC-1): a file's trims are said to be left to the person sewing.
         assert!(trims_unmade(&plan(true), REFERENCE).is_some());
         // Nothing to say of a file without trims, or to a machine that makes them.

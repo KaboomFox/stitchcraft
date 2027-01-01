@@ -12,7 +12,7 @@ use serde_json::Value;
 
 use crate::look::{CLOTH, MARGIN};
 use crate::stitch::{
-    Border, Change, Design, Machine, Picture, Programs, Sewn, Spool, TOO_LONG, Trouble, after, as_asked, folder, lacking, longer, read,
+    Border, Change, Cloth, Design, Machine, Picture, Programs, Sewn, Spool, TOO_LONG, Trouble, after, as_asked, folder, lacking, longer, read,
 };
 
 /// `stitch`'s code for a design that sews thick.
@@ -71,6 +71,10 @@ pub struct Beside {
     pub changes: Vec<Change>,
     /// The border round the design and its name, which makes them a patch.
     pub border: Option<Border>,
+    /// Whether a loose line sews round them first.
+    pub line: bool,
+    /// The cloth whose colour the design leaves bare.
+    pub cloth: Option<Cloth>,
 }
 
 impl Beside {
@@ -172,8 +176,8 @@ fn standing_out(threads: impl Iterator<Item = [u8; 3]>, under: u32) -> Option<[u
 
 /// How light the drawing `drawn` of a picture so large is, on average, where a `name` lies `at`: the cloth beside the picture, and on it
 /// the picture's threads.
-fn under(drawn: &Picture, picture: [f32; 2], name: [f32; 2], at: [f32; 2]) -> u32 {
-    let cloth = light([CLOTH.r(), CLOTH.g(), CLOTH.b()]);
+fn under((drawn, cloth): (&Picture, Option<&Cloth>), picture: [f32; 2], name: [f32; 2], at: [f32; 2]) -> u32 {
+    let cloth = light(cloth.map_or([CLOTH.r(), CLOTH.g(), CLOTH.b()], |cloth| cloth.rgb));
     let ([across, down], pixels) = (drawn.size, drawn.rgba.as_chunks::<4>().0);
     // The pixel at one of the places along a name so long, `at` from the middle of a picture so wide, drawn in `count` pixels.
     let seen = |step: usize, [at, name, picture]: [f32; 3], count: usize| {
@@ -198,7 +202,7 @@ impl Programs {
         let [across, _] = hoop;
         let mut picture = match known.0 {
             Some(picture) => picture,
-            None => self.sew(&beside.design, machine, beside.turn, beside.size)?,
+            None => self.sew_with(&beside.design, machine, beside.turn, beside.size, (None, beside.cloth.as_ref()))?,
         };
         let too_long = |trouble: Trouble| if trouble.is_too_large() { Trouble { plain: TOO_LONG, ..trouble } } else { trouble };
         let letter = |height: Option<f32>| self.letter(&name.words, name.font, machine, 0, height).map_err(too_long);
@@ -226,11 +230,11 @@ impl Programs {
         }
         if times < 1.0 {
             size = Some(picture.asked(times, machine.hoop));
-            picture = self.sew(&beside.design, machine, beside.turn, size)?;
+            picture = self.sew_with(&beside.design, machine, beside.turn, size, (None, beside.cloth.as_ref()))?;
             made_smaller = true;
         }
         let at = name.spot.of(picture.size, sewn.size, hoop);
-        let beneath = under(&picture.picture, picture.size, sewn.size, at);
+        let beneath = under((&picture.picture, picture.cloth.as_ref()), picture.size, sewn.size, at);
         let threads = picture.planned.threads.iter().map(|thread| after(thread.rgb, &beside.changes).0);
         // Letters in several threads keep them, and so do letters no thread of the picture can be read in.
         let own = match &sewn.planned.threads[..] {
@@ -248,10 +252,11 @@ impl Programs {
         };
         let shown = |part: &Sewn, changes: &[Change]| match changes {
             [] => Ok(part.picture.clone()),
-            changes => self.coloured(part.clone(), machine, changes).map(|part| part.picture),
+            changes => self.coloured(part.clone(), machine, changes, false).map(|part| part.picture),
         };
         let shown = [shown(&picture, &beside.changes)?, shown(&sewn, &of_name)?];
         let threads = threads_of(&picture, |thread| as_asked(after(thread, &beside.changes))).collect();
+        let joined = if beside.line { self.coloured(joined, machine, &[], true)? } else { joined };
         Ok(Both { joined, threads, shown, picture, name: sewn, at, thread: own, size, border: beside.border, made_smaller, thick })
     }
 
@@ -279,6 +284,8 @@ impl Programs {
         if let Some(border) = &border {
             words.extend([OsStr::new("--patch"), OsStr::new(border)]);
         }
+        let cloth = picture.cloth.as_ref().map(Cloth::asked);
+        words.extend(cloth.as_deref().map(OsStr::new));
         let threads: Vec<String> = (1..).zip(threads).map(|(place, thread)| format!("--thread={place}={thread}")).collect();
         words.extend(threads.iter().map(OsStr::new));
         let report = self.run("join", &words, &folder.path().join("report.json"))?;
@@ -286,7 +293,7 @@ impl Programs {
         // A DST file doesn't say where a thread is cut.
         let trims = joined.trims.max(picture.planned.trims + name.planned.trims);
         let thick = report.get("diagnostics").and_then(Value::as_array).is_some_and(|all| all.iter().any(|said| said["code"] == THICK));
-        Ok((Sewn { trims, turn, ..joined }, thick))
+        Ok((Sewn { trims, turn, cloth: picture.cloth.clone(), ..joined }, thick))
     }
 }
 
@@ -362,7 +369,7 @@ mod tests {
     fn what_is_under_a_name_is_the_picture_or_the_cloth_beside_it() {
         // A dark picture, 96 mm across and down with the cloth round it, 1 pixel for each 10 mm.
         let drawn = Picture { size: [10, 10], rgba: [10, 10, 10, 255].repeat(100) };
-        let at = |x: f32, y: f32| under(&drawn, [96.0, 96.0], [40.0, 20.0], [x, y]);
+        let at = |x: f32, y: f32| under((&drawn, None), [96.0, 96.0], [40.0, 20.0], [x, y]);
         let cloth = light([CLOTH.r(), CLOTH.g(), CLOTH.b()]);
         assert_eq!([at(0.0, 0.0), at(0.0, 70.0), at(80.0, 0.0)], [10, cloth, cloth]);
         // Half on it and half beside it.

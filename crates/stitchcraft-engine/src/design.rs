@@ -584,6 +584,11 @@ pub struct DesignSettings {
     /// automatic design's lowest automatic shape. `None` leaves them to that shape, or else to the Auto
     /// effect's defaults.
     pub cap: Option<Held>,
+    /// Whether a basting line sews round the design first ([`crate::baste`]).
+    pub basting: bool,
+    /// The colour of the fabric it goes on, which automatic digitizing leaves unsewn wherever a picture has it ([`crate::auto::FABRIC_ALIKE`]).
+    /// Without one every colour sews.
+    pub fabric: Option<Rgb>,
 }
 
 impl DesignSettings {
@@ -604,6 +609,8 @@ impl Default for DesignSettings {
             min_satin_stroke_width: DesignSettings::MIN_SATIN_STROKE_WIDTH,
             rotate_on_export: Turn::NONE,
             cap: None,
+            basting: false,
+            fabric: None,
         }
     }
 }
@@ -1107,6 +1114,8 @@ mod tests {
             min_stitch_len: Some(Mm::ZERO),
             min_satin_stroke_width: Mm::ZERO,
             rotate_on_export: Turn::LEFT,
+            basting: false,
+            fabric: None,
             cap: None,
         };
         assert!(Design::new(one(), edge).is_ok());

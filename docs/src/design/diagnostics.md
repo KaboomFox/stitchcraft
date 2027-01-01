@@ -187,6 +187,7 @@ another.
 | `SC-I0608` | Info | Machine file sews no stitch; nothing to judge (`stitch inspect` has no lengths or thickness to give) | M2 |
 | `SC-E0701` | Error | Design does not fit the hoop | M1 |
 | `SC-W0702` | Warning | Design is larger than the comfort zone (the profile's most accurate area) | M1 |
+| `SC-W0704` | Warning | No room in the hoop for a basting line; left out | M16 |
 | `SC-I0703` | Info | Stitches longer than the machine's longest stitch; split | M3 |
 | `SC-E0801` | Error | SVG could not be read (with the parser's position) | M3 |
 | `SC-W0802` | Warning | SVG feature ignored (e.g. raster image, text not converted to paths, an Ink/Stitch file Ink/Stitch would update or warn about, read as it is) | M3 |
@@ -212,6 +213,8 @@ another.
 | `SC-W0822` | Warning | Kept thread left out of the picture's trace (no part of the picture is nearer the colour `--keep-colour` kept than the other threads') | M13 |
 | `SC-I0823` | Info | VectorCraft trace's seam fills left out (the clip group named `Seam Fills` that Image Trace's Abutting method draws under its shapes, from the VectorCraft that follows 0.24.1) | M13 |
 | `SC-E0827` | Error | VectorCraft patch border not drawn (StitchCraft Patch Border has nothing selected to go round: nothing changes) | M17 |
+| `SC-E0830` | Error | VectorCraft satin column not changed (Satin Tools fits nothing that is selected) | M17 |
+| `SC-E0829` | Error | Fabric's colour not known | M16 |
 | `SC-E0828` | Error | HEIC photo not opened on this computer (the system has no program that reads it, or that program failed) | M16 |
 | `SC-E0824` | Error | Hoop of another machine (the Hoop menu of StitchCraft Design Settings or of an exporter lists every machine's hoops, and the machine chosen hasn't that one) | M16 |
 | `SC-I0825` | Info | Threads of a file without colours, in their order (DST and EXP files don't store colours. VectorCraft's exporter names each thread the machine stops for, 10 to a message) | M17 |
@@ -252,6 +255,7 @@ another.
 | `SC-I0934` | Info | Details sewn first (`stitch plan` planned a picture both ways and kept the one that shows less loose thread: the message gives both lengths, `REQ-AUTO-274`) | M13 |
 | `SC-I0935` | Info | Small letters sewn as lines (the letters of a word up to `auto_line_letters_mm` high, along the middle of their strokes: the message counts them, `REQ-AUTO-276`) | M13 |
 | `SC-I0936` | Info | Small letters sewn in one shade (the letters of a word drawn in 2 shades of a colour, each narrower than a thread: the message counts them). The smallest sew without the thin line round them (`REQ-AUTO-278`). It also says so when the search needed more work than the budget (`REQ-AUTO-277`) | M13 |
+| `SC-I0938` | Info | The fabric's colour not sewn | M16 |
 | `SC-I0937` | Info | Fills not turned apart: finding an angle for each area needed more work than the budget. Every fill sews at the angle its shape sets (`REQ-AUTO-280`) | M13 |
 | `SC-I0939` | Info | Threads between letters for the machine to cut (on a machine that cuts jumps longer than a length by itself: the message counts the threads and gives the length to set, `REQ-AUTO-286`) | M13 |
 | `SC-E1001` | Error | Nothing to route (no element the tool can take among those given, a satin column for Auto-Route Satin Columns or a stroke for Auto-Route Running Stitch: they stay as they were) | M10 |

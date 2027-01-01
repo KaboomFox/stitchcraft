@@ -6,10 +6,11 @@ patch.vectorcraft
   size      50.0 × 54.0 mm
   stitches  2483 stitches, 5 jumps, 4 trims, 3 colour changes, 0 stops
   trims     the machine makes none of them: cut the jump threads by hand
-  threads   1. red (#bf0000), shown as Brother PEC 5 "Red"
-            2. dark blue (#0033b3), shown as Brother PEC 1 "Prussian Blue"
-            3. green (#008033), shown as Brother PEC 56 "Moss Green"
-            4. light yellow (#e6b31a), shown as Brother PEC 11 "Deep Gold"
+  time      about 4 minutes of sewing at 650 stitches a minute
+  threads   1. red (#bf0000), shown as Brother PEC 5 "Red", about 8.0 m
+            2. dark blue (#0033b3), shown as Brother PEC 1 "Prussian Blue", about 1.5 m
+            3. green (#008033), shown as Brother PEC 56 "Moss Green", about 0.1 m
+            4. light yellow (#e6b31a), shown as Brother PEC 11 "Deep Gold", about 1.9 m
   shares    1. red (#bf0000): 1720 stitches, 69.3 %, threaded once
             2. dark blue (#0033b3): 285 stitches, 11.5 %, threaded once
             3. green (#008033): 27 stitches, 1.1 %, threaded once

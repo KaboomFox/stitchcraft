@@ -32,7 +32,7 @@ fn diag_sc_e0701_a_design_larger_than_the_hoop_names_both_sizes() {
 fn diag_sc_w0702_a_design_beyond_the_comfort_zone_gets_advice() {
     // No built-in profile has a comfort zone yet: the reference machine with one of 100 × 100 mm.
     let square = Size::new(Mm::from_tenths(1000), Mm::from_tenths(1000));
-    let d = fit(&MachineProfile { comfort: Some(square), ..REFERENCE.clone() }, 110.0, 105.0);
+    let d = fit(&MachineProfile { comfort: Some(square), ..*REFERENCE }, 110.0, 105.0);
     assert_eq!(
         d.to_string(),
         "warning SC-W0702: The design is 110.0 × 105.0 mm, larger than the 100 × 100 mm comfort zone of the Brother PE800 with its 5 × 7 in hoop."

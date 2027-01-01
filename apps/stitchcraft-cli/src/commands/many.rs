@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value, json};
 use stitchcraft_core::{Budget, Code, Diagnostic, Severity};
-use stitchcraft_plan::{FormatId, MachineProfile, StitchPlan};
+use stitchcraft_plan::{FormatId, MachineProfile, Rgb, StitchPlan};
 use stitchcraft_render::{Image, Settings, Style};
 
 use super::report::{self, Report};
@@ -86,10 +86,10 @@ impl One {
         self.reports.iter().flat_map(told)
     }
 
-    /// What is reported of it, a file in `format`.
-    pub fn facts(&self, format: FormatId) -> Map<String, Value> {
+    /// What is reported of it, a file in `format` for `machine`.
+    pub fn facts(&self, format: FormatId, machine: &MachineProfile) -> Map<String, Value> {
         let said = |(code, message): (Code, &str)| json!({ "code": code.id(), "severity": code.severity().label(), "message": message });
-        let mut facts = report::counts(&self.plan);
+        let mut facts = report::counts(&self.plan, Some(machine));
         facts.insert("text".to_string(), json!(self.name));
         facts.insert("file".to_string(), report::file(&self.path, format.name(), &self.bytes));
         facts.insert("threads".to_string(), self.threads().into());
@@ -126,6 +126,8 @@ pub struct All<'a> {
     pub preview: Option<&'a Path>,
     /// The machine that sews them.
     pub profile: &'a MachineProfile,
+    /// The colour of the cloth in the picture. None for the picture's own.
+    pub fabric: Option<Rgb>,
     /// What one of them is called, and several.
     pub called: [&'a str; 2],
 }
@@ -156,7 +158,7 @@ impl All<'_> {
         let [one, several] = self.called;
         let mut stdout = String::new();
         let _ = writeln!(stdout, "{} {} in {}", self.made.len(), if self.made.len() == 1 { one } else { several }, self.folder.display());
-        let _ = writeln!(stdout, "  profile   {} ({})", self.profile.id, self.profile.name);
+        let _ = writeln!(stdout, "  profile   {} ({})", self.profile.id(), self.profile.name());
         for one in self.made {
             let _ = writeln!(stdout, "  {}{})", one.line(), more(one));
         }
@@ -171,6 +173,7 @@ impl All<'_> {
         let all = beside_each_other(self.made.iter().map(|one| one.in_its_threads(self.profile)).collect());
         let settings = Settings::new(Style::Realistic, SCALE)
             .ok_or_else(|| Diagnostic::new(Code::InternalCheckFailed, "The picture's settings are out of range."))?;
+        let settings = self.fabric.map_or(settings, |fabric| settings.on(fabric));
         stitchcraft_render::preview(&all, self.profile.trims, settings, &mut Budget::DEFAULT.meter()).map_err(|error| error.diagnostic())
     }
 }

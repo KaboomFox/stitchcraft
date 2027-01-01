@@ -54,8 +54,8 @@ enum Failed {
 
 /// Runs `stitch names`.
 pub fn run(args: &NamesArgs) -> Outcome {
-    let profile = match asked_profile(args.profile.as_deref()) {
-        Ok(asked) => asked.unwrap_or(REFERENCE),
+    let profile = &match asked_profile(args.profile.as_deref()) {
+        Ok(asked) => asked.unwrap_or(*REFERENCE),
         Err(outcome) => return outcome,
     };
     let names = match listed(args) {
@@ -72,7 +72,7 @@ pub fn run(args: &NamesArgs) -> Outcome {
         return outcome;
     }
     report.say("font", json!(report::text(&args.font)));
-    report.say("profile", json!(profile.id));
+    report.say("profile", json!(profile.id()));
     let scratch = match Scratch::beside(&std::env::temp_dir().join("stitch-names")) {
         Ok(scratch) => scratch,
         Err(error) => return no_folder(&std::env::temp_dir(), &error),
@@ -82,7 +82,7 @@ pub fn run(args: &NamesArgs) -> Outcome {
         Ok(design) => design.map_or(0, |(_, design)| design.plan.color_entries().len()),
         Err(outcome) => return outcome,
     };
-    let work = Work { args, profile, format, design_threads, scratch: scratch.path() };
+    let work = Work { args, profile: *profile, format, design_threads, scratch: scratch.path() };
     let (mut made, mut refused) = (Vec::with_capacity(names.len()), Vec::new());
     for (name, path) in names.into_iter().zip(paths) {
         match work.made(name, path) {
@@ -102,14 +102,15 @@ pub fn run(args: &NamesArgs) -> Outcome {
     // Without a height asked for, the font's own is that of the names that fitted as they were.
     let usual = args.height.unwrap_or_else(|| made.iter().filter_map(height_of).fold(0.0, f64::max));
     let facts = |one: &One| {
-        let mut facts = one.facts(format);
+        let mut facts = one.facts(format, profile);
         facts.insert("smaller".to_string(), json!(smaller(one, usual).is_some()));
         facts.insert("height_mm".to_string(), json!(height_of(one)));
         Value::Object(facts)
     };
     report.say("names", made.iter().map(facts).collect());
     let more = |one: &One| smaller(one, usual).map(|height| format!(", its letters smaller to fit: {height:.1} mm")).unwrap_or_default();
-    let all = All { made: &made, folder: &args.folder, preview: args.preview.as_deref(), profile, called: ["name", "names"] };
+    let all =
+        All { made: &made, folder: &args.folder, preview: args.preview.as_deref(), profile, fabric: args.cloth.fabric, called: ["name", "names"] };
     all.written(&report, more)
 }
 
@@ -162,7 +163,7 @@ fn file_name(name: &str) -> String {
 /// All that the names are made with.
 struct Work<'a> {
     args: &'a NamesArgs,
-    profile: &'static MachineProfile,
+    profile: MachineProfile,
     format: FormatId,
     /// How many threads the list of the design has.
     design_threads: usize,
@@ -176,7 +177,7 @@ impl Work<'_> {
         for _ in 0..TRIES {
             let letters = self.lettered(&name, &path, height).map_err(|why| self.advised(why))?;
             let set = letters["height_mm"].as_f64();
-            why = match self.whole(&name, &path, &letters, self.args.patch.as_deref()) {
+            why = match self.whole(&name, &path, &letters, (self.args.patch.as_deref(), false)) {
                 Ok((bytes, plan, whole)) => return Ok(One { name, path, bytes, plan, reports: std::iter::once(letters).chain(whole).collect() }),
                 Err(Failed::Name(why)) => why,
                 Err(all) => return Err(all),
@@ -189,7 +190,7 @@ impl Work<'_> {
         Err(self.advised(Failed::Name(why)))
     }
 
-    /// `made`, with each circle or rectangle as large as the largest of them, across and down.
+    /// `made`, with each circle or rectangle as large as the largest of them, across and down, and the basting line asked for round each.
     fn alike(&self, made: Vec<One>) -> Result<Vec<One>, Failed> {
         let patch = self.args.patch.as_deref().filter(|patch| crate::patch::asked(patch).is_ok_and(|patch| patch.takes_a_least()));
         let size = |one: &One| sewn_box(&one.plan).map_or([0.0; 2], |sewn| [sewn.width(), sewn.height()]);
@@ -200,9 +201,11 @@ impl Work<'_> {
         let [first, second] = if is_on_its_side { [least[1], least[0]] } else { least };
         let one = |one: One| {
             let [wide, tall] = size(&one);
-            let Some((patch, letters)) = patch.zip(one.reports.first()).filter(|_| wide < least[0] || tall < least[1]) else { return Ok(one) };
-            let patch = format!("{patch},least={first:.1}x{second:.1}");
-            let (bytes, plan, whole) = self.whole(&one.name, &one.path, letters, Some(&patch))?;
+            let larger = patch.filter(|_| wide < least[0] || tall < least[1]).map(|patch| format!("{patch},least={first:.1}x{second:.1}"));
+            // A basting line goes round all of it, so it comes when the size of that is known.
+            let Some(letters) = one.reports.first().filter(|_| larger.is_some() || self.args.baste) else { return Ok(one) };
+            let patch = larger.as_deref().or(self.args.patch.as_deref());
+            let (bytes, plan, whole) = self.whole(&one.name, &one.path, letters, (patch, self.args.baste))?;
             let reports = std::iter::once(letters.clone()).chain(whole).collect();
             Ok(One { bytes, plan, reports, ..one })
         };
@@ -250,14 +253,21 @@ impl Work<'_> {
         (self.design_threads + 1..).zip(threads).filter_map(one).collect()
     }
 
-    /// The letters `set` for `path`, with the design asked for and the border `patch`: the machine file, its plan and its report.
-    fn whole(&self, name: &str, path: &Path, set: &Value, patch: Option<&str>) -> Result<(Vec<u8>, StitchPlan, Option<Value>), Failed> {
+    /// The letters `set` for `path`, with the design asked for, the border `patch` and a basting line where one goes round it: the machine file, its plan and its report.
+    fn whole(
+        &self,
+        name: &str,
+        path: &Path,
+        set: &Value,
+        (patch, baste): (Option<&str>, bool),
+    ) -> Result<(Vec<u8>, StitchPlan, Option<Value>), Failed> {
         let args = self.args;
         let letters = self.at("letters", path);
         let bordered = patch.iter().map(|patch| format!("--patch={patch}"));
+        let line = baste.then(|| "--baste".to_string());
         let (file, report) = if let Some(design) = &args.design {
             let mut words = vec!["join".to_string()];
-            words.extend(bordered);
+            words.extend(bordered.chain(line));
             // The letters' first: a colour of the design's that is changed isn't to be one of theirs.
             words.extend(self.threads_of(set));
             words.extend(args.design_thread.iter().map(|thread| format!("--thread={thread}")));
@@ -272,9 +282,9 @@ impl Work<'_> {
             let file = self.at("whole", path);
             let report = self.command(name, words, &file, &[design.display().to_string(), letters.display().to_string()])?;
             (file, Some(report))
-        } else if patch.is_some() {
+        } else if patch.is_some() || baste {
             let file = self.at("whole", path);
-            let words = std::iter::once("convert".to_string()).chain(bordered).chain(self.threads_of(set)).collect();
+            let words = std::iter::once("convert".to_string()).chain(bordered).chain(line).chain(self.threads_of(set)).collect();
             let report = self.command(name, words, &file, &[letters.display().to_string()])?;
             (file, Some(report))
         } else {
@@ -302,7 +312,7 @@ impl Work<'_> {
         let mut line = vec!["stitch".to_string()];
         line.extend(words);
         line.push(format!("--output={}", output.display()));
-        line.push(format!("--profile={}", self.profile.id));
+        line.push(format!("--profile={}", self.profile.id()));
         line.push(format!("--report={}", kept.display()));
         line.push("--".to_string());
         line.extend(places.iter().cloned());

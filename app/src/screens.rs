@@ -51,6 +51,7 @@ pub fn take(options: eframe::NativeOptions, folder: PathBuf) -> eframe::Result {
                 "18-on-fabric-saved",
                 "17-patch-on-fabric",
                 "21-several-sizes",
+                "22-hold-the-cloth",
                 "15-patch",
                 "12-saved",
                 "20-more-names",
@@ -60,12 +61,14 @@ pub fn take(options: eframe::NativeOptions, folder: PathBuf) -> eframe::Result {
                 "14-half-sewn",
                 "13-watch",
                 "9-in-the-hoop",
+                "23-cloth-of-a-color",
                 "8-other-thread",
                 "7-spools",
                 "6-look",
                 "5-name-sewn",
                 "4-name",
                 "3-start",
+                "24-own-hoop",
                 "2-machine",
                 "1-maker",
             ];
@@ -125,6 +128,7 @@ impl App {
     /// Does what a person does next.
     fn press_on(&mut self, ctx: &egui::Context, taken: &str) {
         match self.view() {
+            View::Hoop if taken == "2-machine" => self.type_own_hoop(["150", "240"]),
             View::Hoop => self.choose_first(ctx),
             View::Saved if taken == "18-on-fabric-saved" => self.back(ctx),
             View::Start | View::Made => self.write(ctx, NAME),
@@ -140,7 +144,11 @@ impl App {
             }
             View::Look if taken == "6-look" => self.change_last(),
             View::Look if taken == "7-spools" => self.pick_middle(ctx),
-            View::Look if taken == "8-other-thread" => self.show_in_hoop(),
+            View::Look if taken == "8-other-thread" => self.lay_on_first(ctx),
+            View::Look if taken == "23-cloth-of-a-color" => {
+                self.lay_on(ctx, None);
+                self.show_in_hoop();
+            }
             View::Look if taken == "9-in-the-hoop" || taken == "13-watch" => self.watch_until(0.7),
             View::Look if taken == "14-half-sewn" => {
                 self.add_name(ctx);
@@ -159,7 +167,9 @@ impl App {
                 self.back(ctx);
                 self.save();
             }
-            View::Look if taken == "15-patch" => {
+            View::Look if taken == "15-patch" => self.hold_the_cloth(ctx, true),
+            View::Look if taken == "22-hold-the-cloth" => {
+                self.hold_the_cloth(ctx, false);
                 self.start_sizes();
                 self.choose_sizes(ctx, &[2.0, 3.0, 4.0]);
             }

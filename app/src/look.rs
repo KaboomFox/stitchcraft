@@ -182,7 +182,7 @@ pub fn spool(painter: &Painter, place: Rect, rgb: [u8; 3]) {
 }
 
 /// A hoop whose field is `field`, with the screw that closes it, and cloth in it.
-pub fn hoop(painter: &Painter, field: Rect) {
+pub fn hoop(painter: &Painter, field: Rect, cloth: Color32) {
     let thick = (field.width().min(field.height()) * 0.06).clamp(5.0, 15.0);
     let outside = field.expand(thick);
     let screw = Rect::from_center_size(pos2(outside.center().x, outside.top() - thick * 0.35), vec2(thick * 3.0, thick * 1.3));
@@ -190,12 +190,12 @@ pub fn hoop(painter: &Painter, field: Rect) {
     painter.add(SHADOW.as_shape(outside, 24));
     painter.rect_filled(outside, 24.0, Color32::from_rgb(0xc3, 0xc9, 0xcd));
     painter.rect_stroke(outside, 24.0, Stroke::new(1.5, Color32::from_rgb(0x9f, 0xa8, 0xae)), StrokeKind::Inside);
-    painter.rect_filled(field, 24.0 - thick * 0.6, CLOTH);
+    painter.rect_filled(field, 24.0 - thick * 0.6, cloth);
 }
 
 /// The weave of cloth over `place`.
-pub fn weave(painter: &Painter, place: Rect) {
-    painter.rect_filled(place, 0.0, CLOTH);
+pub fn weave(painter: &Painter, place: Rect, cloth: Color32) {
+    painter.rect_filled(place, 0.0, cloth);
     let thread = Stroke::new(1.0, Color32::from_rgba_unmultiplied(120, 100, 70, 14));
     let count = |length: f32| (length / 5.0) as usize;
     for line in 0..=count(place.width()) {

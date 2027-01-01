@@ -114,6 +114,7 @@ parameters, which every VectorCraft release takes, and the fill's declares more 
 | `<ns>.route-satins` | heavy filter (VectorCraft 0.17) | satin, stroke | routes the selected satin columns, as Ink/Stitch's Auto-Route Satin Columns does (M10.4, [below](#tools-the-routing-filters)) |
 | `<ns>.route-runs` | heavy filter (VectorCraft 0.17) | stroke | routes the selected strokes, as Ink/Stitch's Auto-Route Running Stitch does (M10.13, [below](#tools-the-routing-filters)) |
 | `<ns>.patch-border` | heavy filter (VectorCraft 0.17) | satin | draws a satin border round the selection, which makes a patch of it (M17.9, [below](#tools-patch-border)) |
+| `<ns>.satin-tools` | heavy filter (VectorCraft 0.17) | satin | cuts satin columns, makes them of filled shapes and makes lines of them (M17.8, [below](#tools-satin-tools)) |
 | `<ns>.tartan` | filter (VectorCraft 0.15) | fill | sets the sett of the selected paths' tartan fills from a code of its stripes (M10.7, [below](#a-tartans-sett)) |
 | `<ns>.lettering` | live effect (VectorCraft 0.14) | a font's own | keeps the embroidery font a text object sews in, and returns its geometry unchanged (M14.4, [below](#lettering)) |
 
@@ -134,7 +135,7 @@ the tests before a release.
 
 **Modules.** The plug-in crate builds one module for each family, chosen by a Cargo feature named after the
 family: `stroke`, `satin` or `fill`, one for each machine format, by its extension: `pes`, `dst`, `jef`, `exp` or `vp3`, and one
-for each filter: `settings`, `stroke-to-satin`, `testsheet`, `route-satins`, `route-runs`, `patch-border` and `tartan`.
+for each filter: `settings`, `stroke-to-satin`, `testsheet`, `route-satins`, `route-runs`, `patch-border`, `satin-tools` and `tartan`.
 The feature `lettering` builds the Lettering effect, and `open` the importer.
 Without one it builds M0.6's *hello* effect. The modules contain the same code, which the native tests run
 whichever it is, and the feature only picks the manifest and the run that `vc_manifest` and `vc_run` serve.
@@ -614,11 +615,14 @@ exporter reads every plug-in's in the document it is given, and a live effect is
 
 M6.11 makes a filter keep them (`REQ-VC-013`): *StitchCraft Design Settings*, in Object › Plug-ins
 (`<ns>.settings`, `apps/stitchcraft-vc-plugin/src/settings.rs`). Its dialog has the machine and its hoop, 2 menus
-(`REQ-VC-041`, `apps/stitchcraft-vc-plugin/src/machine.rs`), then each design setting as a length, and the turn on export, a choice of none,
-left and right, as Ink/Stitch's preferences offer it. The settings' names, labels and help come from
+(`REQ-VC-041`, `apps/stitchcraft-vc-plugin/src/machine.rs`). The hoops end with `my own size` (M17.7, `REQ-VC-048`), which shows a row each for its width and its height.
+The exporters don't offer it, because the document keeps it for them. Then come each design setting as a length, and the turn on export, a choice of none,
+left and right, as Ink/Stitch's preferences offer it. Then come the [basting line](../user/how-to/hold-the-cloth.md), on or off (M16.11), and the
+[fabric's colour](../user/how-to/leave-the-fabric-bare.md), a text that `palette::named` reads (M16.19). The settings' names, labels and help come from
 `stitchcraft_engine::design::SETTINGS` and `Turn`, which the SVG adapter reads Ink/Stitch's settings with.
 The machine is StitchCraft's own, as Ink/Stitch's hoop is the page. On OK the filter keeps them all, the
-settings under Ink/Stitch's names, the turn in degrees, and the machine with its hoop as the id of their `profile`:
+settings under Ink/Stitch's names, the turn in degrees, and the machine with its hoop as the id of their `profile`. A design with a basting line has
+`"basting_line": true` beside them, and one that names its fabric `"fabric_colour": "#000000"`:
 
 ```json
 {"profile": "brother-pe800-5x7", "collapse_len_mm": 3, "min_stitch_len_mm": 0, "min_satin_stroke_width_mm": 1, "rotate_on_export": 90}
@@ -833,6 +837,19 @@ VectorCraft's host, a contract test routes TS-17C's letters, drawn as lines with
 another its network of lines with the stroke effect, and each prints what the route takes. With
 VectorCraft's command line, a Level B case of each filter routes 2 or 3 lines and checks that the route
 exports as `stitch export` sews it.
+
+### Tools: Satin Tools
+
+From M17.8 a filter, StitchCraft Satin Tools (`<ns>.satin-tools`), does what 3 of Ink/Stitch's satin tools do, with the engine's
+[satin tools](algorithms/satin.md#satin-tools) (`REQ-VC-047`). One filter with a choice in its dialog is one file to install and to allow, where 3 would be 3.
+
+**What it takes.** A satin column is a path whose first StitchCraft effect that is on is the satin effect. Paths with a stroke but no
+fill, and without that effect, are the lines that cut. VectorCraft gives a path without a fill one of the paint `none`, which counts as no fill (`Object::is_filled`).
+
+**What it writes.** The first piece takes the object's place and id, and the others lie just above it. Their satin effect comes where the
+object's first StitchCraft effect was, as Stroke to Satin writes it.
+
+When the chosen tool fits none of the objects, `SC-E0830` gives the reason for the first of them. When it fits some, the others stay as they are.
 
 ### Tools: Patch Border
 
