@@ -959,6 +959,7 @@ A drawing with each of these, with the setting off and on:
   cover its whole width, and where a line of its own colour lies already. It sews on for 0.6 mm there, so that no cloth
   opens, and that end has no cap. A gap too short to save a millimetre is sewn through, so a line that crosses
   another isn't cut. A piece keeps the curves the line is drawn with (`stitchcraft_engine::normalize::stretch`).
+- **A line drawn twice sews once** ([below](#a-line-drawn-twice)).
 - **A line that goes back over itself sews once.** It starts where it folds. A short way back, as in a mouth drawn 2 mm
   wide, is left out.
 - **A fill's own border is part of the fill.** What shows of it joins the fill's region, and the rows cover it.
@@ -996,6 +997,36 @@ and only [a sewn piece](../plan/machine-testing.md) can tell whether its extra w
 
 2 other ways were tried and left out. A fill that stops at the middle of its line piled its rows' turns there. One that
 stops short of the line's far edge sewed thicker than one cut inside the near edge.
+
+### A line drawn twice
+
+People draw an edge once for each of the 2 shapes beside it, and the second line often lies half a millimetre off the first. On the
+screen that is one line, a little wider. Until M13.168 each of them showed by more than 0.2 mm, so both sewed, one on
+the other. Planning then took thread out of them, and their edge came out torn:
+
+<!-- shot: auto-line-twice -->
+| both lines sewn | one line, the default |
+|:-:|:-:|
+| ![A computer screen with a thick black frame that is drawn twice, half a millimetre apart, sewn 2 ways. With every line whole, 2 columns lie on each other and the left edge of the frame is torn. With clean lines the frame is one smooth column., both lines sewn](../images/generated/auto-line-twice-1.png) | ![A computer screen with a thick black frame that is drawn twice, half a millimetre apart, sewn 2 ways. With every line whole, 2 columns lie on each other and the left edge of the frame is torn. With clean lines the frame is one smooth column., one line, the default](../images/generated/auto-line-twice-2.png) |
+<!-- /shot -->
+
+Since M13.168 (`REQ-AUTO-288`) a line is hidden too where a line of its colour runs beside it, at least 0.9 times as wide (`AS_WIDE`
+in `crates/stitchcraft-engine/src/auto/neighbours/strokes.rs`). Their middles lie no farther apart than a quarter of its width
+(`BESIDE`) and their ways differ by 17° at the most. The line drawn later sews.
+
+- **It compares middles.** The first try grew what a line covers. That cut 70 of 646 drawings, and opened gaps where a line ends at
+  another or crosses it, since a covered end is as near as a covered side.
+- **A line that gave way hides nothing there.** A line drawn before counts as it sews, less the 0.6 mm that it sews on past a cut.
+  Without this 2 lines gave way to each other, and corners were left open.
+- **What shows for less than the line is wide is left out**, between 2 stretches that the same line hides. At a sharp corner no line
+  runs beside the last half millimetre, and that alone would sew as a stub. Between 2 different lines such a stretch sews. Without
+  that, 2 lines that start together and part both ended early.
+
+At a fifth of the width the second frame of a screen left a step in the first. At 0.3 a moon drawn as 2 arcs lost its shape.
+
+**Measured** on 646 drawings made by people under an open licence, each at the size it was drawn for: 15 change, and each was looked
+at. None has a thread change more, and 3 have a jump fewer. A screen with 2 frames takes 12,393 stitches for 13,101. **Left:** 2 lines
+that run together at an angle still sew on each other for a few millimetres, where they lie more than a quarter of their width apart.
 
 ### Letters joined at their foot
 

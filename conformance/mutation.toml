@@ -1934,3 +1934,21 @@ file = "crates/stitchcraft-engine/src/auto/openings/cuts.rs"
 mutant = "replace < with <= in turned"
 line = "points.dedup_by(|a, b| a.distance(*b) < SAME);"
 why = "2 points exactly the rounding's width apart are one point or 2 to the eye and to the needle alike"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/neighbours/strokes.rs"
+mutant = "replace < with <= in beside"
+line = "let shows = if at < index { Some(still(covers, at, index, &cover.bounds, meter)?) } else { None };"
+why = "the line itself, at the place index, isn't alike, so the loop has gone on before this"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/neighbours/strokes.rs"
+mutant = "replace < with <= in beside"
+line = "if at < under[0] || at > line.length() - under[1] || !near(&cover.bounds, 0.0, &Envelope::of(&[here])) {"
+why = "the places lie in the middle of steps of 0.2 mm or a little less, so none lies exactly where a cut line's 0.6 mm end"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/neighbours/strokes.rs"
+mutant = "replace > with >= in beside"
+line = "if at < under[0] || at > line.length() - under[1] || !near(&cover.bounds, 0.0, &Envelope::of(&[here])) {"
+why = "the places lie in the middle of steps of 0.2 mm or a little less, so none lies exactly where a cut line's 0.6 mm end"

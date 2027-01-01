@@ -464,8 +464,8 @@ in 6 steps:
    touches (`SC-I0904`, `auto_overlap_mm`). An area filled whole under its details is cut away under them,
    1 mm inside their edges, so that each place sews once. A satin column sews 1 mm past a side that a
    shape sewn after it runs along. Any other edge sews 0.1 mm wider than drawn
-   ([how wide a shape sews](#how-wide-a-shape-sews)). A drawing's lines sew only where they show, and a
-   fill lies 0.6 mm under the edge of a line on it. Turn **Clean lines** off (`auto_clean_lines`) to sew every line whole.
+   ([how wide a shape sews](#how-wide-a-shape-sews)). A drawing's lines sew only where they show, a line
+   drawn twice sews once, and a fill lies 0.6 mm under the edge of a line on it. Turn **Clean lines** off (`auto_clean_lines`) to sew every line whole.
 6. **The angle of the rows.** The rows of areas that touch lie 30 degrees or more apart, so that 2 like colours side by side are
    told apart. Letters of one colour share an angle, and small letters and thin lines keep level rows. A photo's fills are all level.
    `--set auto_turn_fills=false` sews every fill level, and an `auto_fill_angle` other than 0 sews every fill at that angle.

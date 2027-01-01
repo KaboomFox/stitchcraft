@@ -1,5 +1,5 @@
 //! A drawing's lines sewn clean (`auto_clean_lines`), in whole designs: a line is cut where other shapes hide it
-//! (`REQ-AUTO-258`), a fill is cut away under the lines on it (`REQ-AUTO-260`). What shows of a line and a fill's own border are in `src/auto/neighbours/strokes/tests.rs`.
+//! (`REQ-AUTO-258`, `REQ-AUTO-288`), a fill is cut away under the lines on it (`REQ-AUTO-260`). What shows of a line and a fill's own border are in `src/auto/neighbours/strokes/tests.rs`.
 
 // Test code may unwrap, panic and index (clippy.toml allows it in tests).
 #![allow(clippy::unwrap_used, clippy::panic, clippy::indexing_slicing)]
@@ -175,6 +175,22 @@ fn req_auto_258_a_drawing_sews_no_line_under_another() {
     let counted =
         |outcome: &PlanOutcome| outcome.diagnostics.iter().any(|said| said.code == Code::AutoLayers && said.message.contains("2 lines sew only"));
     assert!(counted(&clean) && !counted(&whole), "{:?}", messages(&clean));
+}
+
+#[test]
+fn req_auto_288_a_frame_drawn_twice_sews_as_one() {
+    // The second one half a millimetre inside the first, as for the glass in a screen's frame.
+    let frame = |id: &str, inside: f64| ring(id, &corners((inside, inside), (40.0 - inside, 30.0 - inside)), &BLUE);
+    let (once, twice) = (planned(vec![frame("again", 0.5)]), planned(vec![frame("frame", 0.0), frame("again", 0.5)]));
+    let places = |outcome: &PlanOutcome| outcome.plan.as_ref().unwrap().stitches().map(|stitch| (stitch.at, stitch.kind)).collect::<Vec<_>>();
+    assert_eq!(places(&twice), places(&once));
+    let said = |outcome: &PlanOutcome| {
+        outcome.diagnostics.iter().any(|said| said.code == Code::AutoUnder && said.element.as_ref().is_some_and(|id| id.as_str() == "frame"))
+    };
+    assert!(said(&twice), "{:?}", messages(&twice));
+    // Farther apart they are a double frame.
+    let double = planned(vec![frame("frame", 0.0), frame("again", 0.7)]);
+    assert!(!said(&double) && places(&double).len() > places(&once).len() * 3 / 2, "{:?}", messages(&double));
 }
 
 #[test]
