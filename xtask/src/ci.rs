@@ -90,12 +90,18 @@ fn tool_step(program: &'static str, runs: &'static [&'static [&'static str]]) ->
 }
 
 /// cargo-deny's runs: the workspace, and the workspaces of their own with dependencies of their own: the
-/// fuzz targets (`fuzz/`) and the window probe (`compat/vc-window`), whose xa11y we chose. The contract
+/// fuzz targets (`fuzz/`), the window probe (`compat/vc-window`), whose xa11y we chose, and the simple app
+/// (`app/`). Of the app's only the advisories and the sources are judged: its window toolkit brings fonts
+/// under licences that `deny.toml` doesn't accept. The contract
 /// tests (`compat/vc-contract`) are not judged here. Their dependencies are VectorCraft's, at whichever
 /// version a track tests, and VectorCraft's policy applies to them, as it does inside VectorCraft's
 /// workspace.
-const DENY: &[&[&str]] =
-    &[&["check"], &["--manifest-path", "fuzz/Cargo.toml", "check"], &["--manifest-path", "compat/vc-window/Cargo.toml", "check"]];
+const DENY: &[&[&str]] = &[
+    &["check"],
+    &["--manifest-path", "fuzz/Cargo.toml", "check"],
+    &["--manifest-path", "compat/vc-window/Cargo.toml", "check"],
+    &["--manifest-path", "app/Cargo.toml", "check", "advisories", "sources"],
+];
 
 /// An error naming the first of `skip` that is none of `gates`.
 fn unknown_gate(skip: &[String], gates: &[&str]) -> Result<(), String> {
