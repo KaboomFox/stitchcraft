@@ -89,7 +89,7 @@ fn req_auto_249_pieces_stand_together_up_to_the_larger_one_s_size() {
 
 #[test]
 fn req_auto_249_a_letter_is_a_piece_of_rows_or_narrow_and_no_line() {
-    let letter = |part: Part, piece: bool| super::letter(&element(&part, piece), &[part]);
+    let letter = |part: Part, piece: bool| super::letter(&element(&part, piece), &[part], WIDEST);
     // A square's mean width is half its side: 3 mm, and a little more.
     assert!(letter(rect(0, BLUE, (7.0, 9.0), (6.0, 6.0)), false));
     assert!(!letter(rect(0, BLUE, (7.0, 9.0), (6.2, 6.2)), false));
@@ -98,7 +98,7 @@ fn req_auto_249_a_letter_is_a_piece_of_rows_or_narrow_and_no_line() {
     assert!(letter(rect(0, BLUE, (7.0, 9.0), (4.0, 1.0)), true));
     assert!(!letter(rect(0, BLUE, (7.0, 9.0), (4.1, 1.0)), true));
     // Of an element of 2 parts one may be a line, as the dash of a colon and dash, and none may be wide.
-    let two = |a: Part, b: Part| super::letter(&element(&a, false), &[a, b]);
+    let two = |a: Part, b: Part| super::letter(&element(&a, false), &[a, b], WIDEST);
     assert!(two(rect(0, BLUE, (0.0, 0.0), (4.1, 1.0)), rect(0, BLUE, (0.0, 2.0), (1.0, 1.0))));
     assert!(!two(rect(0, BLUE, (0.0, 0.0), (7.0, 7.0)), rect(0, BLUE, (0.0, 8.0), (1.0, 1.0))));
     // One of the 2 settings alone makes no piece of rows.
@@ -106,7 +106,7 @@ fn req_auto_249_a_letter_is_a_piece_of_rows_or_narrow_and_no_line() {
         let part = rect(0, BLUE, (0.0, 0.0), (7.0, 7.0));
         let mut element = element(&part, true);
         element.params.remove(key);
-        assert!(!super::letter(&element, &[part]), "{key}");
+        assert!(!super::letter(&element, &[part], WIDEST), "{key}");
     }
 }
 
@@ -228,7 +228,7 @@ fn word() -> Vec<Element> {
 fn opened_of(elements: &mut [Element], made: &[usize], base: &[usize], budget: &Budget) -> Vec<bool> {
     let ids = |of: &[usize]| of.iter().map(|&at| elements[at].id.clone()).collect::<Vec<_>>();
     let (made, base) = (ids(made).into_iter().collect(), ids(base));
-    opened(elements, &made, &base, budget);
+    opened(elements, &made, &base, None, budget);
     elements.iter().map(|element| element.params.get(ANGLE) == Some("90")).collect()
 }
 
@@ -297,9 +297,9 @@ fn stick(at: usize, (x, y): (f64, f64), (w, h): (f64, f64), highest: Option<&str
 /// Which of `elements` sew as lines once they are opened, and what is said.
 fn lines_of(elements: &mut [Element]) -> (Vec<bool>, Option<String>) {
     let made = elements.iter().map(|element| element.id.clone()).collect();
-    let said = opened(elements, &made, &[], &Budget::DEFAULT);
+    let said = opened(elements, &made, &[], None, &Budget::DEFAULT);
     assert!(said.iter().all(|said| said.code == Code::AutoLetterLines));
-    (elements.iter().map(|element| matches!(element.shape, Shape::Stroke { .. })).collect(), said.map(|said| said.message))
+    (elements.iter().map(|element| matches!(element.shape, Shape::Stroke { .. })).collect(), said.into_iter().next().map(|said| said.message))
 }
 
 #[test]

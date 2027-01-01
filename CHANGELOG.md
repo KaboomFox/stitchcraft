@@ -20,6 +20,8 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M13.165: on a machine that cuts its jump threads by itself, the letters of a picture's words have no thread between them (`REQ-AUTO-286`). Each letter
+  ends far enough from where the next one starts for the machine to cut there. `SC-I0939` says what length to set on the machine.
 - M13.166: the holes in a word of joined script are left open, also where no other word is near it (`REQ-AUTO-285`).
 - M13.164: the holes in the letters of a word are left open alike, also in heavy letters and joined script (`REQ-AUTO-289`).
 - M13.163: a colon or a dash with a space on each side is no longer lost from a picture's small words (`REQ-AUTO-255`).

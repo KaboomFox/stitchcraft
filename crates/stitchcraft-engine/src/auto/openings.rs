@@ -22,6 +22,7 @@
 //! what they sew, so this comes last. A font file's glyphs are left alone: each is digitized by itself, and the letters
 //! of one word would turn one by one.
 
+mod cuts;
 mod joins;
 mod leans;
 mod lines;
@@ -101,25 +102,27 @@ pub(super) struct Part {
 
 /// Turns the letters among `elements`, in the order they sew, that digitizing `made`, a word at a time, as the module's
 /// docs say. The pieces of the base layer, `base`, are no letters and no ground. Finding the words has `budget`'s work,
-/// and so has each word. What needs more keeps its rows. Says how many letters sew as lines, with `SC-I0935`.
-pub(super) fn opened(elements: &mut [Element], made: &BTreeSet<ElementId>, base: &[ElementId], budget: &Budget) -> Option<Diagnostic> {
+/// and so has each word. What needs more keeps its rows. Says how many letters sew as lines, with `SC-I0935`, and on a machine
+/// that `cuts` jumps longer than that how many threads between letters it cuts (`cuts`), with `SC-I0939`.
+pub(super) fn opened(elements: &mut [Element], made: &BTreeSet<ElementId>, base: &[ElementId], cuts: Option<Mm>, budget: &Budget) -> Vec<Diagnostic> {
     let candidate = |element: &Element| made.contains(&element.id) && !base.contains(&element.id) && asks(element);
     // The fills' areas are only made for a design with a letter.
-    if !elements.iter().any(candidate) {
-        return None;
+    let wide = |element: &Element| cuts.is_some() && made.contains(&element.id) && feet::on(element);
+    if !elements.iter().any(|element| candidate(element) || wide(element)) {
+        return Vec::new();
     }
     let mut parts: Vec<Part> = Vec::new();
     for (at, element) in elements.iter().enumerate().filter(|(_, element)| !base.contains(&element.id)) {
-        let Shape::Fill { path, rule, .. } = &element.shape else { continue };
-        let areas = region::build_clipped(path, *rule, &element.clips, &mut budget.meter()).map_or(Vec::new(), |built| built.region.parts);
-        parts.extend(areas.into_iter().map(|area| Part { at, colour: element.thread.color, bounds: Envelope::of(&area.outline), area }));
+        parts.extend(areas(at, element, budget));
     }
+    let cut = cuts.map(|longest| (cuts::apart(elements, (made, base), &parts, longest.get(), budget), longest)).filter(|(threads, _)| *threads > 0);
+    let mut told: Vec<Diagnostic> = cut.into_iter().map(|(threads, longest)| for_the_machine(threads, longest)).collect();
     let letters: Vec<&Part> = parts
         .chunk_by(|a, b| a.at == b.at)
-        .filter(|own| own.first().and_then(|part| elements.get(part.at)).is_some_and(|element| candidate(element) && letter(element, own)))
+        .filter(|own| own.first().and_then(|part| elements.get(part.at)).is_some_and(|element| candidate(element) && letter(element, own, WIDEST)))
         .flatten()
         .collect();
-    let words = words(&letters, &mut budget.meter()).ok()?;
+    let Ok(words) = words(&letters, &mut budget.meter()) else { return told };
     let mut as_lines = 0_usize;
     for word in &words {
         let meter = &mut budget.meter();
@@ -162,7 +165,25 @@ pub(super) fn opened(elements: &mut [Element], made: &BTreeSet<ElementId>, base:
             }
         }
     }
-    (as_lines > 0).then(|| said(as_lines))
+    told.extend((as_lines > 0).then(|| said(as_lines)));
+    told
+}
+
+/// The parts of the area of `element`, the one at the place `at`; none for one that isn't filled.
+fn areas(at: usize, element: &Element, budget: &Budget) -> Vec<Part> {
+    let Shape::Fill { path, rule, .. } = &element.shape else { return Vec::new() };
+    let built = region::build_clipped(path, *rule, &element.clips, &mut budget.meter());
+    let areas = built.map_or(Vec::new(), |built| built.region.parts);
+    areas.into_iter().map(|area| Part { at, colour: element.thread.color, bounds: Envelope::of(&area.outline), area }).collect()
+}
+
+/// `SC-I0939`: `threads` between letters are jumps for the machine to cut, which cuts those longer than `longest`.
+fn for_the_machine(threads: usize, longest: Mm) -> Diagnostic {
+    let how = if threads == 1 { "1 thread between letters is".to_string() } else { format!("{threads} threads between letters are") };
+    let longest = longest.get();
+    let message =
+        format!("{how} left for the machine to cut. Turn its trimming of jump stitches on, and set the length it trims from to {longest} mm.");
+    Diagnostic::new(Code::AutoLettersCut, message)
 }
 
 /// `SC-I0935`: `letters` sew as lines.
@@ -213,10 +234,10 @@ fn rowed(element: &Element) -> Option<AutoParams> {
 }
 
 /// Whether `element` with the parts `own` is a letter: a piece sewn as rows, or one whose every part is no wider on
-/// average than [`WIDEST`], and no rule ([`LEVEL`]).
-fn letter(element: &Element, own: &[Part]) -> bool {
+/// average than `widest`, and no rule ([`LEVEL`]).
+fn letter(element: &Element, own: &[Part], widest: f64) -> bool {
     let long = |Envelope { min_x, min_y, max_x, max_y }: &Envelope| max_x - min_x > LEVEL * (max_y - min_y);
-    (piece(element) || own.iter().all(|part| mean_width(&part.area) <= WIDEST)) && !own.iter().all(|part| long(&part.bounds))
+    (piece(element) || own.iter().all(|part| mean_width(&part.area) <= widest)) && !own.iter().all(|part| long(&part.bounds))
 }
 
 /// Whether `element` with the parts `own` sews as a letter of a small word does: as a piece of rows, or filled with strokes no
