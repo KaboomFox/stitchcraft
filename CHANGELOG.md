@@ -3470,6 +3470,8 @@ What a user can do with this version, before its first release. The entries belo
   object is added while it answers a call (RUSTSEC-2026-0752, dated 2026-12-31). The gate looks at the
   probe's crates, so the advisory made every pull request fail. cargo-deny no longer accepts
   RUSTSEC-2026-0724, which zbus 5.19.1 fixed.
+- The gate for dependencies looks at the simple app's too, for advisories and for where they come from
+  ([guardrails](docs/src/design/guardrails.md)). Nothing did before.
 - M6.22: serde_json 1.0.157, for RUSTSEC-2026-0649 and RUSTSEC-2026-0650
   ([VectorCraft integration](docs/src/design/vectorcraft-integration.md#reading-vectorcraft-files-stitchcraft-vectorcraft)). A crafted
   `.vectorcraft` document that nests the JSON reader's raw-value key overflowed the stack of a small thread
