@@ -3121,7 +3121,8 @@ mends it in 5 steps, in this order (`stitchcraft_engine::auto::neighbours`, M13.
    its own. A speck that fills a hole goes into the area around it, and no hole shows where it was. One that
    rounding left a hair from the rest of its own area rejoins that. On a tie, it goes into the area drawn
    first. The edge 2 shapes share is how much of the area's rings lies within twice the shapes' tolerance
-   of the speck. A speck that doesn't share an edge with an automatic area sews as it is drawn when it is a
+   of the speck. A speck that lies mostly on a ground nearer its colour is left out, and the ground shows
+   ([The ground under a speck](#the-ground-under-a-speck)). A speck that doesn't share an edge with an automatic area sews as it is drawn when it is a
    letter's piece ([A letter's small pieces](#a-letters-small-pieces)). Any other is left out, and so is
    one whose neighbours need more work to find than the budget allows it: put back as drawn, it could
    overlap a speck merged in beside it. `SC-I0905` names each speck, by its area rounded to a hundredth of a square millimetre and
@@ -3189,6 +3190,32 @@ the badge at three fifths of its size and sewn in the order below, covers its ed
 stacked it sews the abutting row's stitches. Without pull, every edge is covered as drawn and
 digitized alike, to within a hundredth. `tests/auto_pictures.rs` keeps the numbers
 from falling back, and MC-8 tells whether 0.4 mm is the pull on the machine.
+
+### The ground under a speck
+
+A trace of a drawing with hatched shades is full of specks. What a bit of hatching beside a letter touches is other specks,
+which never take one, and the letter. So it went into the letter and sewed in the letter's colour. On a brown sign with white
+words 64 bits of hatching, 30 mm² in all, hung on the letters as white shreds. The ground of the sign lies under them all, in a
+brown much nearer theirs.
+
+Since M13.167 (`REQ-AUTO-287`) such a speck is left out and the ground shows, when 3 things hold:
+
+- The area it shares the longest edge with lies along less than half of its edge (`BESIDE` in
+  `crates/stitchcraft-engine/src/auto/neighbours/specks.rs`). An area along more of it surrounds the speck, which is then a dot of
+  noise in that area. Tried without this, such a dot in a red leaf sewed as a white hole.
+- An area drawn before the speck covers 0.9 of it (`COVERED`). The last one drawn is the ground.
+- The ground is nearer the speck's colour than the area beside it, by CIEDE2000. Tried without this, the hub of a white wheel
+  on a green shield showed green, for its grey is nearer the white.
+
+The rule leaves out a speck that doesn't share an edge with any area: the dot of an i drawn on a ground is
+[a letter's piece](#a-letters-small-pieces).
+
+2 other rules were tried first. Specks taken in the order of the edge they share changed little. A bound on how far apart the
+colours of a speck and its area may lie cleaned half of one word at 25 to 35 and no word whole.
+
+**Measured** on 128 pictures of logos, patches, words, drawings, pets and photos: 12 change, none with a thread change more. Beside
+the sign, a thin axle inside a white ring no longer sews as a white bar. What gets worse:
+bits of an area that specks had joined to it now sew on their own, as at most 6 fills under 1.4 mm² in a picture (`SC-W0304`).
 
 ### A letter's small pieces
 

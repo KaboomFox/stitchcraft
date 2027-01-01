@@ -15,6 +15,12 @@
 //! shape keeps ([`piece`]). Narrower, a row of thread would not cover it and it would sew a knot; far from its
 //! shape, it is no letter's piece. Any other is left out.
 //!
+//! **The ground under a speck** (M13.167, `REQ-AUTO-287`). In a drawing with hatched shades, most specks are bits of hatching,
+//! and what a bit of hatching beside a letter touches is other specks and the letter. Merged into the letter it sews in the
+//! letter's colour, and white shreds hung on every word of a brown sign. But the ground lies under them. So a speck beside an
+//! area that lies along less than half of its edge ([`BESIDE`]) is left out where the area that shows under it ([`under`]) is
+//! nearer its own colour. An area along more of its edge holds the speck, as it does a dot of noise, and takes it as before.
+//!
 //! The edge a speck shares with an area is how much of the area's rings lies within [`TOUCHING`] of the
 //! speck: the speck grown by that much, and each segment of the rings cut where it crosses the grown
 //! speck's rings. Only the segments whose bounds come that near are cut, so a speck costs the work of the
@@ -29,6 +35,7 @@
 
 use stitchcraft_core::units::at_least;
 use stitchcraft_core::{Budget, Code, Diagnostic, Exhausted, Fix, Meter, Point};
+use stitchcraft_plan::palette::color::{Lab, ciede2000};
 
 use super::{Failed, Shapes, TOUCHING, envelope, joined, near, speck};
 use crate::auto::marks::Marks;
@@ -44,6 +51,10 @@ pub(crate) const PIECE_WIDTH: f64 = 0.3;
 /// How near such a speck lies to a part its own shape keeps, in millimetres, to sew as it is drawn: a dot
 /// over its stem, a full stop after its letter.
 pub(crate) const PIECE_NEAR: f64 = 1.0;
+/// The share of a speck's edge that an area lies along to take it whatever lies under it.
+const BESIDE: f64 = 0.5;
+/// The share of a speck that an area under it covers to show in its place. The trace rounds the edges of both.
+const COVERED: f64 = 0.9;
 
 /// The specks of `shapes`' automatic areas merged into their neighbours or left out, each with what is
 /// said of it, but those that one of `marks` holds wholly (`REQ-AUTO-104`). Each speck has the budget's
@@ -98,6 +109,15 @@ pub(super) fn merged(shapes: &mut Shapes, marks: &Marks, budget: &Budget) -> Vec
                 let into = shapes.id(index).map(|id| id.as_str().to_string()).unwrap_or_default();
                 format!("{this} is too small to sew, so it is merged into `{into}`, which it shares the longest edge with.")
             }
+            Ok(Placed::Shows { ground, beside }) => {
+                let named = |index: usize| shapes.id(index).map(|id| id.as_str().to_string()).unwrap_or_default();
+                format!(
+                    "{this} is too small to sew, so it is left out, and `{}` under it shows: that is nearer its colour than `{}`, which it \
+                     shares the longest edge with.",
+                    named(ground),
+                    named(beside)
+                )
+            }
             Ok(Placed::Kept) => {
                 let message = format!(
                     "{this} is too small to sew on its own and shares no edge with an automatic area, but it is at least {} mm wide and \
@@ -145,17 +165,19 @@ impl Speck {
 enum Placed {
     /// Into the automatic area of this index.
     Into(usize),
+    /// Nowhere, so that the area `ground` under it shows, and not into the area `beside` it.
+    Shows { ground: usize, beside: usize },
     /// Into its own area as it is drawn, a letter's piece.
     Kept,
     /// Nowhere: it is left out.
     Out,
 }
 
-/// Merges `speck` into the automatic area of `shapes` it shares the longest edge with, or, when it shares
-/// none, puts it back into its own area as it is drawn when it is a letter's piece ([`piece`]).
+/// Merges `speck` into the automatic area of `shapes` it shares the longest edge with, or leaves it out where the ground under it is
+/// nearer its colour ([`ground`]). When it shares an edge with none, puts it back into its own area as it is drawn when it is a letter's piece ([`piece`]).
 fn placed(shapes: &mut Shapes, speck: &Speck, meter: &mut Meter) -> Result<Placed, Failed> {
-    if let Some(index) = into(shapes, speck, meter)? {
-        return Ok(Placed::Into(index));
+    if let Some(goes) = into(shapes, speck, meter)? {
+        return Ok(goes);
     }
     if !piece(shapes, speck, meter)? {
         return Ok(Placed::Out);
@@ -211,9 +233,46 @@ pub(in crate::auto) fn apart(a: &Polygon, b: &Polygon, meter: &mut Meter) -> Res
     Ok(least)
 }
 
-/// Merges `speck` into the automatic area of `shapes` it shares the longest edge with, its own included,
-/// and gives that area's index; `None` when it shares no edge with one, and is left out.
-fn into(shapes: &mut Shapes, speck: &Speck, meter: &mut Meter) -> Result<Option<usize>, Failed> {
+/// The area under `speck` that shows in its place, where it is nearer the speck's colour than the area `beside` it: one along
+/// less than [`BESIDE`] of its edge, `shared` millimetres. `None` where the speck goes into that area.
+fn ground(shapes: &Shapes, speck: &Speck, (beside, shared): (usize, f64), meter: &mut Meter) -> Result<Option<usize>, Failed> {
+    let edge: f64 = speck.speck.rings().flat_map(|ring| ring.windows(2)).map(|side| side[0].distance(side[1])).sum();
+    if at_least(shared, BESIDE * edge) {
+        return Ok(None);
+    }
+    let Some(under) = under(shapes, speck, meter)? else { return Ok(None) };
+    let colour = |index: usize| shapes.elements.get(index).map(|element| Lab::from_rgb(element.thread.color));
+    let (Some(own), Some(low), Some(near)) = (colour(speck.index), colour(under), colour(beside)) else { return Ok(None) };
+    Ok((ciede2000(own, low) < ciede2000(own, near)).then_some(under))
+}
+
+/// The area of `shapes` that shows where `speck` is left out: of those drawn before it that cover [`COVERED`] of it, the last.
+/// The parts of an area near the speck are cut to its bounds first, so an area costs a unit of `meter`'s work for each point of
+/// those parts.
+fn under(shapes: &Shapes, speck: &Speck, meter: &mut Meter) -> Result<Option<usize>, Failed> {
+    let speck_at = Envelope::of(&speck.speck.outline);
+    for index in (0..speck.index).rev() {
+        meter.charge(1)?;
+        if !shapes.is_area(index) {
+            continue;
+        }
+        let parts = shapes.region(index).unwrap_or_default();
+        let by: Vec<Polygon> = parts.iter().filter(|part| near(&Envelope::of(&part.outline), 0.0, &speck_at)).cloned().collect();
+        let by = ops::windowed(by, &speck_at, meter)?;
+        if by.is_empty() {
+            continue;
+        }
+        let covered = joined(ops::intersection(&by, std::slice::from_ref(&speck.speck), meter))?;
+        if at_least(ops::area_of(&covered), COVERED * speck.speck.area()) {
+            return Ok(Some(index));
+        }
+    }
+    Ok(None)
+}
+
+/// Merges `speck` into the automatic area of `shapes` it shares the longest edge with, its own included, unless the ground under
+/// it shows in its place ([`ground`]), and says which; `None` when it shares no edge with one.
+fn into(shapes: &mut Shapes, speck: &Speck, meter: &mut Meter) -> Result<Option<Placed>, Failed> {
     let zone = joined(ops::buffered(std::slice::from_ref(&speck.speck), TOUCHING, meter))?;
     let Some(bounds) = envelope(&zone) else { return Ok(None) };
     let mut best: Option<(usize, f64)> = None;
@@ -228,7 +287,10 @@ fn into(shapes: &mut Shapes, speck: &Speck, meter: &mut Meter) -> Result<Option<
             best = Some((index, shared));
         }
     }
-    let Some((index, _)) = best else { return Ok(None) };
+    let Some((index, shared)) = best else { return Ok(None) };
+    if let Some(ground) = ground(shapes, speck, (index, shared), meter)? {
+        return Ok(Some(Placed::Shows { ground, beside: index }));
+    }
     let parts = shapes.region(index).map(<[Polygon]>::to_vec).unwrap_or_default();
     let mut merged = joined(ops::union([parts.as_slice(), std::slice::from_ref(&speck.speck)], meter))?;
     // Joined, the speck closes up with the area; apart, rounding left a gap, which the zone bridges.
@@ -236,7 +298,7 @@ fn into(shapes: &mut Shapes, speck: &Speck, meter: &mut Meter) -> Result<Option<
         merged = joined(ops::union([parts.as_slice(), zone.as_slice()], meter))?;
     }
     shapes.set_region(index, merged);
-    Ok(Some(index))
+    Ok(Some(Placed::Into(index)))
 }
 
 /// How long a stretch of the rings of `parts` lies within `zone`, whose bounds are `bounds`.
