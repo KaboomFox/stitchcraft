@@ -33,6 +33,8 @@ What a user can do with this version, before its first release. The entries belo
   page has both, from VectorCraft too, and the simple app shows them beside the design.
 - M16.11: a basting line, a loose line round the design that sews first and holds the cloth (`REQ-BASTE-001`). `--baste` asks for it (`REQ-CLI-083`), the simple app has it as
   **Hold the cloth first**, and in VectorCraft it is a tick in StitchCraft Design Settings.
+- M13.165: on a machine that cuts its jump threads by itself, the letters of a picture's words have no thread between them (`REQ-AUTO-286`). Each letter
+  ends far enough from where the next one starts for the machine to cut there. `SC-I0939` says what length to set on the machine.
 - M13.166: the holes in a word of joined script are left open, also where no other word is near it (`REQ-AUTO-285`).
 - M13.164: the holes in the letters of a word are left open alike, also in heavy letters and joined script (`REQ-AUTO-289`).
 - M13.163: a colon or a dash with a space on each side is no longer lost from a picture's small words (`REQ-AUTO-255`).
@@ -2890,6 +2892,8 @@ What a user can do with this version, before its first release. The entries belo
   order, which is kept unless the tour moves less. Drawn as one path crossing the disc, a sun of 8 rays
   travels 379 mm where it travelled 533. The test pictures, sheets and traced dogs sew as before, and no
   golden file changes.
+- M0.21: a pull request's jobs find `main`'s builds in the Actions cache, where other pull requests' had taken their place
+  ([guardrails](docs/src/design/guardrails.md#the-gates-in-ci)).
 - M0.20: CI rounds are faster a third time, and every gate still runs on every pull request. The 41 tests of `tests/picture.rs` run on
   macOS and Windows too, where they were skipped ([guardrails](docs/src/design/guardrails.md#the-gates-in-ci)).
 - M0.19: a pull request's next round of changed-line mutants leaves out those its tests have noticed already, in

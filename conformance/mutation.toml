@@ -1928,3 +1928,15 @@ file = "apps/stitchcraft-vc-plugin/src/letters.rs"
 mutant = "replace match guard *each == wide && *own == element.params with false in drawn"
 line = "Some((each, own, its)) if *each == wide && *own == element.params => its.clone(),"
 why = "the settings kept from the last column only save the work of making them again, and made again they are the same"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/openings.rs"
+mutant = "replace && with || in opened"
+line = "let wide = |element: &Element| cuts.is_some() && made.contains(&element.id) && feet::on(element);"
+why = "it only saves the work of a design with no letter: what is wide is looked at again, by the same 3 questions, before a letter is parted"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/openings/cuts.rs"
+mutant = "replace < with <= in turned"
+line = "points.dedup_by(|a, b| a.distance(*b) < SAME);"
+why = "2 points exactly the rounding's width apart are one point or 2 to the eye and to the needle alike"

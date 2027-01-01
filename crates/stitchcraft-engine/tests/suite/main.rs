@@ -24,6 +24,7 @@ mod auto_column_ends;
 mod auto_column_reach;
 mod auto_columns;
 mod auto_cover;
+mod auto_cuts;
 mod auto_details;
 mod auto_details_first;
 mod auto_drawing;

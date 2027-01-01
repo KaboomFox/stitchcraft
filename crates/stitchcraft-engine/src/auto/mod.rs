@@ -150,6 +150,7 @@ use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Fix, Labe
 use stitchcraft_params::{Family, ParamSet, StitchType, Validated};
 use stitchcraft_plan::profiles::REFERENCE;
 use stitchcraft_plan::thickness::THREAD;
+use stitchcraft_plan::{MachineProfile, TrimSupport};
 
 use crate::common::{LOCK_END, LOCK_END_SCALE, LOCK_START, LOCK_START_SCALE, STOP_AFTER, TRIM_AFTER};
 use crate::design::{
@@ -450,6 +451,11 @@ pub(crate) fn sewing<'d>(design: &'d Design, budget: &Budget, strict: bool, plan
     sewing_again(design, budget, strict, planner, &mut Again::default())
 }
 
+/// The longest jump that the machine of `profile` leaves, where it cuts longer ones by itself (`REQ-AUTO-286`).
+pub(crate) fn cut_from(profile: &MachineProfile) -> Option<Mm> {
+    if let TrimSupport::LongJumps(longest) = profile.trims { Some(longest) } else { None }
+}
+
 /// [`sewing`] of a design that may be planned again (`REQ-AUTO-243`): by what planning it before found, `again`, which
 /// keeps what this finds.
 pub(crate) fn sewing_again<'d>(
@@ -512,6 +518,7 @@ fn digitized_again<'d>(design: &'d Design, budget: &Budget, strict: bool, mut ag
     // setting that doesn't read, which sews nothing.
     let rules: Vec<Option<AutoParams>> =
         elements.iter().map(|element| if element.automatic { read(element, &mut diagnostics) } else { None }).collect();
+    let cuts = again.as_deref().and_then(|again| again.cuts);
     // The outlines of the areas that ask for it are smoothed before anything is measured (`REQ-AUTO-131`).
     let smoothed = smooth::outlines(design, &rules, budget, &mut diagnostics);
     let design = smoothed.as_ref().unwrap_or(design);
@@ -671,7 +678,7 @@ fn digitized_again<'d>(design: &'d Design, budget: &Budget, strict: bool, mut ag
     ground::opened(&mut elements, &made, &base, budget);
     let feet = letter_marks::tied(&mut elements, &beside.marked, &made, budget);
     if glyphs.is_empty() {
-        diagnostics.extend(openings::opened(&mut elements, &made, &base, budget));
+        diagnostics.extend(openings::opened(&mut elements, &made, &base, cuts, budget));
     }
     let elements = expand::marked(Cow::Owned(elements), &mut base, &mut made);
     let limits = expand::limits(limits, &made, &design.settings);

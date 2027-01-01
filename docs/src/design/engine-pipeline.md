@@ -32,7 +32,9 @@ with `--auto` or, from M13.8, a VectorCraft document's shape read without `--no-
 - A wider line becomes the fill of the area it paints.
 
 Every stage after it sees only ordinary elements. A digitized shape sews, offers its neighbours what it
-offers and is said of as the same shape set by hand would be. `SC-I0901` counts the shapes digitized. A
+offers and is said of as the same shape set by hand would be. Where the machine cuts long jumps by
+itself, the letters of a word end and start farther apart than the longest jump it leaves
+(M13.165, [threads that the machine cuts](image-to-embroidery.md#threads-that-the-machine-cuts-between-letters)). `SC-I0901` counts the shapes digitized. A
 design without automatic elements passes through unchanged and uncopied. Each automatic element has the
 budget's work to itself, naming its parts included, and one that needs more is left out with `SC-E0004`
 (`REQ-GEN-002`). Digitizing doesn't add an error of its own (`REQ-AUTO-006`). What cannot be sewn as its
