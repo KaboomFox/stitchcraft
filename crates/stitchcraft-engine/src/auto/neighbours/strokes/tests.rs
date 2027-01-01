@@ -391,7 +391,9 @@ fn req_auto_288_a_line_sews_where_the_other_leaves_it() {
     assert_eq!(pieces_of("half", vec![half(), whole()]), []);
     // What a shape hides of a line drawn before hides nothing.
     let patch = cover("patch", (-5.0, -5.0), (45.0, 5.0));
-    assert_eq!(pieces_of("whole", vec![half(), patch, whole()])[0].cut, [false; 2]);
+    assert_eq!(pieces_of("whole", vec![half(), patch.clone(), whole()])[0].cut, [false; 2]);
+    // Nor where that line sews on under the shape, since it isn't to be cut.
+    assert_eq!(pieces_of("whole", vec![with(half(), CLEAN, "false"), patch, whole()])[0].cut, [false; 2]);
 }
 
 #[test]
