@@ -33,6 +33,8 @@ What a user can do with this version, before its first release. The entries belo
   page has both, from VectorCraft too, and the simple app shows them beside the design.
 - M16.11: a basting line, a loose line round the design that sews first and holds the cloth (`REQ-BASTE-001`). `--baste` asks for it (`REQ-CLI-083`), the simple app has it as
   **Hold the cloth first**, and in VectorCraft it is a tick in StitchCraft Design Settings.
+- M13.167: bits of hatching beside a letter no longer sew in the letter's colour, which hung white shreds on the words of a sign (`REQ-AUTO-287`).
+  The ground under them shows.
 - M13.165: on a machine that cuts its jump threads by itself, the letters of a picture's words have no thread between them (`REQ-AUTO-286`). Each letter
   ends far enough from where the next one starts for the machine to cut there. `SC-I0939` says what length to set on the machine.
 - M13.166: the holes in a word of joined script are left open, also where no other word is near it (`REQ-AUTO-285`).
