@@ -479,6 +479,14 @@ macro_rules! auto_codes {
         /// Nothing needs doing when the design goes on fabric of that colour. To sew the whole picture, leave `--fabric`
         /// out, and the fabric's colour in StitchCraft Design Settings.
         AutoFabric = "SC-I0938", Info, "The fabric's colour not sewn";
+
+        /// Your machine trims a jump by itself when it is longer than a length you set on it. So the letters of a word end and
+        /// start far enough apart for the machine to cut the thread between them, and no thread shows from letter to letter.
+        ///
+        /// Before you sew, turn on the machine's trimming of jump stitches, and set its length to the one in the message. With a
+        /// longer one the machine leaves these threads, and you cut them by hand. To have the letters joined by a thread at
+        /// their foot instead, choose a machine profile that doesn't cut.
+        AutoLettersCut = "SC-I0939", Info, "Threads between letters for the machine to cut";
         } }
     };
 }

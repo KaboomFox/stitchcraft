@@ -50,6 +50,7 @@ jobs:
         run: rustup toolchain install --profile minimal
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
           # Each group builds in its own way, and keeps a cache of its own.
           key: ${{ matrix.group }}
       - if: matrix.group == 'lint'
@@ -118,6 +119,8 @@ jobs:
           rustup toolchain install --profile minimal
           rustup component add llvm-tools
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: ./.github/actions/tools
         with:
           tools: cargo-llvm-cov,cargo-nextest
@@ -136,6 +139,8 @@ jobs:
       - name: Pinned toolchain (rust-toolchain.toml)
         run: rustup toolchain install --profile minimal
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Valgrind, whose callgrind counts the instructions
         run: sudo apt-get update && sudo apt-get install --yes valgrind
       - run: .github/scripts/annotated.sh "perf" cargo xtask perf
@@ -155,6 +160,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: rustup toolchain install --profile minimal
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: ./.github/actions/tools
         with:
           tools: cargo-nextest
@@ -184,4 +191,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: rustup toolchain install 1.95.0 --profile minimal
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo +1.95.0 check --workspace --locked

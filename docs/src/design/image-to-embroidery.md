@@ -1011,9 +1011,7 @@ that the word stands on.
 near each other, or their head where that is nearer by 0.5 mm. A thread of that length is sewn. As a jump it would lie
 there all the same with a knot at each end, and it is too short for anybody to cut.
 
-**On a machine that cuts its threads** the letters are joined all the same (looked at on 2026-12-31). 4 of the 40 machine models with
-a profile cut their jump threads, by their makers' pages, and from 5 mm at the shortest. A gap of 2.5 mm is under that, so the thread
-would lie there uncut with a knot at each end.
+On a machine that cuts its jumps the thread [is cut instead](#threads-that-the-machine-cuts-between-letters).
 
 **Which words.** Those that [keep their openings](#the-openings-of-small-letters) were joined so before, up to 1.5 mm.
 Now the words that keep their level rows are too, when they lie on one colour or on bare cloth as those do. In them,
@@ -1065,6 +1063,44 @@ for 364, and no jump between the letters for 3:
 
 ![The word HOLE in dark blue letters 6 mm high, sewn twice. Above, joined where the letters come nearest each other, one thread crosses from the H to the O near their head and one from the O to the L above the foot. Below, joined at their foot, the threads lie on the line that the word stands on, and the gaps above it are clear., joined at their foot, the default](../images/generated/auto-join-letters-2.png)
 <!-- /shot -->
+
+### Threads that the machine cuts between letters
+
+Some machines cut a jump by themselves when it is longer than a length that a person sets (`TrimSupport::LongJumps`). The shortest
+length is 5 mm on most of them. The letters of a word stand a millimetre or 2 apart. So nothing between them was cut, and
+[a thread at their foot](#letters-joined-at-their-foot) was the best there was. But digitizing chooses where a letter ends and
+where the next one starts. Since M13.165 it chooses places far enough apart for the machine to cut there
+(`REQ-AUTO-286`, `auto/openings/cuts.rs`).
+
+**Where.** Of all the places along the 2 outlines, 0.4 mm apart, it takes the 2 whose distance is the least above the machine's
+length and 1 mm. Rows end up to a millimetre from the place they are told, and with 0.3 mm to spare 72 mm of thread lay
+loose on 10 pictures of text, for 57 mm with 1 mm to spare.
+
+**Which letters.** The words are found as for a join, but heavy letters count too: nothing about a cut depends on how wide a
+stroke is. A cut puts a knot on both letters, and the smallest have no room for one. So letters that sew lower than 4 mm stay
+joined where a thread can be sewn from one to the next. Where they lie farther apart than 2.5 mm the thread is a jump with its
+knots already, and is cut. That takes in most threads from one line of a text to the next. Letters nearer than 0.6 mm hide their thread.
+
+**Heavy letters** sew as a fill, then a line along its edge. The letter ends where that line does, so the ring of it that
+comes nearest is turned to end at the place. The base layer under such letters goes from one to the next as well, and its pieces are
+parted by the same rule.
+
+**What came of it**, planned for a PE900, with the thread that lies loose measured from the machine files:
+
+| Pictures | Loose before | Loose after | Jumps before | Jumps after |
+|---|---|---|---|---|
+| 10 of text | 173 mm | 53 mm | 43 | 136 |
+| 20 of a word in large letters | 135 mm | 22 mm | 84 | 164 |
+
+In 165 pictures of all kinds no warning and no thread change came with it. Most of the thread left lies between letters lower than
+4 mm.
+
+**What it needs of the person.** The machine has to be set to trim its jumps, from the length the profile names. `SC-I0939` says so
+with the count of such threads. On a machine set to a longer length these threads stay, and lie across the letters where a
+join would have lain at their foot.
+
+**Left.** The letters of a font file are joined at their foot on every machine. A profile that says a machine cuts nothing may
+be wrong: for 34 models the maker's page says nothing of it.
 
 ### Thin letters and the dots of letters
 

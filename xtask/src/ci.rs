@@ -277,6 +277,20 @@ mod tests {
     }
 
     #[test]
+    fn a_pull_request_saves_no_build_that_main_saves() {
+        // The workflows no run of main's saves a build for: they save their own.
+        const OWN: &[&str] = &["docs-refresh.yml", "extension.yml", "installer.yml", "mutants.yml", "scheduled-issue.yml"];
+        for entry in std::fs::read_dir(util::root().join(".github/workflows")).unwrap() {
+            let path = entry.unwrap().path();
+            let name = path.file_name().unwrap().to_string_lossy().into_owned();
+            let workflow = util::read(&path).unwrap();
+            let caches = workflow.matches("uses: Swatinem/rust-cache@").count();
+            let on_main = workflow.matches("save-if: ${{ github.ref == 'refs/heads/main' }}").count();
+            assert_eq!(on_main, if OWN.contains(&name.as_str()) { 0 } else { caches }, "{name}");
+        }
+    }
+
+    #[test]
     fn a_group_to_run_must_be_a_group() {
         let step = |name, group| -> Step { (name, group, Box::new(|| Outcome::Passed)) };
         let steps = [step("fmt", LINT), step("test", TEST)];

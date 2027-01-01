@@ -1922,3 +1922,15 @@ file = "crates/stitchcraft-engine/src/auto/neighbours/fabric.rs"
 mutant = "replace meets -> bool with true"
 line = "parts.iter().map(|part| Envelope::of(&part.outline)).any(|part| others.iter().any(|other| near(&part, 0.0, &Envelope::of(&other.outline))))"
 why = "the boxes only save work: a shape whose box meets no open area loses nothing to it, and one that loses no area keeps its drawing (`req_auto_284_a_shape_that_only_comes_near_keeps_its_drawing`)"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/openings.rs"
+mutant = "replace && with || in opened"
+line = "let wide = |element: &Element| cuts.is_some() && made.contains(&element.id) && feet::on(element);"
+why = "it only saves the work of a design with no letter: what is wide is looked at again, by the same 3 questions, before a letter is parted"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/openings/cuts.rs"
+mutant = "replace < with <= in turned"
+line = "points.dedup_by(|a, b| a.distance(*b) < SAME);"
+why = "2 points exactly the rounding's width apart are one point or 2 to the eye and to the needle alike"
