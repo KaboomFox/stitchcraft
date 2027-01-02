@@ -1,0 +1,12 @@
+[
+ "**Before and after:** {sheet}",
+ "",
+ "11 pictures as this pull request sews them, against main at 8dcf9e8: 0 numbers got worse, 0 got better, 0 changed otherwise.",
+ "",
+ "This branch has 76 commits of main from after main's sheet was made. Some differences may be theirs: main's sheet catches up when its run ends.",
+ "",
+ "The editor in Chromium and `stitch` wrote the same PES and DST files, byte for byte, of alpine-night.",
+ "The editor did not export dog-on-turf-6, so nothing was compared: the exporter \u201cDST embroidery (StitchCraft)\u201d stopped at its instruction budget (up to 10944072000 instructions for this export): no file was written; the exporter \u201cPES embroidery (StitchCraft)\u201d stopped at its instruction budget (up to 10944072000 instructions for this export): no file was written.",
+ "The panel's exports, StitchCraft's engine in the page, wrote the PES and DST files and drew the picture `stitch` makes, byte for byte, of alpine-night, dog-on-turf-6, dog-on-turf-9, dog-running-6, dog-running-9: PES 0.4 s to 1.8 s, DST 0.4 s to 1.9 s, the picture 1.0 s to 2.3 s.",
+ "Giving dog-on-turf-6 the Auto effect took 5.4 s (limit 30.0 s) until the editor had drawn them, and its PES export was refused, in Chromium drawing in software."
+]

@@ -1,0 +1,82 @@
+{
+ "plugins": [
+  "stroke",
+  "satin",
+  "fill",
+  "auto",
+  "pes",
+  "dst",
+  "jef",
+  "exp",
+  "vp3",
+  "settings",
+  "testsheet",
+  "tartan",
+  "lettering",
+  "letters",
+  "open",
+  "playback"
+ ],
+ "optionalPlugins": [
+  "stroke-to-satin",
+  "route-satins",
+  "route-runs",
+  "patch-border",
+  "satin-tools"
+ ],
+ "version": "28c213fad3aa5af7",
+ "vectorcraft": {
+  "tag": "v0.27.0",
+  "revision": "afcec8a0331eda50a9f2fd5063b6bf8b846bb099"
+ },
+ "fonts": [
+  {
+   "folder": "small_font",
+   "licence": "fonts/small_font/LICENSE"
+  },
+  {
+   "folder": "barstitch_bold",
+   "licence": "fonts/barstitch_bold/LICENSE"
+  },
+  {
+   "folder": "glacial_tiny",
+   "licence": "fonts/glacial_tiny/LICENSE"
+  },
+  {
+   "folder": "barstitch_regular",
+   "licence": "fonts/barstitch_regular/LICENSE"
+  },
+  {
+   "folder": "pacificlo",
+   "licence": "fonts/pacificlo/LICENSE"
+  },
+  {
+   "folder": "pacificlo_tiny",
+   "licence": "fonts/pacificlo_tiny/LICENSE"
+  },
+  {
+   "folder": "allegria55",
+   "licence": "fonts/allegria55/LICENSE"
+  },
+  {
+   "folder": "auberge_small",
+   "licence": "fonts/auberge_small/LICENSE"
+  },
+  {
+   "folder": "excalibur_KOR",
+   "licence": "fonts/excalibur_KOR/LICENSE"
+  },
+  {
+   "folder": "roaring_twenties_KOR",
+   "licence": "fonts/roaring_twenties_KOR/LICENSE"
+  },
+  {
+   "folder": "venezia",
+   "licence": "fonts/venezia/LICENSE"
+  },
+  {
+   "folder": "initials_medium",
+   "licence": "fonts/initials_medium/LICENSE"
+  }
+ ]
+}
